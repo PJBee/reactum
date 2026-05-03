@@ -90,15 +90,56 @@ This document breaks down the `REQUIREMENTS.md` phases into smaller, actionable 
 - [ ] Implement logic in `ImportScreen` to save imported images to the local database via `ImageRepository`.
 - [ ] Verify that changes made in the App are reflected in the IME (Room observers/Flow).
 
-## Phase 5: Polish & Optimization
+## Phase 5: Plugin Architecture
 
-### Step 5.1: Performance Tuning
+### Step 5.1: Plugin Interface Definition
+- [ ] Create `ImageSearchPlugin.kt` interface:
+    ```kotlin
+    interface ImageSearchPlugin {
+        val pluginId: String
+        val version: String
+        fun search(query: String, limit: Int): Flow<List<ImageAsset>>
+        fun supportsFilter(filterType: FilterType): Boolean
+    }
+    ```
+- [ ] Define `PluginMetadata` data class for registration information.
+- [ ] Create `PluginException.kt` hierarchy for error handling.
+
+### Step 5.2: Plugin Loader & Registry
+- [ ] Implement `PluginLoader.kt` with:
+    - [ ] File-based loading from `/data/data/ee.pjb.reactum/plugins/`
+    - [ ] Network-based loading from configured plugin sources
+    - [ ] Classloader isolation for each plugin
+- [ ] Create `PluginRegistry.kt` singleton for runtime discovery:
+    - [ ] ServiceLoader integration for automatic registration
+    - [ ] Version compatibility checking
+    - [ ] Hot-reload capability for development
+
+### Step 5.3: Plugin Sandboxing & Security
+- [ ] Implement `PluginSecurityManager.kt` with permission boundaries:
+    - [ ] Network access control (allowlist of plugin sources)
+    - [ ] File system isolation (plugin can only access its directory)
+    - [ ] Memory/CPU usage limits per plugin
+- [ ] Create `PluginClassLoader.kt` extending `PathClassLoader` with security checks.
+- [ ] Add runtime permission verification before plugin execution.
+
+### Step 5.4: Plugin UI Integration
+- [ ] Create `PluginSearchBar.kt` Composable for plugin selection.
+- [ ] Implement `PluginResultAdapter.kt` to display results from different plugins uniformly.
+- [ ] Add plugin configuration screen in Companion App settings.
+- [ ] Implement plugin update notification system.
+
+## Phase 6: Polish & Optimization
+
+### Step 6.1: Performance Tuning
 - [ ] Profile image loading with Coil to ensure smooth scrolling.
 - [ ] Implement pagination for image grid if dataset is large.
 
-### Step 5.2: Error Handling
+### Step 6.2: Error Handling
 - [ ] Add user-friendly error messages for failed imports or database issues.
+- [ ] Add plugin failure recovery mechanisms.
 
-### Step 5.3: Final Testing
+### Step 6.3: Final Testing
 - [ ] Run full suite of Unit, Snapshot, and Integration tests.
 - [ ] Perform manual testing on various Android versions/devices.
+- [ ] Conduct security audit for plugin sandboxing.
