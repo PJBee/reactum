@@ -13,7 +13,7 @@ Reactum is a custom Android Input Method Editor (IME) built with Kotlin and Jetp
 ## 2. Architecture
 The project will follow a multi-module Gradle structure:
 
-- [x] `:core`: Shared domain models (`ImageAsset`, `Tag`) and Repository interfaces.
+- [ ] `:core`: Shared domain models (`ImageAsset`, `Tag`) and Repository interfaces.
 - [ ] `:data`: Room Database implementation for local storage of images and metadata.
 - [ ] `:keyboard`: The IME module containing the `InputMethodService` and Compose UI.
 - [ ] `:app`: The companion Android App for image management.
@@ -35,7 +35,7 @@ All development will follow Test-Driven Development principles:
 ## 4. Phased Implementation Plan
 
 ### Phase 1: Foundation & Data Layer (TDD)
-- [x] Define domain models (`ImageAsset`, `Tag`).
+- [ ] Define domain models (`ImageAsset`, `Tag`).
 - [ ] Implement Room DAOs and Repository interfaces.
 - **Goal**: Verified CRUD operations for images/tags in memory.
 
