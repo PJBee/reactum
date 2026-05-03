@@ -70,3 +70,5 @@ All development will follow Test-Driven Development principles:
 - [ ] **Lifecycle**: Properly integrate `InputMethodService` lifecycle with Compose using `ServiceLifecycleDispatcher`.
 - [ ] **Window Types**: Rely on `InputMethodService` to manage window types; do not use overlay permissions.
 - [ ] **Plugin Security**: Sandboxed plugin execution with permission boundaries.
+- [ ] **Material You Design System**: Implement Material 3 design principles throughout the application for adaptive theming and modern UI consistency.
+- [ ] **Dark Mode Support**: Full dark theme implementation following Material You dynamic color extraction from wallpaper, ensuring accessibility compliance across all screens.
