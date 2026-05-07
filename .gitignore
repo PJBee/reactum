@@ -37,4 +37,4 @@ google-services.json
 *.code-workspace
 
 # Kilo files
-.kilo/
+.kilo/**
