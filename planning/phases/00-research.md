@@ -21,7 +21,7 @@ For each step: WebSearch + WebFetch primary sources (developer.android.com, m3.m
 - [x] **Step 11 — `research/datastore-prefs.md`** — `androidx.datastore.preferences` patterns: typed wrappers, `DataStore<Preferences>` singleton scope, `collectAsStateWithLifecycle` integration.
 - [x] **Step 12 — `research/navigation-typesafe.md`** — Navigation-Compose type-safe routes via `@Serializable`, deep links to `@Serializable` destinations, passing `List<String>` args.
 - [x] **Step 13 — `research/edge-to-edge.md`** — `enableEdgeToEdge()`, `SystemBarStyle.auto(...)`, status/nav bar contrast, IME insets via `WindowInsets.ime`.
-- [ ] **Step 14 — `research/predictive-back.md`** — `enableOnBackInvokedCallback`, `BackHandler` in Compose, IME-side back gesture handling.
+- [x] **Step 14 — `research/predictive-back.md`** — `enableOnBackInvokedCallback`, `BackHandler` in Compose, IME-side back gesture handling.
 - [ ] **Step 15 — `research/reorderable-grids.md`** — `sh.calvin.reorderable` API for `LazyVerticalGrid` (`rememberReorderableLazyGridState`), drag-handle vs. long-press initiation, haptics integration.
 - [ ] **Step 16 — `research/florisboard-references.md`** — concrete file paths in `~/Projects/florisboard/` to mirror: `LifecycleInputMethodService.kt`, `ImeRootView.kt`, `EditorInstance.kt`, `Routes.kt`, theming. One bullet per file with the lesson taken.
 - [ ] **Step 17 — `research/service-locator.md`** — service-locator vs Hilt/Koin tradeoffs in 2026; idiomatic `Context.xxx()` extensions; testing patterns; known pitfalls (leaked `Application` references in long-lived flows).
