@@ -24,7 +24,7 @@ For each step: WebSearch + WebFetch primary sources (developer.android.com, m3.m
 - [x] **Step 14 — `research/predictive-back.md`** — `enableOnBackInvokedCallback`, `BackHandler` in Compose, IME-side back gesture handling.
 - [x] **Step 15 — `research/reorderable-grids.md`** — `sh.calvin.reorderable` API for `LazyVerticalGrid` (`rememberReorderableLazyGridState`), drag-handle vs. long-press initiation, haptics integration.
 - [x] **Step 16 — `research/florisboard-references.md`** — concrete file paths in `~/Projects/florisboard/` to mirror: `LifecycleInputMethodService.kt`, `ImeRootView.kt`, `EditorInstance.kt`, `Routes.kt`, theming. One bullet per file with the lesson taken.
-- [ ] **Step 17 — `research/service-locator.md`** — service-locator vs Hilt/Koin tradeoffs in 2026; idiomatic `Context.xxx()` extensions; testing patterns; known pitfalls (leaked `Application` references in long-lived flows).
+- [x] **Step 17 — `research/service-locator.md`** — service-locator vs Hilt/Koin tradeoffs in 2026; idiomatic `Context.xxx()` extensions; testing patterns; known pitfalls (leaked `Application` references in long-lived flows).
 - [ ] **Step 18 — `research/accessibility.md`** — `contentDescription` requirements for image-only UI, TalkBack expectations on a custom IME, focus order, minimum touch targets.
 - [ ] **Step 19 — `research/research-summary.md`** — one-page rollup: confirmed versions, any decisions that diverge from the brainstorm, open questions to flag to the user before Phase 1. Coding only starts once this file is reviewed.
 
