@@ -18,7 +18,7 @@ For each step: WebSearch + WebFetch primary sources (developer.android.com, m3.m
 - [x] **Step 8 — `research/fileprovider-and-commitcontent.md`** — `FileProvider` setup for `commitContent`, temporary read-permission grants, `INPUT_CONTENT_GRANT_READ_URI_PERMISSION`, animated WebP / GIF MIME types accepted by Gmail / Messages / WhatsApp / Slack as of 2026.
 - [x] **Step 9 — `research/coil3-animated.md`** — Coil 3 setup (`ImageLoader.Builder`), `coil-gif` / `AnimatedImageDecoder` registration, recommended pattern for sharing one `ImageLoader` across app + IME process boundaries (same process, but different `Context`s).
 - [x] **Step 10 — `research/room-ksp.md`** — current Room + KSP wiring, schema export, `@Transaction` patterns, `Flow`-returning queries, junction tables with `@Relation`, multi-table reactive queries. Confirm KSP2 status.
-- [ ] **Step 11 — `research/datastore-prefs.md`** — `androidx.datastore.preferences` patterns: typed wrappers, `DataStore<Preferences>` singleton scope, `collectAsStateWithLifecycle` integration.
+- [x] **Step 11 — `research/datastore-prefs.md`** — `androidx.datastore.preferences` patterns: typed wrappers, `DataStore<Preferences>` singleton scope, `collectAsStateWithLifecycle` integration.
 - [ ] **Step 12 — `research/navigation-typesafe.md`** — Navigation-Compose type-safe routes via `@Serializable`, deep links to `@Serializable` destinations, passing `List<String>` args.
 - [ ] **Step 13 — `research/edge-to-edge.md`** — `enableEdgeToEdge()`, `SystemBarStyle.auto(...)`, status/nav bar contrast, IME insets via `WindowInsets.ime`.
 - [ ] **Step 14 — `research/predictive-back.md`** — `enableOnBackInvokedCallback`, `BackHandler` in Compose, IME-side back gesture handling.
