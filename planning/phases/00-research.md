@@ -26,7 +26,7 @@ For each step: WebSearch + WebFetch primary sources (developer.android.com, m3.m
 - [x] **Step 16 — `research/florisboard-references.md`** — concrete file paths in `~/Projects/florisboard/` to mirror: `LifecycleInputMethodService.kt`, `ImeRootView.kt`, `EditorInstance.kt`, `Routes.kt`, theming. One bullet per file with the lesson taken.
 - [x] **Step 17 — `research/service-locator.md`** — service-locator vs Hilt/Koin tradeoffs in 2026; idiomatic `Context.xxx()` extensions; testing patterns; known pitfalls (leaked `Application` references in long-lived flows).
 - [x] **Step 18 — `research/accessibility.md`** — `contentDescription` requirements for image-only UI, TalkBack expectations on a custom IME, focus order, minimum touch targets.
-- [ ] **Step 19 — `research/research-summary.md`** — one-page rollup: confirmed versions, any decisions that diverge from the brainstorm, open questions to flag to the user before Phase 1. Coding only starts once this file is reviewed.
+- [x] **Step 19 — `research/research-summary.md`** — one-page rollup: confirmed versions, any decisions that diverge from the brainstorm, open questions to flag to the user before Phase 1. Coding only starts once this file is reviewed.
 
 ## Acceptance
 
