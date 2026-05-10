@@ -45,4 +45,7 @@ dependencies {
 
     // Lifecycle
     implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.lifecycle.viewmodel)
+    implementation(libs.lifecycle.service)
+    implementation(libs.savedstate)
 }
