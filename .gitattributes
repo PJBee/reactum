@@ -1,0 +1,38 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Explicitly declare text files you want to always be normalized and converted to native formats on checkout
+*.gradle text
+*.kts text
+*.xml text
+*.json text
+*.txt text
+*.md text
+*.properties text
+*.toml text
+gradlew text eol=lf
+gradlew.bat text
+
+# Binary files
+*.png binary
+*.jpg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.jar binary
+*.aab binary
+*.apk binary
+*.so binary
+*.dylib binary
+*.dll binary
+*.a binary
+*.m4b binary
+*.mp3 binary
+*.wav binary
+*.aac binary
+*.flac binary
+*.opus binary
