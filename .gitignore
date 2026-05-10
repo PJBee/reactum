@@ -7,6 +7,7 @@ local.properties
 
 # Log/OS Files
 *.log
+.DS_Store
 
 # Android Studio generated files and folders
 captures/
@@ -33,8 +34,13 @@ google-services.json
 # Android Profiling
 *.hprof
 
+<<<<<<< HEAD
 # VS Code workspace file
 *.code-workspace
 
 # Kilo files
 .kilo/**
+=======
+# Agent Zero project files
+.a0proj/
+>>>>>>> planning
