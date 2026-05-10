@@ -10,14 +10,16 @@
 | Kotlin | 2.3.21 | |
 | KSP | 2.3.7 (KSP2 default) | KSP1 deprecated; Kotlin 2.3+ requires KSP2 |
 | Gradle | 9.4.1 | AGP 9.2.0 compatible |
-| Compose BOM | 2026.04.01 | Core modules 1.11.0, Material3 1.31.0 |
-| Navigation Compose | 2.9.0 | Type-safe `@Serializable` routes (confirmed) |
-| Activity Compose | 1.10.1 | `enableEdgeToEdge()`, `BackHandler` |
-| Lifecycle | 2.9.0 | `lifecycle-service` for IME |
-| Room | 2.8.7 (stable) | **Not** 3.0 (alpha04) |
-| DataStore Preferences | 1.1.2 | 1.3.0 is alpha |
+| Compose BOM | 2026.04.01 | Core modules 1.11.0, Material3 1.4.0 |
+| Navigation Compose | 2.9.8 | Type-safe `@Serializable` routes (confirmed) |
+| Activity Compose | 1.13.0 | `enableEdgeToEdge()`, `BackHandler` |
+| Lifecycle | 2.10.0 | `lifecycle-service` for IME |
+| Room | 2.8.4 (stable) | **Not** 3.0 (alpha03) |
+| DataStore Preferences | 1.2.1 | 1.3.0 is alpha |
+| SQLite | 2.6.2 | |
 | Coil 3 | 3.4.0 | `coil-gif` auto-registered via SPI |
-| kotlinx-coroutines | 1.10.2 | 1.11.0 is RC |
+| kotlinx-coroutines | 1.11.0 | stable (May 8, 2026) |
+| SavedState | 1.4.0 | |
 | kotlinx-serialization-json | 1.11.0 | |
 | sh.calvin.reorderable | 3.1.0 | `LazyVerticalGrid` support |
 | **compileSdk** | **36** | Android 16 |
@@ -27,14 +29,14 @@
 ## Key Decisions Confirmed by Research
 
 - **KSP2 enabled by default** — Room 2.8+ targets Kotlin 2.0+, KSP1 won't support Kotlin 2.3+ or AGP 9.x.
-- **Room 2.8.7 stable** — Room 3.0 is alpha04; stick with 2.8.7 until stable.
+- **Room 2.8.4 stable** — Room 3.0 is alpha03; stick with 2.8.4 until stable.
 - **coil-gif auto-registered** via SPI — no manual `.components {}` block needed just to enable GIF support.
 - **Singleton ImageLoader with `Application` context** — shared across app + IME process boundaries via `SingletonImageLoader.Factory`.
 - **`sh.calvin.reorderable` 3.1.0** supports `LazyVerticalGrid` with `rememberReorderableLazyGridState`.
 - **`enableOnBackInvokedCallback="true"`** required on `<application>` for Android 13–15; Android 16 makes predictive back default for targetSdk 36+ apps.
 - **Edge-to-edge mandatory** for targetSdk 36+ — `enableEdgeToEdge()` in each Activity; IME composables must handle `WindowInsets.ime` and `WindowInsets.systemBars`.
 - **IME is exempt** from foreground service background-start restrictions on Android 12+.
-- **`@Serializable` type-safe navigation** confirmed working with Navigation Compose 2.9.0.
+- **`@Serializable` type-safe navigation** confirmed working with Navigation Compose 2.9.8.
 - **Service-locator pattern** — no DI framework; `Context.imageRepository()` extensions on Application.
 
 ## Divergences from Brainstorm

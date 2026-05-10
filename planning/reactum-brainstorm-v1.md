@@ -15,7 +15,7 @@ The repo is empty (no Gradle project yet). This plan covers project bootstrap pl
 - **Animated images**: GIF and animated WebP supported in v1 via Coil 3 (`coil-gif`). Animate **everywhere an image is shown** (library, image-detail preview, import-flow carousel, IME picker). Enforced by the shared `AppAsyncImage` wrapper in `lib/compose/` — see *Shared UI primitives*.
 - **Reorder**: drag-to-reorder is available in the companion app only; the IME picker is read-only ordering.
 - **Import UX**: horizontal carousel of per-image cards (Material 3 carousel; current card centered, next card peeks at the right edge), with a top-of-screen "same tags" toggle and a single Save button.
-- **minSdk 26**, target latest stable; Kotlin + Jetpack Compose.
+- **minSdk 28**, target latest stable; Kotlin + Jetpack Compose.
 
 ## Architecture
 

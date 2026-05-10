@@ -6,15 +6,14 @@
 |-------|-------|--------|
 | `compileSdk` | **36** (Android 16) | Stable since March 2025 (revision 1) |
 | `targetSdk` | **35** (Android 15) recommended; **36** (Android 16) if targeting latest | Google Play requires target >= 35 for new apps/updates (since Aug 31 2025) |
-| `minSdk` | **26** (Android 8.0 Oreo) | Confirmed reasonable; Google Play does not mandate a minSdk floor beyond what device install base justifies |
+| `minSdk` | **28** (Android 9.0 Pie) | AnimatedImageDecoder support (API 28+); Google Play does not mandate a minSdk floor beyond what device install base justifies |
 
 Source: [SDK Platform release notes](https://developer.android.com/tools/releases/platforms), [Meet Google Play's target API level requirement](https://developer.android.com/google/play/requirements/target-sdk)
 
-## `minSdk = 26` assessment
+## `minSdk = 28` assessment
 
-- **Still reasonable.** Android 8.0 (API 26) covers ~95%+ of active devices. No Android version has raised the install-floor for minSdk.
-- Android 15 raised the **install** floor for `targetSdk` to 24 (not minSdk), but that is a platform enforcement on installation, not a recommendation.
-- `minSdk = 26` is fine. No need to raise it.
+- **Raised to 28.** Android 9.0 (API 28) covers ~98%+ of active devices. `AnimatedImageDecoder` for native animated WebP support requires API 28+.
+- `minSdk = 28` is correct for this project.
 
 ## Behavior changes in Android 15 (API 35) and Android 16 (API 36)
 
@@ -58,4 +57,4 @@ Source: [SDK Platform release notes](https://developer.android.com/tools/release
 3. **Predictive back becomes default** at API 36 — IME back gesture handling needs migration.
 4. **`dataSync` FGS timeout** at API 35 — if IME uses `dataSync` type, must implement `onTimeout()`.
 5. **Background network restrictions** at API 35 — network calls in IME must be lifecycle-aware.
-6. **`minSdk = 26` remains solid** — no pressure to raise.
+6. **`minSdk = 28` remains correct** — animated WebP support via `AnimatedImageDecoder` requires API 28+.

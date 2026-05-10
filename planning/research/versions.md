@@ -62,7 +62,7 @@
 |---|---|---|
 | compileSdk | 36 | Android 16 (API 36), required by AGP 9.x |
 | targetSdk | 36 | Android 16 (API 36), Google Play requirement from Aug 2026 |
-| minSdk | 26 | Android 8.0 (API 26) — see research/min-target-sdk.md |
+| minSdk | 28 | Android 9.0 (API 28) — AnimatedImageDecoder support |
 
 ## Notes
 

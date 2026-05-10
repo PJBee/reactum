@@ -2,7 +2,7 @@
 
 ## Setup Requirements (Navigation 2.8.0+)
 
--   **Navigation Compose**: `androidx.navigation:navigation-compose` 2.8.0+ (stable type-safe APIs as of 2.8.0; 2.9.0 adds KClass-based non-reified overloads and value class support)
+-   **Navigation Compose**: `androidx.navigation:navigation-compose` 2.8.0+ (stable type-safe APIs as of 2.8.0; 2.9.8 is current stable)
 -   **Kotlin Serialization plugin**: `org.jetbrains.kotlin.plugin.serialization`
 -   **kotlinx-serialization-json**: `org.jetbrains.kotlinx:kotlinx-serialization-json`
 
@@ -120,7 +120,7 @@ composable<Search>(
 -   **Back stack behavior**: `popBackStack<T>()` (class) pops all instances; `popBackStack(instance)` (object) pops to exact match — important distinction for routes with args
 -   **Circular navigation**: Navigating to same destination type with same args triggers no-op (no new back stack entry)
 -   **ViewModel integration**: `savedStateHandle.toRoute<T>()` works for extracting route params in ViewModels
--   **Navigation 2.9.0**: Adds non-reified `KClass<T>` overloads for `composable` (useful for reflection/proguard scenarios) and value class support
+-   **Navigation 2.9.8**: Current stable release
 -   **Argument validation**: No compile-time validation that passed args match destination expectations beyond type checking — runtime mismatches can still occur if `typeMap` is misconfigured
 -   **Bundle size limits**: Large serialized objects in navigation args may hit Bundle size limits (~1MB); consider passing IDs and fetching data instead
 
