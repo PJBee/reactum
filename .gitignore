@@ -41,3 +41,12 @@ google-services.json
 
 # Agent Zero project files
 .a0proj/
+
+# OS metadata
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
