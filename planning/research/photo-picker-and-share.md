@@ -11,6 +11,8 @@
   - Compose: `rememberLauncherForActivityResult(PickMultipleVisualMedia(5)) { uris -> ... }`.
 - `parseResult()` converts `Activity.onActivityResult` data to output type.
 - `getSynchronousResult()` — optional optimization to provide result without starting activity.
+- `PickVisualMediaRequest.Builder` (since 1.11.0-alpha): supports `setMaxItems()`, `isOrderedSelection` (user can reorder selection), `defaultTab` (`PhotosTab`/`VideosTab`), `accentColor`, and `setMediaCapabilitiesForTranscoding()` for HDR → SDR conversion (Android 13+).
+- **HDR transcoding** (Android 13+/API 33+): Pass `MediaCapabilities` to `setMediaCapabilitiesForTranscoding()` to request automatic HDR→SDR conversion. Unsupported HDR types are transcoded to SDR. 1-minute video limit. Requires Activity 1.11.0-alpha01+.
 - Source: [PickVisualMedia API ref](https://developer.android.com/reference/androidx/activity/result/contract/ActivityResultContracts.PickVisualMedia), [Photo Picker docs](https://developer.android.com/training/data-storage/shared/photo-picker)
 
 ## 2. Photo Picker Availability and Backport
@@ -94,11 +96,12 @@
   ```kotlin
   contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
   ```
-- **Limit**: 128 persisted grants on Android 9 and below; 512 on Android 11+.
+- **Limit**: 128 persisted grants on Android 9 and below; 512 on Android 11+; **5,000 media grants** total for photo picker URIs (excess evicts oldest).
 - **Only works with Storage Access Framework (SAF) URIs** — NOT for `ACTION_SEND` / `ACTION_PICK` / `MediaStore.ACTION_PICK_IMAGES` URIs.
   - `ACTION_SEND` recipients get transitory access only; must copy content locally for long-term access.
   - Photo picker URIs do NOT support `takePersistableUriPermission()` — access lasts until device restart or app stops.
 - **Cleanup**: Call `releasePersistableUriPermission(uri, flags)` when done to free slots.
+- **Android 14+ caveat**: `getParcelableExtra()` requires `EXTRA_ALLOW_MULTIPLE` flag for `ACTION_SEND_MULTIPLE` with `Uri[]`.
 - Sources: [Photo Picker docs — Persist access](https://developer.android.com/training/data-storage/shared/photo-picker#persist-media-file-access), [SO #69698865](https://stackoverflow.com/questions/69698865), [IssueTracker #149315521](https://issuetracker.google.com/issues/149315521), [UriPermission API ref](https://developer.android.com/reference/android/content/UriPermission)
 
 ### `INPUT_CONTENT_GRANT_READ_URI_PERMISSION`
