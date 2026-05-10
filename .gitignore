@@ -42,10 +42,13 @@ google-services.json
 # Agent Zero project files
 .a0proj/
 
+# Serena
+.serena/
+
 # OS metadata
 .DS_Store
 .DS_Store?
-._*
+._
 .Spotlight-V100
 .Trashes
 ehthumbs.db
