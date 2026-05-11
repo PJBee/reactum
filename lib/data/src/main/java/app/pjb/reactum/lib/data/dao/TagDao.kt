@@ -6,8 +6,8 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import app.pjb.reactum.lib.data.entity.Tag
-import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TagDao {
@@ -24,7 +24,7 @@ interface TagDao {
     suspend fun delete(tag: Tag)
 
     @Query("SELECT * FROM tag ORDER BY name ASC")
-    fun observeAll(): Flow<List<Tag>>
+    fun observeAll(): List<Tag>
 
     @Query("SELECT * FROM tag ORDER BY name ASC")
     suspend fun getAll(): List<Tag>
@@ -33,7 +33,6 @@ interface TagDao {
     suspend fun getById(tagId: Long): Tag?
 
     @Transaction
-    @Query("")
     suspend fun setTagsForImage(imageId: Long, tagIds: Set<Long>) {
         deleteAllFromImage(imageId)
         if (tagIds.isNotEmpty()) {

@@ -2,7 +2,7 @@ package app.pjb.reactum.source.local
 
 import android.net.Uri
 import app.pjb.reactum.lib.data.repository.ImageRepository
-import app.pjb.reactum.lib.data.repository.application
+
 import app.pjb.reactum.lib.data.store.ImageFileStore
 import app.pjb.reactum.source.api.Capability
 import app.pjb.reactum.source.api.ImageSource

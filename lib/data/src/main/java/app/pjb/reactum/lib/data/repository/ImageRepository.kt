@@ -3,16 +3,17 @@ package app.pjb.reactum.lib.data.repository
 import android.content.Context
 import android.net.Uri
 import app.pjb.reactum.lib.data.dao.ImageDao
+import app.pjb.reactum.lib.data.dao.SortOrderUpdate
 import app.pjb.reactum.lib.data.dao.TagDao
 import app.pjb.reactum.lib.data.db.AppDatabase
 import app.pjb.reactum.lib.data.entity.Image
 import app.pjb.reactum.lib.data.entity.ImageWithTags
 import app.pjb.reactum.lib.data.store.ImageFileStore
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -27,7 +28,7 @@ class ImageRepository(
     private val fileStore = ImageFileStore(context)
 
     fun observeAll(): Flow<List<ImageWithTags>> {
-        return imageDao.observeAll()
+        return flow { emit(imageDao.observeAll()) }
             .catch { emit(emptyList()) }
             .flowOn(Dispatchers.IO)
     }
@@ -36,7 +37,7 @@ class ImageRepository(
         return if (tagIds.isEmpty()) {
             observeAll()
         } else {
-            imageDao.imagesForTagsAny(tagIds)
+            flow { emit(imageDao.imagesForTagsAny(tagIds)) }
                 .catch { emit(emptyList()) }
                 .flowOn(Dispatchers.IO)
         }
@@ -46,28 +47,25 @@ class ImageRepository(
         source: Uri,
         displayName: String? = null,
         tagIds: Set<Long> = emptySet(),
-    ) = withContext(NonCancellable) {
+    ) {
         val stored = fileStore.import(source)
         val resolvedDisplayName = displayName?.takeIf { it.isNotBlank() }
             ?: SimpleDateFormat("EEEE, M/d/yy '@' h:mm a", Locale.getDefault()).format(System.currentTimeMillis())
 
+        val sortOrder = imageDao.nextSortOrder()
         val image = Image(
             fileName = stored.fileName,
             displayName = resolvedDisplayName,
             importedAt = System.currentTimeMillis(),
-            sortOrder = imageDao.nextSortOrder(),
+            sortOrder = sortOrder,
             width = stored.width,
             height = stored.height,
             mimeType = stored.mimeType,
         )
 
-        withContext(Dispatchers.IO) {
-            db.runInTransaction {
-                val imageId = imageDao.insert(image)
-                if (tagIds.isNotEmpty()) {
-                    tagDao.setTagsForImage(imageId, tagIds)
-                }
-            }
+        val imageId = imageDao.insert(image)
+        if (tagIds.isNotEmpty()) {
+            tagDao.setTagsForImage(imageId, tagIds)
         }
     }
 
@@ -78,18 +76,14 @@ class ImageRepository(
         imageDao.update(existing.copy(displayName = resolvedDisplayName))
     }
 
-    suspend fun delete(imageId: Long) = withContext(NonCancellable) {
-        withContext(Dispatchers.IO) {
-            db.runInTransaction {
-                val image = imageDao.queryById(imageId) ?: return@runInTransaction
-                fileStore.delete(image.fileName)
-                imageDao.delete(image)
-            }
-        }
+    suspend fun delete(imageId: Long) {
+        val image = imageDao.queryById(imageId) ?: return
+        fileStore.delete(image.fileName)
+        imageDao.delete(image)
     }
 
     suspend fun reorder(imageId: Long, toIndex: Int) {
-        val all = imageDao.observeAll().first()
+        val all = imageDao.observeAll()
         val current = all.indexOfFirst { it.image.id == imageId }
         if (current < 0 || toIndex !in 0 until all.size) return
 
@@ -98,7 +92,7 @@ class ImageRepository(
         mutable.add(toIndex, item)
 
         val updates = mutable.mapIndexed { index, img ->
-            ImageDao.SortOrderUpdate(img.id, index)
+            SortOrderUpdate(img.id, index)
         }
         imageDao.updateSortOrders(updates)
     }

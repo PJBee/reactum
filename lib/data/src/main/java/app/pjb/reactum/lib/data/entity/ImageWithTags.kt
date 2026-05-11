@@ -1,6 +1,7 @@
 package app.pjb.reactum.lib.data.entity
 
 import androidx.room.Embedded
+import androidx.room.Junction
 import androidx.room.Relation
 
 data class ImageWithTags(
@@ -11,7 +12,7 @@ data class ImageWithTags(
         parentColumn = "id",
         entityColumn = "id",
         associateBy = Junction(
-            ImageTagCrossRef::class,
+            value = ImageTagCrossRef::class,
             parentColumn = "imageId",
             entityColumn = "tagId",
         ),

@@ -5,11 +5,10 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Relation
 import androidx.room.Transaction
+import androidx.room.Update
 import app.pjb.reactum.lib.data.entity.Image
 import app.pjb.reactum.lib.data.entity.ImageWithTags
-import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ImageDao {
@@ -29,10 +28,9 @@ interface ImageDao {
     suspend fun queryById(imageId: Long): Image?
 
     @Query("SELECT * FROM image ORDER BY sortOrder ASC")
-    @Relation
-    fun observeAll(): Flow<List<ImageWithTags>>
-
     @Transaction
+    fun observeAll(): List<ImageWithTags>
+
     @Query(
         """
         SELECT DISTINCT i.* FROM image i
@@ -42,19 +40,23 @@ interface ImageDao {
         """,
     )
     @Transaction
-    fun imagesForTagsAny(tagIds: Set<Long>): Flow<List<ImageWithTags>>
+    fun imagesForTagsAny(tagIds: Set<Long>): List<ImageWithTags>
 
     @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM image")
     suspend fun nextSortOrder(): Int
 
-    data class SortOrderUpdate(val id: Long, val sortOrder: Int)
-
     @Transaction
-    @Query("")
     suspend fun updateSortOrders(pairs: List<SortOrderUpdate>) {
         pairs.forEach { updateSortOrder(it.id, it.sortOrder) }
     }
 
     @Query("UPDATE image SET sortOrder = :sortOrder WHERE id = :id")
     suspend fun updateSortOrder(id: Long, sortOrder: Int)
+
+    @Transaction
+    suspend fun insertWithSortOrder(image: Image): Long {
+        val sortOrder = nextSortOrder()
+        val updatedImage = image.copy(sortOrder = sortOrder)
+        return insert(updatedImage)
+    }
 }

@@ -5,11 +5,12 @@ import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
-import android.util.MimeTypeMap
-import androidx.core.database.getStringOrNull
-import androidx.core.provider.DocumentFile
+import android.webkit.MimeTypeMap
+import androidx.documentfile.provider.DocumentFile
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 data class StoredFile(
     val fileName: String,
@@ -36,7 +37,7 @@ class ImageFileStore(
 
     suspend fun import(
         source: Uri,
-    ): StoredFile = withContext(androidx.coroutines.Dispatchers.IO) {
+    ): StoredFile = withContext(Dispatchers.IO) {
         val displayName = resolveDisplayName(source)
         val mimeType = context.contentResolver.getType(source) ?: "image/png"
         val extension = deriveExtension(displayName, mimeType)
@@ -78,7 +79,7 @@ class ImageFileStore(
                 null,
             )?.use { cursor ->
                 if (cursor.moveToFirst()) {
-                    name = cursor.getStringOrNull(0)
+                    name = cursor.getString(0)
                 }
             }
         } catch (_: Exception) {
@@ -110,7 +111,7 @@ class ImageFileStore(
     }
 
     suspend fun delete(fileName: String) {
-        withContext(androidx.coroutines.Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             val file = File(imagesDir, fileName)
             if (file.exists()) {
                 file.delete()

@@ -37,6 +37,10 @@ dependencies {
     // Lifecycle (for compose integration)
     implementation(libs.lifecycle.runtime.compose)
 
+    // Core
+    implementation(libs.core.ktx)
+    implementation(libs.documentfile)
+
     // Source API
     implementation(project(":source:api"))
 }
