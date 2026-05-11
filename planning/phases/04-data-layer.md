@@ -17,6 +17,13 @@ Implement the Room database, DAOs, file store, repository, and DataStore prefere
 - [x] **Step 9 — `ImageRepository.kt`** — wraps DAOs + `ImageFileStore`. Methods: `observeAll()`, `observeForTags(tagIds: Set<Long>)` (delegates to `observeAll()` when empty), `import(source: Uri, displayName: String?, tagIds: Set<Long>)` (calls fileStore; empty/null `displayName` → formatted timestamp `EEEE, M/d/yy '@' h:mm a`; insert + cross-refs in one `withTransaction`; assigns `nextSortOrder`), `rename(imageId, newDisplayName)` (same fallback), `delete(imageId)` (delete file then row in transaction), `reorder(imageId, toIndex)` (recompute affected `sortOrder`s).
 - [x] **Step 10 — `AppPrefs.kt`** — DataStore Preferences wrapper. Define `enum class ThemeMode { System, Light, Dark }` and `enum class ViewMode { Grid, List }` here. Use top-level property delegate: `val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")`. **Corruption handling:** wrap flows with `.catch { emit(emptyPreferences()) }` to recover from corrupted DataStore files. **Compose integration:** use `collectAsStateWithLifecycle` (from `androidx.lifecycle:lifecycle-runtime-compose`) instead of raw `collectAsState` to respect lifecycle and avoid collecting when not visible. Nested accessors: `theme.mode: Flow<ThemeMode>` + `setMode`; `library.viewMode` + setter; `library.defaultTagId: Flow<Long?>` + setter; `library.lastTagFilter: Flow<Set<Long>>` + setter.
 
+## Notes
+
+- KSP2 requires `value =` parameter name on `Junction` annotation in `@Relation`. Without it, Room's KSP processor throws `MissingType`.
+- `Flow<List<T>>` return types with `@Relation` cause KSP processor failures. DAO methods return `List<T>`; repository wraps in `flow {}` for reactive Layer.
+- `SortOrderUpdate` moved out of `ImageDao` interface to top-level file to avoid KSP type resolution issues with nested types.
+- Service locator extensions moved to `app` module to avoid circular dependency (`lib:data` → `app` → `lib:data`).
+
 ## Dependencies
 
 - Phase 2: module skeletons (`lib/data/build.gradle.kts`)
