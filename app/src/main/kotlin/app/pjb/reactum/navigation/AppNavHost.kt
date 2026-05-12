@@ -56,6 +56,7 @@ fun AppNavHost(
                 navArgument("uris") {
                     type = NavType.StringArrayType
                     defaultValue = null
+                    nullable = true
                 }
             ),
         ) { backStackEntry ->
