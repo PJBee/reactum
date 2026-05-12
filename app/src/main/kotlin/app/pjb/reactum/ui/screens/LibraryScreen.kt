@@ -47,6 +47,7 @@ fun LibraryScreen(
     onNavigateToTags: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToImport: (uris: List<String>) -> Unit,
+    onNavigateToImageDetail: (imageId: Long) -> Unit,
 ) {
     val context = LocalContext.current
     val reactumApp = context.reactumApp
@@ -86,13 +87,6 @@ fun LibraryScreen(
                         expanded = showOverflowMenu,
                         onDismissRequest = { showOverflowMenu = false },
                     ) {
-                        DropdownMenuItem(
-                            text = { Text("Tag manager") },
-                            onClick = {
-                                onNavigateToTags()
-                                showOverflowMenu = false
-                            },
-                        )
                         DropdownMenuItem(
                             text = { Text("Settings") },
                             onClick = {
@@ -161,6 +155,8 @@ fun LibraryScreen(
                     onImageClick = { imageWithTags ->
                         if (selectionState.selectedIds.isNotEmpty()) {
                             vm.selection.value?.onToggle?.invoke(imageWithTags.image.id)
+                        } else {
+                            onNavigateToImageDetail(imageWithTags.image.id)
                         }
                     },
                     onImageLongClick = { imageWithTags ->

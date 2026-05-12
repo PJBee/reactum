@@ -12,14 +12,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.pjb.reactum.Import
-import app.pjb.reactum.Library
 import app.pjb.reactum.Settings
-import app.pjb.reactum.Tags
 import app.pjb.reactum.ui.screens.ImageDetailScreen
 import app.pjb.reactum.ui.screens.ImportScreen
-import app.pjb.reactum.ui.screens.LibraryScreen
+import app.pjb.reactum.ui.screens.MainScreen
 import app.pjb.reactum.ui.screens.SettingsScreen
-import app.pjb.reactum.ui.screens.TagsScreen
 
 @Composable
 fun AppNavHost(
@@ -28,7 +25,7 @@ fun AppNavHost(
 ) {
     val navController = rememberNavController()
 
-    var startDestination by remember { mutableStateOf<Any>(Library) }
+    var startDestination by remember { mutableStateOf<Any>("main") }
 
     androidx.compose.runtime.LaunchedEffect(importUris) {
         if (importUris != null && importUris.isNotEmpty()) {
@@ -41,16 +38,12 @@ fun AppNavHost(
         startDestination = startDestination,
         modifier = modifier,
     ) {
-        composable<Library> {
-            LibraryScreen(
-                onNavigateToTags = { navController.navigate(Tags) },
-                onNavigateToSettings = { navController.navigate(Settings()) },
+        composable("main") {
+            MainScreen(
                 onNavigateToImport = { uris -> navController.navigate("import/${uris.joinToString("|")}") },
+                onNavigateToSettings = { navController.navigate(Settings()) },
+                onNavigateToImageDetail = { imageId -> navController.navigate("image_detail/$imageId") },
             )
-        }
-
-        composable<Tags> {
-            TagsScreen(onNavigateBack = { navController.popBackStack() })
         }
 
         composable(
@@ -62,10 +55,11 @@ fun AppNavHost(
                     nullable = true
                 }
             ),
-        ) { backStackEntry ->
-            val uris = backStackEntry.arguments?.getStringArray("uris")?.toList() ?: emptyList()
-            ImportScreen(uris = uris, onNavigateBack = { navController.popBackStack() })
-        }
+            content = {
+                val uris = it.arguments?.getStringArray("uris")?.toList() ?: emptyList()
+                ImportScreen(uris = uris, onNavigateBack = { navController.popBackStack() })
+            },
+        )
 
         composable(
             route = "image_detail/{imageId}",
