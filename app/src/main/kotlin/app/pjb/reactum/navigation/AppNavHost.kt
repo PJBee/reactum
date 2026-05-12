@@ -1,13 +1,11 @@
 package app.pjb.reactum.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavHost
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -17,6 +15,7 @@ import app.pjb.reactum.Import
 import app.pjb.reactum.Library
 import app.pjb.reactum.Settings
 import app.pjb.reactum.Tags
+import app.pjb.reactum.ui.screens.ImageDetailScreen
 import app.pjb.reactum.ui.screens.ImportScreen
 import app.pjb.reactum.ui.screens.LibraryScreen
 import app.pjb.reactum.ui.screens.SettingsScreen
@@ -31,7 +30,7 @@ fun AppNavHost(
 
     var startDestination by remember { mutableStateOf<Any>(Library) }
 
-    LaunchedEffect(importUris) {
+    androidx.compose.runtime.LaunchedEffect(importUris) {
         if (importUris != null && importUris.isNotEmpty()) {
             startDestination = "import"
         }
@@ -43,7 +42,11 @@ fun AppNavHost(
         modifier = modifier,
     ) {
         composable<Library> {
-            LibraryScreen(onNavigateToTags = { navController.navigate(Tags) })
+            LibraryScreen(
+                onNavigateToTags = { navController.navigate(Tags) },
+                onNavigateToSettings = { navController.navigate(Settings()) },
+                onNavigateToImport = { uris -> navController.navigate("import/${uris.joinToString("|")}") },
+            )
         }
 
         composable<Tags> {
@@ -71,7 +74,7 @@ fun AppNavHost(
             ),
         ) { backStackEntry ->
             val imageId = backStackEntry.arguments?.getLong("imageId") ?: 0L
-            app.pjb.reactum.ui.screens.ImageDetailScreen(imageId = imageId, onNavigateBack = { navController.popBackStack() })
+            ImageDetailScreen(imageId = imageId, onNavigateBack = { navController.popBackStack() })
         }
 
         composable<Settings>(
