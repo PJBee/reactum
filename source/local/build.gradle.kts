@@ -20,4 +20,5 @@ android {
 dependencies {
     implementation(project(":source:api"))
     implementation(project(":lib:data"))
+    implementation(libs.coroutines.core)
 }

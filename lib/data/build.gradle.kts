@@ -17,6 +17,10 @@ android {
     }
 }
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     // Room
     implementation(libs.room.runtime)
@@ -29,4 +33,14 @@ dependencies {
     // Coroutines
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)
+
+    // Lifecycle (for compose integration)
+    implementation(libs.lifecycle.runtime.compose)
+
+    // Core
+    implementation(libs.core.ktx)
+    implementation(libs.documentfile)
+
+    // Source API
+    implementation(project(":source:api"))
 }
