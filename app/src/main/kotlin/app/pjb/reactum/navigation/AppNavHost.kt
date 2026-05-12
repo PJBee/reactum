@@ -12,7 +12,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.pjb.reactum.Import
-import app.pjb.reactum.Settings
 import app.pjb.reactum.ui.screens.ImageDetailScreen
 import app.pjb.reactum.ui.screens.ImportScreen
 import app.pjb.reactum.ui.screens.MainScreen
@@ -25,7 +24,7 @@ fun AppNavHost(
 ) {
     val navController = rememberNavController()
 
-    var startDestination by remember { mutableStateOf<Any>("main") }
+    var startDestination by remember { mutableStateOf<String>("main") }
 
     androidx.compose.runtime.LaunchedEffect(importUris) {
         if (importUris != null && importUris.isNotEmpty()) {
@@ -41,7 +40,7 @@ fun AppNavHost(
         composable("main") {
             MainScreen(
                 onNavigateToImport = { uris -> navController.navigate("import/${uris.joinToString("|")}") },
-                onNavigateToSettings = { navController.navigate(Settings()) },
+                onNavigateToSettings = { navController.navigate("settings") },
                 onNavigateToImageDetail = { imageId -> navController.navigate("image_detail/$imageId") },
             )
         }
@@ -71,10 +70,11 @@ fun AppNavHost(
             ImageDetailScreen(imageId = imageId, onNavigateBack = { navController.popBackStack() })
         }
 
-        composable<Settings>(
+        composable(
+            route = "settings",
             deepLinks = listOf(
                 androidx.navigation.navDeepLink {
-                    uriPattern = "https://${Settings.DEEP_LINK_BASE_PATH}/"
+                    uriPattern = "https://android.settings.APPLICATION_SETTINGS/"
                 }
             ),
         ) {
