@@ -1,14 +1,8 @@
 package app.pjb.reactum.lib.compose.ime
 
 import android.inputmethodservice.InputMethodService
-import android.os.Bundle
-import android.view.View
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewTreeLifecycleOwner
-import androidx.compose.ui.platform.ViewTreeSavedStateRegistryOwner
-import androidx.compose.ui.platform.ViewTreeViewModelStoreOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ServiceLifecycleDispatcher
@@ -25,17 +19,18 @@ abstract class LifecycleInputMethodService :
     SavedStateRegistryOwner {
 
     private var _lifecycleDispatcher: ServiceLifecycleDispatcher? = null
-    private val viewModelStore = ViewModelStore()
+    private val _viewModelStore = ViewModelStore()
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
 
-    override val viewModelStore: ViewModelStore get() = viewModelStore
+    override val viewModelStore: ViewModelStore get() = _viewModelStore
     override val savedStateRegistry: SavedStateRegistry get() = savedStateRegistryController.savedStateRegistry
 
-    override fun getLifecycle(): Lifecycle {
-        val dispatcher = _lifecycleDispatcher
-            ?: throw IllegalStateException("Lifecycle is not available before onCreate()")
-        return dispatcher.lifecycle
-    }
+    override val lifecycle: Lifecycle
+        get() {
+            val dispatcher = _lifecycleDispatcher
+                ?: throw IllegalStateException("Lifecycle is not available before onCreate()")
+            return dispatcher.lifecycle
+        }
 
     override fun onCreate() {
         if (_lifecycleDispatcher == null) {
@@ -44,7 +39,6 @@ abstract class LifecycleInputMethodService :
         _lifecycleDispatcher!!.onServicePreSuperOnCreate()
         super.onCreate()
         savedStateRegistryController.performRestore(null)
-        enableEdgeToEdge()
     }
 
     override fun onBindInput() {
@@ -53,7 +47,6 @@ abstract class LifecycleInputMethodService :
     }
 
     override fun onUnbindInput() {
-        _lifecycleDispatcher!!.onServicePreSuperOnUnbind()
         super.onUnbindInput()
     }
 
@@ -64,17 +57,8 @@ abstract class LifecycleInputMethodService :
     }
 
     fun setupComposeView(composeView: ComposeView) {
-        composeView.setViewCompositionConfiguration(
-            androidx.compose.ui.platform.ComposeView.Configuration(
-                androidx.compose.ui.platform.ComposeView.DisposeOnViewTreeLifecycleDestroyed()
-            )
-        )
-
-        val decorView = window?.decorView
-        if (decorView != null) {
-            ViewTreeLifecycleOwner.set(decorView, this)
-            ViewTreeViewModelStoreOwner.set(decorView, this)
-            ViewTreeSavedStateRegistryOwner.set(decorView, this)
+        composeView.setContent {
+            // Content is set by AbstractComposeRoot
         }
     }
 }

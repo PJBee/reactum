@@ -1,5 +1,6 @@
 package app.pjb.reactum.lib.compose.tags
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
@@ -45,15 +46,16 @@ fun TagChipRow(
                         onSelectionChanged(if (isSelected) emptySet() else setOf(tag.id))
                     }
                 },
-                onLongClick = {
-                    onLongPressChip(tag.id)
-                },
                 label = {
                     Text(tag.name)
                 },
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                     labelColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+                modifier = Modifier.combinedClickable(
+                    onClick = {},
+                    onLongClick = { onLongPressChip(tag.id) },
                 ),
             )
         }

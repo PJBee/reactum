@@ -5,6 +5,7 @@ import android.provider.MediaStore
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,8 +26,8 @@ class MainActivity : ComponentActivity() {
     private val _importUris = MutableSharedFlow<List<String>>(extraBufferCapacity = 1)
     val importUris = _importUris.asSharedFlow()
 
-    override fun onCreate(intent: android.content.Intent?) {
-        super.onCreate(intent)
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         handleIntent(intent)

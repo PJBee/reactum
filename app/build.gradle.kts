@@ -57,6 +57,9 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.gif)
 
+    // Material
+    implementation(libs.material)
+
     // Reorderable
     implementation(libs.reorderable)
 
@@ -65,4 +68,7 @@ dependencies {
 
     // Coroutines
     implementation(libs.coroutines.android)
+
+    // DataStore
+    implementation(libs.datastore.preferences)
 }

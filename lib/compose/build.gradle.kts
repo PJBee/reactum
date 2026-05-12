@@ -35,6 +35,7 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.foundation)
     implementation(libs.compose.animation)
+    implementation(libs.compose.material3.icons.extended)
 
     // Coil
     implementation(libs.coil.compose)
@@ -42,6 +43,9 @@ dependencies {
 
     // Reorderable
     implementation(libs.reorderable)
+
+    // Activity
+    implementation(libs.activity.compose)
 
     // Lifecycle
     implementation(libs.lifecycle.runtime.compose)

@@ -13,22 +13,24 @@ val LocalImageRepository = staticCompositionLocalOf<ImageRepository> {
     error("LocalImageRepository not provided")
 }
 
-val LocalEditorInstance = staticCompositionLocalOf<Any?>(null)
+val LocalEditorInstance = staticCompositionLocalOf<Any?> { null }
 
 val LocalInputFeedbackController = staticCompositionLocalOf<InputFeedbackController?> { null }
 
 abstract class AbstractComposeRoot(
-    context: Context,
-) : ComposeView(context) {
+    private val context: Context,
+) {
 
     protected abstract val picker: @Composable () -> Unit
+
+    private val composeView = ComposeView(context)
 
     init {
         setComposableContent()
     }
 
     private fun setComposableContent() {
-        setContent {
+        composeView.setContent {
             AppTheme {
                 CompositionLocalProvider(
                     LocalImageRepository provides getImageRepository(),
@@ -40,6 +42,8 @@ abstract class AbstractComposeRoot(
             }
         }
     }
+
+    fun getComposeView(): ComposeView = composeView
 
     @Composable
     protected abstract fun getImageRepository(): ImageRepository

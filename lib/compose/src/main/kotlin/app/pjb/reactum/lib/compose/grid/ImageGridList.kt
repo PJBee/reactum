@@ -1,6 +1,5 @@
 package app.pjb.reactum.lib.compose.grid
 
-import androidx.compose.foundation.CombinedClickableModifier
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -12,10 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.items as listItems
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -38,9 +38,9 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.ReorderableLazyGridState
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import app.pjb.reactum.lib.compose.selection.SelectionState
+import app.pjb.reactum.lib.compose.tags.TagChipRow
 import app.pjb.reactum.lib.data.entity.ImageWithTags
 import app.pjb.reactum.lib.data.entity.Tag
 import app.pjb.reactum.lib.data.prefs.ViewMode
@@ -100,24 +100,33 @@ private fun ImageGrid(
     LazyVerticalGrid(
         columns = GridCells.Adaptive(96.dp),
         state = lazyGridState,
-        modifier = modifier
-            .fillMaxSize()
-            .then(if (reorderableState != null) Modifier.reorderable(reorderableState) else Modifier),
+        modifier = modifier.fillMaxSize(),
     ) {
-        items(images, key = { it.image.id }) { imageWithTags ->
-            val imageId = imageWithTags.image.id
+        gridItems(images, key = { it.image.id }) { iwts ->
+            val imageId = iwts.image.id
             val isSelected = selection?.isSelected(imageId) ?: false
 
-            ReorderableItem(
-                reorderableLazyGridState = reorderableState!!,
-                key = imageId,
-            ) { isDragging ->
+            if (reorderableState != null) {
+                ReorderableItem(
+                    state = reorderableState,
+                    key = imageId,
+                ) { isDragging ->
+                    ImageGridItem(
+                        imageWithTags = iwts,
+                        isSelected = isSelected,
+                        onClick = { onImageClick?.invoke(iwts) },
+                        onLongClick = { onImageLongClick?.invoke(iwts) },
+                        isDragging = isDragging,
+                        tagsForImage = tagsForImage,
+                    )
+                }
+            } else {
                 ImageGridItem(
-                    imageWithTags = imageWithTags,
+                    imageWithTags = iwts,
                     isSelected = isSelected,
-                    onClick = { onImageClick?.invoke(imageWithTags) },
-                    onLongClick = { onImageLongClick?.invoke(imageWithTags) },
-                    isDragging = isDragging,
+                    onClick = { onImageClick?.invoke(iwts) },
+                    onLongClick = { onImageLongClick?.invoke(iwts) },
+                    isDragging = false,
                     tagsForImage = tagsForImage,
                 )
             }
@@ -141,12 +150,12 @@ private fun ImageRowList(
         state = listState,
         modifier = modifier.fillMaxSize(),
     ) {
-        items(images, key = { it.image.id }) { imageWithTags ->
+        listItems(images, key = { it.image.id }) { iwts ->
             ImageListItem(
-                imageWithTags = imageWithTags,
+                imageWithTags = iwts,
                 selection = selection,
-                onClick = { onImageClick?.invoke(imageWithTags) },
-                onLongClick = { onImageLongClick?.invoke(imageWithTags) },
+                onClick = { onImageClick?.invoke(iwts) },
+                onLongClick = { onImageLongClick?.invoke(iwts) },
                 tagChipRowContentPadding = tagChipRowContentPadding,
                 tagsForImage = tagsForImage,
             )
@@ -158,8 +167,8 @@ private fun ImageRowList(
 private fun ImageGridItem(
     imageWithTags: ImageWithTags,
     isSelected: Boolean,
-    onClick: (() -> Unit)?,
-    onLongClick: (() -> Unit)?,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
     isDragging: Boolean,
     tagsForImage: (Long) -> List<Tag>,
 ) {
@@ -202,8 +211,8 @@ private fun ImageGridItem(
 private fun ImageListItem(
     imageWithTags: ImageWithTags,
     selection: SelectionState?,
-    onClick: (() -> Unit)?,
-    onLongClick: (() -> Unit)?,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
     tagChipRowContentPadding: androidx.compose.foundation.layout.PaddingValues,
     tagsForImage: (Long) -> List<Tag>,
 ) {
@@ -255,7 +264,7 @@ private fun ImageListItem(
                 if (tags.isNotEmpty()) {
                     TagChipRow(
                         tags = tags,
-                        selectedIds = emptySet(),
+                        selectedIds = emptySet<Long>(),
                         multiSelect = false,
                         onSelectionChanged = {},
                         onLongPressChip = {},

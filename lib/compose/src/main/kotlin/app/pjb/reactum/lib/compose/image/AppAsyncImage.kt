@@ -11,11 +11,8 @@ import androidx.compose.ui.platform.LocalContext
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
-import coil3.decoder.animated.AnimatedImageDecoder
-import coil3.decoder.gif.GifDecoder
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import android.os.Build
 
 val LocalReactumImageLoader = compositionLocalOf<ImageLoader> {
     error("No ImageLoader provided. Use LocalReactumImageLoader in a composition that provides one.")
@@ -30,20 +27,7 @@ fun AppAsyncImage(
 ) {
     val context = LocalContext.current
     val imageLoader = remember(context) {
-        val loader = SingletonImageLoader.getOrDefault(context)
-        if (loader != null) {
-            loader
-        } else {
-            ImageLoader.Builder(context.applicationContext)
-                .components {
-                    if (Build.VERSION.SDK_INT >= 28) {
-                        add(AnimatedImageDecoder.Factory())
-                    } else {
-                        add(GifDecoder.Factory())
-                    }
-                }
-                .build()
-        }
+        SingletonImageLoader.get(context)
     }
 
     CompositionLocalProvider(LocalReactumImageLoader provides imageLoader) {

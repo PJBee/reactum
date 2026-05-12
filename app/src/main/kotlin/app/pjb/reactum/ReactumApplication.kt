@@ -6,15 +6,12 @@ import app.pjb.reactum.lib.data.db.AppDatabase
 import app.pjb.reactum.lib.data.prefs.AppPrefs
 import app.pjb.reactum.lib.data.prefs.settingsDataStore
 import app.pjb.reactum.lib.data.repository.ImageRepository
-import app.pjb.reactum.lib.data.repository.application
-import app.pjb.reactum.lib.data.repository.imageFileStore
-import app.pjb.reactum.lib.data.repository.imageRepository
 import app.pjb.reactum.lib.data.store.ImageFileStore
 import app.pjb.reactum.source.api.ImageSourceRegistry
 import app.pjb.reactum.source.local.LocalLibrarySource
 import coil3.SingletonImageLoader
-import coil3.decoder.animated.AnimatedImageDecoder
-import coil3.decoder.gif.GifDecoder
+import coil3.gif.AnimatedImageDecoder
+import coil3.gif.GifDecoder
 
 class ReactumApplication : Application(), SingletonImageLoader.Factory {
 
@@ -51,8 +48,17 @@ class ReactumApplication : Application(), SingletonImageLoader.Factory {
 
 fun android.content.Context.imageLoader(): coil3.ImageLoader = SingletonImageLoader.get(this)
 
-val android.content.Context.database: AppDatabase
-    get() = applicationContext.application.database
+val android.content.Context.reactumApp: ReactumApplication
+    get() = applicationContext as ReactumApplication
 
-val android.content.Context.imagePrefs: AppPrefs
-    get() = applicationContext.appPrefs
+val android.content.Context.database: AppDatabase
+    get() = reactumApp.database
+
+val android.content.Context.imageRepository: app.pjb.reactum.lib.data.repository.ImageRepository
+    get() = reactumApp.imageRepository
+
+val android.content.Context.imageFileStore: ImageFileStore
+    get() = reactumApp.imageFileStore
+
+val android.content.Context.appPrefs: AppPrefs
+    get() = reactumApp.appPrefs

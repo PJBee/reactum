@@ -1,6 +1,8 @@
 package app.pjb.reactum.source.local
 
 import android.net.Uri
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import app.pjb.reactum.lib.data.repository.ImageRepository
 
 import app.pjb.reactum.lib.data.store.ImageFileStore
@@ -24,18 +26,18 @@ class LocalLibrarySource(
         val filtered = if (query.isBlank()) {
             items
         } else {
-            items.filter { imageWithTags ->
-                imageWithTags.image.displayName.contains(query, ignoreCase = true)
-                    || imageWithTags.tags.any { it.name.contains(query, ignoreCase = true) }
+            items.filter { iwts ->
+                iwts.image.displayName.contains(query, ignoreCase = true)
+                    || iwts.tags.any { it.name.contains(query, ignoreCase = true) }
             }
         }
-        return SourceResult(filtered.map { imageWithTags ->
+        return SourceResult(filtered.map { iwts ->
             SourceImage(
                 sourceId = id,
-                remoteId = imageWithTags.image.fileName,
-                previewUri = fileStore.providerUriFor(imageWithTags.image.fileName),
-                mimeType = imageWithTags.image.mimeType,
-                attribution = imageWithTags.image.displayName,
+                remoteId = iwts.image.fileName,
+                previewUri = fileStore.providerUriFor(iwts.image.fileName),
+                mimeType = iwts.image.mimeType,
+                attribution = iwts.image.displayName,
             )
         }, nextPage = null)
     }
