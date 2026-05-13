@@ -21,10 +21,11 @@ import java.util.Locale
 
 class ImageRepository(
     context: Context,
+    private val db: AppDatabase? = null,
 ) {
-    private val db: AppDatabase = AppDatabase.build(context)
-    private val imageDao: ImageDao = db.imageDao()
-    private val tagDao: TagDao = db.tagDao()
+    private val database: AppDatabase = db ?: AppDatabase.build(context)
+    private val imageDao: ImageDao = database.imageDao()
+    private val tagDao: TagDao = database.tagDao()
     private val fileStore = ImageFileStore(context)
 
     fun observeAll(): Flow<List<ImageWithTags>> {
@@ -112,5 +113,37 @@ class ImageRepository(
     suspend fun deleteTag(tagId: Long) {
         val tag = tagDao.getById(tagId) ?: return
         tagDao.delete(tag)
+    }
+
+    fun observeSingleWithTags(imageId: Long): Flow<ImageWithTags?> {
+        return flow {
+            emit(imageDao.observeSingleWithTags(imageId))
+        }.catch { emit(null) }.flowOn(Dispatchers.IO)
+    }
+
+    suspend fun bulkDelete(imageIds: Set<Long>) {
+        withContext(Dispatchers.IO) {
+            val images = imageIds.mapNotNull { imageDao.queryById(it) }
+            if (images.isNotEmpty()) {
+                images.forEach { fileStore.delete(it.fileName) }
+                imageDao.bulkDeleteRefs(imageIds.toList())
+                imageDao.bulkDelete(images)
+            }
+        }
+    }
+
+    suspend fun bulkAddTag(imageIds: Set<Long>, tagId: Long) {
+        withContext(Dispatchers.IO) {
+            imageIds.forEach { id ->
+                tagDao.insertRefs(
+                    listOf(app.pjb.reactum.lib.data.entity.ImageTagCrossRef(id, tagId)),
+                )
+            }
+        }
+    }
+
+    suspend fun renameTag(tagId: Long, newName: String) {
+        val tag = tagDao.getById(tagId) ?: return
+        tagDao.update(tag.copy(name = newName))
     }
 }

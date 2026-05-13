@@ -4,7 +4,7 @@ plugins {
 
 android {
     namespace = "app.pjb.reactum.source.local"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 28

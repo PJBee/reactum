@@ -7,12 +7,12 @@ plugins {
 
 android {
     namespace = "app.pjb.reactum"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "app.pjb.reactum"
         minSdk = 28
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 1
         versionName = "1.0"
 
@@ -43,7 +43,9 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.foundation)
     implementation(libs.compose.animation)
+    implementation(libs.compose.material3.icons.extended)
     implementation(libs.activity.compose)
+    implementation(libs.lifecycle.viewmodel)
 
     // Navigation
     implementation(libs.navigation.compose)
@@ -71,4 +73,28 @@ dependencies {
 
     // DataStore
     implementation(libs.datastore.preferences)
+
+    // Room
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+
+    // DocumentFile
+    implementation(libs.documentfile)
+
+    // Core KTX
+    implementation(libs.core.ktx)
+
+    // Testing
+    testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.mockk)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.kotlin.test)
+    androidTestImplementation(libs.junit.ext)
+    androidTestImplementation(libs.espresso.core)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.ui.test.junit4)
+    androidTestImplementation(libs.robolectric)
+    debugImplementation(libs.ui.tooling)
+    debugImplementation(libs.ui.test.manifest)
 }

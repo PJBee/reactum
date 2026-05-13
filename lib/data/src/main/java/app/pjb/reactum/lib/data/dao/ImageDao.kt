@@ -59,4 +59,14 @@ interface ImageDao {
         val updatedImage = image.copy(sortOrder = sortOrder)
         return insert(updatedImage)
     }
+
+    @Query("SELECT * FROM image WHERE id = :imageId")
+    @Transaction
+    suspend fun observeSingleWithTags(imageId: Long): ImageWithTags?
+
+    @Query("DELETE FROM image_tag WHERE imageId IN (:imageIds)")
+    suspend fun bulkDeleteRefs(imageIds: List<Long>)
+
+    @Delete
+    suspend fun bulkDelete(images: List<Image>)
 }

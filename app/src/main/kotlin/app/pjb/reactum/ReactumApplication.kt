@@ -1,7 +1,6 @@
 package app.pjb.reactum
 
 import android.app.Application
-import android.os.Build
 import app.pjb.reactum.lib.data.db.AppDatabase
 import app.pjb.reactum.lib.data.prefs.AppPrefs
 import app.pjb.reactum.lib.data.prefs.settingsDataStore
@@ -36,11 +35,7 @@ class ReactumApplication : Application(), SingletonImageLoader.Factory {
     override fun newImageLoader(context: android.content.Context): coil3.ImageLoader {
         return coil3.ImageLoader.Builder(context.applicationContext)
             .components {
-                if (Build.VERSION.SDK_INT >= 28) {
-                    add(AnimatedImageDecoder.Factory())
-                } else {
-                    add(GifDecoder.Factory())
-                }
+                add(AnimatedImageDecoder.Factory())
             }
             .build()
     }

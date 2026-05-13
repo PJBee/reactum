@@ -49,9 +49,9 @@ import app.pjb.reactum.lib.data.prefs.ViewMode
 fun ImageGridList(
     images: List<ImageWithTags>,
     viewMode: ViewMode,
+    modifier: Modifier = Modifier,
     onReorder: ((from: Int, to: Int) -> Unit)? = null,
     selection: SelectionState? = null,
-    modifier: Modifier = Modifier,
     onImageClick: ((ImageWithTags) -> Unit)? = null,
     onImageLongClick: ((ImageWithTags) -> Unit)? = null,
     tagChipRowContentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),

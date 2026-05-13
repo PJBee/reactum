@@ -1,0 +1,162 @@
+package app.pjb.reactum.ui
+
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertIsSelected
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.pjb.reactum.ui.screens.MainScreen
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [30])
+class MainScreenTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun bottom_nav_shows_library_tags_and_settings_items() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Library").assertExists()
+        composeRule.onNodeWithText("Tags").assertExists()
+        composeRule.onNodeWithText("Settings").assertExists()
+    }
+
+    @Test
+    fun library_tab_is_selected_by_default() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Library").assertIsSelected()
+    }
+
+    @Test
+    fun switching_to_tags_tab_shows_tags_screen() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Tags").performClick()
+        composeRule.onNodeWithText("No tags yet").assertExists()
+    }
+
+    @Test
+    fun switching_to_settings_tab_shows_settings_screen() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithText("Settings").assertExists()
+    }
+
+    @Test
+    fun checkbox_is_present_on_library_tab() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithContentDescription("Select").assertExists()
+    }
+
+    @Test
+    fun checkbox_not_present_on_tags_tab() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Tags").performClick()
+        composeRule.onNodeWithContentDescription("Select").assertDoesNotExist()
+    }
+
+    @Test
+    fun checkbox_not_present_on_settings_tab() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithContentDescription("Select").assertDoesNotExist()
+    }
+
+    @Test
+    fun fab_is_present_on_library_tab() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithContentDescription("Add").assertExists()
+    }
+
+    @Test
+    fun fab_not_present_on_tags_tab() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Tags").performClick()
+        composeRule.onNodeWithContentDescription("Add").assertDoesNotExist()
+    }
+
+    @Test
+    fun fab_not_present_on_settings_tab() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithContentDescription("Add").assertDoesNotExist()
+    }
+
+    @Test
+    fun tags_fab_has_standard_content_description() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Tags").performClick()
+        composeRule.onNodeWithContentDescription("Add").assertExists()
+    }
+}
