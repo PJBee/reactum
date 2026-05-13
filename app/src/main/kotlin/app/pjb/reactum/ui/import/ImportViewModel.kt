@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 data class ImportItem(
     val uri: String,
@@ -27,7 +26,7 @@ data class ImportItem(
 )
 
 class ImportViewModel(
-    private val context: Context,
+    context: Context,
     private val repository: ImageRepository,
     private val fileStore: ImageFileStore,
     private val prefs: app.pjb.reactum.lib.data.prefs.AppPrefs,
@@ -48,7 +47,7 @@ class ImportViewModel(
 
     init {
         for (uriStr in uris) {
-            val uri = Uri.parse(uriStr)
+            val uri = uriStr.toUri()
             val displayName = resolveDisplayName(context, uri)
             val mimeType = context.contentResolver.getType(uri)
             _items.add(
@@ -129,10 +128,12 @@ class ImportViewModel(
                 item.tagIds
             }
             repository.import(
-                source = Uri.parse(item.uri),
+                source = item.uri.toUri(),
                 displayName = item.displayName,
                 tagIds = effectiveTagIds,
             )
         }
     }
 }
+
+fun String.toUri(): android.net.Uri = android.net.Uri.parse(this)!!

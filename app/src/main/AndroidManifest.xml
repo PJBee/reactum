@@ -4,6 +4,7 @@
     <application
         android:name=".ReactumApplication"
         android:enableOnBackInvokedCallback="true"
+        tools:targetApi="33"
         android:theme="@style/Theme.Reactum">
 
         <activity

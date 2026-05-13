@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "app.pjb.reactum.lib.data"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 28
@@ -49,11 +49,11 @@ dependencies {
     implementation(project(":source:api"))
 
     // Testing
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
-    testImplementation("androidx.room:room-testing:2.8.4")
-    testImplementation("org.mockito:mockito-core:5.19.0")
-    testImplementation("org.robolectric:robolectric:4.14.1")
-    testImplementation("androidx.test:core:1.7.0")
-    testImplementation("org.jetbrains.kotlin:kotlin-test:2.3.21")
+    testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.room.testing)
+    testImplementation(libs.mockito.core)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.test.core)
+    testImplementation(libs.kotlin.test)
 }
