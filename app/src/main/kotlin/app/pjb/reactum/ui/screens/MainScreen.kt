@@ -15,10 +15,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Label
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,8 +25,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -53,7 +52,6 @@ import app.pjb.reactum.database
 import app.pjb.reactum.imageRepository
 import app.pjb.reactum.lib.compose.grid.ImageGridList
 import app.pjb.reactum.lib.compose.icons.ViewModeToggleIcon
-import app.pjb.reactum.lib.compose.selection.SelectionState
 import app.pjb.reactum.lib.compose.tags.TagChipRow
 import app.pjb.reactum.lib.data.entity.Tag
 import app.pjb.reactum.lib.data.prefs.ViewMode
@@ -74,7 +72,7 @@ fun MainScreen(
     val tabs = listOf(
         MainScreenTab(stringResource(R.string.tab_library), Icons.Default.Home),
         MainScreenTab(stringResource(R.string.tab_tags), Icons.Default.Label),
-        MainScreenTab(stringResource(R.string.tab_settings), null),
+        MainScreenTab(stringResource(R.string.tab_settings), Icons.Default.Settings),
     )
 
     BackHandler {
@@ -86,7 +84,7 @@ fun MainScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {},
+                title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     if (selectedTab == 0) {
                         val context = LocalContext.current
@@ -96,55 +94,16 @@ fun MainScreen(
                             LibraryViewModel(reactumApp.imageRepository, prefs)
                         }
                         val viewMode by vm.viewMode.collectAsStateWithLifecycle()
-                        val selectionState by vm.selection.collectAsStateWithLifecycle()
 
                         ViewModeToggleIcon(
                             viewMode = viewMode,
                             onToggle = vm::setViewMode,
                         )
 
-                        var showOverflowMenu by remember { mutableStateOf(false) }
-                        var showDeleteConfirm by remember { mutableStateOf(false) }
-
-                        IconButton(onClick = { showOverflowMenu = true }) {
+                        IconButton(onClick = {}) {
                             Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = "More options",
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showOverflowMenu,
-                            onDismissRequest = { showOverflowMenu = false },
-                        ) {
-                            if (selectionState.selectedIds.isNotEmpty()) {
-                                DropdownMenuItem(
-                                    text = { Text("Delete selected (${selectionState.selectedIds.size})") },
-                                    onClick = {
-                                        showDeleteConfirm = true
-                                        showOverflowMenu = false
-                                    },
-                                )
-                            }
-                        }
-
-                        if (showDeleteConfirm) {
-                            AlertDialog(
-                                onDismissRequest = { showDeleteConfirm = false },
-                                title = { Text("Delete images") },
-                                text = { Text("Are you sure you want to delete ${selectionState.selectedIds.size} selected images?") },
-                                confirmButton = {
-                                    TextButton(onClick = {
-                                        vm.bulkDelete(selectionState.selectedIds)
-                                        showDeleteConfirm = false
-                                    }) {
-                                        Text("Delete")
-                                    }
-                                },
-                                dismissButton = {
-                                    TextButton(onClick = { showDeleteConfirm = false }) {
-                                        Text("Cancel")
-                                    }
-                                },
+                                imageVector = Icons.Default.CheckBoxOutlineBlank,
+                                contentDescription = "Select",
                             )
                         }
                     }
@@ -154,16 +113,15 @@ fun MainScreen(
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ),
             )
-            TabRow(
-                selectedTabIndex = selectedTab,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-            ) {
+        },
+        bottomBar = {
+            NavigationBar {
                 tabs.forEachIndexed { index, tab ->
-                    Tab(
+                    NavigationBarItem(
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
-                        text = { Text(tab.label) },
-                        icon = tab.icon?.let { { Icon(it, contentDescription = tab.label) } },
+                        icon = { tab.icon?.let { Icon(it, contentDescription = tab.label) } },
+                        label = { Text(tab.label) },
                     )
                 }
             }
@@ -278,13 +236,13 @@ fun MainScreen(
                             selection = if (selectionState.selectedIds.isNotEmpty()) selectionState else null,
                             onImageClick = { imageWithTags ->
                                 if (selectionState.selectedIds.isNotEmpty()) {
-                                    vm.selection.value?.onToggle?.invoke(imageWithTags.image.id)
+                                    vm.selection.value.onToggle.invoke(imageWithTags.image.id)
                                 } else {
                                     onNavigateToImageDetail(imageWithTags.image.id)
                                 }
                             },
                             onImageLongClick = { imageWithTags ->
-                                vm.selection.value?.onToggle?.invoke(imageWithTags.image.id)
+                                vm.selection.value.onToggle.invoke(imageWithTags.image.id)
                             },
                             tagsForImage = { imageId ->
                                 images.find { it.image.id == imageId }?.tags ?: emptyList()

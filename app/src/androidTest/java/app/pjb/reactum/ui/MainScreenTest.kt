@@ -20,7 +20,7 @@ class MainScreenTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun tab_row_shows_library_tags_and_settings_tabs() {
+    fun bottom_nav_shows_library_tags_and_settings_items() {
         composeRule.setContent {
             MainScreen(
                 onNavigateToImport = {},
@@ -34,7 +34,7 @@ class MainScreenTest {
     }
 
     @Test
-    fun library_tab_is_active_by_default() {
+    fun library_tab_is_selected_by_default() {
         composeRule.setContent {
             MainScreen(
                 onNavigateToImport = {},
@@ -56,5 +56,56 @@ class MainScreenTest {
 
         composeRule.onNodeWithText("Tags").performClick()
         composeRule.onNodeWithText("No tags yet").assertExists()
+    }
+
+    @Test
+    fun switching_to_settings_tab_shows_settings_screen() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithText("Settings").assertExists()
+    }
+
+    @Test
+    fun checkbox_is_present_on_library_tab() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithContentDescription("Select").assertExists()
+    }
+
+    @Test
+    fun checkbox_not_present_on_tags_tab() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Tags").performClick()
+        composeRule.onNodeWithContentDescription("Select").assertDoesNotExist()
+    }
+
+    @Test
+    fun checkbox_not_present_on_settings_tab() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithContentDescription("Select").assertDoesNotExist()
     }
 }
