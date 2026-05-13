@@ -108,4 +108,55 @@ class MainScreenTest {
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.onNodeWithContentDescription("Select").assertDoesNotExist()
     }
+
+    @Test
+    fun fab_is_present_on_library_tab() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithContentDescription("Add").assertExists()
+    }
+
+    @Test
+    fun fab_not_present_on_tags_tab() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Tags").performClick()
+        composeRule.onNodeWithContentDescription("Add").assertDoesNotExist()
+    }
+
+    @Test
+    fun fab_not_present_on_settings_tab() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithContentDescription("Add").assertDoesNotExist()
+    }
+
+    @Test
+    fun tags_fab_has_standard_content_description() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Tags").performClick()
+        composeRule.onNodeWithContentDescription("Add").assertExists()
+    }
 }
