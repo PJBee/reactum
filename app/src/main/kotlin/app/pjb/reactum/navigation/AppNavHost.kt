@@ -15,7 +15,6 @@ import app.pjb.reactum.Import
 import app.pjb.reactum.ui.screens.ImageDetailScreen
 import app.pjb.reactum.ui.screens.ImportScreen
 import app.pjb.reactum.ui.screens.MainScreen
-import app.pjb.reactum.ui.screens.SettingsScreen
 
 @Composable
 fun AppNavHost(
@@ -40,7 +39,6 @@ fun AppNavHost(
         composable("main") {
             MainScreen(
                 onNavigateToImport = { uris -> navController.navigate("import/${uris.joinToString("|")}") },
-                onNavigateToSettings = { navController.navigate("settings") },
                 onNavigateToImageDetail = { imageId -> navController.navigate("image_detail/$imageId") },
             )
         }
@@ -68,17 +66,6 @@ fun AppNavHost(
         ) { backStackEntry ->
             val imageId = backStackEntry.arguments?.getLong("imageId") ?: 0L
             ImageDetailScreen(imageId = imageId, onNavigateBack = { navController.popBackStack() })
-        }
-
-        composable(
-            route = "settings",
-            deepLinks = listOf(
-                androidx.navigation.navDeepLink {
-                    uriPattern = "https://android.settings.APPLICATION_SETTINGS/"
-                }
-            ),
-        ) {
-            SettingsScreen(onNavigateBack = { navController.popBackStack() })
         }
     }
 }
