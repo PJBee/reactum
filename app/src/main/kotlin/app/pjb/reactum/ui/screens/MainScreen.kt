@@ -127,6 +127,18 @@ fun MainScreen(
             }
         },
         floatingActionButton = {
+            if (selectedTab == 0) {
+                FloatingActionButton(
+                    onClick = {},
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Add",
+                    )
+                }
+            }
             if (selectedTab == 1) {
                 val context = LocalContext.current
                 val reactumApp = context.reactumApp
@@ -175,12 +187,12 @@ fun MainScreen(
 
                 FloatingActionButton(
                     onClick = { showCreateDialog = true },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
-                        contentDescription = "Add tag",
+                        contentDescription = "Add",
                     )
                 }
             }
@@ -280,7 +292,10 @@ fun MainScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("No tags yet")
+                                Text(
+                                    text = "No tags yet",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                )
                             }
                         } else {
                             LazyColumn(
