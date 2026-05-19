@@ -46,6 +46,9 @@ google-services.json
 # Serena
 .serena/
 
+# AI tool hints
+.goosehints
+
 # OS metadata
 .DS_Store
 .DS_Store?
