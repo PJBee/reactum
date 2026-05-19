@@ -70,14 +70,14 @@ fun MainScreen(
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
     val tabs = listOf(
-        MainScreenTab(stringResource(R.string.tab_library), Icons.Default.Home),
         MainScreenTab(stringResource(R.string.tab_tags), Icons.Default.Label),
+        MainScreenTab(stringResource(R.string.tab_library), Icons.Default.Home),
         MainScreenTab(stringResource(R.string.tab_settings), Icons.Default.Settings),
     )
 
     BackHandler {
-        if (selectedTab != 0) {
-            selectedTab = 0
+        if (selectedTab != 1) {
+            selectedTab = 1
         }
     }
 
@@ -86,7 +86,7 @@ fun MainScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
-                    if (selectedTab == 0) {
+                    if (selectedTab == 1) {
                         val context = LocalContext.current
                         val reactumApp = context.reactumApp
                         val prefs = reactumApp.appPrefs
@@ -127,7 +127,7 @@ fun MainScreen(
             }
         },
         floatingActionButton = {
-            if (selectedTab == 0) {
+            if (selectedTab == 1) {
                 FloatingActionButton(
                     onClick = {},
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -139,7 +139,7 @@ fun MainScreen(
                     )
                 }
             }
-            if (selectedTab == 1) {
+            if (selectedTab == 0) {
                 val context = LocalContext.current
                 val reactumApp = context.reactumApp
                 val repository = reactumApp.imageRepository
@@ -200,71 +200,6 @@ fun MainScreen(
     ) { paddingValues ->
         when (selectedTab) {
             0 -> {
-                val context = LocalContext.current
-                val reactumApp = context.reactumApp
-                val repository = reactumApp.imageRepository
-                val prefs = reactumApp.appPrefs
-                val vm: LibraryViewModel = viewModel {
-                    LibraryViewModel(repository, prefs)
-                }
-
-                val images by vm.images.collectAsStateWithLifecycle()
-                val tags by vm.tags.collectAsStateWithLifecycle()
-                val currentViewMode by vm.viewMode.collectAsStateWithLifecycle()
-                val selectedTagIds by vm.selectedTagIds.collectAsStateWithLifecycle()
-                val selectionState by vm.selection.collectAsStateWithLifecycle()
-
-                Column(
-                    modifier = Modifier
-                        .padding(paddingValues)
-                        .fillMaxSize(),
-                ) {
-                    if (tags.isNotEmpty()) {
-                        TagChipRow(
-                            tags = tags,
-                            selectedIds = selectedTagIds,
-                            multiSelect = true,
-                            onSelectionChanged = { vm.setSelectedTags(it) },
-                            onLongPressChip = {},
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                        )
-                    }
-
-                    if (images.isEmpty()) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = "No images yet",
-                                style = MaterialTheme.typography.headlineSmall,
-                            )
-                        }
-                    } else {
-                        ImageGridList(
-                            images = images,
-                            viewMode = currentViewMode,
-                            onReorder = vm::reorder,
-                            selection = if (selectionState.selectedIds.isNotEmpty()) selectionState else null,
-                            onImageClick = { imageWithTags ->
-                                if (selectionState.selectedIds.isNotEmpty()) {
-                                    vm.selection.value.onToggle.invoke(imageWithTags.image.id)
-                                } else {
-                                    onNavigateToImageDetail(imageWithTags.image.id)
-                                }
-                            },
-                            onImageLongClick = { imageWithTags ->
-                                vm.selection.value.onToggle.invoke(imageWithTags.image.id)
-                            },
-                            tagsForImage = { imageId ->
-                                images.find { it.image.id == imageId }?.tags ?: emptyList()
-                            },
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                }
-            }
-            1 -> {
                 val context = LocalContext.current
                 val reactumApp = context.reactumApp
                 val repository = reactumApp.imageRepository
@@ -404,6 +339,71 @@ fun MainScreen(
                             }
                         },
                     )
+                }
+            }
+            1 -> {
+                val context = LocalContext.current
+                val reactumApp = context.reactumApp
+                val repository = reactumApp.imageRepository
+                val prefs = reactumApp.appPrefs
+                val vm: LibraryViewModel = viewModel {
+                    LibraryViewModel(repository, prefs)
+                }
+
+                val images by vm.images.collectAsStateWithLifecycle()
+                val tags by vm.tags.collectAsStateWithLifecycle()
+                val currentViewMode by vm.viewMode.collectAsStateWithLifecycle()
+                val selectedTagIds by vm.selectedTagIds.collectAsStateWithLifecycle()
+                val selectionState by vm.selection.collectAsStateWithLifecycle()
+
+                Column(
+                    modifier = Modifier
+                        .padding(paddingValues)
+                        .fillMaxSize(),
+                ) {
+                    if (tags.isNotEmpty()) {
+                        TagChipRow(
+                            tags = tags,
+                            selectedIds = selectedTagIds,
+                            multiSelect = true,
+                            onSelectionChanged = { vm.setSelectedTags(it) },
+                            onLongPressChip = {},
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                        )
+                    }
+
+                    if (images.isEmpty()) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "No images yet",
+                                style = MaterialTheme.typography.headlineSmall,
+                            )
+                        }
+                    } else {
+                        ImageGridList(
+                            images = images,
+                            viewMode = currentViewMode,
+                            onReorder = vm::reorder,
+                            selection = if (selectionState.selectedIds.isNotEmpty()) selectionState else null,
+                            onImageClick = { imageWithTags ->
+                                if (selectionState.selectedIds.isNotEmpty()) {
+                                    vm.selection.value.onToggle.invoke(imageWithTags.image.id)
+                                } else {
+                                    onNavigateToImageDetail(imageWithTags.image.id)
+                                }
+                            },
+                            onImageLongClick = { imageWithTags ->
+                                vm.selection.value.onToggle.invoke(imageWithTags.image.id)
+                            },
+                            tagsForImage = { imageId ->
+                                images.find { it.image.id == imageId }?.tags ?: emptyList()
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
             2 -> {
