@@ -17,8 +17,8 @@ import java.io.IOException
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 enum class ThemeMode {
-    System,
     Light,
+    System,
     Dark,
 }
 
@@ -31,22 +31,14 @@ private val ThemeMode.toString: String
     get() = name.lowercase()
 
 private fun parseThemeMode(mode: String): ThemeMode {
-    return try {
-        ThemeMode.valueOf(mode.uppercase())
-    } catch (_: IllegalArgumentException) {
-        ThemeMode.System
-    }
+    return ThemeMode.entries.firstOrNull { it.name.lowercase() == mode } ?: ThemeMode.System
 }
 
 private val ViewMode.toString: String
     get() = name.lowercase()
 
 private fun parseViewMode(mode: String): ViewMode {
-    return try {
-        ViewMode.valueOf(mode.uppercase())
-    } catch (_: IllegalArgumentException) {
-        ViewMode.Grid
-    }
+    return ViewMode.entries.firstOrNull { it.name.lowercase() == mode } ?: ViewMode.Grid
 }
 
 private val THEME_MODE = stringPreferencesKey("theme_mode")

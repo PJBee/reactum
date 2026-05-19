@@ -7,15 +7,18 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.collectAsState
+import app.pjb.reactum.appPrefs
 import app.pjb.reactum.lib.compose.theme.AppTheme
+import app.pjb.reactum.lib.data.prefs.ThemeMode
 import app.pjb.reactum.navigation.AppNavHost
+import app.pjb.reactum.reactumApp
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
@@ -33,8 +36,10 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
 
         setContent {
-            AppTheme {
-                val context = LocalContext.current
+            val context = LocalContext.current
+            val themeMode by context.reactumApp.appPrefs.themeMode.collectAsState(initial = ThemeMode.System)
+
+            AppTheme(themeMode = themeMode) {
                 var pendingUris by remember { mutableStateOf<List<String>?>(null) }
 
                 LaunchedEffect(Unit) {
