@@ -98,6 +98,12 @@ class ImageRepository(
         imageDao.updateSortOrders(updates)
     }
 
+    fun observeTags(): Flow<List<app.pjb.reactum.lib.data.entity.Tag>> {
+        return tagDao.observeAll()
+            .catch { emit(emptyList()) }
+            .flowOn(Dispatchers.IO)
+    }
+
     suspend fun getTags(): List<app.pjb.reactum.lib.data.entity.Tag> {
         return tagDao.getAll()
     }

@@ -6,7 +6,6 @@ import app.pjb.reactum.lib.data.entity.Tag
 import app.pjb.reactum.lib.data.repository.ImageRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -14,9 +13,8 @@ class TagViewModel(
     private val repository: ImageRepository,
 ) : ViewModel() {
 
-    val tags: StateFlow<List<Tag>> = flow {
-        emit(repository.getTags())
-    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    val tags: StateFlow<List<Tag>> = repository.observeTags()
+        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     suspend fun create(name: String): Long {
         return repository.insertTag(name)
