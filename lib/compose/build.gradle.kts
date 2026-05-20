@@ -35,7 +35,7 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.foundation)
     implementation(libs.compose.animation)
-    implementation(libs.compose.material3.icons.extended)
+    implementation(libs.compose.material.symbols.rounded)
 
     // Coil
     implementation(libs.coil.compose)

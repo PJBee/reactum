@@ -8,9 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.rounded.Check
+import com.composables.icons.materialsymbols.rounded.Check
+import com.composables.icons.materialsymbols.rounded.Palette
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -55,7 +54,7 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Icon(
-                imageVector = Icons.Outlined.Palette,
+                imageVector = Palette,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -90,7 +89,7 @@ fun SettingsScreen(
                         ) {
                             if (themeMode == mode) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Check,
+                                    imageVector = Check,
                                     contentDescription = null,
                                     modifier = Modifier.width(16.dp),
                                 )

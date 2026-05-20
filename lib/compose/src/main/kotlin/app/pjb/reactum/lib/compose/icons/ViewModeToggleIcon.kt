@@ -1,14 +1,13 @@
 package app.pjb.reactum.lib.compose.icons
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.composables.icons.materialsymbols.rounded.Grid_guides
+import com.composables.icons.materialsymbols.rounded.View_list
 import app.pjb.reactum.lib.data.prefs.ViewMode
 
 @Composable
@@ -26,7 +25,7 @@ fun ViewModeToggleIcon(
         modifier = modifier,
     ) {
         Icon(
-            imageVector = if (viewMode == ViewMode.Grid) Icons.Filled.ViewList else Icons.Filled.GridView,
+            imageVector = if (viewMode == ViewMode.Grid) View_list else Grid_guides,
             contentDescription = if (viewMode == ViewMode.Grid) "List view" else "Grid view",
             modifier = Modifier.size(24.dp),
         )
