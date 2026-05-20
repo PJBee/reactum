@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items as listItems
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Check_circle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -194,7 +195,7 @@ private fun ImageGridItem(
 
         if (isSelected) {
             Icon(
-                imageVector = Check_circle,
+                imageVector = MaterialSymbols.Rounded.Check_circle,
                 contentDescription = "Selected",
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
@@ -275,7 +276,7 @@ private fun ImageListItem(
 
             if (isSelected) {
                 Icon(
-                    imageVector = Check_circle,
+                    imageVector = MaterialSymbols.Rounded.Check_circle,
                     contentDescription = "Selected",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp),

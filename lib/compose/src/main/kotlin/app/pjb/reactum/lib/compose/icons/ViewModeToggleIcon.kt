@@ -6,7 +6,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.materialsymbols.rounded.Grid_guides
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.rounded.Grid_view
 import com.composables.icons.materialsymbols.rounded.View_list
 import app.pjb.reactum.lib.data.prefs.ViewMode
 
@@ -25,7 +26,7 @@ fun ViewModeToggleIcon(
         modifier = modifier,
     ) {
         Icon(
-            imageVector = if (viewMode == ViewMode.Grid) View_list else Grid_guides,
+            imageVector = if (viewMode == ViewMode.Grid) MaterialSymbols.Rounded.View_list else MaterialSymbols.Rounded.Grid_view,
             contentDescription = if (viewMode == ViewMode.Grid) "List view" else "Grid view",
             modifier = Modifier.size(24.dp),
         )

@@ -24,12 +24,12 @@ import app.pjb.reactum.imageRepository
 import app.pjb.reactum.lib.compose.icons.ViewModeToggleIcon
 import app.pjb.reactum.reactumApp
 import app.pjb.reactum.ui.library.LibraryViewModel
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Label
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.rounded.Add
+import com.composables.icons.materialsymbols.rounded.Home
+import com.composables.icons.materialsymbols.rounded.Label
+import com.composables.icons.materialsymbols.rounded.Settings
+import com.composables.icons.materialsymbols.rounded.Check_box_outline_blank
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -46,8 +46,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
+import com.composables.icons.materialsymbols.rounded.Delete
+import com.composables.icons.materialsymbols.rounded.Check_box_outline_blank
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -68,9 +68,9 @@ fun MainScreen(
     var selectedTab by rememberSaveable { mutableIntStateOf(1) }
 
     val tabs = listOf(
-        MainScreenTab(stringResource(R.string.tab_tags), Icons.Default.Label),
-        MainScreenTab(stringResource(R.string.tab_library), Icons.Default.Home),
-        MainScreenTab(stringResource(R.string.tab_settings), Icons.Default.Settings),
+        MainScreenTab(stringResource(R.string.tab_tags), MaterialSymbols.Rounded.Label),
+        MainScreenTab(stringResource(R.string.tab_library), MaterialSymbols.Rounded.Home),
+        MainScreenTab(stringResource(R.string.tab_settings), MaterialSymbols.Rounded.Settings),
     )
 
     Scaffold(

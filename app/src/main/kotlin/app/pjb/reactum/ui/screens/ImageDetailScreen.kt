@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.rounded.Arrow_back
+import com.composables.icons.materialsymbols.rounded.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -78,7 +78,7 @@ fun ImageDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
+                            imageVector = MaterialSymbols.Rounded.Arrow_back,
                             contentDescription = "Back",
                         )
                     }
@@ -86,7 +86,7 @@ fun ImageDetailScreen(
                 actions = {
                     IconButton(onClick = { showDeleteConfirm = true }) {
                         Icon(
-                            imageVector = Icons.Default.Delete,
+                            imageVector = MaterialSymbols.Rounded.Delete,
                             contentDescription = "Delete",
                             tint = MaterialTheme.colorScheme.error,
                         )

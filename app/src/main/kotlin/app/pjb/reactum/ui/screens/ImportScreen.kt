@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.rounded.Arrow_back
+import com.composables.icons.materialsymbols.rounded.Check
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -69,7 +69,7 @@ fun ImportScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
+                            imageVector = MaterialSymbols.Rounded.Arrow_back,
                             contentDescription = "Back",
                         )
                     }
@@ -99,7 +99,7 @@ fun ImportScreen(
                     Spacer(modifier = Modifier.weight(1f))
                     androidx.compose.material3.TextButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Default.Check,
+                            imageVector = MaterialSymbols.Rounded.Check,
                             contentDescription = null,
                         )
                         Text("Save")
