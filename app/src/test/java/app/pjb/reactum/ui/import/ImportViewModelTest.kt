@@ -2,7 +2,6 @@ package app.pjb.reactum.ui.import
 
 import android.content.Context
 import android.net.Uri
-import app.pjb.reactum.lib.data.entity.Tag
 import app.pjb.reactum.lib.data.repository.ImageRepository
 import app.pjb.reactum.lib.data.store.ImageFileStore
 import app.pjb.reactum.lib.data.prefs.AppPrefs
@@ -25,8 +24,9 @@ import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.test.KoinTest
-import org.koin.test.get
 import org.robolectric.RobolectricTestRunner
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -63,12 +63,22 @@ class ImportViewModelTest : KoinTest {
         Dispatchers.resetMain()
     }
 
+    private fun createViewModel(uris: List<String>): ImportViewModel {
+        return ImportViewModel(
+            context = mockContext,
+            repository = mockRepository,
+            fileStore = mockFileStore,
+            prefs = mockPrefs,
+            uris = uris,
+        )
+    }
+
     @Test
     fun `init populates items from uris`() {
         val uris = listOf("content://uri1", "content://uri2")
         every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
 
-        val viewModel = get<ImportViewModel>(extraArgs = mapOf("uris" to uris))
+        val viewModel = createViewModel(uris)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(2, viewModel.items.size)
@@ -81,7 +91,7 @@ class ImportViewModelTest : KoinTest {
         val uris = listOf("content://uri1")
         every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
 
-        val viewModel = get<ImportViewModel>(extraArgs = mapOf("uris" to uris))
+        val viewModel = createViewModel(uris)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(emptySet<Long>(), viewModel.items[0].tagIds)
@@ -92,7 +102,7 @@ class ImportViewModelTest : KoinTest {
         val uris = listOf("content://uri1")
         every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
 
-        val viewModel = get<ImportViewModel>(extraArgs = mapOf("uris" to uris))
+        val viewModel = createViewModel(uris)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.updateDisplayName(0, "New Name")
@@ -104,11 +114,11 @@ class ImportViewModelTest : KoinTest {
         val uris = listOf("content://uri1")
         every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
 
-        val viewModel = get<ImportViewModel>(extraArgs = mapOf("uris" to uris))
+        val viewModel = createViewModel(uris)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.updateDisplayName(5, "New Name")
-        assertEquals("image_", viewModel.items[0].displayName.substring(0, 6))
+        assertTrue(viewModel.items[0].displayName.startsWith("image_"))
     }
 
     @Test
@@ -116,7 +126,7 @@ class ImportViewModelTest : KoinTest {
         val uris = listOf("content://uri1")
         every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
 
-        val viewModel = get<ImportViewModel>(extraArgs = mapOf("uris" to uris))
+        val viewModel = createViewModel(uris)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.updateTagIds(0, setOf(1L, 2L))
@@ -128,7 +138,7 @@ class ImportViewModelTest : KoinTest {
         val uris = listOf("content://uri1")
         every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
 
-        val viewModel = get<ImportViewModel>(extraArgs = mapOf("uris" to uris))
+        val viewModel = createViewModel(uris)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(false, viewModel.sameTagsForAll.value)
@@ -141,7 +151,7 @@ class ImportViewModelTest : KoinTest {
         val uris = listOf("content://uri1", "content://uri2")
         every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
 
-        val viewModel = get<ImportViewModel>(extraArgs = mapOf("uris" to uris))
+        val viewModel = createViewModel(uris)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.updateTagIds(0, setOf(10L))
@@ -156,7 +166,7 @@ class ImportViewModelTest : KoinTest {
         val uris = listOf("content://uri1", "content://uri2")
         every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
 
-        val viewModel = get<ImportViewModel>(extraArgs = mapOf("uris" to uris))
+        val viewModel = createViewModel(uris)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.setSameTagsForAll(true)
@@ -173,14 +183,14 @@ class ImportViewModelTest : KoinTest {
         every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
         coEvery { mockRepository.import(any(), any(), any()) } returns Unit
 
-        val viewModel = get<ImportViewModel>(extraArgs = mapOf("uris" to uris))
+        val viewModel = createViewModel(uris)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.updateDisplayName(0, "My Photo")
         viewModel.save()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        coVerify { mockRepository.import(uri = any(), displayName = "My Photo", tagIds = emptySet()) }
+        coVerify { mockRepository.import(any(), displayName = "My Photo", tagIds = emptySet()) }
     }
 
     @Test
@@ -189,7 +199,7 @@ class ImportViewModelTest : KoinTest {
         every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
         coEvery { mockRepository.import(any(), any(), any()) } returns Unit
 
-        val viewModel = get<ImportViewModel>(extraArgs = mapOf("uris" to uris))
+        val viewModel = createViewModel(uris)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.setSameTagsForAll(true)
@@ -209,7 +219,7 @@ class ImportViewModelTest : KoinTest {
         every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
         coEvery { mockRepository.import(any(), any(), any()) } returns Unit
 
-        val viewModel = get<ImportViewModel>(extraArgs = mapOf("uris" to uris))
+        val viewModel = createViewModel(uris)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.updateTagIds(0, setOf(100L))

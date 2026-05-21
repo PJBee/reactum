@@ -1,5 +1,6 @@
 package app.pjb.reactum.source.local
 
+import android.content.Context
 import android.net.Uri
 import app.pjb.reactum.lib.data.entity.Image
 import app.pjb.reactum.lib.data.entity.ImageWithTags
@@ -14,17 +15,34 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@Suppress("unused")
+@RunWith(RobolectricTestRunner::class)
 class LocalLibrarySourceTest {
 
     private val mockRepo: ImageRepository = mockk()
     private val mockFileStore: ImageFileStore = mockk()
+    private val mockContext: Context = mockk()
+    private lateinit var source: LocalLibrarySource
 
-    private val source = LocalLibrarySource(mockRepo, mockFileStore)
+    @Before
+    fun setUp() {
+        mockkStatic(Uri::class)
+        every { Uri.parse(any<String>()) } answers { Uri.Builder().scheme("content").authority("mock.provider").path(nextPath()).build() }
+        source = LocalLibrarySource(mockRepo, mockFileStore)
+    }
+
+    private var pathIndex = 0
+    private fun nextPath(): String = "path-$pathIndex++"
 
     @Test
     fun `source has correct id`() {
@@ -170,9 +188,5 @@ class LocalLibrarySourceTest {
 
         assertEquals(expectedUri, result)
         coVerify { mockFileStore.providerUriFor("abc-123.jpg") }
-    }
-
-    private fun <T> assertNull(value: T?) {
-        assertTrue(value == null, "Expected null but was $value")
     }
 }

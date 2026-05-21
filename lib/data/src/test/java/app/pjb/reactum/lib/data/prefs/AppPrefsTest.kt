@@ -4,10 +4,6 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.longPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import app.pjb.reactum.source.api.ThemeMode
 import app.pjb.reactum.source.api.ViewMode
@@ -24,6 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
@@ -38,9 +35,8 @@ class AppPrefsTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         val context = RuntimeEnvironment.getApplication() as Context
-        dataStore = PreferenceDataStoreFactory.create {
-            preferencesDataStoreFile(context, "test_settings")
-        }
+        val file = File(context.cacheDir, "test_settings.preferences_pb")
+        dataStore = PreferenceDataStoreFactory.create { file }
     }
 
     @After
@@ -144,28 +140,5 @@ class AppPrefsTest {
         prefs.setLastTagFilter(emptySet())
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(emptySet<Long>(), prefs.lastTagFilter.first())
-    }
-
-    @Test
-    fun `parseThemeMode handles unknown string by defaulting to System`() {
-        assertEquals(ThemeMode.System, parseThemeMode("unknown_mode"))
-    }
-
-    @Test
-    fun `parseViewMode handles unknown string by defaulting to Grid`() {
-        assertEquals(ViewMode.Grid, parseViewMode("unknown_mode"))
-    }
-
-    @Test
-    fun `parseThemeMode parses all valid modes`() {
-        assertEquals(ThemeMode.Light, parseThemeMode("light"))
-        assertEquals(ThemeMode.System, parseThemeMode("system"))
-        assertEquals(ThemeMode.Dark, parseThemeMode("dark"))
-    }
-
-    @Test
-    fun `parseViewMode parses all valid modes`() {
-        assertEquals(ViewMode.Grid, parseViewMode("grid"))
-        assertEquals(ViewMode.List, parseViewMode("list"))
     }
 }

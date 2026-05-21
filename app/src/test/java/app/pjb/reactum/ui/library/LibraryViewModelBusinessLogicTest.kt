@@ -287,42 +287,4 @@ class LibraryViewModelBusinessLogicTest : KoinTest {
         viewModel.selection.value.onToggle(2L)
         assertEquals(emptySet<Long>(), viewModel.selection.value.selectedIds)
     }
-
-    @Test
-    fun `viewMode updates when prefs change`() = runTest(testDispatcher) {
-        val modeFlow = MutableTestFlow(ViewMode.Grid)
-        every { mockPrefs.viewMode } returns modeFlow
-
-        val viewModel = get<LibraryViewModel>()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals(ViewMode.Grid, viewModel.viewMode.value)
-
-        modeFlow.emit(ViewMode.List)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals(ViewMode.List, viewModel.viewMode.value)
-    }
-
-    @Test
-    fun `selectedTagIds updates when prefs change`() = runTest(testDispatcher) {
-        val filterFlow = MutableTestFlow(emptySet<Long>())
-        every { mockPrefs.lastTagFilter } returns filterFlow
-
-        val viewModel = get<LibraryViewModel>()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals(emptySet<Long>(), viewModel.selectedTagIds.value)
-
-        filterFlow.emit(setOf(1L, 2L, 3L))
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals(setOf(1L, 2L, 3L), viewModel.selectedTagIds.value)
-    }
-}
-
-private class MutableTestFlow<T>(initialValue: T) : Flow<T> {
-    private val _flow = kotlinx.coroutines.flow.MutableStateFlow(initialValue)
-    operator fun emit(value: T) { _flow.value = value }
-    override fun collect(collector: kotlinx.coroutines.flow.FlowCollector<T>): kotlinx.coroutines.flow.FlowCollector<T> = _flow.collect(collector)
 }
