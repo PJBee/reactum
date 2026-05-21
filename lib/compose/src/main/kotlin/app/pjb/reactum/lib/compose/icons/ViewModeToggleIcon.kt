@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Grid_view
 import com.composables.icons.materialsymbols.rounded.View_list
-import app.pjb.reactum.lib.data.prefs.ViewMode
+import app.pjb.reactum.source.api.ViewMode
 
 @Composable
 fun ViewModeToggleIcon(

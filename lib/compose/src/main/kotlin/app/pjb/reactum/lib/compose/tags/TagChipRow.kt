@@ -12,11 +12,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.pjb.reactum.lib.data.entity.Tag
+import app.pjb.reactum.lib.compose.model.TagUiModel
 
 @Composable
 fun TagChipRow(
-    tags: List<Tag>,
+    tags: List<TagUiModel>,
     selectedIds: Set<Long>,
     multiSelect: Boolean,
     onSelectionChanged: (Set<Long>) -> Unit,

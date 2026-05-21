@@ -2,7 +2,7 @@ package app.pjb.reactum.ui.library
 
 import app.pjb.reactum.lib.data.entity.Image
 import app.pjb.reactum.lib.data.entity.ImageWithTags
-import app.pjb.reactum.lib.data.prefs.ViewMode
+import app.pjb.reactum.source.api.ViewMode
 import app.pjb.reactum.lib.data.repository.ImageRepository
 import app.pjb.reactum.lib.data.prefs.AppPrefs
 import io.mockk.coEvery

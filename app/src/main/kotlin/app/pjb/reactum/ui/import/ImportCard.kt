@@ -10,13 +10,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.lib.compose.image.AppAsyncImage
+import app.pjb.reactum.lib.compose.model.TagUiModel
 import app.pjb.reactum.lib.compose.tags.TagChipRow
-import app.pjb.reactum.lib.data.entity.Tag
 
 @Composable
 fun ImportCard(
     item: ImportItem,
-    tags: List<Tag>,
+    tags: List<TagUiModel>,
     onDisplayNameChanged: (String) -> Unit,
     onTagIdsChanged: (Set<Long>) -> Unit,
     modifier: Modifier = Modifier,

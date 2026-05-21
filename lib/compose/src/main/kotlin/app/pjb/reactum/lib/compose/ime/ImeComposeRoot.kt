@@ -6,11 +6,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.ComposeView
 import app.pjb.reactum.lib.compose.theme.AppTheme
-import app.pjb.reactum.lib.data.repository.ImageRepository
+import app.pjb.reactum.source.api.ImageBrowser
 import app.pjb.reactum.source.api.InputFeedbackController
 
-val LocalImageRepository = staticCompositionLocalOf<ImageRepository> {
-    error("LocalImageRepository not provided")
+val LocalImageBrowser = staticCompositionLocalOf<ImageBrowser> {
+    error("LocalImageBrowser not provided")
 }
 
 val LocalEditorInstance = staticCompositionLocalOf<Any?> { null }
@@ -33,7 +33,7 @@ abstract class AbstractComposeRoot(
         composeView.setContent {
             AppTheme {
                 CompositionLocalProvider(
-                    LocalImageRepository provides getImageRepository(),
+                    LocalImageBrowser provides getImageBrowser(),
                     LocalEditorInstance provides getEditorInstance(),
                     LocalInputFeedbackController provides getInputFeedbackController(),
                 ) {
@@ -46,7 +46,7 @@ abstract class AbstractComposeRoot(
     fun getComposeView(): ComposeView = composeView
 
     @Composable
-    protected abstract fun getImageRepository(): ImageRepository
+    protected abstract fun getImageBrowser(): ImageBrowser
 
     @Composable
     protected abstract fun getEditorInstance(): Any?

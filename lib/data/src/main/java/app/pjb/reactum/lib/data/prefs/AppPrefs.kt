@@ -9,23 +9,14 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.emptyPreferences
+import app.pjb.reactum.source.api.ThemeMode
+import app.pjb.reactum.source.api.ViewMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
-
-enum class ThemeMode {
-    Light,
-    System,
-    Dark,
-}
-
-enum class ViewMode {
-    Grid,
-    List,
-}
 
 private val ThemeMode.toString: String
     get() = name.lowercase()

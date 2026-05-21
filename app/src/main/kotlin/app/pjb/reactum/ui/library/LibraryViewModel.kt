@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.pjb.reactum.lib.compose.selection.SelectionState
 import app.pjb.reactum.lib.data.entity.ImageWithTags
 import app.pjb.reactum.lib.data.entity.Tag
-import app.pjb.reactum.lib.data.prefs.ViewMode
+import app.pjb.reactum.source.api.ViewMode
 import app.pjb.reactum.lib.data.repository.ImageRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow

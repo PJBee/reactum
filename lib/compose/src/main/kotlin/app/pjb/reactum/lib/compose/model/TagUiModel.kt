@@ -1,0 +1,3 @@
+package app.pjb.reactum.lib.compose.model
+
+data class TagUiModel(val id: Long, val name: String)

@@ -20,7 +20,7 @@ fun LibraryScreen(
     isOverflowMenuExpanded: Boolean = false,
     onDismissOverflowMenu: () -> Unit = {},
     onDeleteSelected: () -> Unit = {},
-    viewMode: app.pjb.reactum.lib.data.prefs.ViewMode? = null,
+    viewMode: app.pjb.reactum.source.api.ViewMode? = null,
     onToggleViewMode: () -> Unit = {},
     selectionSelectedCount: Int = 0,
 ) {

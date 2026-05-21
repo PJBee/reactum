@@ -9,12 +9,15 @@ import app.pjb.reactum.lib.data.db.AppDatabase
 import app.pjb.reactum.lib.data.entity.Image
 import app.pjb.reactum.lib.data.entity.ImageWithTags
 import app.pjb.reactum.lib.data.store.ImageFileStore
+import app.pjb.reactum.source.api.ImageBrowser
+import app.pjb.reactum.source.api.SourceImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -22,11 +25,23 @@ import java.util.Locale
 class ImageRepository(
     context: Context,
     private val db: AppDatabase? = null,
-) {
+) : ImageBrowser {
     private val database: AppDatabase = db ?: AppDatabase.build(context)
     private val imageDao: ImageDao = database.imageDao()
     private val tagDao: TagDao = database.tagDao()
     private val fileStore = ImageFileStore(context)
+
+    override fun getImages(): Flow<List<SourceImage>> = observeAll().map { list ->
+        list.map { iwts ->
+            SourceImage(
+                sourceId = "local",
+                remoteId = iwts.image.fileName,
+                previewUri = fileStore.providerUriFor(iwts.image.fileName),
+                mimeType = iwts.image.mimeType,
+                attribution = iwts.image.displayName,
+            )
+        }
+    }
 
     fun observeAll(): Flow<List<ImageWithTags>> {
         return flow { emit(imageDao.observeAll()) }

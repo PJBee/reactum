@@ -10,6 +10,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import app.pjb.reactum.source.api.ThemeMode
 
 private val LightColors = lightColorScheme(
     primary = Color(0xFF6750A4),
@@ -63,13 +64,13 @@ private val DarkColors = darkColorScheme(
 
 @Composable
 fun AppTheme(
-    themeMode: app.pjb.reactum.lib.data.prefs.ThemeMode = app.pjb.reactum.lib.data.prefs.ThemeMode.System,
+    themeMode: ThemeMode = ThemeMode.System,
     content: @Composable () -> Unit,
 ) {
     val darkTheme = when (themeMode) {
-        app.pjb.reactum.lib.data.prefs.ThemeMode.Light -> false
-        app.pjb.reactum.lib.data.prefs.ThemeMode.Dark -> true
-        app.pjb.reactum.lib.data.prefs.ThemeMode.System -> androidx.compose.foundation.isSystemInDarkTheme()
+        ThemeMode.Light -> false
+        ThemeMode.Dark -> true
+        ThemeMode.System -> androidx.compose.foundation.isSystemInDarkTheme()
     }
 
     val context = LocalContext.current
