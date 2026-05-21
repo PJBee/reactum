@@ -57,4 +57,5 @@ dependencies {
     testImplementation(libs.test.core)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.koin.test.junit4)
+    testImplementation(libs.datastore.preferences.core)
 }

@@ -1,0 +1,178 @@
+package app.pjb.reactum.source.local
+
+import android.net.Uri
+import app.pjb.reactum.lib.data.entity.Image
+import app.pjb.reactum.lib.data.entity.ImageWithTags
+import app.pjb.reactum.lib.data.entity.Tag
+import app.pjb.reactum.lib.data.repository.ImageRepository
+import app.pjb.reactum.lib.data.store.ImageFileStore
+import app.pjb.reactum.source.api.Capability
+import app.pjb.reactum.source.api.SourceImage
+import app.pjb.reactum.source.api.SourceResult
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+class LocalLibrarySourceTest {
+
+    private val mockRepo: ImageRepository = mockk()
+    private val mockFileStore: ImageFileStore = mockk()
+
+    private val source = LocalLibrarySource(mockRepo, mockFileStore)
+
+    @Test
+    fun `source has correct id`() {
+        assertEquals("local", source.id)
+    }
+
+    @Test
+    fun `source has correct display name`() {
+        assertEquals("Library", source.displayName)
+    }
+
+    @Test
+    fun `source has null icon res`() {
+        assertNull(source.iconRes)
+    }
+
+    @Test
+    fun `source has browse and show_tag_filter capabilities`() {
+        assertEquals(setOf(Capability.BROWSE, Capability.SHOW_TAG_FILTER), source.capabilities)
+    }
+
+    @Test
+    fun `browse delegates to search with empty query`() = runBlocking {
+        val images = listOf(
+            ImageWithTags(
+                Image(id = 1L, fileName = "a.jpg", displayName = "A", importedAt = 0L, sortOrder = 0,
+                    width = 100, height = 100, mimeType = "image/jpeg"),
+                emptyList(),
+            ),
+        )
+        coEvery { mockRepo.observeAll() } returns flowOf(images)
+        coEvery { mockFileStore.providerUriFor(any()) } returns Uri.parse("content://provider/a.jpg")
+
+        val result = source.browse(0)
+
+        assertNotNull(result)
+        assertEquals(1, result.items.size)
+        assertEquals("a.jpg", result.items[0].remoteId)
+        coVerify { mockRepo.observeAll() }
+    }
+
+    @Test
+    fun `search returns all images when query is blank`() = runBlocking {
+        val images = listOf(
+            ImageWithTags(
+                Image(id = 1L, fileName = "a.jpg", displayName = "Alpha", importedAt = 0L, sortOrder = 0,
+                    width = 100, height = 100, mimeType = "image/jpeg"),
+                emptyList(),
+            ),
+            ImageWithTags(
+                Image(id = 2L, fileName = "b.jpg", displayName = "Beta", importedAt = 0L, sortOrder = 1,
+                    width = 100, height = 100, mimeType = "image/jpeg"),
+                emptyList(),
+            ),
+        )
+        coEvery { mockRepo.observeAll() } returns flowOf(images)
+        coEvery { mockFileStore.providerUriFor(any()) } returns Uri.parse("content://provider/file.jpg")
+
+        val result = source.search("", 0)
+
+        assertEquals(2, result.items.size)
+        assertNull(result.nextPage)
+    }
+
+    @Test
+    fun `search filters images by display name case insensitive`() = runBlocking {
+        val images = listOf(
+            ImageWithTags(
+                Image(id = 1L, fileName = "a.jpg", displayName = "Vacation Photo", importedAt = 0L, sortOrder = 0,
+                    width = 100, height = 100, mimeType = "image/jpeg"),
+                emptyList(),
+            ),
+            ImageWithTags(
+                Image(id = 2L, fileName = "b.jpg", displayName = "Birthday", importedAt = 0L, sortOrder = 1,
+                    width = 100, height = 100, mimeType = "image/jpeg"),
+                emptyList(),
+            ),
+        )
+        coEvery { mockRepo.observeAll() } returns flowOf(images)
+        coEvery { mockFileStore.providerUriFor(any()) } returns Uri.parse("content://provider/file.jpg")
+
+        val result = source.search("vacation", 0)
+
+        assertEquals(1, result.items.size)
+        assertEquals("a.jpg", result.items[0].remoteId)
+    }
+
+    @Test
+    fun `search filters images by tag name case insensitive`() = runBlocking {
+        val tag = Tag(id = 1L, name = "Family")
+        val images = listOf(
+            ImageWithTags(
+                Image(id = 1L, fileName = "a.jpg", displayName = "Photo", importedAt = 0L, sortOrder = 0,
+                    width = 100, height = 100, mimeType = "image/jpeg"),
+                listOf(tag),
+            ),
+            ImageWithTags(
+                Image(id = 2L, fileName = "b.jpg", displayName = "Other", importedAt = 0L, sortOrder = 1,
+                    width = 100, height = 100, mimeType = "image/jpeg"),
+                emptyList(),
+            ),
+        )
+        coEvery { mockRepo.observeAll() } returns flowOf(images)
+        coEvery { mockFileStore.providerUriFor(any()) } returns Uri.parse("content://provider/file.jpg")
+
+        val result = source.search("family", 0)
+
+        assertEquals(1, result.items.size)
+        assertEquals("a.jpg", result.items[0].remoteId)
+    }
+
+    @Test
+    fun `search returns empty list when no matches`() = runBlocking {
+        val images = listOf(
+            ImageWithTags(
+                Image(id = 1L, fileName = "a.jpg", displayName = "Alpha", importedAt = 0L, sortOrder = 0,
+                    width = 100, height = 100, mimeType = "image/jpeg"),
+                emptyList(),
+            ),
+        )
+        coEvery { mockRepo.observeAll() } returns flowOf(images)
+        coEvery { mockFileStore.providerUriFor(any()) } returns Uri.parse("content://provider/file.jpg")
+
+        val result = source.search("nonexistent", 0)
+
+        assertEquals(0, result.items.size)
+    }
+
+    @Test
+    fun `materialize returns provider uri for source image`() = runBlocking {
+        val expectedUri = Uri.parse("content://app.pjb.reactum.fileprovider/images/abc-123.jpg")
+        coEvery { mockFileStore.providerUriFor("abc-123.jpg") } returns expectedUri
+
+        val item = SourceImage(
+            sourceId = "local",
+            remoteId = "abc-123.jpg",
+            previewUri = Uri.parse("preview://test"),
+            mimeType = "image/jpeg",
+            attribution = "Test",
+        )
+
+        val result = source.materialize(item)
+
+        assertEquals(expectedUri, result)
+        coVerify { mockFileStore.providerUriFor("abc-123.jpg") }
+    }
+
+    private fun <T> assertNull(value: T?) {
+        assertTrue(value == null, "Expected null but was $value")
+    }
+}

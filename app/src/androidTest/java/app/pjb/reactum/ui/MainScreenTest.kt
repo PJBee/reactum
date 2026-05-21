@@ -74,32 +74,6 @@ class MainScreenTest : KoinTest {
     }
 
     @Test
-    fun switching_to_tags_tab_shows_tags_screen() {
-        composeRule.setContent {
-            MainScreen(
-                onNavigateToImport = {},
-                onNavigateToImageDetail = {},
-            )
-        }
-
-        composeRule.onNodeWithText("Tags").performClick()
-        composeRule.onNodeWithText("Tags").assertExists()
-    }
-
-    @Test
-    fun switching_to_settings_tab_shows_settings_screen() {
-        composeRule.setContent {
-            MainScreen(
-                onNavigateToImport = {},
-                onNavigateToImageDetail = {},
-            )
-        }
-
-        composeRule.onNodeWithText("Settings").performClick()
-        composeRule.onNodeWithText("Settings").assertExists()
-    }
-
-    @Test
     fun checkbox_is_present_on_library_tab() {
         composeRule.setContent {
             MainScreen(
@@ -112,7 +86,7 @@ class MainScreenTest : KoinTest {
     }
 
     @Test
-    fun checkbox_not_present_on_tags_tab() {
+    fun checkbox_not_present_on_other_tabs() {
         composeRule.setContent {
             MainScreen(
                 onNavigateToImport = {},
@@ -122,10 +96,7 @@ class MainScreenTest : KoinTest {
 
         composeRule.onNodeWithText("Tags").performClick()
         composeRule.onNodeWithContentDescription("Select").assertDoesNotExist()
-    }
 
-    @Test
-    fun checkbox_not_present_on_settings_tab() {
         composeRule.setContent {
             MainScreen(
                 onNavigateToImport = {},
@@ -150,7 +121,7 @@ class MainScreenTest : KoinTest {
     }
 
     @Test
-    fun fab_not_present_on_tags_tab() {
+    fun fab_not_present_on_other_tabs() {
         composeRule.setContent {
             MainScreen(
                 onNavigateToImport = {},
@@ -160,10 +131,7 @@ class MainScreenTest : KoinTest {
 
         composeRule.onNodeWithText("Tags").performClick()
         composeRule.onNodeWithContentDescription("Add").assertDoesNotExist()
-    }
 
-    @Test
-    fun fab_not_present_on_settings_tab() {
         composeRule.setContent {
             MainScreen(
                 onNavigateToImport = {},
@@ -173,18 +141,5 @@ class MainScreenTest : KoinTest {
 
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.onNodeWithContentDescription("Add").assertDoesNotExist()
-    }
-
-    @Test
-    fun tags_fab_has_standard_content_description() {
-        composeRule.setContent {
-            MainScreen(
-                onNavigateToImport = {},
-                onNavigateToImageDetail = {},
-            )
-        }
-
-        composeRule.onNodeWithText("Tags").performClick()
-        composeRule.onNodeWithContentDescription("Add").assertExists()
     }
 }

@@ -1,0 +1,107 @@
+package app.pjb.reactum.ui.tags
+
+import app.pjb.reactum.lib.data.entity.Tag
+import app.pjb.reactum.lib.data.repository.ImageRepository
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
+import org.koin.test.KoinTest
+import org.koin.test.get
+import org.robolectric.RobolectricTestRunner
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+class TagViewModelTest : KoinTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+    private val mockRepository: ImageRepository = mockk()
+
+    private val testModule = module {
+        single { mockRepository }
+        single { TagViewModel(get()) }
+    }
+
+    @Before
+    fun setUp() {
+        startKoin { modules(testModule) }
+        Dispatchers.setMain(testDispatcher)
+        coEvery { mockRepository.observeTags() } returns flowOf(emptyList())
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    @After
+    fun tearDown() {
+        stopKoin()
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `tags flow is empty initially`() {
+        val viewModel = get<TagViewModel>()
+        assertEquals(emptyList<Tag>(), viewModel.tags.value)
+    }
+
+    @Test
+    fun `tags flow emits repository tags`() = runTest(testDispatcher) {
+        val tags = listOf(
+            Tag(id = 1L, name = "vacation"),
+            Tag(id = 2L, name = "family"),
+        )
+        coEvery { mockRepository.observeTags() } returns flowOf(tags)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val viewModel = get<TagViewModel>()
+        assertEquals(2, viewModel.tags.value.size)
+        assertEquals("vacation", viewModel.tags.value[0].name)
+    }
+
+    @Test
+    fun `create calls repository insertTag`() = runTest(testDispatcher) {
+        coEvery { mockRepository.insertTag(any()) } returns 42L
+
+        val viewModel = get<TagViewModel>()
+        val result = viewModel.create("new-tag")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(42L, result)
+        coVerify { mockRepository.insertTag("new-tag") }
+    }
+
+    @Test
+    fun `rename calls repository renameTag`() = runTest(testDispatcher) {
+        coEvery { mockRepository.renameTag(any(), any()) } returns Unit
+
+        val viewModel = get<TagViewModel>()
+        viewModel.rename(1L, "updated-name")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { mockRepository.renameTag(1L, "updated-name") }
+    }
+
+    @Test
+    fun `delete calls repository deleteTag`() = runTest(testDispatcher) {
+        coEvery { mockRepository.deleteTag(any()) } returns Unit
+
+        val viewModel = get<TagViewModel>()
+        viewModel.delete(1L)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { mockRepository.deleteTag(1L) }
+    }
+}
