@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pjb.reactum.R
 import app.pjb.reactum.lib.compose.icons.ViewModeToggleIcon
+import app.pjb.reactum.lib.compose.theme.ThemeTransitionRequest
 import app.pjb.reactum.lib.data.prefs.AppPrefs
 import app.pjb.reactum.ui.library.LibraryViewModel
 import app.pjb.reactum.ui.tags.TagViewModel
@@ -52,12 +53,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.PaddingValues
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     onNavigateToImport: (uris: List<String>) -> Unit,
     onNavigateToImageDetail: (imageId: Long) -> Unit,
+    themeTransitionFlow: MutableSharedFlow<ThemeTransitionRequest> = MutableSharedFlow(0, extraBufferCapacity = 0),
     prefs: AppPrefs = koinInject(),
     libraryViewModel: LibraryViewModel = koinViewModel(),
     tagViewModel: TagViewModel = koinViewModel(),
@@ -104,6 +107,7 @@ fun MainScreen(
                 SettingsScreen(
                     modifier = Modifier.padding(paddingValues),
                     prefs = prefs,
+                    themeTransitionFlow = themeTransitionFlow,
                 )
             }
         }

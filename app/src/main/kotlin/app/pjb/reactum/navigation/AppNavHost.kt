@@ -12,14 +12,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.pjb.reactum.Import
+import app.pjb.reactum.lib.compose.theme.ThemeTransitionRequest
 import app.pjb.reactum.ui.screens.ImageDetailScreen
 import app.pjb.reactum.ui.screens.ImportScreen
 import app.pjb.reactum.ui.screens.MainScreen
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 @Composable
 fun AppNavHost(
     modifier: Modifier = Modifier,
     importUris: List<String>? = null,
+    themeTransitionFlow: MutableSharedFlow<ThemeTransitionRequest> = MutableSharedFlow(0, extraBufferCapacity = 0),
 ) {
     val navController = rememberNavController()
 
@@ -40,6 +43,7 @@ fun AppNavHost(
             MainScreen(
                 onNavigateToImport = { uris -> navController.navigate("import/${uris.joinToString("|")}") },
                 onNavigateToImageDetail = { imageId -> navController.navigate("image_detail/$imageId") },
+                themeTransitionFlow = themeTransitionFlow,
             )
         }
 
