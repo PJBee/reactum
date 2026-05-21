@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
@@ -39,6 +40,7 @@ class ImportViewModel(
     private val _sameTagsForAll = MutableStateFlow(false)
     val sameTagsForAll: StateFlow<Boolean> = _sameTagsForAll.asStateFlow()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     val tags: StateFlow<List<Tag>> = prefs.defaultTagId
         .flatMapLatest { _ ->
             flow { emit(repository.getTags()) }
