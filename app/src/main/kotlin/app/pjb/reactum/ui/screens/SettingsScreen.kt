@@ -79,7 +79,7 @@ fun SettingsScreen(
                             modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                             else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                         },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(if (index == 1) 4f else 3f),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
