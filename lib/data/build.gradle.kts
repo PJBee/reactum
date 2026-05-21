@@ -56,4 +56,5 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.test.core)
     testImplementation(libs.kotlin.test)
+    testImplementation(libs.koin.test.junit4)
 }

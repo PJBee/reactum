@@ -10,31 +10,42 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
+import org.koin.test.KoinTest
+import org.koin.test.get
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-class ImageRepositoryTest {
+@Config(sdk = [30])
+class ImageRepositoryTest : KoinTest {
 
     private lateinit var database: AppDatabase
-    private lateinit var repository: ImageRepository
     private lateinit var context: android.content.Context
 
     @Before
     fun setUp() {
-        context = org.robolectric.RuntimeEnvironment.getApplication() as android.content.Context
+        context = RuntimeEnvironment.getApplication() as android.content.Context
         database = Room.inMemoryDatabaseBuilder(
             context,
             AppDatabase::class.java,
         ).build()
-        repository = ImageRepository(context, database)
+
+        startKoin {
+            modules(module {
+                single { database }
+                single { ImageRepository(context, db = database) }
+            })
+        }
     }
 
     @After
     fun tearDown() {
         database.close()
+        stopKoin()
     }
 
     @Test
@@ -55,16 +66,16 @@ class ImageRepositoryTest {
 
         val result = database.imageDao().observeSingleWithTags(imageId)
 
-        assertNotNull(result)
-        assertEquals("Test Image", result.image.displayName)
-        assertEquals(1, result.tags.size)
-        assertEquals("test", result.tags[0].name)
+        kotlin.test.assertNotNull(result)
+        kotlin.test.assertEquals("Test Image", result.image.displayName)
+        kotlin.test.assertEquals(1, result.tags.size)
+        kotlin.test.assertEquals("test", result.tags[0].name)
     }
 
     @Test
     fun observeSingleWithTags_returnsNullForMissingId() = runBlocking(Dispatchers.IO) {
         val result = database.imageDao().observeSingleWithTags(999L)
-        assertNull(result)
+        kotlin.test.assertNull(result)
     }
 
     @Test
@@ -90,10 +101,11 @@ class ImageRepositoryTest {
         val imageId1 = database.imageDao().insert(image1)
         val imageId2 = database.imageDao().insert(image2)
 
+        val repository = get<ImageRepository>()
         repository.bulkDelete(setOf(imageId1, imageId2))
 
         val remaining = database.imageDao().observeAll()
-        assertEquals(0, remaining.size)
+        kotlin.test.assertEquals(0, remaining.size)
     }
 
     @Test
@@ -125,9 +137,9 @@ class ImageRepositoryTest {
         database.imageDao().bulkDeleteRefs(listOf(imageId1, imageId2))
 
         val result1 = database.imageDao().observeSingleWithTags(imageId1)
-        assertEquals(0, result1?.tags?.size)
+        kotlin.test.assertEquals(0, result1?.tags?.size)
         val result2 = database.imageDao().observeSingleWithTags(imageId2)
-        assertEquals(0, result2?.tags?.size)
+        kotlin.test.assertEquals(0, result2?.tags?.size)
     }
 
     @Test
@@ -154,15 +166,16 @@ class ImageRepositoryTest {
         val imageId1 = database.imageDao().insert(image1)
         val imageId2 = database.imageDao().insert(image2)
 
+        val repository = get<ImageRepository>()
         repository.bulkAddTag(setOf(imageId1, imageId2), tagId)
 
         val result1 = database.imageDao().observeSingleWithTags(imageId1)
-        assertNotNull(result1)
-        assertEquals(1, result1.tags.size)
-        assertEquals("shared", result1.tags[0].name)
+        kotlin.test.assertNotNull(result1)
+        kotlin.test.assertEquals(1, result1.tags.size)
+        kotlin.test.assertEquals("shared", result1.tags[0].name)
         val result2 = database.imageDao().observeSingleWithTags(imageId2)
-        assertNotNull(result2)
-        assertEquals(1, result2.tags.size)
-        assertEquals("shared", result2.tags[0].name)
+        kotlin.test.assertNotNull(result2)
+        kotlin.test.assertEquals(1, result2.tags.size)
+        kotlin.test.assertEquals("shared", result2.tags[0].name)
     }
 }

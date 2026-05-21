@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.collectAsState
 import app.pjb.reactum.lib.data.prefs.AppPrefs
 import app.pjb.reactum.source.api.ThemeMode
-import org.koin.compose.koinInject
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -36,8 +35,8 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     modifier: Modifier = Modifier,
     paddingValues: PaddingValues = PaddingValues(0.dp),
+    prefs: AppPrefs,
 ) {
-    val prefs = koinInject<AppPrefs>()
     val scope = rememberCoroutineScope()
 
     val themeMode by prefs.themeMode.collectAsState(initial = ThemeMode.System)

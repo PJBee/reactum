@@ -18,24 +18,35 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
+import org.koin.test.KoinTest
+import org.koin.test.get
+import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class LibraryViewModelTest {
+@RunWith(RobolectricTestRunner::class)
+class LibraryViewModelTest : KoinTest {
 
     private val testDispatcher = StandardTestDispatcher()
 
-    private lateinit var repository: ImageRepository
-    private lateinit var prefs: AppPrefs
-    private lateinit var viewModel: LibraryViewModel
+    private val mockRepository: ImageRepository = mockk()
+    private val mockPrefs: AppPrefs = mockk()
+
+    private val testModule = module {
+        single { mockRepository }
+        single { mockPrefs }
+        single { LibraryViewModel(get(), get()) }
+    }
 
     @Before
     fun setUp() {
+        startKoin { modules(testModule) }
         Dispatchers.setMain(testDispatcher)
-
-        repository = mockk()
-        prefs = mockk()
 
         val images = listOf(
             ImageWithTags(
@@ -53,38 +64,42 @@ class LibraryViewModelTest {
             ),
         )
 
-        coEvery { repository.observeAll() } returns flowOf(images)
-        coEvery { repository.getTags() } returns emptyList()
-        every { prefs.viewMode } returns flowOf(ViewMode.Grid)
-        every { prefs.lastTagFilter } returns flowOf(emptySet())
-        every { prefs.defaultTagId } returns flowOf(null)
+        coEvery { mockRepository.observeAll() } returns flowOf(images)
+        coEvery { mockRepository.getTags() } returns emptyList()
+        every { mockPrefs.viewMode } returns flowOf(ViewMode.Grid)
+        every { mockPrefs.lastTagFilter } returns flowOf(emptySet())
+        every { mockPrefs.defaultTagId } returns flowOf(null)
 
-        viewModel = LibraryViewModel(repository, prefs)
         testDispatcher.scheduler.advanceUntilIdle()
     }
 
     @After
     fun tearDown() {
+        stopKoin()
         Dispatchers.resetMain()
     }
 
     @Test
     fun `viewMode flows from prefs`() {
+        val viewModel = get<LibraryViewModel>()
         assertEquals(ViewMode.Grid, viewModel.viewMode.value)
     }
 
     @Test
     fun `selectedTagIds flows from prefs`() {
+        val viewModel = get<LibraryViewModel>()
         assertEquals(emptySet<Long>(), viewModel.selectedTagIds.value)
     }
 
     @Test
     fun `tags are empty when no tags in repository`() {
+        val viewModel = get<LibraryViewModel>()
         assertTrue(viewModel.tags.value.isEmpty())
     }
 
     @Test
     fun `selection state has empty selectedIds initially`() {
+        val viewModel = get<LibraryViewModel>()
         assertEquals(emptySet<Long>(), viewModel.selection.value.selectedIds)
     }
 }

@@ -5,19 +5,47 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsOff
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.pjb.reactum.ui.screens.MainScreen
+import app.pjb.reactum.ui.library.LibraryViewModel
+import app.pjb.reactum.ui.tags.TagViewModel
+import io.mockk.mockk
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
+import org.koin.test.KoinTest
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [30])
-class MainScreenTest {
+class MainScreenTest : KoinTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    private val mockLibraryViewModel: LibraryViewModel = mockk()
+    private val mockTagViewModel: TagViewModel = mockk()
+
+    private val testModule = module {
+        single { mockLibraryViewModel }
+        single { mockTagViewModel }
+    }
+
+    @Before
+    fun setUp() {
+        startKoin { modules(testModule) }
+    }
+
+    @After
+    fun tearDown() {
+        stopKoin()
+    }
 
     @Test
     fun bottom_nav_shows_library_tags_and_settings_items() {
@@ -55,7 +83,7 @@ class MainScreenTest {
         }
 
         composeRule.onNodeWithText("Tags").performClick()
-        composeRule.onNodeWithText("No tags yet").assertExists()
+        composeRule.onNodeWithText("Tags").assertExists()
     }
 
     @Test

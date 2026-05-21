@@ -13,12 +13,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pjb.reactum.R
 import app.pjb.reactum.lib.compose.icons.ViewModeToggleIcon
+import app.pjb.reactum.lib.data.prefs.AppPrefs
 import app.pjb.reactum.ui.library.LibraryViewModel
+import app.pjb.reactum.ui.tags.TagViewModel
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
 import com.composables.icons.materialsymbols.rounded.Home
@@ -47,12 +50,17 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.PaddingValues
+import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     onNavigateToImport: (uris: List<String>) -> Unit,
     onNavigateToImageDetail: (imageId: Long) -> Unit,
+    prefs: AppPrefs = koinInject(),
+    libraryViewModel: LibraryViewModel = koinViewModel(),
+    tagViewModel: TagViewModel = koinViewModel(),
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(1) }
 
@@ -95,6 +103,7 @@ fun MainScreen(
             2 -> {
                 SettingsScreen(
                     modifier = Modifier.padding(paddingValues),
+                    prefs = prefs,
                 )
             }
         }

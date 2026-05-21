@@ -17,7 +17,7 @@ import org.koin.dsl.module
 
 val appModule = module {
     single { AppDatabase.build(androidApplication()) }
-    single { ImageRepository(androidApplication()) }
+    single { ImageRepository(androidApplication(), db = get()) }
     single { ImageFileStore(androidApplication()) }
     single { AppPrefs(androidContext().settingsDataStore) }
     single { ImageSourceRegistry() }
