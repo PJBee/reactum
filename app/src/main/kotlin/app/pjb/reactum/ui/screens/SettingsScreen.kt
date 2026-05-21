@@ -23,13 +23,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.collectAsState
-import app.pjb.reactum.appPrefs
-import app.pjb.reactum.lib.data.prefs.ThemeMode
-import app.pjb.reactum.reactumApp
+import app.pjb.reactum.lib.data.prefs.AppPrefs
+import app.pjb.reactum.source.api.ThemeMode
+import org.koin.compose.koinInject
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -38,8 +37,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     paddingValues: PaddingValues = PaddingValues(0.dp),
 ) {
-    val context = LocalContext.current
-    val prefs = context.reactumApp.appPrefs
+    val prefs = koinInject<AppPrefs>()
     val scope = rememberCoroutineScope()
 
     val themeMode by prefs.themeMode.collectAsState(initial = ThemeMode.System)

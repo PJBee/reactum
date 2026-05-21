@@ -33,6 +33,7 @@ ui-tooling = "1.11.1"
 ui-test-manifest = "1.11.1"
 test-core = "1.7.0"
 robolectric-lib = "4.16.1"
+koin = "4.0.4"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
@@ -79,6 +80,8 @@ ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 test-core = { module = "androidx.test:core", version.ref = "test-core" }
 mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito-core" }
+koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
+koin-android-compose = { module = "io.insert-koin:koin-androidx-compose", version.ref = "koin" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

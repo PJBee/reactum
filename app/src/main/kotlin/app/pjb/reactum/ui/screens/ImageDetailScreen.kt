@@ -29,15 +29,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.pjb.reactum.database
-import app.pjb.reactum.imageRepository
 import app.pjb.reactum.lib.compose.image.AppAsyncImage
 import app.pjb.reactum.lib.compose.tags.TagChipRow
+import app.pjb.reactum.lib.data.db.AppDatabase
 import app.pjb.reactum.lib.data.entity.ImageWithTags
-import app.pjb.reactum.reactumApp
+import app.pjb.reactum.lib.data.repository.ImageRepository
+import app.pjb.reactum.ui.mapping.toUiModel
+import org.koin.compose.koinInject
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,10 +47,8 @@ fun ImageDetailScreen(
     imageId: Long,
     onNavigateBack: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val reactumApp = context.reactumApp
-    val repository = reactumApp.imageRepository
-    val database = reactumApp.database
+    val repository = koinInject<ImageRepository>()
+    val database = koinInject<AppDatabase>()
     val scope = rememberCoroutineScope()
 
     var imageWithTags by remember { mutableStateOf<ImageWithTags?>(null) }
@@ -130,7 +128,7 @@ fun ImageDetailScreen(
                             modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
                         )
                         TagChipRow(
-                            tags = iwts.tags,
+                            tags = iwts.tags.map { it.toUiModel() },
                             selectedIds = iwts.tags.map { it.id }.toSet(),
                             multiSelect = false,
                             onSelectionChanged = {},

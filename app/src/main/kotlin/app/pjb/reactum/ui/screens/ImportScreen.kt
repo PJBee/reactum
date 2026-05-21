@@ -26,17 +26,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import app.pjb.reactum.appPrefs
-import app.pjb.reactum.imageFileStore
-import app.pjb.reactum.imageRepository
 import app.pjb.reactum.lib.compose.tags.TagChipRow
-import app.pjb.reactum.reactumApp
 import app.pjb.reactum.ui.import.ImportCard
 import app.pjb.reactum.ui.import.ImportViewModel
+import app.pjb.reactum.ui.mapping.toUiModel
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,15 +42,7 @@ fun ImportScreen(
     uris: List<String>,
     onNavigateBack: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val reactumApp = context.reactumApp
-    val repository = reactumApp.imageRepository
-    val fileStore = reactumApp.imageFileStore
-    val prefs = reactumApp.appPrefs
-
-    val vm: ImportViewModel = viewModel {
-        ImportViewModel(context, repository, fileStore, prefs, uris)
-    }
+    val vm: ImportViewModel = koinViewModel(parameters = { parametersOf(uris) })
 
     val items = vm.items
     val sameTagsForAll by vm.sameTagsForAll.collectAsStateWithLifecycle()
@@ -117,7 +106,7 @@ fun ImportScreen(
                 val effectiveTagIds = vm.getEffectiveTagIds(page)
                 ImportCard(
                     item = item,
-                    tags = tags,
+                    tags = tags.map { it.toUiModel() },
                     onDisplayNameChanged = { vm.updateDisplayName(page, it) },
                     onTagIdsChanged = { vm.updateTagIds(page, it) },
                     modifier = Modifier.fillMaxSize(),
