@@ -1,18 +1,26 @@
 package app.pjb.reactum.lib.compose.theme
 
 import android.os.Build
-import androidx.compose.material3.ColorScheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import app.pjb.reactum.source.api.ThemeMode
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.collect
 
-private val LightColors = lightColorScheme(
+internal val LightColors = lightColorScheme(
     primary = Color(0xFF6750A4),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFEADDFF),
@@ -37,7 +45,7 @@ private val LightColors = lightColorScheme(
     onErrorContainer = Color(0xFF410002),
 )
 
-private val DarkColors = darkColorScheme(
+internal val DarkColors = darkColorScheme(
     primary = Color(0xFFD0BCFF),
     onPrimary = Color(0xFF381E72),
     primaryContainer = Color(0xFF4F378B),
@@ -65,6 +73,7 @@ private val DarkColors = darkColorScheme(
 @Composable
 fun AppTheme(
     themeMode: ThemeMode = ThemeMode.System,
+    transitionRequestFlow: SharedFlow<ThemeTransitionRequest> = MutableSharedFlow(0, extraBufferCapacity = 0),
     content: @Composable () -> Unit,
 ) {
     val darkTheme = when (themeMode) {
@@ -83,8 +92,24 @@ fun AppTheme(
         else -> LightColors
     }
 
-    MaterialTheme(
-        colorScheme = colors,
-        content = content,
-    )
+    var activeTransition by remember { mutableStateOf<ThemeTransitionRequest?>(null) }
+
+    LaunchedEffect(transitionRequestFlow) {
+        transitionRequestFlow.collect { request ->
+            activeTransition = request
+        }
+    }
+
+    // MaterialTheme is always at the same tree position so rememberSaveable state in
+    // descendants (e.g. MainScreen's selectedTab) survives the overlay appearing/disappearing.
+    Box {
+        MaterialTheme(colorScheme = colors, content = content)
+
+        activeTransition?.let { transition ->
+            ThemeTransitionOverlay(
+                request = transition,
+                onAnimationComplete = { activeTransition = null },
+            )
+        }
+    }
 }
