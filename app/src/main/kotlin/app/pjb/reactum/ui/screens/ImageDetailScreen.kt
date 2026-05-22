@@ -1,6 +1,8 @@
 package app.pjb.reactum.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -97,14 +99,19 @@ fun ImageDetailScreen(
             )
         },
     ) { paddingValues ->
-        imageWithTags?.let { iwts ->
-            Column(
-                modifier = Modifier
-                    .padding(paddingValues)
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.Top,
-            ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            imageWithTags?.let { iwts ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.Top,
+                ) {
                 AppAsyncImage(
                     model = iwts.image.fileName,
                     contentDescription = iwts.image.displayName,
@@ -138,6 +145,7 @@ fun ImageDetailScreen(
                     }
                 }
             }
+        }
         }
     }
 

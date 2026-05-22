@@ -1,5 +1,6 @@
 package app.pjb.reactum.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -117,7 +118,11 @@ fun MainScreen(
             },
             contentKey = { it },
         ) { tab ->
-            Box(Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+            ) {
                 when (tab) {
                     0 -> TagsScreen(paddingValues = paddingValues)
                     1 -> LibraryScreen(
