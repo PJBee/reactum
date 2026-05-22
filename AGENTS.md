@@ -298,6 +298,13 @@ This project is designed to be workable by AI coding agents. The following conve
 - Always read the Kilo configuration files (`.kilo/command/*.md`, `.kilo/agent/*.md`, `kilo.json`) for project-specific agent instructions.
 - Check `.kilo/rules/` for domain-specific rules (e.g., `json.md`, `translate.md`).
 
+### 10.6 Research Before Guessing
+
+- Never guess when you encounter an error or uncertainty. Use web search tools (webfetch, context7, grep) to find accurate information.
+- If you are unsure how to use a library, API, or framework feature, look up the official documentation before proceeding.
+- When investigating bugs or unexpected behavior, search the codebase and relevant documentation to understand the root cause rather than applying speculative fixes.
+- Prioritize verified solutions from official sources over assumptions based on general knowledge.
+
 
 ---
 
