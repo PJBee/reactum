@@ -50,6 +50,7 @@ fun ImageGridList(
     images: List<ImageUiModel>,
     viewMode: ViewMode,
     modifier: Modifier = Modifier,
+    columns: GridCells = GridCells.Adaptive(96.dp),
     onReorder: ((from: Int, to: Int) -> Unit)? = null,
     selection: SelectionState? = null,
     onImageClick: ((ImageUiModel) -> Unit)? = null,
@@ -63,6 +64,7 @@ fun ImageGridList(
             onReorder = onReorder,
             selection = selection,
             modifier = modifier,
+            columns = columns,
             onImageClick = onImageClick,
             onImageLongClick = onImageLongClick,
             tagsForImage = tagsForImage,
@@ -85,8 +87,9 @@ private fun ImageGrid(
     onReorder: ((from: Int, to: Int) -> Unit)?,
     selection: SelectionState?,
     modifier: Modifier = Modifier,
-    onImageClick: ((ImageUiModel) -> Unit)?,
-    onImageLongClick: ((ImageUiModel) -> Unit)?,
+    columns: GridCells = GridCells.Adaptive(96.dp),
+    onImageClick: ((ImageUiModel) -> Unit)? = null,
+    onImageLongClick: ((ImageUiModel) -> Unit)? = null,
     tagsForImage: (Long) -> List<TagUiModel>,
 ) {
     val lazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
@@ -98,13 +101,14 @@ private fun ImageGrid(
     }
 
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(96.dp),
+        columns = columns,
         state = lazyGridState,
         modifier = modifier.fillMaxSize(),
     ) {
         gridItems(images, key = { it.id }) { image ->
             val imageId = image.id
             val isSelected = selection?.isSelected(imageId) ?: false
+            val itemModifier = Modifier.animateItem()
 
             if (reorderableState != null) {
                 ReorderableItem(
@@ -118,6 +122,7 @@ private fun ImageGrid(
                         onLongClick = { onImageLongClick?.invoke(image) },
                         isDragging = isDragging,
                         tagsForImage = tagsForImage,
+                        modifier = itemModifier,
                     )
                 }
             } else {
@@ -128,6 +133,7 @@ private fun ImageGrid(
                     onLongClick = { onImageLongClick?.invoke(image) },
                     isDragging = false,
                     tagsForImage = tagsForImage,
+                    modifier = itemModifier,
                 )
             }
         }
@@ -171,9 +177,10 @@ private fun ImageGridItem(
     onLongClick: () -> Unit,
     isDragging: Boolean,
     tagsForImage: (Long) -> List<TagUiModel>,
+    modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .padding(2.dp)
             .clip(MaterialTheme.shapes.extraSmall)
             .combinedClickable(
