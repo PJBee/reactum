@@ -18,12 +18,13 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.ToggleFloatingActionButton
+import androidx.compose.material3.ToggleFloatingActionButtonDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -147,7 +148,15 @@ private fun LibraryFabMenu(
             ToggleFloatingActionButton(
                 checked = expanded,
                 onCheckedChange = { expanded = it },
+                containerColor = ToggleFloatingActionButtonDefaults.containerColor(
+                    initialColor = MaterialTheme.colorScheme.primary,
+                    finalColor = MaterialTheme.colorScheme.primaryContainer,
+                ),
             ) {
+                val iconColor = ToggleFloatingActionButtonDefaults.iconColor(
+                    initialColor = MaterialTheme.colorScheme.onPrimary,
+                    finalColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                )(checkedProgress)
                 val icon = if (expanded) MaterialSymbols.Rounded.Close
                            else MaterialSymbols.Rounded.Add
                 val context = LocalContext.current
@@ -155,6 +164,7 @@ private fun LibraryFabMenu(
                     icon,
                     contentDescription = if (expanded) context.getString(R.string.fab_close_menu)
                                           else context.getString(R.string.fab_open_menu),
+                    tint = iconColor,
                 )
             }
         },
