@@ -54,6 +54,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import kotlinx.coroutines.flow.MutableSharedFlow
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,19 +104,33 @@ fun MainScreen(
             }
         },
     ) { paddingValues ->
-        when (selectedTab) {
-            0 -> TagsScreen(paddingValues = paddingValues)
-            1 -> LibraryScreen(
-                modifier = Modifier.padding(paddingValues),
-                onNavigateToImport = onNavigateToImport,
-                onNavigateToImageDetail = onNavigateToImageDetail,
-            )
-            2 -> {
-                SettingsScreen(
-                    modifier = Modifier.padding(paddingValues),
-                    prefs = prefs,
-                    themeTransitionFlow = themeTransitionFlow,
-                )
+        AnimatedContent(
+            targetState = selectedTab,
+            transitionSpec = {
+                val duration = 300
+
+                if (targetState > initialState) {
+                    slideInHorizontally(animationSpec = tween(duration), initialOffsetX = { it }) + fadeIn(animationSpec = tween(duration)) togetherWith slideOutHorizontally(animationSpec = tween(duration), targetOffsetX = { -it }) + fadeOut(animationSpec = tween(duration))
+                } else {
+                    slideInHorizontally(animationSpec = tween(duration), initialOffsetX = { -it }) + fadeIn(animationSpec = tween(duration)) togetherWith slideOutHorizontally(animationSpec = tween(duration), targetOffsetX = { it }) + fadeOut(animationSpec = tween(duration))
+                }.using(SizeTransform(clip = false))
+            },
+            contentKey = { it },
+        ) { tab ->
+            Box(Modifier.fillMaxSize()) {
+                when (tab) {
+                    0 -> TagsScreen(paddingValues = paddingValues)
+                    1 -> LibraryScreen(
+                        modifier = Modifier.padding(paddingValues),
+                        onNavigateToImport = onNavigateToImport,
+                        onNavigateToImageDetail = onNavigateToImageDetail,
+                    )
+                    2 -> SettingsScreen(
+                        modifier = Modifier.padding(paddingValues),
+                        prefs = prefs,
+                        themeTransitionFlow = themeTransitionFlow,
+                    )
+                }
             }
         }
     }
