@@ -50,13 +50,13 @@
     <clipPath id="p1_left_patch"><rect width="258" height="512" x="-256" y="-256" transform="rotate(30)"/></clipPath>
     <path id="main_petal" d="M 0,-240 C 40,-160 30,-80 24,-24 A 24,24 0 0,1 -24,-24 C -30,-80 -40,-160 0,-240 Z"/>
     <path id="accent_shape" d="M 0,-216 C 26,-144 22,-60 19,-24 A 19,19 0 0,1 -19,-24 C -22,-60 -26,-144 0,-216 Z"/>
-    <clipPath id="circle-mask"><circle cx="256" cy="256" r="254.5"/></clipPath>
+    <clipPath id="circle-mask"><circle cx="256" cy="256" r="256"/></clipPath>
   </defs>
 
-  <g clip-path="url(#circle-mask)">
-  <circle cx="256" cy="256" r="254.5" fill="url(#organic_glow)" stroke="#944545" stroke-width="3"/>
+  <g>
+  <rect width="512" height="512" fill="url(#organic_glow)"/>
 
-  <g transform="translate(256 256) rotate(27.5)">
+  <g transform="translate(256 256) rotate(18)">
     <!-- Accent petals: no extra shadow -->
     <g fill="url(#accent_petal_gradient)">
       <use xlink:href="#accent_shape" transform="rotate(0)"/>

@@ -329,7 +329,57 @@ source:api   → (interfaces/types only)
 ```
 
 
-## Appendix C: Key Files
+## Appendix C: Launcher Icon Generation
+
+The launcher icon is generated from [`reactum-logo.svg`](reactum-logo.svg) (512×512 viewBox). The output is an [adaptive icon](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive): a transparent foreground PNG layered over a solid background drawable, with the launcher applying its own mask (circle, squircle, etc.).
+
+### Authoring rules for `reactum-logo.svg`
+
+- **Keep all artwork inside the 512×512 viewBox** — strokes and shapes that extend past the edge will be clipped at raster time.
+- **No outer border / shape** — the logo should be shape-agnostic so it composes with any launcher mask. Let the background gradient fade to the background drawable color at the edges instead of drawing a circle stroke.
+- **Outer color must match the background drawable.** The background is [`app/src/main/res/drawable/ic_launcher_background.xml`](app/src/main/res/drawable/ic_launcher_background.xml) (solid `#D98A7A`). The radial gradient's outer stop is `#D98A7A` so the foreground edges blend seamlessly into the background.
+
+### Output layout
+
+- **Foreground** (`mipmap-<bucket>/ic_launcher_foreground.png`) — 108dp adaptive layer. Sizes: mdpi 108, hdpi 162, xhdpi 216, xxhdpi 324, xxxhdpi 432 px.
+- **Foreground is padded to fit the 66dp safe zone.** The SVG is rendered to the inner size (66/108 of the foreground) and centered on a transparent canvas at the full 108dp size. This keeps artwork inside the safe zone so no launcher mask clips it; the background drawable fills the outer ring in matching `#D98A7A`.
+- **Round (legacy)** (`mipmap-<bucket>/ic_launcher_round.png`) — full-bleed at standard launcher sizes: mdpi 48, hdpi 72, xhdpi 96, xxhdpi 144, xxxhdpi 192 px.
+- **Adaptive icon XML** lives at [`app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`](app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml) and references `@drawable/ic_launcher_background` + `@mipmap/ic_launcher_foreground`.
+
+### Regenerate command
+
+Requires `rsvg-convert` and `magick` (ImageMagick) on `PATH`.
+
+```bash
+set -e
+# Adaptive foreground: render to inner safe-zone size, then pad with transparency to full 108dp
+for entry in "mdpi:108:66" "hdpi:162:99" "xhdpi:216:132" "xxhdpi:324:198" "xxxhdpi:432:264"; do
+  bucket="${entry%%:*}"; rest="${entry#*:}"; fg="${rest%%:*}"; inner="${rest##*:}"
+  out="app/src/main/res/mipmap-${bucket}/ic_launcher_foreground.png"
+  rsvg-convert -w "$inner" -h "$inner" reactum-logo.svg -o /tmp/_fg.png
+  magick /tmp/_fg.png -background none -gravity center -extent "${fg}x${fg}" "$out"
+done
+
+# Legacy round: full-bleed at standard sizes
+for entry in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
+  bucket="${entry%%:*}"; size="${entry##*:}"
+  out="app/src/main/res/mipmap-${bucket}/ic_launcher_round.png"
+  rsvg-convert -w "$size" -h "$size" reactum-logo.svg -o "$out"
+done
+rm -f /tmp/_fg.png
+```
+
+After regenerating, reinstall the app — the launcher caches icons and won't pick up changes from a hot reload.
+
+### Common pitfalls
+
+- **Rendering the foreground full-bleed at 108dp** — artwork that reaches the SVG edge gets clipped by the launcher mask. Always pad to the safe zone.
+- **Sizing PNGs as legacy 48dp icons** (mdpi 48, hdpi 72, …) for the *adaptive* foreground — adaptive foregrounds are 108dp; legacy 48dp sizes only apply to `ic_launcher_round.png`.
+- **Drawing a circle stroke at the SVG edge** — it either gets half-clipped by the viewBox or pigeonholes the logo into one launcher shape. Prefer a shape-agnostic gradient that matches the background drawable color at the edges.
+
+---
+
+## Appendix D: Key Files
 
 | File | Purpose |
 |---|---|
