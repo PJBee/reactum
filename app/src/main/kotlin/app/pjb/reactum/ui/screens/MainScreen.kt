@@ -124,6 +124,8 @@ fun MainScreen(
                         modifier = Modifier.padding(paddingValues),
                         onNavigateToImport = onNavigateToImport,
                         onNavigateToImageDetail = onNavigateToImageDetail,
+                        onImportClicked = { onNavigateToImport(emptyList()) },
+                        onAddImage = { onNavigateToImport(emptyList()) },
                     )
                     2 -> SettingsScreen(
                         modifier = Modifier.padding(paddingValues),

@@ -1,5 +1,9 @@
 package app.pjb.reactum.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +60,16 @@ fun AppNavHost(
                     nullable = true
                 }
             ),
+            enterTransition = {
+                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(300))
+            },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = {
+                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(300))
+            },
+            popExitTransition = {
+                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(300))
+            },
             content = {
                 val uris = it.arguments?.getStringArray("uris")?.toList() ?: emptyList()
                 ImportScreen(uris = uris, onNavigateBack = { navController.popBackStack() })
