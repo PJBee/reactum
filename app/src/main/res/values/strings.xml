@@ -35,4 +35,14 @@
     <!-- View mode -->
     <string name="view_mode_grid">Grid</string>
     <string name="view_mode_list">List</string>
+
+    <!-- Import screen -->
+    <string name="import_title">Import</string>
+    <string name="import_save">Save</string>
+    <string name="import_add_image">Add image</string>
+    <string name="import_add_tag">Add tag</string>
+    <string name="import_image_placeholder">Tap to select image</string>
+    <string name="import_title_field">Title</string>
+    <string name="import_title_placeholder">Enter title</string>
+    <string name="import_tags_label">Tags</string>
 </resources>
