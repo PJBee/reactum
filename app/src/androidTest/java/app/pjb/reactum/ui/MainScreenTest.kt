@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.util.concurrent.atomic.AtomicReference
 import app.pjb.reactum.ui.screens.MainScreen
 import app.pjb.reactum.ui.library.LibraryViewModel
 import app.pjb.reactum.ui.tags.TagViewModel
@@ -141,5 +142,43 @@ class MainScreenTest : KoinTest {
 
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.onNodeWithContentDescription("Add").assertDoesNotExist()
+    }
+
+    @Test
+    fun empty_library_import_button_triggers_navigation() {
+        val capturedUris = AtomicReference<List<String>>()
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = { uris -> capturedUris.set(uris) },
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Import").performClick()
+
+        val result = capturedUris.get()
+        if (result == null) {
+            throw AssertionError("onNavigateToImport was not called when Import button was clicked")
+        }
+    }
+
+    @Test
+    fun fab_import_button_triggers_navigation() {
+        val capturedUris = AtomicReference<List<String>>()
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = { uris -> capturedUris.set(uris) },
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithContentDescription("Add").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Import").performClick()
+
+        val result = capturedUris.get()
+        if (result == null) {
+            throw AssertionError("onNavigateToImport was not called when FAB Import item was clicked")
+        }
     }
 }

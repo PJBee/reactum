@@ -10,9 +10,7 @@ import app.pjb.reactum.lib.data.store.ImageFileStore
 import app.pjb.reactum.source.api.Capability
 import app.pjb.reactum.source.api.SourceImage
 import app.pjb.reactum.source.api.SourceResult
-import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.mockk
+import io.mockk.*
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Before

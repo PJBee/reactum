@@ -12,6 +12,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Before
@@ -52,7 +53,7 @@ class SettingsScreenTest : KoinTest {
     @Test
     fun theme_section_shows_all_three_mode_options() {
         composeRule.setContent {
-            SettingsScreen(prefs = mockPrefs)
+            SettingsScreen(prefs = mockPrefs, themeTransitionFlow = MutableSharedFlow(0, extraBufferCapacity = 0))
         }
 
         composeRule.onNodeWithText("System").assertExists()
@@ -64,7 +65,7 @@ class SettingsScreenTest : KoinTest {
     fun system_theme_is_selected_by_default() {
         every { mockPrefs.themeMode } returns flowOf(ThemeMode.System)
         composeRule.setContent {
-            SettingsScreen(prefs = mockPrefs)
+            SettingsScreen(prefs = mockPrefs, themeTransitionFlow = MutableSharedFlow(0, extraBufferCapacity = 0))
         }
 
         composeRule.onNodeWithText("System").assertIsOn()
@@ -79,7 +80,7 @@ class SettingsScreenTest : KoinTest {
         every { mockPrefs.themeMode } returns flowOf(currentMode)
         coEvery { mockPrefs.setThemeMode(capture(capturedMode)) } returns Unit
         composeRule.setContent {
-            SettingsScreen(prefs = mockPrefs)
+            SettingsScreen(prefs = mockPrefs, themeTransitionFlow = MutableSharedFlow(0, extraBufferCapacity = 0))
         }
 
         composeRule.onNodeWithText("Light").performClick()
@@ -98,7 +99,7 @@ class SettingsScreenTest : KoinTest {
         every { mockPrefs.themeMode } returns flowOf(currentMode)
         coEvery { mockPrefs.setThemeMode(capture(capturedMode)) } returns Unit
         composeRule.setContent {
-            SettingsScreen(prefs = mockPrefs)
+            SettingsScreen(prefs = mockPrefs, themeTransitionFlow = MutableSharedFlow(0, extraBufferCapacity = 0))
         }
 
         composeRule.onNodeWithText("Dark").performClick()
@@ -117,7 +118,7 @@ class SettingsScreenTest : KoinTest {
         every { mockPrefs.themeMode } returns flowOf(currentMode)
         coEvery { mockPrefs.setThemeMode(capture(capturedMode)) } returns Unit
         composeRule.setContent {
-            SettingsScreen(prefs = mockPrefs)
+            SettingsScreen(prefs = mockPrefs, themeTransitionFlow = MutableSharedFlow(0, extraBufferCapacity = 0))
         }
 
         composeRule.onNodeWithText("Light").performClick()
