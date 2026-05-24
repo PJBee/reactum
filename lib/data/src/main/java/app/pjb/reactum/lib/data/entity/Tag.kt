@@ -13,4 +13,5 @@ data class Tag(
     val id: Long = 0,
     val name: String,
     val color: Int? = null,
+    val type: String = "user",
 )
