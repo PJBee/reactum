@@ -106,6 +106,9 @@ fun MainScreen(
         },
     ) { paddingValues ->
         AnimatedContent(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceVariant),
             targetState = selectedTab,
             transitionSpec = {
                 val duration = 300
