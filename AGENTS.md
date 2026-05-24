@@ -29,3 +29,4 @@ Check AndroidX first: [material3 API reference](https://developer.android.com/re
 3. After every code change: `./gradlew :app:assembleDebug 2>&1 | grep -E "(warning|error|BUILD)" --color=never`. Fix all warnings and errors before continuing.
 4. Never guess on errors — search the codebase and official docs before applying a fix.
 5. Read `.kilo/rules/` and `.kilo/command/*.md` at session start for project-specific instructions.
+6. Since this is a primarily local-LLM coded application, do not use parallel subagents. Perform all tasks sequentially.
