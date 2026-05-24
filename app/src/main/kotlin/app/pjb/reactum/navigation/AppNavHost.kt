@@ -44,6 +44,7 @@ fun AppNavHost(
         navController = navController,
         startDestination = startDestination,
         modifier = modifier.background(MaterialTheme.colorScheme.surface),
+        popEnterTransition = { EnterTransition.None },
     ) {
         composable("main") {
             MainScreen(
