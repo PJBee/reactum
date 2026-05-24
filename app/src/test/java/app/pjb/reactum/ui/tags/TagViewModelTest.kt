@@ -67,6 +67,7 @@ class TagViewModelTest : KoinTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         val viewModel = get<TagViewModel>()
+        testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(2, viewModel.tags.value.size)
         assertEquals("vacation", viewModel.tags.value[0].name)
     }

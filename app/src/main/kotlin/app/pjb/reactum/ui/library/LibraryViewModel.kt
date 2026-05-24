@@ -31,7 +31,7 @@ class LibraryViewModel(
         if (tagIds.isEmpty()) images else images.filter { iwts ->
             iwts.tags.any { it.id in tagIds }
         }
-    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _tagsFlow: Flow<List<Tag>> = kotlinx.coroutines.flow.flow {
         emit(repository.getTags())
@@ -46,14 +46,18 @@ class LibraryViewModel(
     val selectedTagIds: StateFlow<Set<Long>> = _tagIds
 
     private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
-    val selection: StateFlow<SelectionState> = _selectedIds
-        .map { selectedIds ->
-            SelectionState(
-                selectedIds = selectedIds,
-                onToggle = { id -> toggleSelection(id) },
-            )
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val selection: StateFlow<SelectionState> = object : StateFlow<SelectionState> {
+        override val value: SelectionState
+            get() = SelectionState(_selectedIds.value) { id -> toggleSelection(id) }
+        override val replayCache: List<SelectionState>
+            get() = listOf(value)
+        override suspend fun collect(collector: kotlinx.coroutines.flow.FlowCollector<SelectionState>): Nothing {
+            _selectedIds.map { ids -> SelectionState(ids) { id -> toggleSelection(id) } }
+                .collect(collector)
+            error("unreachable")
         }
-        .stateIn(viewModelScope, SharingStarted.Lazily, SelectionState(emptySet(), {}))
+    }
 
     fun setViewMode(mode: ViewMode) {
         viewModelScope.launch {
@@ -78,6 +82,7 @@ class LibraryViewModel(
     }
 
     fun bulkDelete(imageIds: Set<Long>) {
+        if (_selectedIds.value.isEmpty()) return
         viewModelScope.launch {
             repository.bulkDelete(imageIds)
             _selectedIds.value = _selectedIds.value - imageIds

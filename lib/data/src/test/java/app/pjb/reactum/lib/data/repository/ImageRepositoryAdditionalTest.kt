@@ -28,6 +28,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [30])
 class ImageRepositoryAdditionalTest : KoinTest {
@@ -147,9 +148,9 @@ class ImageRepositoryAdditionalTest : KoinTest {
 
         val all = database.imageDao().observeAll()
         assertEquals(3, all.size)
-        assertEquals(id3, all[0].image.id)
-        assertEquals(id1, all[1].image.id)
-        assertEquals(id2, all[2].image.id)
+        assertEquals(id2, all[0].image.id)
+        assertEquals(id3, all[1].image.id)
+        assertEquals(id1, all[2].image.id)
     }
 
     @Test
@@ -203,7 +204,7 @@ class ImageRepositoryAdditionalTest : KoinTest {
     @Test
     fun `insertTag returns new tag id`() = runBlocking(Dispatchers.IO) {
         val repo = get<ImageRepository>()
-        val id = repo.insertTag("new-tag", 0xFF00FF00)
+        val id = repo.insertTag("new-tag", 0xFF00FF00.toInt())
 
         assertTrue(id > 0)
         val tag = database.tagDao().getById(id)

@@ -81,6 +81,8 @@ class LibraryViewModelBusinessLogicTest : KoinTest {
         every { mockPrefs.viewMode } returns flowOf(ViewMode.Grid)
         every { mockPrefs.lastTagFilter } returns flowOf(emptySet())
         every { mockPrefs.defaultTagId } returns flowOf(null)
+        coEvery { mockPrefs.setViewMode(any()) } returns Unit
+        coEvery { mockPrefs.setLastTagFilter(any()) } returns Unit
 
         testDispatcher.scheduler.advanceUntilIdle()
     }
@@ -123,6 +125,7 @@ class LibraryViewModelBusinessLogicTest : KoinTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         val viewModel = get<LibraryViewModel>()
+        testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(2, viewModel.images.value.size)
         assertEquals(1L, viewModel.images.value[0].image.id)
         assertEquals(3L, viewModel.images.value[1].image.id)
@@ -152,6 +155,7 @@ class LibraryViewModelBusinessLogicTest : KoinTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         val viewModel = get<LibraryViewModel>()
+        testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(2, viewModel.images.value.size)
     }
 

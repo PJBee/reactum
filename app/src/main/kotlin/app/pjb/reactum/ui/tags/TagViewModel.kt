@@ -14,7 +14,7 @@ class TagViewModel(
 ) : ViewModel() {
 
     val tags: StateFlow<List<Tag>> = repository.observeTags()
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     suspend fun create(name: String): Long {
         return repository.insertTag(name)
