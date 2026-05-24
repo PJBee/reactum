@@ -2,6 +2,7 @@ package app.pjb.reactum.ui.library
 
 import app.pjb.reactum.lib.data.entity.Image
 import app.pjb.reactum.lib.data.entity.ImageWithTags
+import app.pjb.reactum.lib.data.entity.SmartTag
 import app.pjb.reactum.lib.data.entity.Tag
 import app.pjb.reactum.source.api.ViewMode
 import app.pjb.reactum.lib.data.repository.ImageRepository
@@ -77,7 +78,7 @@ class LibraryViewModelBusinessLogicTest : KoinTest {
         )
 
         coEvery { mockRepository.observeAll() } returns flowOf(images)
-        coEvery { mockRepository.getTags() } returns emptyList()
+        coEvery { mockRepository.observeTagsWithSmart() } returns flowOf(emptyList())
         every { mockPrefs.viewMode } returns flowOf(ViewMode.Grid)
         every { mockPrefs.lastTagFilter } returns flowOf(emptySet())
         every { mockPrefs.defaultTagId } returns flowOf(null)
@@ -157,6 +158,101 @@ class LibraryViewModelBusinessLogicTest : KoinTest {
         val viewModel = get<LibraryViewModel>()
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(2, viewModel.images.value.size)
+    }
+
+    @Test
+    fun `selecting All smart tag shows all images`() = runTest(testDispatcher) {
+        val images = listOf(
+            ImageWithTags(
+                Image(
+                    id = 1L, fileName = "a.jpg", displayName = "A",
+                    importedAt = System.currentTimeMillis(), sortOrder = 0,
+                    width = 100, height = 100, mimeType = "image/jpeg",
+                ), emptyList(),
+            ),
+            ImageWithTags(
+                Image(
+                    id = 2L, fileName = "b.gif", displayName = "B",
+                    importedAt = System.currentTimeMillis(), sortOrder = 1,
+                    width = 100, height = 100, mimeType = "image/gif",
+                ), emptyList(),
+            ),
+        )
+
+        coEvery { mockRepository.observeAll() } returns flowOf(images)
+        every { mockPrefs.lastTagFilter } returns flowOf(setOf(SmartTag.ID_ALL))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val viewModel = get<LibraryViewModel>()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(2, viewModel.images.value.size)
+    }
+
+    @Test
+    fun `selecting GIFs smart tag filters to gif mimeType only`() = runTest(testDispatcher) {
+        val images = listOf(
+            ImageWithTags(
+                Image(
+                    id = 1L, fileName = "a.jpg", displayName = "A",
+                    importedAt = System.currentTimeMillis(), sortOrder = 0,
+                    width = 100, height = 100, mimeType = "image/jpeg",
+                ), emptyList(),
+            ),
+            ImageWithTags(
+                Image(
+                    id = 2L, fileName = "b.gif", displayName = "B",
+                    importedAt = System.currentTimeMillis(), sortOrder = 1,
+                    width = 100, height = 100, mimeType = "image/gif",
+                ), emptyList(),
+            ),
+            ImageWithTags(
+                Image(
+                    id = 3L, fileName = "c.gif", displayName = "C",
+                    importedAt = System.currentTimeMillis(), sortOrder = 2,
+                    width = 100, height = 100, mimeType = "image/gif",
+                ), emptyList(),
+            ),
+        )
+
+        coEvery { mockRepository.observeAll() } returns flowOf(images)
+        every { mockPrefs.lastTagFilter } returns flowOf(setOf(SmartTag.ID_GIFS))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val viewModel = get<LibraryViewModel>()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(2, viewModel.images.value.size)
+        assertEquals(2L, viewModel.images.value[0].image.id)
+        assertEquals(3L, viewModel.images.value[1].image.id)
+    }
+
+    @Test
+    fun `user tag filter still works alongside smart tags`() = runTest(testDispatcher) {
+        val tagA = Tag(id = 100L, name = "vacation")
+        val imagesWithTags = listOf(
+            ImageWithTags(
+                Image(
+                    id = 1L, fileName = "a.jpg", displayName = "A",
+                    importedAt = System.currentTimeMillis(), sortOrder = 0,
+                    width = 100, height = 100, mimeType = "image/jpeg",
+                ), listOf(tagA),
+            ),
+            ImageWithTags(
+                Image(
+                    id = 2L, fileName = "b.jpg", displayName = "B",
+                    importedAt = System.currentTimeMillis(), sortOrder = 1,
+                    width = 100, height = 100, mimeType = "image/jpeg",
+                ), emptyList(),
+            ),
+        )
+
+        coEvery { mockRepository.observeAll() } returns flowOf(imagesWithTags)
+        every { mockPrefs.lastTagFilter } returns flowOf(setOf(100L))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val viewModel = get<LibraryViewModel>()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, viewModel.images.value.size)
+        assertEquals(1L, viewModel.images.value[0].image.id)
     }
 
     @Test

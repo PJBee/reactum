@@ -65,7 +65,7 @@ class LibraryViewModelTest : KoinTest {
         )
 
         coEvery { mockRepository.observeAll() } returns flowOf(images)
-        coEvery { mockRepository.getTags() } returns emptyList()
+        coEvery { mockRepository.observeTagsWithSmart() } returns flowOf(emptyList())
         every { mockPrefs.viewMode } returns flowOf(ViewMode.Grid)
         every { mockPrefs.lastTagFilter } returns flowOf(emptySet())
         every { mockPrefs.defaultTagId } returns flowOf(null)

@@ -96,6 +96,17 @@ class TagViewModelTest : KoinTest {
     }
 
     @Test
+    fun `rename does nothing for negative tag ID`() = runTest(testDispatcher) {
+        coEvery { mockRepository.renameTag(any(), any()) } returns Unit
+
+        val viewModel = get<TagViewModel>()
+        viewModel.rename(-1L, "updated-name")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 0) { mockRepository.renameTag(any(), any()) }
+    }
+
+    @Test
     fun `delete calls repository deleteTag`() = runTest(testDispatcher) {
         coEvery { mockRepository.deleteTag(any()) } returns Unit
 
@@ -104,5 +115,16 @@ class TagViewModelTest : KoinTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         coVerify { mockRepository.deleteTag(1L) }
+    }
+
+    @Test
+    fun `delete does nothing for negative tag ID`() = runTest(testDispatcher) {
+        coEvery { mockRepository.deleteTag(any()) } returns Unit
+
+        val viewModel = get<TagViewModel>()
+        viewModel.delete(-1L)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 0) { mockRepository.deleteTag(any()) }
     }
 }

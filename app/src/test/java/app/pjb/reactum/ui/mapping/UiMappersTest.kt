@@ -4,6 +4,7 @@ import app.pjb.reactum.lib.compose.model.ImageUiModel
 import app.pjb.reactum.lib.compose.model.TagUiModel
 import app.pjb.reactum.lib.data.entity.Image
 import app.pjb.reactum.lib.data.entity.ImageWithTags
+import app.pjb.reactum.lib.data.entity.SmartTag
 import app.pjb.reactum.lib.data.entity.Tag
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -27,6 +28,22 @@ class UiMappersTest {
 
         assertEquals(1L, model.id)
         assertEquals("test", model.name)
+    }
+
+    @Test
+    fun `Tag toUiModel sets isSmart false for user tag`() {
+        val tag = Tag(id = 1L, name = "user-tag", type = "user")
+        val model = tag.toUiModel()
+
+        assertEquals(false, model.isSmart)
+    }
+
+    @Test
+    fun `Tag toUiModel sets isSmart true for smart tag`() {
+        val tag = SmartTag.ALL
+        val model = tag.toUiModel()
+
+        assertEquals(true, model.isSmart)
     }
 
     @Test
@@ -63,8 +80,8 @@ class UiMappersTest {
         val model = iwts.toUiModel()
 
         assertEquals(2, model.tags.size)
-        assertEquals(TagUiModel(10L, "tag1"), model.tags[0])
-        assertEquals(TagUiModel(20L, "tag2"), model.tags[1])
+        assertEquals(TagUiModel(10L, "tag1", false), model.tags[0])
+        assertEquals(TagUiModel(20L, "tag2", false), model.tags[1])
     }
 
     @Test

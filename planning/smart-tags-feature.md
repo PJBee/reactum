@@ -188,26 +188,26 @@ leadingIcon = if (tag.isSmart) {
 
 ## Todo
 
-- [ ] In `lib/data/src/main/java/app/pjb/reactum/lib/data/entity/Tag.kt`, add `val type: String = "user"` as the last field of the `Tag` data class
-- [ ] Create `lib/data/src/main/java/app/pjb/reactum/lib/data/entity/SmartTag.kt` with the `SmartTag` object (see step 3 for exact code)
-- [ ] In `lib/data/src/main/java/app/pjb/reactum/lib/data/db/AppDatabase.kt`, bump `version` to `2`, add `MIGRATION_1_2` that runs `ALTER TABLE tag ADD COLUMN type TEXT NOT NULL DEFAULT 'user'`, and pass it to `addMigrations()` in the builder
-- [ ] **Commit:** `feat(data): add type field to Tag and SmartTag constants with v2 migration`
-- [ ] In `lib/compose/src/main/kotlin/app/pjb/reactum/lib/compose/model/TagUiModel.kt`, add `val isSmart: Boolean = false` to the data class
-- [ ] In `lib/data/src/main/java/app/pjb/reactum/lib/data/repository/ImageRepository.kt`, add `observeTagsWithSmart()` (see step 5 for exact code)
-- [ ] In `app/src/main/kotlin/app/pjb/reactum/ui/mapping/UiMappers.kt`, update `Tag.toUiModel()` to pass `isSmart = type == SmartTag.TYPE`
-- [ ] **Commit:** `feat: surface smart tags through repository and UI model`
-- [ ] In `app/src/main/kotlin/app/pjb/reactum/ui/tags/TagViewModel.kt`, add `if (tagId < 0) return` guards to `rename()` and `delete()`
-- [ ] In `app/src/main/kotlin/app/pjb/reactum/ui/library/LibraryViewModel.kt`, replace `_tagsFlow` / `getTags()` with `repository.observeTagsWithSmart().stateIn(...)`
-- [ ] In `app/src/main/kotlin/app/pjb/reactum/ui/library/LibraryViewModel.kt`, replace the `images` combine block with the smart-tag-aware `when` block (see step 8 for exact code)
-- [ ] In `lib/compose/src/main/kotlin/app/pjb/reactum/lib/compose/tags/TagChipRow.kt`, add a `leadingIcon` to each `FilterChip` that renders `Icons.Default.AutoAwesome` when `tag.isSmart` is true
-- [ ] **Commit:** `feat: wire All and GIFs smart tag filtering into LibraryViewModel and chip row`
-- [ ] Create `app/src/test/java/app/pjb/reactum/ui/tags/SmartTagTest.kt` — assert `SmartTag.ID_ALL == -1L`, `ID_GIFS == -2L`, `ALL.type == "smart"`, `GIFS.type == "smart"`
-- [ ] In `app/src/test/java/app/pjb/reactum/ui/mapping/UiMappersTest.kt`, add two test cases: a user tag maps to `isSmart=false`, a tag with `type="smart"` maps to `isSmart=true`
-- [ ] In `app/src/test/java/app/pjb/reactum/ui/tags/TagViewModelTest.kt`, add tests verifying that `delete(-1L)` and `rename(-1L, ...)` do not call the repository
-- [ ] In `app/src/test/java/app/pjb/reactum/ui/library/LibraryViewModelBusinessLogicTest.kt`, add tests: selecting `ID_ALL` shows all images, selecting `ID_GIFS` returns only gif mimeType images, selecting a user tag still filters by tag association
-- [ ] In `app/src/test/java/app/pjb/reactum/ui/library/LibraryViewModelTest.kt`, update the mock setup to stub `observeTagsWithSmart()` instead of (or in addition to) `getTags()`
-- [ ] Run `./gradlew :app:assembleDebug 2>&1 | grep -E "(warning|error|BUILD)" --color=never` and confirm `BUILD SUCCESSFUL`
-- [ ] **Commit:** `test: add smart tag test coverage`
+- [x] In `lib/data/src/main/java/app/pjb/reactum/lib/data/entity/Tag.kt`, add `val type: String = "user"` as the last field of the `Tag` data class
+- [x] Create `lib/data/src/main/java/app/pjb/reactum/lib/data/entity/SmartTag.kt` with the `SmartTag` object (see step 3 for exact code)
+- [x] In `lib/data/src/main/java/app/pjb/reactum/lib/data/db/AppDatabase.kt`, bump `version` to `2`, add `MIGRATION_1_2` that runs `ALTER TABLE tag ADD COLUMN type TEXT NOT NULL DEFAULT 'user'`, and pass it to `addMigrations()` in the builder
+- [x] **Commit:** `feat(data): add type field to Tag and SmartTag constants with v2 migration`
+- [x] In `lib/compose/src/main/kotlin/app/pjb/reactum/lib/compose/model/TagUiModel.kt`, add `val isSmart: Boolean = false` to the data class
+- [x] In `lib/data/src/main/java/app/pjb/reactum/lib/data/repository/ImageRepository.kt`, add `observeTagsWithSmart()` (see step 5 for exact code)
+- [x] In `app/src/main/kotlin/app/pjb/reactum/ui/mapping/UiMappers.kt`, update `Tag.toUiModel()` to pass `isSmart = type == SmartTag.TYPE`
+- [x] **Commit:** `feat: surface smart tags through repository and UI model`
+- [x] In `app/src/main/kotlin/app/pjb/reactum/ui/tags/TagViewModel.kt`, add `if (tagId < 0) return` guards to `rename()` and `delete()`
+- [x] In `app/src/main/kotlin/app/pjb/reactum/ui/library/LibraryViewModel.kt`, replace `_tagsFlow` / `getTags()` with `repository.observeTagsWithSmart().stateIn(...)`
+- [x] In `app/src/main/kotlin/app/pjb/reactum/ui/library/LibraryViewModel.kt`, replace the `images` combine block with the smart-tag-aware `when` block (see step 8 for exact code)
+- [x] In `lib/compose/src/main/kotlin/app/pjb/reactum/lib/compose/tags/TagChipRow.kt`, add a `leadingIcon` to each `FilterChip` that renders Heroicons Sparkles icon when `tag.isSmart` is true (used instead of `Icons.Default.AutoAwesome` which was unavailable in `lib:compose` module)
+- [x] **Commit:** `feat: wire All and GIFs smart tag filtering into LibraryViewModel and chip row`
+- [x] Create `app/src/test/java/app/pjb/reactum/ui/tags/SmartTagTest.kt` — assert `SmartTag.ID_ALL == -1L`, `ID_GIFS == -2L`, `ALL.type == "smart"`, `GIFS.type == "smart"`
+- [x] In `app/src/test/java/app/pjb/reactum/ui/mapping/UiMappersTest.kt`, add two test cases: a user tag maps to `isSmart=false`, a tag with `type="smart"` maps to `isSmart=true`
+- [x] In `app/src/test/java/app/pjb/reactum/ui/tags/TagViewModelTest.kt`, add tests verifying that `delete(-1L)` and `rename(-1L, ...)` do not call the repository
+- [x] In `app/src/test/java/app/pjb/reactum/ui/library/LibraryViewModelBusinessLogicTest.kt`, add tests: selecting `ID_ALL` shows all images, selecting `ID_GIFS` returns only gif mimeType images, selecting a user tag still filters by tag association
+- [x] In `app/src/test/java/app/pjb/reactum/ui/library/LibraryViewModelTest.kt`, update the mock setup to stub `observeTagsWithSmart()` instead of (or in addition to) `getTags()`
+- [x] Run `./gradlew :app:assembleDebug 2>&1 | grep -E "(warning|error|BUILD)" --color=never` and confirm `BUILD SUCCESSFUL`
+- [x] **Commit:** `test: add smart tag test coverage`
 
 ---
 
