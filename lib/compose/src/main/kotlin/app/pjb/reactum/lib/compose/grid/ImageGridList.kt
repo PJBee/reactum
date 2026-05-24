@@ -268,6 +268,7 @@ private fun ImageListItem(
                 val tags = tagsForImage(imageId)
                 if (tags.isNotEmpty()) {
                     TagChipRow(
+                        smartTags = emptyList(),
                         tags = tags,
                         selectedIds = emptySet<Long>(),
                         multiSelect = false,

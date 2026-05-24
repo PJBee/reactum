@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -30,13 +31,27 @@ import com.composables.icons.materialsymbols.MaterialSymbols
 @Composable
 fun ImportCard(
     item: ImportItem,
-    tags: List<TagUiModel>,
+    smartTags: List<TagUiModel>,
+    userTags: List<TagUiModel>,
     onDisplayNameChanged: (String) -> Unit,
     onTagIdsChanged: (Set<Long>) -> Unit,
     effectiveTagIds: Set<Long>,
     sameTagsForAll: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val filteredSmartTags = remember(smartTags, item.mimeType) {
+        smartTags.filter { smartTag ->
+            if (smartTag.id == -2L) {
+                val mime = item.mimeType ?: ""
+                mime.contains("gif", ignoreCase = true) ||
+                    mime.contains("video", ignoreCase = true) ||
+                    mime.contains("image/gif", ignoreCase = true)
+            } else {
+                true
+            }
+        }
+    }
+
     ElevatedCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -84,7 +99,8 @@ fun ImportCard(
                 modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
             )
             TagChipRow(
-                tags = tags,
+                smartTags = filteredSmartTags,
+                tags = userTags,
                 selectedIds = effectiveTagIds,
                 multiSelect = true,
                 onSelectionChanged = onTagIdsChanged,

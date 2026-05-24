@@ -49,8 +49,10 @@ fun ImportScreen(
     val vm: ImportViewModel = koinViewModel(parameters = { parametersOf(uris) })
 
     val items = vm.items
-    val tags by vm.tags.collectAsStateWithLifecycle()
-    val tagsUi = remember(tags) { tags.map { it.toUiModel() } }
+    val tagsWithSmart by vm.tagsWithSmart.collectAsStateWithLifecycle()
+    val tagsUi = remember(tagsWithSmart) { tagsWithSmart.map { it.toUiModel() } }
+    val smartTagsUi = remember(tagsUi) { tagsUi.filter { it.isSmart } }
+    val userTagsUi = remember(tagsUi) { tagsUi.filterNot { it.isSmart } }
 
     androidx.compose.material3.Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -93,7 +95,8 @@ fun ImportScreen(
                     }
                     ImportCard(
                         item = item,
-                        tags = tagsUi,
+                        smartTags = smartTagsUi,
+                        userTags = userTagsUi,
                         onDisplayNameChanged = { vm.updateDisplayName(index, it) },
                         onTagIdsChanged = { vm.updateTagIds(index, it) },
                         effectiveTagIds = effectiveTagIds,

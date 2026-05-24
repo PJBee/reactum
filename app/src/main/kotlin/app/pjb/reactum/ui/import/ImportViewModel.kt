@@ -7,6 +7,7 @@ import android.webkit.MimeTypeMap
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pjb.reactum.lib.data.entity.SmartTag
 import app.pjb.reactum.lib.data.entity.Tag
 import app.pjb.reactum.lib.data.repository.ImageRepository
 import app.pjb.reactum.lib.data.store.ImageFileStore
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 data class ImportItem(
@@ -46,6 +48,14 @@ class ImportViewModel(
             flow { emit(repository.getTags()) }
         }
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val tagsWithSmart: StateFlow<List<Tag>> = prefs.defaultTagId
+        .flatMapLatest { _ ->
+            flow { emit(repository.getTags()) }
+        }
+        .map { userTags -> listOf(SmartTag.ALL, SmartTag.GIFS) + userTags }
+        .stateIn(viewModelScope, SharingStarted.Lazily, listOf(SmartTag.ALL, SmartTag.GIFS))
 
     init {
         for (uriStr in uris) {

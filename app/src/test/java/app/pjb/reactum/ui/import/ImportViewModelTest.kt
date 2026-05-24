@@ -5,6 +5,7 @@ import android.net.Uri
 import app.pjb.reactum.lib.data.repository.ImageRepository
 import app.pjb.reactum.lib.data.store.ImageFileStore
 import app.pjb.reactum.lib.data.prefs.AppPrefs
+import app.pjb.reactum.ui.mapping.toUiModel
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -27,6 +28,7 @@ import org.koin.test.KoinTest
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.test.assertFalse
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -211,6 +213,38 @@ class ImportViewModelTest : KoinTest {
 
         coVerify { mockRepository.import(any(), displayName = "Photo1", tagIds = setOf(100L)) }
         coVerify { mockRepository.import(any(), displayName = "Photo2", tagIds = setOf(100L)) }
+    }
+
+    @Test
+    fun `tagsWithSmart initial value contains smart tags`() {
+        val uris = listOf("content://uri1")
+        every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
+
+        val viewModel = createViewModel(uris)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // Initial value should be the smart tags (default for SharingStarted.Lazily)
+        val initialTags = viewModel.tagsWithSmart.value
+        assertEquals(2, initialTags.size)
+        assertEquals(-1L, initialTags[0].id)
+        assertEquals("All", initialTags[0].name)
+        assertEquals("smart", initialTags[0].type)
+        assertEquals(-2L, initialTags[1].id)
+        assertEquals("GIFs", initialTags[1].name)
+        assertEquals("smart", initialTags[1].type)
+    }
+
+    @Test
+    fun `tagsWithSmart smart tags have isSmart=true in UI model`() {
+        val uris = listOf("content://uri1")
+        every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
+
+        val viewModel = createViewModel(uris)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val uiModels = viewModel.tagsWithSmart.value.map { it.toUiModel() }
+        assertTrue(uiModels[0].isSmart)
+        assertTrue(uiModels[1].isSmart)
     }
 
     @Test

@@ -135,6 +135,7 @@ fun ImageDetailScreen(
                             modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
                         )
                         TagChipRow(
+                            smartTags = emptyList(),
                             tags = iwts.tags.map { it.toUiModel() },
                             selectedIds = iwts.tags.map { it.id }.toSet(),
                             multiSelect = false,

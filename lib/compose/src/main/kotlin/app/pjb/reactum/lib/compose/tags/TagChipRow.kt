@@ -3,9 +3,12 @@ package app.pjb.reactum.lib.compose.tags
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -19,6 +22,7 @@ import app.pjb.reactum.lib.compose.model.TagUiModel
 
 @Composable
 fun TagChipRow(
+    smartTags: List<TagUiModel>,
     tags: List<TagUiModel>,
     selectedIds: Set<Long>,
     multiSelect: Boolean,
@@ -32,6 +36,39 @@ fun TagChipRow(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         contentPadding = contentPadding,
     ) {
+        items(smartTags, key = { it.id }) { tag ->
+            AssistChip(
+                onClick = {},
+                label = {
+                    Text(tag.name)
+                },
+                leadingIcon = {
+                    Icon(
+                        HeroiconsSparkles,
+                        contentDescription = null,
+                        modifier = Modifier.size(AssistChipDefaults.IconSize),
+                    )
+                },
+                colors = AssistChipDefaults.assistChipColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    leadingIconContentColor = MaterialTheme.colorScheme.primary,
+                ),
+                modifier = Modifier,
+            )
+        }
+
+        if (smartTags.isNotEmpty() && tags.isNotEmpty()) {
+            item {
+                Text(
+                    text = "•",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+        }
+
         items(tags, key = { it.id }) { tag ->
             val isSelected = tag.id in selectedIds
 
@@ -52,13 +89,6 @@ fun TagChipRow(
                 label = {
                     Text(tag.name)
                 },
-                leadingIcon = if (tag.isSmart) {
-                    { Icon(HeroiconsSparkles, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
-                } else null,
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                    labelColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
                 modifier = Modifier.combinedClickable(
                     onClick = {},
                     onLongClick = { onLongPressChip(tag.id) },
