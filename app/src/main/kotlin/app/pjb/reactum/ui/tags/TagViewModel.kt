@@ -21,10 +21,12 @@ class TagViewModel(
     }
 
     suspend fun rename(tagId: Long, newName: String) {
+        if (tagId < 0) return
         repository.renameTag(tagId, newName)
     }
 
     suspend fun delete(tagId: Long) {
+        if (tagId < 0) return
         repository.deleteTag(tagId)
     }
 }

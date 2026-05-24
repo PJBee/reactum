@@ -4,10 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.pjb.reactum.lib.compose.selection.SelectionState
 import app.pjb.reactum.lib.data.entity.ImageWithTags
+import app.pjb.reactum.lib.data.entity.SmartTag
 import app.pjb.reactum.lib.data.entity.Tag
 import app.pjb.reactum.source.api.ViewMode
 import app.pjb.reactum.lib.data.repository.ImageRepository
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,16 +28,14 @@ class LibraryViewModel(
         repository.observeAll(),
         _tagIds,
     ) { images: List<ImageWithTags>, tagIds: Set<Long> ->
-        if (tagIds.isEmpty()) images else images.filter { iwts ->
-            iwts.tags.any { it.id in tagIds }
+        when {
+            tagIds.isEmpty() || SmartTag.ID_ALL in tagIds -> images
+            SmartTag.ID_GIFS in tagIds -> images.filter { it.image.mimeType == "image/gif" }
+            else -> images.filter { iwts -> iwts.tags.any { it.id in tagIds } }
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    private val _tagsFlow: Flow<List<Tag>> = kotlinx.coroutines.flow.flow {
-        emit(repository.getTags())
-    }
-
-    val tags: StateFlow<List<Tag>> = _tagsFlow
+    val tags: StateFlow<List<Tag>> = repository.observeTagsWithSmart()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     val viewMode: StateFlow<ViewMode> = prefs.viewMode

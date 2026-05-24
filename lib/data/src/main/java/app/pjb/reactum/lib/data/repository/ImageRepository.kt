@@ -8,6 +8,7 @@ import app.pjb.reactum.lib.data.dao.TagDao
 import app.pjb.reactum.lib.data.db.AppDatabase
 import app.pjb.reactum.lib.data.entity.Image
 import app.pjb.reactum.lib.data.entity.ImageWithTags
+import app.pjb.reactum.lib.data.entity.SmartTag
 import app.pjb.reactum.lib.data.store.ImageFileStore
 import app.pjb.reactum.source.api.ImageBrowser
 import app.pjb.reactum.source.api.SourceImage
@@ -118,6 +119,12 @@ class ImageRepository(
             .catch { emit(emptyList()) }
             .flowOn(Dispatchers.IO)
     }
+
+    fun observeTagsWithSmart(): Flow<List<app.pjb.reactum.lib.data.entity.Tag>> =
+        tagDao.observeAll()
+            .map { userTags -> listOf(SmartTag.ALL, SmartTag.GIFS) + userTags }
+            .catch { emit(listOf(SmartTag.ALL, SmartTag.GIFS)) }
+            .flowOn(Dispatchers.IO)
 
     suspend fun getTags(): List<app.pjb.reactum.lib.data.entity.Tag> {
         return tagDao.getAll()
