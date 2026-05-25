@@ -38,7 +38,13 @@ fun TagChipRow(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         contentPadding = contentPadding,
     ) {
-        items(smartTags, key = { it.id }) { tag ->
+        val displayedSmartTags = if (suggestedIds.isNotEmpty()) {
+            smartTags.filter { it.id in suggestedIds }
+        } else {
+            smartTags
+        }
+
+        items(displayedSmartTags, key = { it.id }) { tag ->
             val isSuggested = tag.id in suggestedIds
             AssistChip(
                 onClick = {},

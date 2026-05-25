@@ -129,14 +129,17 @@ fun ImportScreen(
                 }
             }
 
-            ReactumFloatingToolbar(
-                onSave = onNavigateBack,
-                onAddImage = {},
-                onAddTag = {},
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 16.dp),
-            )
+            val anyImageReplaced = items.any { it.imageReplaced }
+            if (anyImageReplaced) {
+                ReactumFloatingToolbar(
+                    onSave = onNavigateBack,
+                    onAddImage = {},
+                    onAddTag = {},
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 16.dp),
+                )
+            }
         }
     }
 }

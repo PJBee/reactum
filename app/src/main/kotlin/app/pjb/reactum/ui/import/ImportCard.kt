@@ -72,7 +72,7 @@ fun ImportCard(
                     AppAsyncImage(
                         model = item.uri,
                         contentDescription = null,
-                        contentScale = ContentScale.Crop,
+                        contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
@@ -122,21 +122,23 @@ fun ImportCard(
                 singleLine = true,
             )
 
-            Text(
-                text = stringResource(R.string.import_tags_label),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
-            )
-            TagChipRow(
-                smartTags = smartTags,
-                tags = userTags,
-                selectedIds = effectiveTagIds,
-                multiSelect = true,
-                onSelectionChanged = onTagIdsChanged,
-                onLongPressChip = {},
-                modifier = Modifier.fillMaxWidth(),
-                suggestedIds = smartTagSuggestions,
-            )
+            if (imageReplaced) {
+                Text(
+                    text = stringResource(R.string.import_tags_label),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+                )
+                TagChipRow(
+                    smartTags = smartTags,
+                    tags = userTags,
+                    selectedIds = effectiveTagIds,
+                    multiSelect = true,
+                    onSelectionChanged = onTagIdsChanged,
+                    onLongPressChip = {},
+                    modifier = Modifier.fillMaxWidth(),
+                    suggestedIds = smartTagSuggestions,
+                )
+            }
         }
     }
 }

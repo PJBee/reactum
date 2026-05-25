@@ -30,7 +30,7 @@ data class ImportItem(
 )
 
 class ImportViewModel(
-    context: Context,
+    private val context: Context,
     private val repository: ImageRepository,
     private val fileStore: ImageFileStore,
     private val prefs: app.pjb.reactum.lib.data.prefs.AppPrefs,
@@ -148,7 +148,11 @@ class ImportViewModel(
     fun replaceImage(index: Int, uri: String) {
         val current = _items.value
         if (index in current.indices) {
-            _items.value = current.toMutableList().apply { this[index] = current[index].copy(uri = uri, imageReplaced = true) }
+            val newUri = uri.toUri()
+            val mimeType = context.contentResolver.getType(newUri)
+            _items.value = current.toMutableList().apply {
+                this[index] = current[index].copy(uri = uri, imageReplaced = true, mimeType = mimeType)
+            }
         }
     }
 
