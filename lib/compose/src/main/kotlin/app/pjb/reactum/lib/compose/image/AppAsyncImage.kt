@@ -30,9 +30,17 @@ fun AppAsyncImage(
         SingletonImageLoader.get(context)
     }
 
+    val requestModel = when (model) {
+        is String -> ImageRequest.Builder(context)
+            .data(model)
+            .crossfade(300)
+            .build()
+        else -> model
+    }
+
     CompositionLocalProvider(LocalReactumImageLoader provides imageLoader) {
         AsyncImage(
-            model = model,
+            model = requestModel,
             modifier = modifier,
             contentDescription = contentDescription,
             contentScale = contentScale,

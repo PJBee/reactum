@@ -26,6 +26,7 @@ data class ImportItem(
     val displayName: String,
     val tagIds: Set<Long>,
     val mimeType: String? = null,
+    val imageReplaced: Boolean = false,
 )
 
 class ImportViewModel(
@@ -36,8 +37,8 @@ class ImportViewModel(
     private val uris: List<String>,
 ) : ViewModel() {
 
-    private val _items = mutableListOf<ImportItem>()
-    val items: List<ImportItem> = _items
+    private val _items = MutableStateFlow<List<ImportItem>>(emptyList())
+    val items: StateFlow<List<ImportItem>> = _items.asStateFlow()
 
     private val _sameTagsForAll = MutableStateFlow(false)
     val sameTagsForAll: StateFlow<Boolean> = _sameTagsForAll.asStateFlow()
@@ -54,23 +55,22 @@ class ImportViewModel(
         .flatMapLatest { _ ->
             flow { emit(repository.getTags()) }
         }
-        .map { userTags -> listOf(SmartTag.ALL, SmartTag.GIFS) + userTags }
-        .stateIn(viewModelScope, SharingStarted.Lazily, listOf(SmartTag.ALL, SmartTag.GIFS))
+        .map { userTags -> listOf(SmartTag.ALL.tag, SmartTag.GIFS.tag) + userTags }
+        .stateIn(viewModelScope, SharingStarted.Lazily, listOf(SmartTag.ALL.tag, SmartTag.GIFS.tag))
 
     init {
-        for (uriStr in uris) {
+        val initialItems = uris.map { uriStr ->
             val uri = uriStr.toUri()
             val displayName = resolveDisplayName(context, uri)
             val mimeType = context.contentResolver.getType(uri)
-            _items.add(
-                ImportItem(
-                    uri = uriStr,
-                    displayName = displayName,
-                    tagIds = emptySet(),
-                    mimeType = mimeType,
-                ),
+            ImportItem(
+                uri = uriStr,
+                displayName = displayName,
+                tagIds = emptySet(),
+                mimeType = mimeType,
             )
         }
+        _items.value = initialItems
     }
 
     private fun resolveDisplayName(context: Context, uri: Uri): String {
@@ -109,14 +109,16 @@ class ImportViewModel(
     }
 
     fun updateDisplayName(index: Int, displayName: String) {
-        if (index in _items.indices) {
-            _items[index] = _items[index].copy(displayName = displayName)
+        val current = _items.value
+        if (index in current.indices) {
+            _items.value = current.toMutableList().apply { this[index] = current[index].copy(displayName = displayName) }
         }
     }
 
     fun updateTagIds(index: Int, tagIds: Set<Long>) {
-        if (index in _items.indices) {
-            _items[index] = _items[index].copy(tagIds = tagIds)
+        val current = _items.value
+        if (index in current.indices) {
+            _items.value = current.toMutableList().apply { this[index] = current[index].copy(tagIds = tagIds) }
         }
     }
 
@@ -125,20 +127,40 @@ class ImportViewModel(
     }
 
     fun getEffectiveTagIds(index: Int): Set<Long> {
-        return if (_sameTagsForAll.value && _items.isNotEmpty()) {
-            _items[0].tagIds
+        val current = _items.value
+        return if (_sameTagsForAll.value && current.isNotEmpty()) {
+            current[0].tagIds
         } else {
-            _items[index].tagIds
+            current[index].tagIds
+        }
+    }
+
+    fun getSmartTagSuggestions(index: Int): Set<Long> {
+        val current = _items.value
+        if (index !in current.indices) return emptySet()
+        val mimeType = current[index].mimeType
+        return SmartTag.definitions
+            .filter { it.matches(mimeType) }
+            .map { it.tag.id }
+            .toSet()
+    }
+
+    fun replaceImage(index: Int, uri: String) {
+        val current = _items.value
+        if (index in current.indices) {
+            _items.value = current.toMutableList().apply { this[index] = current[index].copy(uri = uri, imageReplaced = true) }
         }
     }
 
     suspend fun save() {
-        for (item in _items) {
-            val effectiveTagIds = if (_sameTagsForAll.value && _items.isNotEmpty()) {
-                _items[0].tagIds
+        val current = _items.value
+        current.forEachIndexed { index, item ->
+            val userTagIds = if (_sameTagsForAll.value && current.isNotEmpty()) {
+                current[0].tagIds
             } else {
                 item.tagIds
             }
+            val effectiveTagIds = userTagIds + getSmartTagSuggestions(index)
             repository.import(
                 source = item.uri.toUri(),
                 displayName = item.displayName,

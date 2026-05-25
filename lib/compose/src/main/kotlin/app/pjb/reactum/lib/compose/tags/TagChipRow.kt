@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.lib.compose.icons.HeroiconsSparkles
 import app.pjb.reactum.lib.compose.model.TagUiModel
@@ -30,6 +31,7 @@ fun TagChipRow(
     onLongPressChip: (Long) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp),
+    suggestedIds: Set<Long> = emptySet(),
 ) {
     LazyRow(
         modifier = modifier,
@@ -37,6 +39,7 @@ fun TagChipRow(
         contentPadding = contentPadding,
     ) {
         items(smartTags, key = { it.id }) { tag ->
+            val isSuggested = tag.id in suggestedIds
             AssistChip(
                 onClick = {},
                 label = {
@@ -50,11 +53,22 @@ fun TagChipRow(
                     )
                 },
                 colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    leadingIconContentColor = MaterialTheme.colorScheme.primary,
+                    containerColor = if (isSuggested) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    },
+                    labelColor = if (isSuggested) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    leadingIconContentColor = if (isSuggested) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
                 ),
-                modifier = Modifier,
             )
         }
 

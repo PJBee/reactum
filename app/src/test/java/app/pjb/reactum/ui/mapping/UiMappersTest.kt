@@ -40,7 +40,7 @@ class UiMappersTest {
 
     @Test
     fun `Tag toUiModel sets isSmart true for smart tag`() {
-        val tag = SmartTag.ALL
+        val tag = SmartTag.ALL.tag
         val model = tag.toUiModel()
 
         assertEquals(true, model.isSmart)

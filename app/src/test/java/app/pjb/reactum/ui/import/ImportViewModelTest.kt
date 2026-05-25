@@ -29,6 +29,8 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import app.pjb.reactum.lib.data.entity.SmartTag
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -83,9 +85,9 @@ class ImportViewModelTest : KoinTest {
         val viewModel = createViewModel(uris)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(2, viewModel.items.size)
-        assertEquals("content://uri1", viewModel.items[0].uri)
-        assertEquals("content://uri2", viewModel.items[1].uri)
+        assertEquals(2, viewModel.items.value.size)
+        assertEquals("content://uri1", viewModel.items.value[0].uri)
+        assertEquals("content://uri2", viewModel.items.value[1].uri)
     }
 
     @Test
@@ -96,7 +98,7 @@ class ImportViewModelTest : KoinTest {
         val viewModel = createViewModel(uris)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(emptySet<Long>(), viewModel.items[0].tagIds)
+        assertEquals(emptySet<Long>(), viewModel.items.value[0].tagIds)
     }
 
     @Test
@@ -108,7 +110,7 @@ class ImportViewModelTest : KoinTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.updateDisplayName(0, "New Name")
-        assertEquals("New Name", viewModel.items[0].displayName)
+        assertEquals("New Name", viewModel.items.value[0].displayName)
     }
 
     @Test
@@ -120,7 +122,7 @@ class ImportViewModelTest : KoinTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.updateDisplayName(5, "New Name")
-        assertTrue(viewModel.items[0].displayName.startsWith("image_"))
+        assertTrue(viewModel.items.value[0].displayName.startsWith("image_"))
     }
 
     @Test
@@ -132,7 +134,7 @@ class ImportViewModelTest : KoinTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.updateTagIds(0, setOf(1L, 2L))
-        assertEquals(setOf(1L, 2L), viewModel.items[0].tagIds)
+        assertEquals(setOf(1L, 2L), viewModel.items.value[0].tagIds)
     }
 
     @Test
@@ -192,7 +194,7 @@ class ImportViewModelTest : KoinTest {
         viewModel.save()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        coVerify { mockRepository.import(any(), displayName = "My Photo", tagIds = emptySet()) }
+        coVerify { mockRepository.import(any(), displayName = "My Photo", tagIds = setOf(SmartTag.ID_ALL)) }
     }
 
     @Test
@@ -211,8 +213,110 @@ class ImportViewModelTest : KoinTest {
         viewModel.save()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        coVerify { mockRepository.import(any(), displayName = "Photo1", tagIds = setOf(100L)) }
-        coVerify { mockRepository.import(any(), displayName = "Photo2", tagIds = setOf(100L)) }
+        coVerify { mockRepository.import(any(), displayName = "Photo1", tagIds = setOf(100L, SmartTag.ID_ALL)) }
+        coVerify { mockRepository.import(any(), displayName = "Photo2", tagIds = setOf(100L, SmartTag.ID_ALL)) }
+    }
+
+    @Test
+    fun `replaceImage updates item URI and sets imageReplaced to true`() {
+        val uris = listOf("content://uri1")
+        every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
+
+        val viewModel = createViewModel(uris)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.replaceImage(0, "content://new")
+        assertEquals("content://new", viewModel.items.value[0].uri)
+        assertTrue(viewModel.items.value[0].imageReplaced)
+    }
+
+    @Test
+    fun `replaceImage does nothing for out of bounds index`() {
+        val uris = listOf("content://uri1")
+        every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
+
+        val viewModel = createViewModel(uris)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val originalUri = viewModel.items.value[0].uri
+        viewModel.replaceImage(99, "content://x")
+        assertEquals(originalUri, viewModel.items.value[0].uri)
+        assertFalse(viewModel.items.value[0].imageReplaced)
+    }
+
+    @Test
+    fun `getSmartTagSuggestions returns ALL for jpeg`() {
+        val uris = listOf("content://uri1")
+        every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
+
+        val viewModel = createViewModel(uris)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val suggestions = viewModel.getSmartTagSuggestions(0)
+        assertEquals(setOf(SmartTag.ID_ALL), suggestions)
+    }
+
+    @Test
+    fun `getSmartTagSuggestions returns ALL and GIFS for gif`() {
+        val uris = listOf("content://uri1")
+        every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/gif"
+
+        val viewModel = createViewModel(uris)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val suggestions = viewModel.getSmartTagSuggestions(0)
+        assertEquals(setOf(SmartTag.ID_ALL, SmartTag.ID_GIFS), suggestions)
+    }
+
+    @Test
+    fun `getSmartTagSuggestions returns ALL and GIFS for video`() {
+        val uris = listOf("content://uri1")
+        every { mockContext.contentResolver.getType(any<Uri>()) } returns "video/mp4"
+
+        val viewModel = createViewModel(uris)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val suggestions = viewModel.getSmartTagSuggestions(0)
+        assertTrue(suggestions.contains(SmartTag.ID_ALL))
+        assertTrue(suggestions.contains(SmartTag.ID_GIFS))
+    }
+
+    @Test
+    fun `save merges smart tag suggestions with user tagIds`() = runTest(testDispatcher) {
+        val uris = listOf("content://uri1")
+        every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/gif"
+        coEvery { mockRepository.import(any(), any(), any()) } returns Unit
+
+        val viewModel = createViewModel(uris)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.updateTagIds(0, setOf(5L))
+        viewModel.updateDisplayName(0, "Gif Photo")
+        viewModel.save()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { mockRepository.import(any(), displayName = "Gif Photo", tagIds = setOf(5L, SmartTag.ID_ALL, SmartTag.ID_GIFS)) }
+    }
+
+    @Test
+    fun `save with sameTagsForAll uses item 0 user tagIds plus each item own smart suggestions`() = runTest(testDispatcher) {
+        val uris = listOf("content://uri1", "content://uri2")
+        every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
+        coEvery { mockRepository.import(any(), any(), any()) } returns Unit
+
+        val viewModel = createViewModel(uris)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.setSameTagsForAll(true)
+        viewModel.updateTagIds(0, setOf(5L))
+        viewModel.updateDisplayName(0, "Photo1")
+        viewModel.updateDisplayName(1, "Photo2")
+
+        viewModel.save()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { mockRepository.import(any(), displayName = "Photo1", tagIds = setOf(5L, SmartTag.ID_ALL)) }
+        coVerify { mockRepository.import(any(), displayName = "Photo2", tagIds = setOf(5L, SmartTag.ID_ALL)) }
     }
 
     @Test
@@ -263,7 +367,7 @@ class ImportViewModelTest : KoinTest {
         viewModel.save()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        coVerify { mockRepository.import(any(), displayName = "Photo1", tagIds = setOf(100L)) }
-        coVerify { mockRepository.import(any(), displayName = "Photo2", tagIds = setOf(200L)) }
+        coVerify { mockRepository.import(any(), displayName = "Photo1", tagIds = setOf(100L, SmartTag.ID_ALL)) }
+        coVerify { mockRepository.import(any(), displayName = "Photo2", tagIds = setOf(200L, SmartTag.ID_ALL)) }
     }
 }

@@ -1,10 +1,26 @@
 package app.pjb.reactum.lib.data.entity
 
+data class SmartTagDefinition(
+    val tag: Tag,
+    val matches: (String?) -> Boolean,
+)
+
 object SmartTag {
     const val TYPE = "smart"
     const val ID_ALL = -1L
     const val ID_GIFS = -2L
 
-    val ALL  = Tag(id = ID_ALL,  name = "All",  type = TYPE)
-    val GIFS = Tag(id = ID_GIFS, name = "GIFs", type = TYPE)
+    val ALL = SmartTagDefinition(
+        tag = Tag(id = ID_ALL, name = "All", type = TYPE),
+        matches = { true },
+    )
+    val GIFS = SmartTagDefinition(
+        tag = Tag(id = ID_GIFS, name = "GIFs", type = TYPE),
+        matches = { mimeType ->
+            mimeType?.contains("gif", ignoreCase = true) == true ||
+                mimeType?.contains("video", ignoreCase = true) == true
+        },
+    )
+
+    val definitions: List<SmartTagDefinition> = listOf(ALL, GIFS)
 }

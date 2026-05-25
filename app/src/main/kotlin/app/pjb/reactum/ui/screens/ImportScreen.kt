@@ -2,6 +2,9 @@
 
 package app.pjb.reactum.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +24,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -48,11 +53,22 @@ fun ImportScreen(
     val context = LocalContext.current
     val vm: ImportViewModel = koinViewModel(parameters = { parametersOf(uris) })
 
-    val items = vm.items
+    val items by vm.items.collectAsStateWithLifecycle()
     val tagsWithSmart by vm.tagsWithSmart.collectAsStateWithLifecycle()
     val tagsUi = remember(tagsWithSmart) { tagsWithSmart.map { it.toUiModel() } }
     val smartTagsUi = remember(tagsUi) { tagsUi.filter { it.isSmart } }
     val userTagsUi = remember(tagsUi) { tagsUi.filterNot { it.isSmart } }
+
+    var selectedIndex by remember { mutableStateOf<Int?>(null) }
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        val idx = selectedIndex
+        if (uri != null && idx != null) {
+            vm.replaceImage(idx, uri.toString())
+        }
+        selectedIndex = null
+    }
 
     androidx.compose.material3.Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -101,6 +117,13 @@ fun ImportScreen(
                         onTagIdsChanged = { vm.updateTagIds(index, it) },
                         effectiveTagIds = effectiveTagIds,
                         sameTagsForAll = false,
+                        index = index,
+                        imageReplaced = item.imageReplaced,
+                        onImageTap = {
+                            selectedIndex = index
+                            launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        smartTagSuggestions = vm.getSmartTagSuggestions(index),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

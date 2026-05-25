@@ -122,8 +122,8 @@ class ImageRepository(
 
     fun observeTagsWithSmart(): Flow<List<app.pjb.reactum.lib.data.entity.Tag>> =
         tagDao.observeAll()
-            .map { userTags -> listOf(SmartTag.ALL, SmartTag.GIFS) + userTags }
-            .catch { emit(listOf(SmartTag.ALL, SmartTag.GIFS)) }
+            .map { userTags -> listOf(SmartTag.ALL.tag, SmartTag.GIFS.tag) + userTags }
+            .catch { emit(listOf(SmartTag.ALL.tag, SmartTag.GIFS.tag)) }
             .flowOn(Dispatchers.IO)
 
     suspend fun getTags(): List<app.pjb.reactum.lib.data.entity.Tag> {
