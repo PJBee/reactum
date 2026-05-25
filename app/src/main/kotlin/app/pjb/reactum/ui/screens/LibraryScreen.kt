@@ -50,7 +50,7 @@ import app.pjb.reactum.ui.library.LibraryViewModel
 import app.pjb.reactum.ui.mapping.toUiModel
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
-import com.composables.icons.materialsymbols.rounded.Check_box_outline_blank
+import com.composables.icons.materialsymbols.rounded.Check_box
 import com.composables.icons.materialsymbols.rounded.Close
 import com.composables.icons.materialsymbols.rounded.Image
 import com.composables.icons.materialsymbols.rounded.Photo_library
@@ -217,7 +217,7 @@ private fun LibraryFabMenu(
                 pendingAction = onSelect
                 onFabExpandedChange(false)
             },
-            icon = { Icon(MaterialSymbols.Rounded.Check_box_outline_blank, contentDescription = null) },
+            icon = { Icon(MaterialSymbols.Rounded.Check_box, contentDescription = null) },
             text = {
                 val context = LocalContext.current
                 Text(context.getString(R.string.fab_select))
