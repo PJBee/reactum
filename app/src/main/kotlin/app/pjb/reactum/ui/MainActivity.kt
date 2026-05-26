@@ -50,10 +50,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                pendingUris?.let { uris ->
-                    pendingUris = null
-                    AppNavHost(importUris = uris, themeTransitionFlow = themeTransitionFlow)
-                } ?: AppNavHost(themeTransitionFlow = themeTransitionFlow)
+                AppNavHost(
+                    importUris = pendingUris,
+                    themeTransitionFlow = themeTransitionFlow,
+                )
             }
         }
     }

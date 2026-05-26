@@ -1,26 +1,19 @@
 package app.pjb.reactum.navigation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import app.pjb.reactum.Import
 import app.pjb.reactum.lib.compose.theme.ThemeTransitionRequest
 import app.pjb.reactum.ui.screens.ImageDetailScreen
-import app.pjb.reactum.ui.screens.ImportScreen
 import app.pjb.reactum.ui.screens.MainScreen
 import kotlinx.coroutines.flow.MutableSharedFlow
 
@@ -32,54 +25,20 @@ fun AppNavHost(
 ) {
     val navController = rememberNavController()
 
-    var startDestination by remember { mutableStateOf<String>("main") }
-
-    androidx.compose.runtime.LaunchedEffect(importUris) {
-        if (importUris != null && importUris.isNotEmpty()) {
-            startDestination = "import"
-        }
-    }
-
     NavHost(
         navController = navController,
-        startDestination = startDestination,
-        modifier = modifier.background(MaterialTheme.colorScheme.surface),
-        popEnterTransition = { EnterTransition.None },
+        startDestination = "main",
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface),
     ) {
         composable("main") {
             MainScreen(
-                onNavigateToImport = { uris -> navController.navigate("import/${uris.joinToString("|")}") },
                 onNavigateToImageDetail = { imageId -> navController.navigate("image_detail/$imageId") { launchSingleTop = true } },
+                initialImportUris = importUris,
                 themeTransitionFlow = themeTransitionFlow,
             )
         }
-
-        composable(
-            route = "import/{uris}",
-            arguments = listOf(
-                navArgument("uris") {
-                    type = NavType.StringArrayType
-                    defaultValue = null
-                    nullable = true
-                }
-            ),
-            enterTransition = {
-                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(300))
-            },
-            exitTransition = {
-                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(300))
-            },
-            popEnterTransition = {
-                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(300))
-            },
-            popExitTransition = {
-                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(300))
-            },
-            content = {
-                val uris = it.arguments?.getStringArray("uris")?.toList() ?: emptyList()
-                ImportScreen(uris = uris, onNavigateBack = { navController.popBackStack() })
-            },
-        )
 
         composable(
             route = "image_detail/{imageId}",

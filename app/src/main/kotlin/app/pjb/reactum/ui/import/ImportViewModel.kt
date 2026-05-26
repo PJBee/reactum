@@ -59,16 +59,27 @@ class ImportViewModel(
         .stateIn(viewModelScope, SharingStarted.Lazily, listOf(SmartTag.ALL.tag, SmartTag.GIFS.tag))
 
     init {
-        val initialItems = uris.map { uriStr ->
-            val uri = uriStr.toUri()
-            val displayName = resolveDisplayName(context, uri)
-            val mimeType = context.contentResolver.getType(uri)
-            ImportItem(
-                uri = uriStr,
-                displayName = displayName,
-                tagIds = emptySet(),
-                mimeType = mimeType,
+        val initialItems = if (uris.isEmpty()) {
+            listOf(
+                ImportItem(
+                    uri = "",
+                    displayName = "",
+                    tagIds = emptySet(),
+                    mimeType = null,
+                ),
             )
+        } else {
+            uris.map { uriStr ->
+                val uri = uriStr.toUri()
+                val displayName = resolveDisplayName(context, uri)
+                val mimeType = context.contentResolver.getType(uri)
+                ImportItem(
+                    uri = uriStr,
+                    displayName = displayName,
+                    tagIds = emptySet(),
+                    mimeType = mimeType,
+                )
+            }
         }
         _items.value = initialItems
     }
