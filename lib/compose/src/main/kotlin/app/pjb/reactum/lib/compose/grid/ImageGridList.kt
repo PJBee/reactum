@@ -190,7 +190,7 @@ private fun ImageGridItem(
     ) {
         AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)
-                .data(image.fileName)
+                .data(image.previewUri ?: image.fileName)
                 .crossfade(300)
                 .build(),
             contentDescription = image.displayName,
@@ -244,7 +244,7 @@ private fun ImageListItem(
         ) {
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
-                    .data(image.fileName)
+                    .data(image.previewUri ?: image.fileName)
                     .crossfade(300)
                     .build(),
                 contentDescription = image.displayName,

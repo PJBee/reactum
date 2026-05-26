@@ -48,6 +48,7 @@ import app.pjb.reactum.source.api.ViewMode
 import app.pjb.reactum.R
 import app.pjb.reactum.ui.library.LibraryViewModel
 import app.pjb.reactum.ui.mapping.toUiModel
+import app.pjb.reactum.lib.data.store.ImageFileStore
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
 import com.composables.icons.materialsymbols.rounded.Check_box
@@ -55,6 +56,7 @@ import com.composables.icons.materialsymbols.rounded.Close
 import com.composables.icons.materialsymbols.rounded.Image
 import com.composables.icons.materialsymbols.rounded.Photo_library
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 @Composable
 fun LibraryScreen(
@@ -63,6 +65,7 @@ fun LibraryScreen(
     onNavigateToImport: (uris: List<String>) -> Unit,
     onNavigateToImageDetail: (imageId: Long) -> Unit,
     viewModel: LibraryViewModel = koinViewModel(),
+    fileStore: ImageFileStore = koinInject(),
     onAddImage: () -> Unit = {},
     onStartSelection: () -> Unit = {},
     onImportClicked: () -> Unit = {},
@@ -99,7 +102,7 @@ fun LibraryScreen(
                         else -> 7
                     }
                     ImageGridList(
-                        images = remember(images) { images.map { it.toUiModel() } },
+                        images = remember(images) { images.map { it.toUiModel(fileStore) } },
                         viewMode = viewModeState,
                         columns = GridCells.Fixed(columns),
                         onImageClick = { onNavigateToImageDetail(it.id) },

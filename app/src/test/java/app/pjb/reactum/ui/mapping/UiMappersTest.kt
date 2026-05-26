@@ -1,16 +1,31 @@
 package app.pjb.reactum.ui.mapping
 
-import app.pjb.reactum.lib.compose.model.ImageUiModel
+import android.net.Uri
 import app.pjb.reactum.lib.compose.model.TagUiModel
 import app.pjb.reactum.lib.data.entity.Image
 import app.pjb.reactum.lib.data.entity.ImageWithTags
 import app.pjb.reactum.lib.data.entity.SmartTag
 import app.pjb.reactum.lib.data.entity.Tag
+import app.pjb.reactum.lib.data.store.ImageFileStore
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
+@RunWith(RobolectricTestRunner::class)
 class UiMappersTest {
+
+    private lateinit var mockFileStore: ImageFileStore
+
+    @Before
+    fun setUp() {
+        mockFileStore = mockk<ImageFileStore>().apply {
+            every { providerUriFor(any()) } returns Uri.parse("content://app.pjb.reactum.fileprovider/stub.jpg")
+        }
+    }
 
     @Test
     fun `Tag toUiModel maps id and name`() {
@@ -59,12 +74,14 @@ class UiMappersTest {
             mimeType = "image/jpeg",
         )
         val iwts = ImageWithTags(image, emptyList())
-        val model = iwts.toUiModel()
+        val model = iwts.toUiModel(mockFileStore)
 
         assertEquals(1L, model.id)
         assertEquals("abc-123.jpg", model.fileName)
         assertEquals("My Photo", model.displayName)
         assertEquals(5, model.sortOrder)
+        assertEquals("content", model.previewUri?.scheme)
+        assertEquals("app.pjb.reactum.fileprovider", model.previewUri?.authority)
     }
 
     @Test
@@ -77,7 +94,7 @@ class UiMappersTest {
             width = 100, height = 100, mimeType = "image/jpeg",
         )
         val iwts = ImageWithTags(image, listOf(tag1, tag2))
-        val model = iwts.toUiModel()
+        val model = iwts.toUiModel(mockFileStore)
 
         assertEquals(2, model.tags.size)
         assertEquals(TagUiModel(10L, "tag1", false), model.tags[0])
@@ -92,7 +109,7 @@ class UiMappersTest {
             width = 100, height = 100, mimeType = "image/jpeg",
         )
         val iwts = ImageWithTags(image, emptyList())
-        val model = iwts.toUiModel()
+        val model = iwts.toUiModel(mockFileStore)
 
         assertEquals(0, model.tags.size)
     }

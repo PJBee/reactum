@@ -25,7 +25,7 @@ val appModule = module {
 
     viewModel { LibraryViewModel(get(), get()) }
     viewModel { TagViewModel(get()) }
-    factory { (uris: List<String>) ->
+    viewModel { (uris: List<String>) ->
         ImportViewModel(androidApplication(), get(), get(), get(), uris)
     }
 }

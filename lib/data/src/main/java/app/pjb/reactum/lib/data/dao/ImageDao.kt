@@ -29,7 +29,7 @@ interface ImageDao {
 
     @Query("SELECT * FROM image ORDER BY sortOrder ASC")
     @Transaction
-    fun observeAll(): List<ImageWithTags>
+    fun observeAll(): kotlinx.coroutines.flow.Flow<List<ImageWithTags>>
 
     @Query(
         """

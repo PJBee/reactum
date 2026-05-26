@@ -38,6 +38,7 @@ import app.pjb.reactum.lib.compose.tags.TagChipRow
 import app.pjb.reactum.lib.data.db.AppDatabase
 import app.pjb.reactum.lib.data.entity.ImageWithTags
 import app.pjb.reactum.lib.data.repository.ImageRepository
+import app.pjb.reactum.lib.data.store.ImageFileStore
 import app.pjb.reactum.ui.mapping.toUiModel
 import org.koin.compose.koinInject
 import kotlinx.coroutines.launch
@@ -49,8 +50,9 @@ fun ImageDetailScreen(
     imageId: Long,
     onNavigateBack: () -> Unit,
 ) {
-    val repository = koinInject<ImageRepository>()
+   val repository = koinInject<ImageRepository>()
     val database = koinInject<AppDatabase>()
+    val fileStore = koinInject<ImageFileStore>()
     val scope = rememberCoroutineScope()
 
     var imageWithTags by remember { mutableStateOf<ImageWithTags?>(null) }
@@ -112,8 +114,8 @@ fun ImageDetailScreen(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.Top,
                 ) {
-                AppAsyncImage(
-                    model = iwts.image.fileName,
+               AppAsyncImage(
+                    model = fileStore.providerUriFor(iwts.image.fileName),
                     contentDescription = iwts.image.displayName,
                     modifier = Modifier.fillMaxWidth(),
                 )

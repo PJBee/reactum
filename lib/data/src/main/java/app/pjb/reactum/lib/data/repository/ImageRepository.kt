@@ -45,7 +45,7 @@ class ImageRepository(
     }
 
     fun observeAll(): Flow<List<ImageWithTags>> {
-        return flow { emit(imageDao.observeAll()) }
+        return imageDao.observeAll()
             .catch { emit(emptyList()) }
             .flowOn(Dispatchers.IO)
     }
@@ -81,8 +81,9 @@ class ImageRepository(
         )
 
         val imageId = imageDao.insert(image)
-        if (tagIds.isNotEmpty()) {
-            tagDao.setTagsForImage(imageId, tagIds)
+        val userTagIds = tagIds.filter { it > 0 }
+        if (userTagIds.isNotEmpty()) {
+            tagDao.setTagsForImage(imageId, userTagIds.toSet())
         }
     }
 
@@ -100,7 +101,7 @@ class ImageRepository(
     }
 
     suspend fun reorder(imageId: Long, toIndex: Int) {
-        val all = imageDao.observeAll()
+        val all = imageDao.observeAll().first()
         val current = all.indexOfFirst { it.image.id == imageId }
         if (current < 0 || toIndex !in 0 until all.size) return
 

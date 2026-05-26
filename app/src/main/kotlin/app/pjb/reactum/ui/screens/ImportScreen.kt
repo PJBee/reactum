@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import app.pjb.reactum.R
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Arrow_back
@@ -41,6 +43,7 @@ import app.pjb.reactum.ui.import.ImportCard
 import app.pjb.reactum.ui.import.ImportViewModel
 import app.pjb.reactum.ui.mapping.toUiModel
 import app.pjb.reactum.ui.toolbar.ReactumFloatingToolbar
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -52,6 +55,17 @@ fun ImportScreen(
 ) {
     val context = LocalContext.current
     val vm: ImportViewModel = koinViewModel(parameters = { parametersOf(uris) })
+    var saveTriggered by remember { mutableStateOf(false) }
+
+    LaunchedEffect(vm, saveTriggered) {
+        if (saveTriggered) {
+            saveTriggered = false
+            vm.viewModelScope.launch {
+                vm.save()
+                onNavigateBack()
+            }
+        }
+    }
 
     val items by vm.items.collectAsStateWithLifecycle()
     val tagsWithSmart by vm.tagsWithSmart.collectAsStateWithLifecycle()
@@ -129,17 +143,14 @@ fun ImportScreen(
                 }
             }
 
-            val anyImageReplaced = items.any { it.imageReplaced }
-            if (anyImageReplaced) {
-                ReactumFloatingToolbar(
-                    onSave = onNavigateBack,
-                    onAddImage = {},
-                    onAddTag = {},
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 16.dp),
-                )
-            }
+            ReactumFloatingToolbar(
+                onSave = { saveTriggered = true },
+                onAddImage = {},
+                onAddTag = {},
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 16.dp),
+            )
         }
     }
 }
