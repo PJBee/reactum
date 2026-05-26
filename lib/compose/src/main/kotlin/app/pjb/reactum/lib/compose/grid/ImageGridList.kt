@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items as listItems
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.aspectRatio
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Check_circle
 import androidx.compose.material3.Card
@@ -181,8 +182,9 @@ private fun ImageGridItem(
 ) {
     Box(
         modifier = modifier
-            .padding(2.dp)
-            .clip(MaterialTheme.shapes.extraSmall)
+            .padding(4.dp)
+            .aspectRatio(1f)
+            .clip(MaterialTheme.shapes.medium)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
@@ -205,7 +207,7 @@ private fun ImageGridItem(
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(4.dp)
+          .padding(4.dp)
                     .size(24.dp),
             )
         }

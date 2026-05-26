@@ -106,6 +106,7 @@ fun LibraryScreen(
                         viewMode = viewModeState,
                         columns = GridCells.Fixed(columns),
                         onImageClick = { onNavigateToImageDetail(it.id) },
+                        modifier = Modifier.padding(8.dp),
                     )
                 }
             }

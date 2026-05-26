@@ -59,17 +59,28 @@ fun ImageDetailScreen(
     var displayName by remember { mutableStateOf("") }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var navigateBack by remember { mutableStateOf(false) }
+    var loadError by remember { mutableStateOf(false) }
 
     LaunchedEffect(imageId) {
-        val result = database.imageDao().observeSingleWithTags(imageId)
-        result?.let {
-            imageWithTags = it
-            displayName = it.image.displayName
+        try {
+            val result = database.imageDao().observeSingleWithTags(imageId)
+            if (result != null) {
+                imageWithTags = result
+                displayName = result.image.displayName
+            } else {
+                loadError = true
+            }
+        } catch (e: Exception) {
+            loadError = true
         }
     }
 
-    if (navigateBack) {
-        onNavigateBack()
+    LaunchedEffect(navigateBack) {
+        if (navigateBack) onNavigateBack()
+    }
+
+    LaunchedEffect(loadError) {
+        if (loadError) onNavigateBack()
     }
 
     Scaffold(
