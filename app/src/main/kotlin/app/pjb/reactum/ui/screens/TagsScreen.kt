@@ -63,7 +63,7 @@ fun TagsScreen(
                 UserTagsList(
                     tags = tags,
                     onDelete = { viewModel.deleteAsync(it.id) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).padding(top = 4.dp),
                 )
             },
         )
@@ -92,7 +92,8 @@ private fun SectionHeading(text: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -117,10 +118,10 @@ private fun SectionHeading(text: String) {
 }
 
 @Composable
-private fun SmartTagChipRow(smartTags: List<TagUiModel>) {
+private fun SmartTagChipRow(smartTags: List<TagUiModel>, modifier: Modifier = Modifier) {
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = modifier.padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 8.dp),
     ) {
         items(smartTags, key = { it.id }) { tag ->
             ElevatedSuggestionChip(
@@ -158,7 +159,7 @@ private fun UserTagsList(
     LazyColumn(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp),
     ) {
         items(userTags, key = { it.id }) { tag ->
             ListItem(
