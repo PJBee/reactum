@@ -49,7 +49,7 @@ fun AppNavHost(
         composable("main") {
             MainScreen(
                 onNavigateToImport = { uris -> navController.navigate("import/${uris.joinToString("|")}") },
-                onNavigateToImageDetail = { imageId -> navController.navigate("image_detail/$imageId") },
+                onNavigateToImageDetail = { imageId -> navController.navigate("image_detail/$imageId") { launchSingleTop = true } },
                 themeTransitionFlow = themeTransitionFlow,
             )
         }
