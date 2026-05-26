@@ -29,4 +29,12 @@ class TagViewModel(
         if (tagId < 0) return
         repository.deleteTag(tagId)
     }
+
+    fun createAsync(name: String) {
+        viewModelScope.launch { create(name) }
+    }
+
+    fun deleteAsync(tagId: Long) {
+        viewModelScope.launch { delete(tagId) }
+    }
 }
