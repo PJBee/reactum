@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,7 +48,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import com.composables.icons.materialsymbols.rounded.Delete
-import com.composables.icons.materialsymbols.rounded.Check_box_outline_blank
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,9 +56,12 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -75,6 +78,8 @@ fun MainScreen(
     tagViewModel: TagViewModel = koinViewModel(),
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(1) }
+    var showCreateTagDialog by rememberSaveable { mutableStateOf(false) }
+    var newTagName by rememberSaveable { mutableStateOf("") }
 
     val tabs = listOf(
         MainScreenTab(stringResource(R.string.tab_tags), MaterialSymbols.Rounded.Label),
@@ -104,6 +109,24 @@ fun MainScreen(
                 }
             }
         },
+        floatingActionButton = {
+            AnimatedVisibility(
+                visible = selectedTab == 0,
+                enter = fadeIn() + scaleIn(),
+                exit = fadeOut() + scaleOut(),
+            ) {
+                FloatingActionButton(
+                    onClick = { showCreateTagDialog = true },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) {
+                    Icon(
+                        MaterialSymbols.Rounded.Add,
+                        contentDescription = stringResource(R.string.tag_add_content_description),
+                    )
+                }
+            }
+        },
     ) { paddingValues ->
         AnimatedContent(
             modifier = Modifier
@@ -127,7 +150,7 @@ fun MainScreen(
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 when (tab) {
-                    0 -> TagsScreen(paddingValues = paddingValues)
+                    0 -> TagsScreen(modifier = Modifier.padding(paddingValues))
                     1 -> LibraryScreen(
                         modifier = Modifier.padding(paddingValues),
                         onNavigateToImport = onNavigateToImport,
@@ -143,6 +166,41 @@ fun MainScreen(
                 }
             }
         }
+    }
+
+    if (showCreateTagDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showCreateTagDialog = false
+                newTagName = ""
+            },
+            title = { Text(stringResource(R.string.tag_new_dialog_title)) },
+            text = {
+                OutlinedTextField(
+                    value = newTagName,
+                    onValueChange = { newTagName = it },
+                    label = { Text(stringResource(R.string.tag_name_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        tagViewModel.createAsync(newTagName.trim())
+                        newTagName = ""
+                        showCreateTagDialog = false
+                    },
+                    enabled = newTagName.isNotBlank(),
+                ) { Text(stringResource(R.string.action_create)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showCreateTagDialog = false
+                    newTagName = ""
+                }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
 }
 

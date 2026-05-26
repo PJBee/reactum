@@ -46,4 +46,11 @@
     <string name="import_title_placeholder">Enter title</string>
     <string name="import_tags_label">Tags</string>
     <string name="import_replace_image">Replace image</string>
+
+    <!-- Tags screen -->
+    <string name="tag_add_content_description">Add tag</string>
+    <string name="tag_new_dialog_title">New Tag</string>
+    <string name="tag_name_label">Tag name</string>
+    <string name="action_create">Create</string>
+    <string name="action_cancel">Cancel</string>
 </resources>

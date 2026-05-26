@@ -5,17 +5,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.performTextClearance
-import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithHint
-import androidx.compose.runtime.CompositionLocalProvider
 import app.pjb.reactum.lib.data.entity.Tag
 import app.pjb.reactum.lib.data.repository.ImageRepository
 import app.pjb.reactum.lib.data.prefs.AppPrefs
 import app.pjb.reactum.ui.library.LibraryViewModel
 import app.pjb.reactum.ui.tags.TagViewModel
-import app.pjb.reactum.lib.compose.theme.ReactumTheme
+import app.pjb.reactum.lib.compose.theme.AppTheme
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
@@ -59,7 +55,7 @@ class TagsScreenTest {
     @Test
     fun `TagsScreen displays smart tag chips`() {
         composeRule.setContent {
-            ReactumTheme {
+            AppTheme {
                 TagsScreen()
             }
         }
@@ -75,7 +71,7 @@ class TagsScreenTest {
         )
 
         composeRule.setContent {
-            ReactumTheme {
+            AppTheme {
                 TagsScreen()
             }
         }
@@ -84,55 +80,11 @@ class TagsScreenTest {
     }
 
     @Test
-    fun `TagsScreen FAB opens create dialog`() {
-        composeRule.setContent {
-            ReactumTheme {
-                TagsScreen()
-            }
-        }
-
-        composeRule.onNodeWithContentDescription("Add tag").performClick()
-
-        composeRule.onNodeWithText("New Tag").assertIsDisplayed()
-    }
-
-    @Test
-    fun `TagsScreen confirm creates tag`() {
-        coEvery { mockRepository.insertTag(any()) } returns 1L
-
-        composeRule.setContent {
-            ReactumTheme {
-                TagsScreen()
-            }
-        }
-
-        composeRule.onNodeWithContentDescription("Add tag").performClick()
-        composeRule.onNodeWithText("Tag name").performTextInput("new-tag")
-        composeRule.onNodeWithText("Create").performClick()
-
-        coVerify { mockRepository.insertTag("new-tag") }
-    }
-
-    @Test
-    fun `TagsScreen cancel does not create tag`() {
-        composeRule.setContent {
-            ReactumTheme {
-                TagsScreen()
-            }
-        }
-
-        composeRule.onNodeWithContentDescription("Add tag").performClick()
-        composeRule.onNodeWithText("Cancel").performClick()
-
-        coVerify(exactly = 0) { mockRepository.insertTag(any()) }
-    }
-
-    @Test
     fun `TagsScreen trailing delete removes tag`() {
-        coEvery { mockRepository.deleteTag(any()) } returns Unit
+        coEvery { mockRepository.deleteTag(1L) } returns Unit
 
         composeRule.setContent {
-            ReactumTheme {
+            AppTheme {
                 TagsScreen()
             }
         }
@@ -140,5 +92,13 @@ class TagsScreenTest {
         composeRule.onNodeWithContentDescription("Delete tag foo").performClick()
 
         coVerify { mockRepository.deleteTag(1L) }
+    }
+
+    @Test
+    fun `TagsScreen renders no TopAppBar of its own`() {
+        composeRule.setContent { AppTheme { TagsScreen() } }
+        composeRule.onNodeWithText("All").assertIsDisplayed()
+        composeRule.onNodeWithText("Tags").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Add tag").assertDoesNotExist()
     }
 }
