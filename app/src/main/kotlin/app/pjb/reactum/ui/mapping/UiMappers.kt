@@ -6,9 +6,12 @@ import app.pjb.reactum.lib.compose.model.TagUiModel
 import app.pjb.reactum.lib.data.entity.ImageWithTags
 import app.pjb.reactum.lib.data.entity.SmartTag
 import app.pjb.reactum.lib.data.entity.Tag
+import app.pjb.reactum.lib.data.entity.TagWithCount
 import app.pjb.reactum.lib.data.store.ImageFileStore
 
 fun Tag.toUiModel() = TagUiModel(id = id, name = name, isSmart = type == SmartTag.TYPE)
+
+fun TagWithCount.toUiModel(): TagUiModel = tag.toUiModel().copy(imageCount = imageCount)
 
 fun ImageWithTags.toUiModel(fileStore: ImageFileStore): ImageUiModel = ImageUiModel(
     id = image.id,

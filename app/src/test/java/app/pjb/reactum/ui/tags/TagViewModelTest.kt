@@ -1,6 +1,8 @@
 package app.pjb.reactum.ui.tags
 
+import app.pjb.reactum.lib.compose.model.TagUiModel
 import app.pjb.reactum.lib.data.entity.Tag
+import app.pjb.reactum.lib.data.entity.TagWithCount
 import app.pjb.reactum.lib.data.repository.ImageRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -41,7 +43,7 @@ class TagViewModelTest : KoinTest {
     fun setUp() {
         startKoin { modules(testModule) }
         Dispatchers.setMain(testDispatcher)
-        coEvery { mockRepository.observeTags() } returns flowOf(emptyList())
+        coEvery { mockRepository.observeTagsWithImageCount() } returns flowOf(emptyList())
         testDispatcher.scheduler.advanceUntilIdle()
     }
 
@@ -54,22 +56,50 @@ class TagViewModelTest : KoinTest {
     @Test
     fun `tags flow is empty initially`() {
         val viewModel = get<TagViewModel>()
-        assertEquals(emptyList<Tag>(), viewModel.tags.value)
+        assertEquals(emptyList<TagUiModel>(), viewModel.tags.value)
     }
 
     @Test
-    fun `tags flow emits repository tags`() = runTest(testDispatcher) {
-        val tags = listOf(
-            Tag(id = 1L, name = "vacation"),
-            Tag(id = 2L, name = "family"),
+    fun `tags flow emits repository tags with counts`() = runTest(testDispatcher) {
+        val tagsWithCount = listOf(
+            TagWithCount(Tag(id = 1L, name = "vacation"), imageCount = 5),
+            TagWithCount(Tag(id = 2L, name = "family"), imageCount = 3),
         )
-        coEvery { mockRepository.observeTags() } returns flowOf(tags)
+        coEvery { mockRepository.observeTagsWithImageCount() } returns flowOf(tagsWithCount)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val viewModel = get<TagViewModel>()
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(2, viewModel.tags.value.size)
         assertEquals("vacation", viewModel.tags.value[0].name)
+        assertEquals(5, viewModel.tags.value[0].imageCount)
+        assertEquals(3, viewModel.tags.value[1].imageCount)
+    }
+
+    @Test
+    fun `tag with zero images has imageCount zero`() = runTest(testDispatcher) {
+        val tagsWithCount = listOf(
+            TagWithCount(Tag(id = 1L, name = "empty-tag"), imageCount = 0),
+        )
+        coEvery { mockRepository.observeTagsWithImageCount() } returns flowOf(tagsWithCount)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val viewModel = get<TagViewModel>()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(0, viewModel.tags.value[0].imageCount)
+    }
+
+    @Test
+    fun `tag with multiple images has correct count`() = runTest(testDispatcher) {
+        val tagsWithCount = listOf(
+            TagWithCount(Tag(id = 1L, name = "photos"), imageCount = 42),
+        )
+        coEvery { mockRepository.observeTagsWithImageCount() } returns flowOf(tagsWithCount)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val viewModel = get<TagViewModel>()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(42, viewModel.tags.value[0].imageCount)
     }
 
     @Test

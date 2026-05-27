@@ -121,6 +121,12 @@ class ImageRepository(
             .flowOn(Dispatchers.IO)
     }
 
+    fun observeTagsWithImageCount(): Flow<List<app.pjb.reactum.lib.data.entity.TagWithCount>> {
+        return tagDao.observeAllWithImageCount()
+            .catch { emit(emptyList()) }
+            .flowOn(Dispatchers.IO)
+    }
+
     fun observeTagsWithSmart(): Flow<List<app.pjb.reactum.lib.data.entity.Tag>> =
         tagDao.observeAll()
             .map { userTags -> listOf(SmartTag.ALL.tag, SmartTag.GIFS.tag) + userTags }

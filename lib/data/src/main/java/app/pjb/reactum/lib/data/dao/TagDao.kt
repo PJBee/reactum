@@ -8,6 +8,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import app.pjb.reactum.lib.data.entity.Tag
+import app.pjb.reactum.lib.data.entity.TagWithCount
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -32,6 +33,9 @@ interface TagDao {
 
     @Query("SELECT * FROM tag WHERE id = :tagId")
     suspend fun getById(tagId: Long): Tag?
+
+    @Query("SELECT t.*, (SELECT COUNT(*) FROM image_tag WHERE tagId = t.id) AS imageCount FROM tag t ORDER BY t.name ASC")
+    fun observeAllWithImageCount(): Flow<List<TagWithCount>>
 
     @Transaction
     suspend fun setTagsForImage(imageId: Long, tagIds: Set<Long>) {

@@ -29,12 +29,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pjb.reactum.lib.compose.icons.HeroiconsSparkles
 import app.pjb.reactum.lib.compose.model.TagUiModel
 import app.pjb.reactum.lib.data.entity.SmartTag
-import app.pjb.reactum.lib.data.entity.Tag
 import app.pjb.reactum.ui.mapping.toUiModel
 import app.pjb.reactum.ui.tags.TagViewModel
 import com.composables.icons.materialsymbols.MaterialSymbols
@@ -127,7 +127,7 @@ private fun SmartTagChipRow(smartTags: List<TagUiModel>, modifier: Modifier = Mo
             ElevatedSuggestionChip(
                 onClick = {},
                 label = {
-                    Text(tag.name)
+                    Text("${tag.name} (${tag.imageCount})")
                 },
                 icon = {
                     Icon(
@@ -151,11 +151,11 @@ private fun SmartTagChipRow(smartTags: List<TagUiModel>, modifier: Modifier = Mo
 
 @Composable
 private fun UserTagsList(
-    tags: List<Tag>,
-    onDelete: (Tag) -> Unit,
+    tags: List<TagUiModel>,
+    onDelete: (TagUiModel) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val userTags = remember(tags) { tags.filter { it.type != SmartTag.TYPE } }
+    val userTags = remember(tags) { tags.filter { !it.isSmart } }
     LazyColumn(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -163,7 +163,20 @@ private fun UserTagsList(
     ) {
         items(userTags, key = { it.id }) { tag ->
             ListItem(
-                headlineContent = { Text(tag.name) },
+                headlineContent = {
+                    Text(
+                        tag.name,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                supportingContent = {
+                    Text(
+                        tag.imageCount.let { if (it == 1) "1 image" else "$it images" },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
                 leadingContent = {
                     Icon(
                         MaterialSymbols.Rounded.Label,

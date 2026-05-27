@@ -2,10 +2,12 @@ package app.pjb.reactum.ui.tags
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.pjb.reactum.lib.data.entity.Tag
+import app.pjb.reactum.lib.compose.model.TagUiModel
 import app.pjb.reactum.lib.data.repository.ImageRepository
+import app.pjb.reactum.ui.mapping.toUiModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -13,7 +15,8 @@ class TagViewModel(
     private val repository: ImageRepository,
 ) : ViewModel() {
 
-    val tags: StateFlow<List<Tag>> = repository.observeTags()
+    val tags: StateFlow<List<TagUiModel>> = repository.observeTagsWithImageCount()
+        .map { it.map { row -> row.toUiModel() } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     suspend fun create(name: String): Long {
