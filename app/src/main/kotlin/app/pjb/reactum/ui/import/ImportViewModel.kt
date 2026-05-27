@@ -138,16 +138,27 @@ class ImportViewModel(
     }
 
     fun reset(uris: List<String>) {
-        _items.value = uris.map { uriStr ->
-            val uri = uriStr.toUri()
-            val displayName = resolveDisplayName(context, uri)
-            val mimeType = context.contentResolver.getType(uri)
-            ImportItem(
-                uri = uriStr,
-                displayName = displayName,
-                tagIds = emptySet(),
-                mimeType = mimeType,
+        _items.value = if (uris.isEmpty()) {
+            listOf(
+                ImportItem(
+                    uri = "",
+                    displayName = "",
+                    tagIds = emptySet(),
+                    mimeType = null,
+                ),
             )
+        } else {
+            uris.map { uriStr ->
+                val uri = uriStr.toUri()
+                val displayName = resolveDisplayName(context, uri)
+                val mimeType = context.contentResolver.getType(uri)
+                ImportItem(
+                    uri = uriStr,
+                    displayName = displayName,
+                    tagIds = emptySet(),
+                    mimeType = mimeType,
+                )
+            }
         }
         _sameTagsForAll.value = false
     }
