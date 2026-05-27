@@ -101,6 +101,7 @@ dependencies {
     androidTestImplementation(libs.ui.test.junit4)
     androidTestImplementation(libs.robolectric)
     androidTestImplementation(libs.koin.android.test)
+    androidTestImplementation(libs.mockk.android)
     androidTestImplementation(libs.mockk)
     debugImplementation(libs.ui.tooling)
     debugImplementation(libs.ui.test.manifest)

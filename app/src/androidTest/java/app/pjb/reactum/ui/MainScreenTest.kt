@@ -6,11 +6,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.concurrent.atomic.AtomicReference
 import app.pjb.reactum.ui.screens.MainScreen
 import app.pjb.reactum.ui.library.LibraryViewModel
 import app.pjb.reactum.ui.tags.TagViewModel
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import org.junit.After
 import org.junit.Before
@@ -131,7 +135,7 @@ class MainScreenTest : KoinTest {
         }
 
         composeRule.onNodeWithText("Tags").performClick()
-        composeRule.onNodeWithContentDescription("Add").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Add tag").assertExists()
 
         composeRule.setContent {
             MainScreen(
@@ -180,5 +184,55 @@ class MainScreenTest : KoinTest {
         if (result == null) {
             throw AssertionError("onNavigateToImport was not called when FAB Import item was clicked")
         }
+    }
+
+    @Test
+    fun `tags_tab_FAB_opens_create_dialog`() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Tags").performClick()
+        composeRule.onNodeWithContentDescription("Add tag").performClick()
+
+        composeRule.onNodeWithText("New Tag").assertIsDisplayed()
+    }
+
+    @Test
+    fun `tags_tab_create_dialog_confirm_invokes_repository`() {
+        coEvery { mockTagViewModel.createAsync("new-tag") } returns Unit
+
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Tags").performClick()
+        composeRule.onNodeWithContentDescription("Add tag").performClick()
+        composeRule.onNodeWithText("Tag name").performTextInput("new-tag")
+        composeRule.onNodeWithText("Create").performClick()
+
+        coVerify { mockTagViewModel.createAsync("new-tag") }
+    }
+
+    @Test
+    fun `tags_tab_create_dialog_cancel_does_not_invoke_repository`() {
+        composeRule.setContent {
+            MainScreen(
+                onNavigateToImport = {},
+                onNavigateToImageDetail = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Tags").performClick()
+        composeRule.onNodeWithContentDescription("Add tag").performClick()
+        composeRule.onNodeWithText("Cancel").performClick()
+
+        coVerify(exactly = 0) { mockTagViewModel.createAsync("new-tag") }
     }
 }

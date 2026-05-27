@@ -3,27 +3,35 @@ package app.pjb.reactum.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -43,6 +51,7 @@ import app.pjb.reactum.lib.data.prefs.AppPrefs
 import app.pjb.reactum.ui.library.LibraryViewModel
 import app.pjb.reactum.ui.tags.TagViewModel
 import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.rounded.Add
 import com.composables.icons.materialsymbols.rounded.Arrow_back
 import com.composables.icons.materialsymbols.rounded.Home
 import com.composables.icons.materialsymbols.rounded.Label
@@ -63,6 +72,8 @@ fun MainScreen(
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(1) }
     var importUris by remember { mutableStateOf(initialImportUris) }
+    var showCreateTagDialog by rememberSaveable { mutableStateOf(false) }
+    var newTagName by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(initialImportUris) {
         if (!initialImportUris.isNullOrEmpty()) {
@@ -122,6 +133,24 @@ fun MainScreen(
                 }
             }
         },
+        floatingActionButton = {
+            AnimatedVisibility(
+                visible = selectedTab == 0 && !importing,
+                enter = fadeIn() + scaleIn(),
+                exit = fadeOut() + scaleOut(),
+            ) {
+                FloatingActionButton(
+                    onClick = { showCreateTagDialog = true },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) {
+                    Icon(
+                        MaterialSymbols.Rounded.Add,
+                        contentDescription = stringResource(R.string.tag_add_content_description),
+                    )
+                }
+            }
+        },
     ) { paddingValues ->
         AnimatedContent(
             modifier = Modifier
@@ -145,7 +174,7 @@ fun MainScreen(
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 when (tab) {
-                    0 -> TagsScreen(paddingValues = paddingValues)
+                    0 -> TagsScreen(modifier = Modifier.padding(paddingValues))
                     1 -> AnimatedContent(
                         targetState = importUris,
                         modifier = Modifier.fillMaxSize(),
@@ -184,6 +213,41 @@ fun MainScreen(
                 }
             }
         }
+    }
+
+    if (showCreateTagDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showCreateTagDialog = false
+                newTagName = ""
+            },
+            title = { Text(stringResource(R.string.tag_new_dialog_title)) },
+            text = {
+                OutlinedTextField(
+                    value = newTagName,
+                    onValueChange = { newTagName = it },
+                    label = { Text(stringResource(R.string.tag_name_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        tagViewModel.createAsync(newTagName.trim())
+                        newTagName = ""
+                        showCreateTagDialog = false
+                    },
+                    enabled = newTagName.isNotBlank(),
+                ) { Text(stringResource(R.string.action_create)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showCreateTagDialog = false
+                    newTagName = ""
+                }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
 }
 

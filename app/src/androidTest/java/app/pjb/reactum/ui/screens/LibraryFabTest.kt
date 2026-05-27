@@ -5,15 +5,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.runtime.CompositionLocalProvider
 import app.pjb.reactum.lib.data.repository.ImageRepository
 import app.pjb.reactum.lib.data.prefs.AppPrefs
 import app.pjb.reactum.ui.library.LibraryViewModel
 import app.pjb.reactum.ui.tags.TagViewModel
-import app.pjb.reactum.lib.compose.theme.ReactumTheme
+import app.pjb.reactum.lib.compose.theme.AppTheme
 import io.mockk.mockk
 import org.junit.After
 import org.junit.Before
@@ -54,7 +50,7 @@ class LibraryFabTest {
     @Test
     fun fabButton_isDisplayedInEmptyState() {
         composeRule.setContent {
-            ReactumTheme {
+            AppTheme {
                 LibraryScreen(
                     onNavigateToImport = {},
                     onNavigateToImageDetail = {},
@@ -68,7 +64,7 @@ class LibraryFabTest {
     @Test
     fun fabButton_isDisplayedInImageState() {
         composeRule.setContent {
-            ReactumTheme {
+            AppTheme {
                 LibraryScreen(
                     onNavigateToImport = {},
                     onNavigateToImageDetail = {},
@@ -82,7 +78,7 @@ class LibraryFabTest {
     @Test
     fun fabMenuTogglesOnExpand() {
         composeRule.setContent {
-            ReactumTheme {
+            AppTheme {
                 LibraryScreen(
                     onNavigateToImport = {},
                     onNavigateToImageDetail = {},
@@ -98,7 +94,7 @@ class LibraryFabTest {
     @Test
     fun fabMenuItems_areVisibleWhenExpanded() {
         composeRule.setContent {
-            ReactumTheme {
+            AppTheme {
                 LibraryScreen(
                     onNavigateToImport = {},
                     onNavigateToImageDetail = {},
@@ -115,11 +111,10 @@ class LibraryFabTest {
     @Test
     fun fabMenuCollapsesOnItemClick() {
         composeRule.setContent {
-            ReactumTheme {
+            AppTheme {
                 LibraryScreen(
                     onNavigateToImport = {},
                     onNavigateToImageDetail = {},
-                    onSelect = {},
                 )
             }
         }
