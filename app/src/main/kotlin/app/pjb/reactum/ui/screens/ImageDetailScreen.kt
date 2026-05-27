@@ -37,6 +37,7 @@ import app.pjb.reactum.lib.compose.image.AppAsyncImage
 import app.pjb.reactum.lib.compose.tags.TagChipRow
 import app.pjb.reactum.lib.data.db.AppDatabase
 import app.pjb.reactum.lib.data.entity.ImageWithTags
+import app.pjb.reactum.lib.data.entity.SmartTag
 import app.pjb.reactum.lib.data.repository.ImageRepository
 import app.pjb.reactum.lib.data.store.ImageFileStore
 import app.pjb.reactum.ui.mapping.toUiModel
@@ -141,16 +142,20 @@ fun ImageDetailScreen(
                         maxLines = 1,
                     )
 
-                    if (iwts.tags.isNotEmpty()) {
+                    if (iwts.tags.isNotEmpty() || SmartTag.definitions.any { it.matches(iwts.image.mimeType) }) {
                         Text(
                             text = "Tags",
                             style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
                         )
+                        val userTagsUi = iwts.tags.map { it.toUiModel() }.filterNot { it.isSmart }
+                        val smartTagsUi = SmartTag.definitions
+                            .filter { it.matches(iwts.image.mimeType) }
+                            .map { it.tag.toUiModel() }
                         TagChipRow(
-                            smartTags = emptyList(),
-                            tags = iwts.tags.map { it.toUiModel() },
-                            selectedIds = iwts.tags.map { it.id }.toSet(),
+                            smartTags = smartTagsUi,
+                            tags = userTagsUi,
+                            selectedIds = (userTagsUi.map { it.id } + smartTagsUi.map { it.id }).toSet(),
                             multiSelect = false,
                             onSelectionChanged = {},
                             onLongPressChip = {},
