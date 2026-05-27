@@ -142,7 +142,13 @@ fun ImageDetailScreen(
                         maxLines = 1,
                     )
 
-                    if (iwts.tags.isNotEmpty() || SmartTag.definitions.any { it.matches(iwts.image.mimeType) }) {
+                    val userTags = iwts.tags.filter { it.type != SmartTag.TYPE }
+                    val smartTagSuggestions = SmartTag.definitions
+                        .filter { it.matches(iwts.image.mimeType) }
+                        .map { it.tag.id }
+                        .toSet()
+
+                    if (userTags.isNotEmpty() || smartTagSuggestions.isNotEmpty()) {
                         Text(
                             text = "Tags",
                             style = MaterialTheme.typography.titleSmall,
@@ -153,13 +159,14 @@ fun ImageDetailScreen(
                             .filter { it.matches(iwts.image.mimeType) }
                             .map { it.tag.toUiModel() }
                         TagChipRow(
-                            smartTags = smartTagsUi,
-                            tags = userTagsUi,
-                            selectedIds = (userTagsUi.map { it.id } + smartTagsUi.map { it.id }).toSet(),
+                            smartTags = SmartTag.definitions.map { it.tag.toUiModel() },
+                            tags = userTags.map { it.toUiModel() },
+                            selectedIds = iwts.tags.map { it.id }.toSet() + smartTagSuggestions,
                             multiSelect = false,
                             onSelectionChanged = {},
                             onLongPressChip = {},
                             modifier = Modifier.fillMaxWidth(),
+                            suggestedIds = smartTagSuggestions,
                         )
                     }
                 }
