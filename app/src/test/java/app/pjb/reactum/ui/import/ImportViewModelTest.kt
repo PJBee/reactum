@@ -370,4 +370,44 @@ class ImportViewModelTest : KoinTest {
         coVerify { mockRepository.import(any(), displayName = "Photo1", tagIds = setOf(100L, SmartTag.ID_ALL)) }
         coVerify { mockRepository.import(any(), displayName = "Photo2", tagIds = setOf(200L, SmartTag.ID_ALL)) }
     }
+
+    @Test
+    fun `reset replaces items with new uris and resets sameTagsForAll`() {
+        val uris = listOf("content://uri1")
+        every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
+
+        val viewModel = createViewModel(uris)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // Mutate state
+        viewModel.updateDisplayName(0, "Mutated Name")
+        viewModel.updateTagIds(0, setOf(99L))
+        viewModel.setSameTagsForAll(true)
+
+        // Reset with new URIs
+        viewModel.reset(listOf("content://new1", "content://new2"))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(2, viewModel.items.value.size)
+        assertEquals("content://new1", viewModel.items.value[0].uri)
+        assertEquals("content://new2", viewModel.items.value[1].uri)
+        assertEquals(emptySet<Long>(), viewModel.items.value[0].tagIds)
+        assertEquals(emptySet<Long>(), viewModel.items.value[1].tagIds)
+        assertEquals(false, viewModel.sameTagsForAll.value)
+    }
+
+    @Test
+    fun `reset with empty uris clears all items`() {
+        val uris = listOf("content://uri1")
+        every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
+
+        val viewModel = createViewModel(uris)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.reset(emptyList())
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.items.value.isEmpty())
+        assertEquals(false, viewModel.sameTagsForAll.value)
+    }
 }

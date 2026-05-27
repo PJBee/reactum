@@ -137,6 +137,21 @@ class ImportViewModel(
         _sameTagsForAll.value = same
     }
 
+    fun reset(uris: List<String>) {
+        _items.value = uris.map { uriStr ->
+            val uri = uriStr.toUri()
+            val displayName = resolveDisplayName(context, uri)
+            val mimeType = context.contentResolver.getType(uri)
+            ImportItem(
+                uri = uriStr,
+                displayName = displayName,
+                tagIds = emptySet(),
+                mimeType = mimeType,
+            )
+        }
+        _sameTagsForAll.value = false
+    }
+
     fun getEffectiveTagIds(index: Int): Set<Long> {
         val current = _items.value
         return if (_sameTagsForAll.value && current.isNotEmpty()) {

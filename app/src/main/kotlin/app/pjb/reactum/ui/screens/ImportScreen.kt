@@ -47,6 +47,10 @@ fun ImportContent(
     val vm: ImportViewModel = koinViewModel(parameters = { parametersOf(uris) })
     var saveTriggered by remember { mutableStateOf(false) }
 
+    LaunchedEffect(uris) {
+        vm.reset(uris)
+    }
+
     LaunchedEffect(vm, saveTriggered) {
         if (saveTriggered) {
             saveTriggered = false
