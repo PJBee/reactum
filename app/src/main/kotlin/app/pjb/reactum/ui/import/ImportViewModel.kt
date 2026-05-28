@@ -175,11 +175,7 @@ class ImportViewModel(
     fun getSmartTagSuggestions(index: Int): Set<Long> {
         val current = _items.value
         if (index !in current.indices) return emptySet()
-        val mimeType = current[index].mimeType
-        return SmartTag.definitions
-            .filter { it.matches(mimeType) }
-            .map { it.tag.id }
-            .toSet()
+        return SmartTag.suggestionIdsFor(current[index].mimeType)
     }
 
     fun replaceImage(index: Int, uri: String) {

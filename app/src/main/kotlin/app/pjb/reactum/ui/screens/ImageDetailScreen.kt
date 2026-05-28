@@ -143,10 +143,7 @@ fun ImageDetailScreen(
                     )
 
                     val userTags = iwts.tags.filter { it.type != SmartTag.TYPE }
-                    val smartTagSuggestions = SmartTag.definitions
-                        .filter { it.matches(iwts.image.mimeType) }
-                        .map { it.tag.id }
-                        .toSet()
+                    val smartTagSuggestions = SmartTag.suggestionIdsFor(iwts.image.mimeType)
 
                     if (userTags.isNotEmpty() || smartTagSuggestions.isNotEmpty()) {
                         Text(
@@ -155,11 +152,8 @@ fun ImageDetailScreen(
                             modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
                         )
                         val userTagsUi = iwts.tags.map { it.toUiModel() }.filterNot { it.isSmart }
-                        val smartTagsUi = SmartTag.definitions
-                            .filter { it.matches(iwts.image.mimeType) }
-                            .map { it.tag.toUiModel() }
                         TagChipRow(
-                            smartTags = SmartTag.definitions.map { it.tag.toUiModel() },
+                            smartTags = SmartTag.allTags().map { it.toUiModel() },
                             tags = userTags.map { it.toUiModel() },
                             selectedIds = iwts.tags.map { it.id }.toSet() + smartTagSuggestions,
                             multiSelect = false,

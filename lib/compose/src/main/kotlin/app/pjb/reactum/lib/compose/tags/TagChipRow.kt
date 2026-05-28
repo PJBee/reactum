@@ -52,11 +52,16 @@ fun TagChipRow(
                         modifier = Modifier.size(AssistChipDefaults.IconSize),
                     )
                 },
+                border = if (isSuggested) {
+                    null
+                } else {
+                    AssistChipDefaults.assistChipBorder(enabled = true)
+                },
                 colors = AssistChipDefaults.assistChipColors(
                     containerColor = if (isSuggested) {
                         MaterialTheme.colorScheme.primaryContainer
                     } else {
-                        MaterialTheme.colorScheme.surfaceVariant
+                        Color.Transparent
                     },
                     labelColor = if (isSuggested) {
                         MaterialTheme.colorScheme.onPrimaryContainer

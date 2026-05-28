@@ -48,13 +48,13 @@ fun TagsScreen(
     viewModel: TagViewModel = koinViewModel(),
 ) {
     val tags by viewModel.tags.collectAsStateWithLifecycle()
-    val smartTags = remember { SmartTag.definitions }
+    val smartTags = remember { SmartTag.allTags() }
 
     Column(modifier = modifier.fillMaxSize()) {
         SectionBar(
             title = "Smart Tags",
             content = {
-                SmartTagChipRow(smartTags.map { it.tag.toUiModel() })
+                SmartTagChipRow(smartTags.map { it.toUiModel() })
             },
         )
         SectionBar(

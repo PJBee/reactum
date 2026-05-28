@@ -23,4 +23,9 @@ object SmartTag {
     )
 
     val definitions: List<SmartTagDefinition> = listOf(ALL, GIFS)
+
+    fun suggestionIdsFor(mimeType: String?): Set<Long> =
+        definitions.filter { it.matches(mimeType) }.map { it.tag.id }.toSet()
+
+    fun allTags(): List<Tag> = definitions.map { it.tag }
 }
