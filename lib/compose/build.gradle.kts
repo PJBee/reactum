@@ -52,4 +52,8 @@ dependencies {
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.lifecycle.service)
     implementation(libs.savedstate)
+
+    // Testing
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.junit)
 }

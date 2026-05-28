@@ -121,4 +121,23 @@ class UiMappersTest {
 
         assertEquals(tag.name, model.name)
     }
+
+    @Test
+    fun `ImageWithTags toUiModel maps width and height`() {
+        val image = Image(
+            id = 1L,
+            fileName = "test.jpg",
+            displayName = "Test",
+            importedAt = 0L,
+            sortOrder = 0,
+            width = 800,
+            height = 600,
+            mimeType = "image/jpeg",
+        )
+        val iwts = ImageWithTags(image, emptyList())
+        val model = iwts.toUiModel(mockFileStore)
+
+        assertEquals(800, model.width)
+        assertEquals(600, model.height)
+    }
 }

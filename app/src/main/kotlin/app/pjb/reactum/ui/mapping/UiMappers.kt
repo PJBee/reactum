@@ -18,6 +18,8 @@ fun ImageWithTags.toUiModel(fileStore: ImageFileStore): ImageUiModel = ImageUiMo
     fileName = image.fileName,
     displayName = image.displayName,
     sortOrder = image.sortOrder,
+    width = image.width,
+    height = image.height,
     tags = tags.map { it.toUiModel() },
     previewUri = fileStore.providerUriFor(image.fileName),
 )

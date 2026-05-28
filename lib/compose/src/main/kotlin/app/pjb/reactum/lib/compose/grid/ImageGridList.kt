@@ -3,8 +3,10 @@ package app.pjb.reactum.lib.compose.grid
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,14 +14,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items as gridItems
-import androidx.compose.foundation.lazy.items as listItems
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.staggeredgrid.items as staggeredItems
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.aspectRatio
-import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.rounded.Check_circle
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -38,8 +39,10 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.rounded.Check_circle
 import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyGridState
+import sh.calvin.reorderable.rememberReorderableLazyStaggeredGridState
 import app.pjb.reactum.lib.compose.model.ImageUiModel
 import app.pjb.reactum.lib.compose.model.TagUiModel
 import app.pjb.reactum.lib.compose.selection.SelectionState
@@ -51,12 +54,12 @@ fun ImageGridList(
     images: List<ImageUiModel>,
     viewMode: ViewMode,
     modifier: Modifier = Modifier,
-    columns: GridCells = GridCells.Adaptive(96.dp),
+    columns: StaggeredGridCells = StaggeredGridCells.Adaptive(96.dp),
     onReorder: ((from: Int, to: Int) -> Unit)? = null,
     selection: SelectionState? = null,
     onImageClick: ((ImageUiModel) -> Unit)? = null,
     onImageLongClick: ((ImageUiModel) -> Unit)? = null,
-    tagChipRowContentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+    tagChipRowContentPadding: PaddingValues = PaddingValues(horizontal = 8.dp),
     tagsForImage: (Long) -> List<TagUiModel> = { emptyList() },
 ) {
     when (viewMode) {
@@ -88,25 +91,27 @@ private fun ImageGrid(
     onReorder: ((from: Int, to: Int) -> Unit)?,
     selection: SelectionState?,
     modifier: Modifier = Modifier,
-    columns: GridCells = GridCells.Adaptive(96.dp),
+    columns: StaggeredGridCells = StaggeredGridCells.Adaptive(96.dp),
     onImageClick: ((ImageUiModel) -> Unit)? = null,
     onImageLongClick: ((ImageUiModel) -> Unit)? = null,
     tagsForImage: (Long) -> List<TagUiModel>,
 ) {
-    val lazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val lazyGridState = rememberLazyStaggeredGridState()
 
     val reorderableState = onReorder?.let {
-        rememberReorderableLazyGridState(lazyGridState) { from, to ->
+        rememberReorderableLazyStaggeredGridState(lazyGridState) { from, to ->
             onReorder(from.index, to.index)
         }
     }
 
-    LazyVerticalGrid(
+    LazyVerticalStaggeredGrid(
         columns = columns,
         state = lazyGridState,
         modifier = modifier.fillMaxSize(),
+        verticalItemSpacing = 4.dp,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        gridItems(images, key = { it.id }) { image ->
+        staggeredItems(images, key = { it.id }) { image ->
             val imageId = image.id
             val isSelected = selection?.isSelected(imageId) ?: false
             val itemModifier = Modifier.animateItem()
@@ -148,7 +153,7 @@ private fun ImageRowList(
     modifier: Modifier = Modifier,
     onImageClick: ((ImageUiModel) -> Unit)?,
     onImageLongClick: ((ImageUiModel) -> Unit)?,
-    tagChipRowContentPadding: androidx.compose.foundation.layout.PaddingValues,
+    tagChipRowContentPadding: PaddingValues,
     tagsForImage: (Long) -> List<TagUiModel>,
 ) {
     val listState = rememberLazyListState()
@@ -157,7 +162,7 @@ private fun ImageRowList(
         state = listState,
         modifier = modifier.fillMaxSize(),
     ) {
-        listItems(images, key = { it.id }) { image ->
+        items(images, key = { it.id }) { image ->
             ImageListItem(
                 image = image,
                 selection = selection,
@@ -183,7 +188,7 @@ private fun ImageGridItem(
     Box(
         modifier = modifier
             .padding(4.dp)
-            .aspectRatio(1f)
+            .aspectRatio(aspectRatioFor(image.width, image.height))
             .clip(MaterialTheme.shapes.medium)
             .combinedClickable(
                 onClick = onClick,
@@ -207,7 +212,7 @@ private fun ImageGridItem(
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-          .padding(4.dp)
+                    .padding(4.dp)
                     .size(24.dp),
             )
         }
@@ -220,7 +225,7 @@ private fun ImageListItem(
     selection: SelectionState?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    tagChipRowContentPadding: androidx.compose.foundation.layout.PaddingValues,
+    tagChipRowContentPadding: PaddingValues,
     tagsForImage: (Long) -> List<TagUiModel>,
 ) {
     val imageId = image.id

@@ -37,7 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.offset
@@ -104,7 +104,8 @@ fun LibraryScreen(
                     ImageGridList(
                         images = remember(images) { images.map { it.toUiModel(fileStore) } },
                         viewMode = viewModeState,
-                        columns = GridCells.Fixed(columns),
+                        columns = StaggeredGridCells.Fixed(columns),
+                        onReorder = viewModel::reorder,
                         onImageClick = { onNavigateToImageDetail(it.id) },
                         modifier = Modifier.padding(8.dp),
                     )

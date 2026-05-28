@@ -7,6 +7,8 @@ data class ImageUiModel(
     val fileName: String,
     val displayName: String,
     val sortOrder: Int,
+    val width: Int = 0,
+    val height: Int = 0,
     val tags: List<TagUiModel>,
     val previewUri: Uri? = null,
 )
