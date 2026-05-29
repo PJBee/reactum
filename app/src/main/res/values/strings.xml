@@ -7,11 +7,8 @@
     <string name="empty_library_subtitle">Import images to get started</string>
     <string name="empty_library_button">Import</string>
 
-    <!-- FAB menu -->
-    <string name="fab_select">Select</string>
+    <!-- FAB -->
     <string name="fab_import">Import</string>
-    <string name="fab_open_menu">Open menu</string>
-    <string name="fab_close_menu">Close menu</string>
 
     <!-- Buttons -->
     <string name="button_import">Import</string>
