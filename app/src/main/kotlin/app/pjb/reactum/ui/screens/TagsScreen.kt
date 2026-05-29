@@ -70,7 +70,7 @@ fun TagsScreen(
 @Composable
 private fun SmartTagChipRow(smartTags: List<TagUiModel>, modifier: Modifier = Modifier) {
     LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.padding(horizontal = 16.dp),
     ) {
         items(smartTags, key = { it.id }) { tag ->
