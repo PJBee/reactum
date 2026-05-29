@@ -23,7 +23,7 @@ class UiMappersTest {
     @Before
     fun setUp() {
         mockFileStore = mockk<ImageFileStore>().apply {
-            every { providerUriFor(any()) } returns Uri.parse("content://app.pjb.reactum.fileprovider/stub.jpg")
+            every { providerUriFor(any<String>()) } returns Uri.parse("content://app.pjb.reactum.fileprovider/stub.jpg")
         }
     }
 

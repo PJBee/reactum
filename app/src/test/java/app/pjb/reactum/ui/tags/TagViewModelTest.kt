@@ -20,6 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.koin.test.get
@@ -36,7 +37,7 @@ class TagViewModelTest : KoinTest {
 
     private val testModule = module {
         single { mockRepository }
-        single { TagViewModel(get()) }
+        viewModel { TagViewModel(get()) }
     }
 
     @Before
@@ -44,6 +45,7 @@ class TagViewModelTest : KoinTest {
         startKoin { modules(testModule) }
         Dispatchers.setMain(testDispatcher)
         coEvery { mockRepository.observeTagsWithImageCount() } returns flowOf(emptyList())
+        coEvery { mockRepository.observeAll() } returns flowOf(emptyList())
         testDispatcher.scheduler.advanceUntilIdle()
     }
 
