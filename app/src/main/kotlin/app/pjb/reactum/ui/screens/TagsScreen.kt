@@ -87,7 +87,7 @@ fun TagsScreen(
             SmartTagChipRow(smartTags)
 
             Divider(
-                modifier = Modifier.padding(horizontal = 8.dp).padding(top = 8.dp),
+                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 8.dp),
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
             Text(
@@ -181,7 +181,7 @@ private fun SharedTransitionScope.UserTagsList(
                     Icon(
                         MaterialSymbols.Rounded.Label,
                         contentDescription = null,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(30.dp),
                     )
                 },
                 trailingContent = {
@@ -255,9 +255,6 @@ private fun SharedTransitionScope.UserTagsList(
                     }
                 },
             )
-            if (index < userTags.lastIndex) {
-                Divider(color = MaterialTheme.colorScheme.outlineVariant)
-            }
         }
     }
 }
