@@ -13,6 +13,7 @@ import app.pjb.reactum.source.api.SourceResult
 import io.mockk.*
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,6 +38,12 @@ class LocalLibrarySourceTest {
         mockkStatic(Uri::class)
         every { Uri.parse(any<String>()) } answers { Uri.Builder().scheme("content").authority("mock.provider").path(nextPath()).build() }
         source = LocalLibrarySource(mockRepo, mockFileStore)
+    }
+
+    @After
+    fun tearDown() {
+        // Release the static Uri stub so it doesn't leak into other tests in the suite.
+        unmockkStatic(Uri::class)
     }
 
     private var pathIndex = 0

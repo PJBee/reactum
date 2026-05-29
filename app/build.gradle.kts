@@ -1,3 +1,6 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.ksp)
@@ -28,6 +31,54 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        // Robolectric-backed Compose UI tests run on the JVM and need the merged
+        // Android resources/manifest available.
+        unitTests.isIncludeAndroidResources = true
+    }
+
+}
+
+// `./gradlew :app:seedTestData` installs the debug app on a connected
+// device/emulator and runs only the SeedTestData instrumentation to populate the
+// real app database with sample reaction images and tags.
+//
+// We deliberately do NOT depend on connectedDebugAndroidTest: that task
+// uninstalls both APKs (and therefore the freshly seeded data) once it finishes.
+// Instead we install the app via installDebug, install the test APK, and invoke
+// `am instrument` directly so everything stays on the device afterwards.
+tasks.register("seedTestData") {
+    group = "reactum"
+    description = "Install the app on a connected device and seed its DB with sample images and tags."
+    dependsOn("installDebug", "assembleDebugAndroidTest")
+    doLast {
+        val props = Properties()
+        val localProps = rootProject.file("local.properties")
+        if (localProps.exists()) localProps.inputStream().use { props.load(it) }
+        val sdkDir: String = props.getProperty("sdk.dir")
+            ?: System.getenv("ANDROID_HOME")
+            ?: error("Android SDK location not found (set sdk.dir in local.properties or ANDROID_HOME)")
+
+        val adb = File(sdkDir, "platform-tools/adb").absolutePath
+        val testApk = layout.buildDirectory
+            .file("outputs/apk/androidTest/debug/app-debug-androidTest.apk")
+            .get().asFile.absolutePath
+        val testAppId = "${android.defaultConfig.applicationId}.test"
+        val runner = android.defaultConfig.testInstrumentationRunner
+
+        fun adb(vararg args: String) {
+            val cmd = listOf(adb) + args
+            val exit = ProcessBuilder(cmd).inheritIO().start().waitFor()
+            if (exit != 0) throw GradleException("Command failed ($exit): ${cmd.joinToString(" ")}")
+        }
+
+        adb("install", "-r", "-t", testApk)
+        adb(
+            "shell", "am", "instrument", "-w",
+            "-e", "class", "app.pjb.reactum.seed.SeedTestData",
+            "$testAppId/$runner",
+        )
+    }
 }
 
 dependencies {
@@ -90,16 +141,19 @@ dependencies {
 
     // Testing
     testImplementation(libs.junit)
+    testImplementation(libs.junit.ext)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.mockk)
     testImplementation(libs.robolectric)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.koin.test.junit4)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.ui.test.junit4)
+    testImplementation(libs.ui.test.manifest)
     androidTestImplementation(libs.junit.ext)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.ui.test.junit4)
-    androidTestImplementation(libs.robolectric)
     androidTestImplementation(libs.koin.android.test)
     androidTestImplementation(libs.mockk.android)
     androidTestImplementation(libs.mockk)

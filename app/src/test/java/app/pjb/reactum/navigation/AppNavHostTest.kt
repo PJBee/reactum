@@ -1,11 +1,16 @@
 package app.pjb.reactum.navigation
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import app.pjb.reactum.lib.data.prefs.AppPrefs
+import app.pjb.reactum.lib.data.repository.ImageRepository
+import app.pjb.reactum.lib.data.store.ImageFileStore
+import app.pjb.reactum.source.api.ThemeMode
+import app.pjb.reactum.source.api.ViewMode
 import app.pjb.reactum.ui.library.LibraryViewModel
 import app.pjb.reactum.ui.tags.TagViewModel
-import app.pjb.reactum.lib.data.repository.ImageRepository
-import app.pjb.reactum.lib.data.prefs.AppPrefs
+import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -25,10 +30,12 @@ class AppNavHostTest : KoinTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val mockRepository: ImageRepository = mockk()
-    private val mockPrefs: AppPrefs = mockk()
+    private val mockRepository: ImageRepository = mockk(relaxed = true)
+    private val mockPrefs: AppPrefs = mockk(relaxed = true)
 
     private val testModule = module {
+        single { mockPrefs }
+        single<ImageFileStore> { mockk(relaxed = true) }
         single { LibraryViewModel(mockRepository, mockPrefs) }
         single { TagViewModel(mockRepository) }
     }
@@ -36,6 +43,13 @@ class AppNavHostTest : KoinTest {
     @Before
     fun setUp() {
         startKoin { modules(testModule) }
+        every { mockRepository.observeAll() } returns flowOf(emptyList())
+        every { mockRepository.observeTagsWithSmart() } returns flowOf(emptyList())
+        every { mockRepository.observeTagsWithImageCount() } returns flowOf(emptyList())
+        every { mockPrefs.themeMode } returns flowOf(ThemeMode.System)
+        every { mockPrefs.viewMode } returns flowOf(ViewMode.Grid)
+        every { mockPrefs.lastTagFilter } returns flowOf(emptySet())
+        every { mockPrefs.defaultTagId } returns flowOf(null)
     }
 
     @After

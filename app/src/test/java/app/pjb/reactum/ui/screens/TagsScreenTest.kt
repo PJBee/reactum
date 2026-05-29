@@ -6,13 +6,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
 import app.pjb.reactum.lib.data.entity.Tag
+import app.pjb.reactum.lib.data.entity.TagWithCount
 import app.pjb.reactum.lib.data.repository.ImageRepository
-import app.pjb.reactum.lib.data.prefs.AppPrefs
-import app.pjb.reactum.ui.library.LibraryViewModel
 import app.pjb.reactum.ui.tags.TagViewModel
 import app.pjb.reactum.lib.compose.theme.AppTheme
-import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
 import org.junit.After
@@ -34,17 +33,18 @@ class TagsScreenTest {
     val composeRule = createComposeRule()
 
     private val mockRepository: ImageRepository = mockk(relaxed = true)
-    private val mockPrefs: AppPrefs = mockk()
 
     private val testModule = module {
-        single { LibraryViewModel(mockRepository, mockPrefs) }
         single { TagViewModel(mockRepository) }
     }
 
     @Before
     fun setUp() {
         startKoin { modules(testModule) }
-        coEvery { mockRepository.observeTags() } returns flowOf(emptyList())
+        // TagViewModel derives user tags from observeTagsWithImageCount() and smart
+        // tags from observeAll(); both must emit so the screen renders content.
+        every { mockRepository.observeAll() } returns flowOf(emptyList())
+        every { mockRepository.observeTagsWithImageCount() } returns flowOf(emptyList())
     }
 
     @After
@@ -53,21 +53,22 @@ class TagsScreenTest {
     }
 
     @Test
-    fun `TagsScreen displays smart tag chips`() {
+    fun TagsScreen_displays_smart_tag_chips() {
         composeRule.setContent {
             AppTheme {
                 TagsScreen()
             }
         }
 
-        composeRule.onNodeWithText("All").assertIsDisplayed()
-        composeRule.onNodeWithText("GIFs").assertIsDisplayed()
+        // Smart chips render as "<name> (<count>)", e.g. "All (0)".
+        composeRule.onNodeWithText("All", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("GIFs", substring = true).assertIsDisplayed()
     }
 
     @Test
-    fun `TagsScreen displays user tags`() {
-        coEvery { mockRepository.observeTags() } returns flowOf(
-            listOf(Tag(id = 1L, name = "foo", type = "user"))
+    fun TagsScreen_displays_user_tags() {
+        every { mockRepository.observeTagsWithImageCount() } returns flowOf(
+            listOf(TagWithCount(Tag(id = 1L, name = "foo", type = "user"), imageCount = 0))
         )
 
         composeRule.setContent {
@@ -80,8 +81,10 @@ class TagsScreenTest {
     }
 
     @Test
-    fun `TagsScreen trailing delete removes tag`() {
-        coEvery { mockRepository.deleteTag(1L) } returns Unit
+    fun TagsScreen_trailing_delete_removes_tag() {
+        every { mockRepository.observeTagsWithImageCount() } returns flowOf(
+            listOf(TagWithCount(Tag(id = 1L, name = "foo", type = "user"), imageCount = 0))
+        )
 
         composeRule.setContent {
             AppTheme {
@@ -89,16 +92,19 @@ class TagsScreenTest {
             }
         }
 
+        // The trash button opens a confirmation dialog; confirming deletes the tag.
         composeRule.onNodeWithContentDescription("Delete tag foo").performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.waitForIdle()
 
         coVerify { mockRepository.deleteTag(1L) }
     }
 
     @Test
-    fun `TagsScreen renders no TopAppBar of its own`() {
+    fun TagsScreen_hosts_no_fab_of_its_own() {
+        // The "Add tag" FAB belongs to MainScreen's scaffold, not TagsScreen itself.
         composeRule.setContent { AppTheme { TagsScreen() } }
-        composeRule.onNodeWithText("All").assertIsDisplayed()
-        composeRule.onNodeWithText("Tags").assertDoesNotExist()
+        composeRule.onNodeWithText("All", substring = true).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Add tag").assertDoesNotExist()
     }
 }

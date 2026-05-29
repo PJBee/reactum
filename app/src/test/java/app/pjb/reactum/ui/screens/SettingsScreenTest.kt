@@ -11,9 +11,8 @@ import app.pjb.reactum.source.api.ThemeMode
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.slot
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -25,7 +24,6 @@ import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [30])
@@ -36,6 +34,10 @@ class SettingsScreenTest : KoinTest {
 
     private val mockPrefs: AppPrefs = mockk()
 
+    // Backs prefs.themeMode and is updated by setThemeMode so the toggle's
+    // checked state (derived from the flow) reflects clicks, like the real store.
+    private val themeModeFlow = MutableStateFlow(ThemeMode.System)
+
     private val testModule = module {
         single { mockPrefs }
     }
@@ -43,6 +45,8 @@ class SettingsScreenTest : KoinTest {
     @Before
     fun setUp() {
         startKoin { modules(testModule) }
+        every { mockPrefs.themeMode } returns themeModeFlow
+        coEvery { mockPrefs.setThemeMode(any()) } answers { themeModeFlow.value = firstArg() }
     }
 
     @After
@@ -50,11 +54,18 @@ class SettingsScreenTest : KoinTest {
         stopKoin()
     }
 
+    private fun setContent() {
+        composeRule.setContent {
+            SettingsScreen(
+                prefs = mockPrefs,
+                themeTransitionFlow = MutableSharedFlow(0, extraBufferCapacity = 0),
+            )
+        }
+    }
+
     @Test
     fun theme_section_shows_all_three_mode_options() {
-        composeRule.setContent {
-            SettingsScreen(prefs = mockPrefs, themeTransitionFlow = MutableSharedFlow(0, extraBufferCapacity = 0))
-        }
+        setContent()
 
         composeRule.onNodeWithText("System").assertExists()
         composeRule.onNodeWithText("Light").assertExists()
@@ -63,10 +74,8 @@ class SettingsScreenTest : KoinTest {
 
     @Test
     fun system_theme_is_selected_by_default() {
-        every { mockPrefs.themeMode } returns flowOf(ThemeMode.System)
-        composeRule.setContent {
-            SettingsScreen(prefs = mockPrefs, themeTransitionFlow = MutableSharedFlow(0, extraBufferCapacity = 0))
-        }
+        themeModeFlow.value = ThemeMode.System
+        setContent()
 
         composeRule.onNodeWithText("System").assertIsOn()
         composeRule.onNodeWithText("Light").assertIsOff()
@@ -75,58 +84,40 @@ class SettingsScreenTest : KoinTest {
 
     @Test
     fun clicking_light_theme_selects_it() {
-        val capturedMode = slot<ThemeMode>()
-        var currentMode = ThemeMode.System
-        every { mockPrefs.themeMode } returns flowOf(currentMode)
-        coEvery { mockPrefs.setThemeMode(capture(capturedMode)) } returns Unit
-        composeRule.setContent {
-            SettingsScreen(prefs = mockPrefs, themeTransitionFlow = MutableSharedFlow(0, extraBufferCapacity = 0))
-        }
+        setContent()
 
         composeRule.onNodeWithText("Light").performClick()
+        composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Light").assertIsOn()
         composeRule.onNodeWithText("System").assertIsOff()
         composeRule.onNodeWithText("Dark").assertIsOff()
-        assertTrue(capturedMode.isCaptured)
-        assertEquals(ThemeMode.Light, capturedMode.captured)
+        assertEquals(ThemeMode.Light, themeModeFlow.value)
     }
 
     @Test
     fun clicking_dark_theme_selects_it() {
-        val capturedMode = slot<ThemeMode>()
-        var currentMode = ThemeMode.System
-        every { mockPrefs.themeMode } returns flowOf(currentMode)
-        coEvery { mockPrefs.setThemeMode(capture(capturedMode)) } returns Unit
-        composeRule.setContent {
-            SettingsScreen(prefs = mockPrefs, themeTransitionFlow = MutableSharedFlow(0, extraBufferCapacity = 0))
-        }
+        setContent()
 
         composeRule.onNodeWithText("Dark").performClick()
+        composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Dark").assertIsOn()
         composeRule.onNodeWithText("System").assertIsOff()
         composeRule.onNodeWithText("Light").assertIsOff()
-        assertTrue(capturedMode.isCaptured)
-        assertEquals(ThemeMode.Dark, capturedMode.captured)
+        assertEquals(ThemeMode.Dark, themeModeFlow.value)
     }
 
     @Test
     fun clicking_system_after_another_selection_restores_system() {
-        val capturedMode = slot<ThemeMode>()
-        var currentMode = ThemeMode.Light
-        every { mockPrefs.themeMode } returns flowOf(currentMode)
-        coEvery { mockPrefs.setThemeMode(capture(capturedMode)) } returns Unit
-        composeRule.setContent {
-            SettingsScreen(prefs = mockPrefs, themeTransitionFlow = MutableSharedFlow(0, extraBufferCapacity = 0))
-        }
+        themeModeFlow.value = ThemeMode.Light
+        setContent()
 
-        composeRule.onNodeWithText("Light").performClick()
         composeRule.onNodeWithText("System").performClick()
+        composeRule.waitForIdle()
 
         composeRule.onNodeWithText("System").assertIsOn()
         composeRule.onNodeWithText("Light").assertIsOff()
-        assertTrue(capturedMode.isCaptured)
-        assertEquals(ThemeMode.System, capturedMode.captured)
+        assertEquals(ThemeMode.System, themeModeFlow.value)
     }
 }

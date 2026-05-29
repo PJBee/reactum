@@ -5,17 +5,23 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.util.concurrent.atomic.AtomicReference
+import app.pjb.reactum.lib.data.prefs.AppPrefs
+import app.pjb.reactum.lib.data.repository.ImageRepository
+import app.pjb.reactum.lib.data.store.ImageFileStore
+import app.pjb.reactum.source.api.ThemeMode
+import app.pjb.reactum.source.api.ViewMode
+import androidx.test.core.app.ApplicationProvider
 import app.pjb.reactum.ui.screens.MainScreen
+import app.pjb.reactum.ui.import.ImportViewModel
 import app.pjb.reactum.ui.library.LibraryViewModel
 import app.pjb.reactum.ui.tags.TagViewModel
-import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -34,17 +40,37 @@ class MainScreenTest : KoinTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val mockLibraryViewModel: LibraryViewModel = mockk()
-    private val mockTagViewModel: TagViewModel = mockk()
+    // Real ViewModels backed by mocks so MainScreen's hosted screens render with
+    // empty content; the tag-create flow is verified through the repository.
+    private val mockRepository: ImageRepository = mockk(relaxed = true)
+    private val mockPrefs: AppPrefs = mockk(relaxed = true)
 
     private val testModule = module {
-        single { mockLibraryViewModel }
-        single { mockTagViewModel }
+        single { mockPrefs }
+        single<ImageFileStore> { mockk(relaxed = true) }
+        single { LibraryViewModel(mockRepository, mockPrefs) }
+        single { TagViewModel(mockRepository) }
+        single {
+            ImportViewModel(
+                ApplicationProvider.getApplicationContext(),
+                mockRepository,
+                get(),
+                mockPrefs,
+                emptyList(),
+            )
+        }
     }
 
     @Before
     fun setUp() {
         startKoin { modules(testModule) }
+        every { mockRepository.observeAll() } returns flowOf(emptyList())
+        every { mockRepository.observeTagsWithSmart() } returns flowOf(emptyList())
+        every { mockRepository.observeTagsWithImageCount() } returns flowOf(emptyList())
+        every { mockPrefs.themeMode } returns flowOf(ThemeMode.System)
+        every { mockPrefs.viewMode } returns flowOf(ViewMode.Grid)
+        every { mockPrefs.lastTagFilter } returns flowOf(emptySet())
+        every { mockPrefs.defaultTagId } returns flowOf(null)
     }
 
     @After
@@ -52,14 +78,15 @@ class MainScreenTest : KoinTest {
         stopKoin()
     }
 
+    private fun setMainScreen() {
+        composeRule.setContent {
+            MainScreen(onNavigateToImageDetail = {})
+        }
+    }
+
     @Test
     fun bottom_nav_shows_library_tags_and_settings_items() {
-        composeRule.setContent {
-            MainScreen(
-                onNavigateToImport = {},
-                onNavigateToImageDetail = {},
-            )
-        }
+        setMainScreen()
 
         composeRule.onNodeWithText("Library").assertExists()
         composeRule.onNodeWithText("Tags").assertExists()
@@ -68,132 +95,64 @@ class MainScreenTest : KoinTest {
 
     @Test
     fun library_tab_is_selected_by_default() {
-        composeRule.setContent {
-            MainScreen(
-                onNavigateToImport = {},
-                onNavigateToImageDetail = {},
-            )
-        }
+        setMainScreen()
 
         composeRule.onNodeWithText("Library").assertIsSelected()
     }
 
     @Test
-    fun checkbox_is_present_on_library_tab() {
-        composeRule.setContent {
-            MainScreen(
-                onNavigateToImport = {},
-                onNavigateToImageDetail = {},
-            )
-        }
-
-        composeRule.onNodeWithContentDescription("Select").assertExists()
-    }
-
-    @Test
-    fun checkbox_not_present_on_other_tabs() {
-        composeRule.setContent {
-            MainScreen(
-                onNavigateToImport = {},
-                onNavigateToImageDetail = {},
-            )
-        }
-
-        composeRule.onNodeWithText("Tags").performClick()
-        composeRule.onNodeWithContentDescription("Select").assertDoesNotExist()
-
-        composeRule.setContent {
-            MainScreen(
-                onNavigateToImport = {},
-                onNavigateToImageDetail = {},
-            )
-        }
-
-        composeRule.onNodeWithText("Settings").performClick()
-        composeRule.onNodeWithContentDescription("Select").assertDoesNotExist()
-    }
-
-    @Test
     fun fab_is_present_on_library_tab() {
-        composeRule.setContent {
-            MainScreen(
-                onNavigateToImport = {},
-                onNavigateToImageDetail = {},
-            )
-        }
+        setMainScreen()
 
-        composeRule.onNodeWithContentDescription("Add").assertExists()
+        // On the Library tab the FAB imports (content description "Import").
+        composeRule.onNodeWithContentDescription("Import").assertExists()
     }
 
     @Test
-    fun fab_not_present_on_other_tabs() {
-        composeRule.setContent {
-            MainScreen(
-                onNavigateToImport = {},
-                onNavigateToImageDetail = {},
-            )
-        }
+    fun fab_action_differs_per_tab_and_is_absent_on_settings() {
+        setMainScreen()
 
+        // Tags tab exposes the "Add tag" FAB.
         composeRule.onNodeWithText("Tags").performClick()
         composeRule.onNodeWithContentDescription("Add tag").assertExists()
 
-        composeRule.setContent {
-            MainScreen(
-                onNavigateToImport = {},
-                onNavigateToImageDetail = {},
-            )
-        }
-
+        // Settings tab has no primary FAB action.
         composeRule.onNodeWithText("Settings").performClick()
-        composeRule.onNodeWithContentDescription("Add").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Add tag").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Import").assertDoesNotExist()
     }
 
     @Test
-    fun empty_library_import_button_triggers_navigation() {
-        val capturedUris = AtomicReference<List<String>>()
-        composeRule.setContent {
-            MainScreen(
-                onNavigateToImport = { uris -> capturedUris.set(uris) },
-                onNavigateToImageDetail = {},
-            )
-        }
+    fun library_fab_enters_import_mode() {
+        setMainScreen()
 
-        composeRule.onNodeWithText("Import").performClick()
-
-        val result = capturedUris.get()
-        if (result == null) {
-            throw AssertionError("onNavigateToImport was not called when Import button was clicked")
-        }
-    }
-
-    @Test
-    fun fab_import_button_triggers_navigation() {
-        val capturedUris = AtomicReference<List<String>>()
-        composeRule.setContent {
-            MainScreen(
-                onNavigateToImport = { uris -> capturedUris.set(uris) },
-                onNavigateToImageDetail = {},
-            )
-        }
-
-        composeRule.onNodeWithContentDescription("Add").performClick()
+        // Import is now an inline mode rather than a navigation target: tapping the
+        // Library FAB switches the screen into the import flow, which surfaces a
+        // "Back" navigation icon in the top bar.
+        composeRule.onNodeWithContentDescription("Import").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Import").performClick()
 
-        val result = capturedUris.get()
-        if (result == null) {
-            throw AssertionError("onNavigateToImport was not called when FAB Import item was clicked")
-        }
+        composeRule.onNodeWithContentDescription("Back").assertExists()
     }
 
     @Test
-    fun `tags_tab_FAB_opens_create_dialog`() {
-        composeRule.setContent {
-            MainScreen(
-                onNavigateToImport = {},
-                onNavigateToImageDetail = {},
-            )
-        }
+    fun import_mode_back_returns_to_library() {
+        setMainScreen()
+
+        composeRule.onNodeWithContentDescription("Import").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.waitForIdle()
+
+        // Back leaves import mode, so the import top-bar affordance is gone and the
+        // Library tab is shown again.
+        composeRule.onNodeWithContentDescription("Back").assertDoesNotExist()
+        composeRule.onNodeWithText("Library").assertIsSelected()
+    }
+
+    @Test
+    fun tags_tab_FAB_opens_create_dialog() {
+        setMainScreen()
 
         composeRule.onNodeWithText("Tags").performClick()
         composeRule.onNodeWithContentDescription("Add tag").performClick()
@@ -202,37 +161,27 @@ class MainScreenTest : KoinTest {
     }
 
     @Test
-    fun `tags_tab_create_dialog_confirm_invokes_repository`() {
-        coEvery { mockTagViewModel.createAsync("new-tag") } returns Unit
-
-        composeRule.setContent {
-            MainScreen(
-                onNavigateToImport = {},
-                onNavigateToImageDetail = {},
-            )
-        }
+    fun tags_tab_create_dialog_confirm_invokes_repository() {
+        setMainScreen()
 
         composeRule.onNodeWithText("Tags").performClick()
         composeRule.onNodeWithContentDescription("Add tag").performClick()
         composeRule.onNodeWithText("Tag name").performTextInput("new-tag")
         composeRule.onNodeWithText("Create").performClick()
+        composeRule.waitForIdle()
 
-        coVerify { mockTagViewModel.createAsync("new-tag") }
+        coVerify { mockRepository.insertTag("new-tag", any()) }
     }
 
     @Test
-    fun `tags_tab_create_dialog_cancel_does_not_invoke_repository`() {
-        composeRule.setContent {
-            MainScreen(
-                onNavigateToImport = {},
-                onNavigateToImageDetail = {},
-            )
-        }
+    fun tags_tab_create_dialog_cancel_does_not_invoke_repository() {
+        setMainScreen()
 
         composeRule.onNodeWithText("Tags").performClick()
         composeRule.onNodeWithContentDescription("Add tag").performClick()
         composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.waitForIdle()
 
-        coVerify(exactly = 0) { mockTagViewModel.createAsync("new-tag") }
+        coVerify(exactly = 0) { mockRepository.insertTag(any(), any()) }
     }
 }

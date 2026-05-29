@@ -12,11 +12,14 @@ import androidx.compose.foundation.verticalScroll
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Arrow_back
 import com.composables.icons.materialsymbols.rounded.Delete
+import com.composables.icons.materialsymbols.rounded.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,6 +44,7 @@ import app.pjb.reactum.lib.data.entity.SmartTag
 import app.pjb.reactum.lib.data.repository.ImageRepository
 import app.pjb.reactum.lib.data.store.ImageFileStore
 import app.pjb.reactum.ui.mapping.toUiModel
+import app.pjb.reactum.ui.toolbar.ImageDetailEditToolbar
 import org.koin.compose.koinInject
 import kotlinx.coroutines.launch
 
@@ -58,6 +63,8 @@ fun ImageDetailScreen(
     var imageWithTags by remember { mutableStateOf<ImageWithTags?>(null) }
     var displayName by remember { mutableStateOf("") }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var isEditMode by remember { mutableStateOf(false) }
+    var editedName by remember { mutableStateOf("") }
     var navigateBack by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf(false) }
 
@@ -132,17 +139,25 @@ fun ImageDetailScreen(
                 )
 
                 Column(modifier = Modifier.padding(16.dp)) {
-                    // Display-only until edit mode is implemented.
-                    Text(
-                        text = "Name",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = displayName,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
+                    if (isEditMode) {
+                        OutlinedTextField(
+                            value = editedName,
+                            onValueChange = { editedName = it },
+                            label = { Text("Name") },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        Text(
+                            text = "Name",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = displayName,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
 
                     val userTags = iwts.tags.filter { it.type != SmartTag.TYPE }
                     val smartTagSuggestions = SmartTag.suggestionIdsFor(iwts.image.mimeType)
@@ -168,6 +183,33 @@ fun ImageDetailScreen(
                             suggestedIds = smartTagSuggestions,
                         )
                     }
+                }
+            }
+
+            if (isEditMode) {
+                ImageDetailEditToolbar(
+                    onSave = {
+                        scope.launch {
+                            repository.rename(imageId, editedName)
+                        }
+                        displayName = editedName
+                        isEditMode = false
+                    },
+                    onCancel = { isEditMode = false },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+                )
+            } else {
+                FloatingActionButton(
+                    onClick = {
+                        editedName = displayName
+                        isEditMode = true
+                    },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                ) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Edit,
+                        contentDescription = "Edit",
+                    )
                 }
             }
         }
