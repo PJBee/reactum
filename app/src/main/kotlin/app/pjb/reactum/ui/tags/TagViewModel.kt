@@ -3,6 +3,7 @@ package app.pjb.reactum.ui.tags
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.pjb.reactum.lib.compose.model.TagUiModel
+import app.pjb.reactum.lib.data.entity.SmartTag
 import app.pjb.reactum.lib.data.repository.ImageRepository
 import app.pjb.reactum.ui.mapping.toUiModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,6 +18,15 @@ class TagViewModel(
 
     val tags: StateFlow<List<TagUiModel>> = repository.observeTagsWithImageCount()
         .map { it.map { row -> row.toUiModel() } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val smartTags: StateFlow<List<TagUiModel>> = repository.observeAll()
+        .map { images ->
+            SmartTag.definitions.map { definition ->
+                val count = images.count { definition.matches(it.image.mimeType) }
+                definition.tag.toUiModel().copy(imageCount = count)
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     suspend fun create(name: String): Long {

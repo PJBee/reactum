@@ -26,8 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pjb.reactum.lib.compose.icons.HeroiconsSparkles
 import app.pjb.reactum.lib.compose.model.TagUiModel
-import app.pjb.reactum.lib.data.entity.SmartTag
-import app.pjb.reactum.ui.mapping.toUiModel
 import app.pjb.reactum.ui.tags.TagViewModel
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Delete
@@ -40,7 +38,7 @@ fun TagsScreen(
     viewModel: TagViewModel = koinViewModel(),
 ) {
     val tags by viewModel.tags.collectAsStateWithLifecycle()
-    val smartTags = remember { SmartTag.allTags() }
+    val smartTags by viewModel.smartTags.collectAsStateWithLifecycle()
 
     Column(modifier = modifier.fillMaxSize()) {
         Text(
@@ -49,7 +47,7 @@ fun TagsScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        SmartTagChipRow(smartTags.map { it.toUiModel() })
+        SmartTagChipRow(smartTags)
 
         Divider(
             modifier = Modifier.padding(horizontal = 8.dp).padding(top = 8.dp),
