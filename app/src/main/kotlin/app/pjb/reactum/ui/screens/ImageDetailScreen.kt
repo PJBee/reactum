@@ -144,6 +144,10 @@ fun ImageDetailScreen(
 
                     val userTags = iwts.tags.filter { it.type != SmartTag.TYPE }
                     val smartTagSuggestions = SmartTag.suggestionIdsFor(iwts.image.mimeType)
+                    // Display-only screen: show only the smart tags that apply to this image.
+                    val applicableSmartTags = SmartTag.allTags()
+                        .filter { it.id in smartTagSuggestions }
+                        .map { it.toUiModel() }
 
                     if (userTags.isNotEmpty() || smartTagSuggestions.isNotEmpty()) {
                         Text(
@@ -151,9 +155,8 @@ fun ImageDetailScreen(
                             style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
                         )
-                        val userTagsUi = iwts.tags.map { it.toUiModel() }.filterNot { it.isSmart }
                         TagChipRow(
-                            smartTags = SmartTag.allTags().map { it.toUiModel() },
+                            smartTags = applicableSmartTags,
                             tags = userTags.map { it.toUiModel() },
                             selectedIds = iwts.tags.map { it.id }.toSet() + smartTagSuggestions,
                             multiSelect = false,
