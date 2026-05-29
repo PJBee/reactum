@@ -108,8 +108,8 @@ private fun ImageGrid(
         columns = columns,
         state = lazyGridState,
         modifier = modifier.fillMaxSize(),
-        verticalItemSpacing = 4.dp,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalItemSpacing = 8.dp,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         staggeredItems(images, key = { it.id }) { image ->
             val imageId = image.id
@@ -187,7 +187,6 @@ private fun ImageGridItem(
 ) {
     Box(
         modifier = modifier
-            .padding(4.dp)
             .aspectRatio(aspectRatioFor(image.width, image.height))
             .clip(MaterialTheme.shapes.medium)
             .combinedClickable(
@@ -212,7 +211,7 @@ private fun ImageGridItem(
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(4.dp)
+            .padding(4.dp)
                     .size(24.dp),
             )
         }
