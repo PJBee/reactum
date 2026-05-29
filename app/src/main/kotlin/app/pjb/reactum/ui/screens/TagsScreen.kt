@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -33,22 +34,35 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.selectAll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,6 +77,7 @@ import com.composables.icons.materialsymbols.rounded.Label
 import org.koin.androidx.compose.koinViewModel
 
 private fun deleteSharedKey(tagId: Long) = "delete-tag-$tagId"
+private fun renameSharedKey(tagId: Long) = "rename-tag-$tagId"
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -87,7 +102,7 @@ fun TagsScreen(
             SmartTagChipRow(smartTags)
 
             Divider(
-                modifier = Modifier.padding(horizontal = 8.dp).padding(top = 8.dp),
+                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 8.dp),
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
             Text(
@@ -99,6 +114,7 @@ fun TagsScreen(
             UserTagsList(
                 tags = tags,
                 deletingTagId = tagPendingDelete?.id,
+                renamingTagId = tagPendingRename?.id,
                 onRename = { tagPendingRename = it },
                 onDelete = { tagPendingDelete = it },
                 modifier = Modifier.weight(1f).padding(top = 4.dp),
@@ -154,6 +170,7 @@ private fun SmartTagChipRow(smartTags: List<TagUiModel>, modifier: Modifier = Mo
 private fun SharedTransitionScope.UserTagsList(
     tags: List<TagUiModel>,
     deletingTagId: Long?,
+    renamingTagId: Long?,
     onRename: (TagUiModel) -> Unit,
     onDelete: (TagUiModel) -> Unit,
     modifier: Modifier = Modifier,
@@ -185,7 +202,10 @@ private fun SharedTransitionScope.UserTagsList(
                     )
                 },
                 trailingContent = {
-                    val renameInteraction = remember { MutableInteractionSource() }
+                    val circularShape = IconButtonShapes(
+                        shape = MaterialShapes.Circle.toShape(),
+                        pressedShape = MaterialShapes.Circle.toShape(),
+                    )
                     val deleteInteraction = remember { MutableInteractionSource() }
                     ButtonGroup(
                         overflowIndicator = { menuState ->
@@ -194,15 +214,44 @@ private fun SharedTransitionScope.UserTagsList(
                     ) {
                         customItem(
                             buttonGroupContent = {
-                                FilledTonalIconButton(
-                                    onClick = { onRename(tag) },
-                                    interactionSource = renameInteraction,
-                                    modifier = Modifier.animateWidth(renameInteraction),
+                                Box(
+                                    modifier = Modifier.requiredSize(40.dp),
+                                    contentAlignment = Alignment.Center,
                                 ) {
-                                    Icon(
-                                        MaterialSymbols.Rounded.Edit,
-                                        contentDescription = "Rename tag ${tag.name}",
-                                    )
+                                    // Reserves the rename button's footprint; kept out of the
+                                    // a11y tree since alpha(0f) alone leaves it focusable.
+                                    FilledTonalIconButton(
+                                        onClick = {},
+                                        enabled = false,
+                                        shapes = circularShape,
+                                        modifier = Modifier
+                                            .requiredSize(40.dp)
+                                            .alpha(0f)
+                                            .clearAndSetSemantics {},
+                                    ) {
+                                        Icon(MaterialSymbols.Rounded.Edit, contentDescription = null)
+                                    }
+                                    AnimatedVisibility(
+                                        visible = tag.id != renamingTagId,
+                                        enter = fadeIn(),
+                                        exit = fadeOut(),
+                                    ) {
+                                        FilledTonalIconButton(
+                                            onClick = { onRename(tag) },
+                                            shapes = circularShape,
+                                            modifier = Modifier
+                                                .requiredSize(40.dp)
+                                                .sharedBounds(
+                                                    rememberSharedContentState(key = renameSharedKey(tag.id)),
+                                                    animatedVisibilityScope = this@AnimatedVisibility,
+                                                ),
+                                        ) {
+                                            Icon(
+                                                MaterialSymbols.Rounded.Edit,
+                                                contentDescription = "Rename tag ${tag.name}",
+                                            )
+                                        }
+                                    }
                                 }
                             },
                             menuContent = { menuState ->
@@ -220,24 +269,46 @@ private fun SharedTransitionScope.UserTagsList(
                             buttonGroupContent = {
                                 // The trash button is the start of the container transform: hide it
                                 // while its dialog is showing so the shared bounds can morph into it.
-                                AnimatedVisibility(
-                                    visible = tag.id != deletingTagId,
-                                    enter = fadeIn(),
-                                    exit = fadeOut(),
-                                    modifier = Modifier.animateWidth(deleteInteraction),
+                                // An invisible placeholder keeps the slot's width reserved so the
+                                // rename button doesn't slide over once the trash morphs away.
+                                Box(
+                                    modifier = Modifier.requiredSize(40.dp),
+                                    contentAlignment = Alignment.Center,
                                 ) {
+                                    // Reserves the trash button's footprint; kept out of the
+                                    // a11y tree since alpha(0f) alone leaves it focusable.
                                     FilledTonalIconButton(
-                                        onClick = { onDelete(tag) },
-                                        interactionSource = deleteInteraction,
-                                        modifier = Modifier.sharedBounds(
-                                            rememberSharedContentState(key = deleteSharedKey(tag.id)),
-                                            animatedVisibilityScope = this@AnimatedVisibility,
-                                        ),
+                                        onClick = {},
+                                        enabled = false,
+                                        shapes = circularShape,
+                                        modifier = Modifier
+                                            .requiredSize(40.dp)
+                                            .alpha(0f)
+                                            .clearAndSetSemantics {},
                                     ) {
-                                        Icon(
-                                            MaterialSymbols.Rounded.Delete,
-                                            contentDescription = "Delete tag ${tag.name}",
-                                        )
+                                        Icon(MaterialSymbols.Rounded.Delete, contentDescription = null)
+                                    }
+                                    AnimatedVisibility(
+                                        visible = tag.id != deletingTagId,
+                                        enter = fadeIn(),
+                                        exit = fadeOut(),
+                                    ) {
+                                        FilledTonalIconButton(
+                                            onClick = { onDelete(tag) },
+                                            interactionSource = deleteInteraction,
+                                            shapes = circularShape,
+                                            modifier = Modifier
+                                                .requiredSize(40.dp)
+                                                .sharedBounds(
+                                                    rememberSharedContentState(key = deleteSharedKey(tag.id)),
+                                                    animatedVisibilityScope = this@AnimatedVisibility,
+                                                ),
+                                        ) {
+                                            Icon(
+                                                MaterialSymbols.Rounded.Delete,
+                                                contentDescription = "Delete tag ${tag.name}",
+                                            )
+                                        }
                                     }
                                 }
                             },
@@ -255,47 +326,112 @@ private fun SharedTransitionScope.UserTagsList(
                     }
                 },
             )
-            if (index < userTags.lastIndex) {
-                Divider(color = MaterialTheme.colorScheme.outlineVariant)
-            }
         }
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun RenameTagDialog(
+private fun SharedTransitionScope.RenameTagDialog(
     tag: TagUiModel?,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    if (tag == null) return
-    var name by remember(tag.id) { mutableStateOf(tag.name) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Rename \"${tag.name}\"") },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Tag name") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(
-                    onDone = { if (name.isNotBlank()) onConfirm(name) },
+    BackHandler(enabled = tag != null, onBack = onDismiss)
+
+    AnimatedVisibility(
+        visible = tag != null,
+        enter = fadeIn(),
+        exit = fadeOut(),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss,
                 ),
-                modifier = Modifier.fillMaxWidth(),
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f),
+                content = {},
             )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(name) },
-                enabled = name.isNotBlank(),
-            ) { Text("Rename") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-    )
+        }
+    }
+
+    AnimatedContent(
+        targetState = tag,
+        transitionSpec = { fadeIn(tween(90)) togetherWith fadeOut(tween(90)) },
+        label = "renameTagDialog",
+    ) { currentTag ->
+        if (currentTag != null) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .padding(horizontal = 40.dp)
+                        .sharedBounds(
+                            rememberSharedContentState(key = renameSharedKey(currentTag.id)),
+                            animatedVisibilityScope = this@AnimatedContent,
+                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.extraLarge),
+                        ),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    tonalElevation = 6.dp,
+                ) {
+                    Column(modifier = Modifier.padding(24.dp)) {
+                        Text(
+                            text = "Rename \"${currentTag.name}\"",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        var textFieldValue by remember(currentTag.id) {
+                            mutableStateOf(TextFieldValue(currentTag.name, TextRange(currentTag.name.length)))
+                        }
+                        val focusRequester = remember { FocusRequester() }
+                        LaunchedEffect(currentTag.id) {
+                            focusRequester.requestFocus()
+                            textFieldValue = textFieldValue.copy(selection = TextRange(0, textFieldValue.text.length))
+                        }
+                        OutlinedTextField(
+                            value = textFieldValue,
+                            onValueChange = { textFieldValue = it },
+                            label = { Text("Tag name") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(
+                                onDone = {
+                                    if (textFieldValue.text.isNotBlank()) onConfirm(textFieldValue.text)
+                                },
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 16.dp)
+                                .focusRequester(focusRequester),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 24.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        ) {
+                            TextButton(onClick = onDismiss) {
+                                Text("Cancel")
+                            }
+                            TextButton(
+                                onClick = { onConfirm(textFieldValue.text) },
+                                enabled = textFieldValue.text.isNotBlank(),
+                            ) { Text("Rename") }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
