@@ -137,6 +137,7 @@ fun ImportCard(
                     onLongPressChip = {},
                     modifier = Modifier.fillMaxWidth(),
                     suggestedIds = smartTagSuggestions,
+                    wrap = true,
                 )
             }
         }
