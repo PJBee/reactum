@@ -14,6 +14,7 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,6 +51,10 @@ fun TagsScreen(
         )
         SmartTagChipRow(smartTags.map { it.toUiModel() })
 
+        Divider(
+            modifier = Modifier.padding(horizontal = 8.dp).padding(top = 8.dp),
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
         Text(
             text = "Tags",
             style = MaterialTheme.typography.titleSmall,
