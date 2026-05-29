@@ -54,6 +54,8 @@ class ImportViewModelTest : KoinTest {
         startKoin { modules(testModule) }
         Dispatchers.setMain(testDispatcher)
         coEvery { mockRepository.observeTags() } returns flowOf(emptyList())
+        every { mockRepository.observeTagsWithSmart() } returns
+            flowOf(listOf(SmartTag.ALL.tag, SmartTag.GIFS.tag))
         coEvery { mockRepository.getTags() } returns emptyList()
         every { mockPrefs.defaultTagId } returns flowOf(null)
         every { mockContext.contentResolver } returns mockk()
@@ -397,7 +399,7 @@ class ImportViewModelTest : KoinTest {
     }
 
     @Test
-    fun `reset with empty uris clears all items`() {
+    fun `reset with empty uris yields a single blank placeholder item`() {
         val uris = listOf("content://uri1")
         every { mockContext.contentResolver.getType(any<Uri>()) } returns "image/jpeg"
 
@@ -407,7 +409,11 @@ class ImportViewModelTest : KoinTest {
         viewModel.reset(emptyList())
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertTrue(viewModel.items.value.isEmpty())
+        assertEquals(1, viewModel.items.value.size)
+        val item = viewModel.items.value[0]
+        assertEquals("", item.uri)
+        assertEquals("", item.displayName)
+        assertEquals(emptySet<Long>(), item.tagIds)
         assertEquals(false, viewModel.sameTagsForAll.value)
     }
 }
