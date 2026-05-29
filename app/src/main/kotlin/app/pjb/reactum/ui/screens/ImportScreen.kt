@@ -55,7 +55,10 @@ fun ImportContent(
         if (saveTriggered) {
             saveTriggered = false
             vm.viewModelScope.launch {
-                vm.save()
+                val current = vm.items.value
+                if (current.isNotEmpty() && current.any { it.uri.isNotBlank() }) {
+                    vm.save()
+                }
                 onClose()
             }
         }
