@@ -17,7 +17,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -133,13 +132,16 @@ fun ImageDetailScreen(
                 )
 
                 Column(modifier = Modifier.padding(16.dp)) {
-                    OutlinedTextField(
-                        value = displayName,
-                        onValueChange = { displayName = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Name") },
-                        singleLine = true,
-                        maxLines = 1,
+                    // Display-only until edit mode is implemented.
+                    Text(
+                        text = "Name",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = displayName,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(top = 4.dp),
                     )
 
                     val userTags = iwts.tags.filter { it.type != SmartTag.TYPE }

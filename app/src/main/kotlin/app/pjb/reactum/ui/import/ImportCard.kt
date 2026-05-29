@@ -117,8 +117,8 @@ fun ImportCard(
                 value = item.displayName,
                 onValueChange = onDisplayNameChanged,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                label = { Text(stringResource(R.string.import_title_field)) },
-                placeholder = { Text(stringResource(R.string.import_title_placeholder)) },
+                label = { Text(stringResource(R.string.import_name_field)) },
+                placeholder = { Text(stringResource(R.string.import_name_placeholder)) },
                 singleLine = true,
             )
 

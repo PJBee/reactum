@@ -39,8 +39,8 @@
     <string name="import_add_image">Add image</string>
     <string name="import_add_tag">Add tag</string>
     <string name="import_image_placeholder">Tap to select image</string>
-    <string name="import_title_field">Title</string>
-    <string name="import_title_placeholder">Enter title</string>
+    <string name="import_name_field">Name</string>
+    <string name="import_name_placeholder">Enter name</string>
     <string name="import_tags_label">Tags</string>
     <string name="import_replace_image">Replace image</string>
 
