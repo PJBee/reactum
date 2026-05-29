@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -33,9 +34,13 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,6 +54,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -185,7 +192,10 @@ private fun SharedTransitionScope.UserTagsList(
                     )
                 },
                 trailingContent = {
-                    val renameInteraction = remember { MutableInteractionSource() }
+                    val circularShape = IconButtonShapes(
+                        shape = MaterialShapes.Circle.toShape(),
+                        pressedShape = MaterialShapes.Circle.toShape(),
+                    )
                     val deleteInteraction = remember { MutableInteractionSource() }
                     ButtonGroup(
                         overflowIndicator = { menuState ->
@@ -196,8 +206,8 @@ private fun SharedTransitionScope.UserTagsList(
                             buttonGroupContent = {
                                 FilledTonalIconButton(
                                     onClick = { onRename(tag) },
-                                    interactionSource = renameInteraction,
-                                    modifier = Modifier.animateWidth(renameInteraction),
+                                    shapes = circularShape,
+                                    modifier = Modifier.requiredSize(40.dp),
                                 ) {
                                     Icon(
                                         MaterialSymbols.Rounded.Edit,
@@ -220,24 +230,46 @@ private fun SharedTransitionScope.UserTagsList(
                             buttonGroupContent = {
                                 // The trash button is the start of the container transform: hide it
                                 // while its dialog is showing so the shared bounds can morph into it.
-                                AnimatedVisibility(
-                                    visible = tag.id != deletingTagId,
-                                    enter = fadeIn(),
-                                    exit = fadeOut(),
-                                    modifier = Modifier.animateWidth(deleteInteraction),
+                                // An invisible placeholder keeps the slot's width reserved so the
+                                // rename button doesn't slide over once the trash morphs away.
+                                Box(
+                                    modifier = Modifier.requiredSize(40.dp),
+                                    contentAlignment = Alignment.Center,
                                 ) {
+                                    // Reserves the trash button's footprint; kept out of the
+                                    // a11y tree since alpha(0f) alone leaves it focusable.
                                     FilledTonalIconButton(
-                                        onClick = { onDelete(tag) },
-                                        interactionSource = deleteInteraction,
-                                        modifier = Modifier.sharedBounds(
-                                            rememberSharedContentState(key = deleteSharedKey(tag.id)),
-                                            animatedVisibilityScope = this@AnimatedVisibility,
-                                        ),
+                                        onClick = {},
+                                        enabled = false,
+                                        shapes = circularShape,
+                                        modifier = Modifier
+                                            .requiredSize(40.dp)
+                                            .alpha(0f)
+                                            .clearAndSetSemantics {},
                                     ) {
-                                        Icon(
-                                            MaterialSymbols.Rounded.Delete,
-                                            contentDescription = "Delete tag ${tag.name}",
-                                        )
+                                        Icon(MaterialSymbols.Rounded.Delete, contentDescription = null)
+                                    }
+                                    AnimatedVisibility(
+                                        visible = tag.id != deletingTagId,
+                                        enter = fadeIn(),
+                                        exit = fadeOut(),
+                                    ) {
+                                        FilledTonalIconButton(
+                                            onClick = { onDelete(tag) },
+                                            interactionSource = deleteInteraction,
+                                            shapes = circularShape,
+                                            modifier = Modifier
+                                                .requiredSize(40.dp)
+                                                .sharedBounds(
+                                                    rememberSharedContentState(key = deleteSharedKey(tag.id)),
+                                                    animatedVisibilityScope = this@AnimatedVisibility,
+                                                ),
+                                        ) {
+                                            Icon(
+                                                MaterialSymbols.Rounded.Delete,
+                                                contentDescription = "Delete tag ${tag.name}",
+                                            )
+                                        }
                                     }
                                 }
                             },
