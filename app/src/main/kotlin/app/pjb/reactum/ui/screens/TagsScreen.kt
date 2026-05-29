@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ElevatedSuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -71,26 +71,18 @@ private fun SmartTagChipRow(smartTags: List<TagUiModel>, modifier: Modifier = Mo
         modifier = modifier.padding(horizontal = 16.dp),
     ) {
         items(smartTags, key = { it.id }) { tag ->
-            ElevatedSuggestionChip(
+            AssistChip(
                 onClick = {},
                 label = {
                     Text("${tag.name} (${tag.imageCount})")
                 },
-                icon = {
+                leadingIcon = {
                     Icon(
                         HeroiconsSparkles,
                         contentDescription = null,
-                        modifier = Modifier.size(SuggestionChipDefaults.IconSize),
+                        modifier = Modifier.size(AssistChipDefaults.IconSize),
                     )
                 },
-                colors = SuggestionChipDefaults.elevatedSuggestionChipColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    iconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
-                elevation = SuggestionChipDefaults.elevatedSuggestionChipElevation(
-                    elevation = 1.dp,
-                ),
             )
         }
     }
