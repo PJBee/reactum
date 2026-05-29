@@ -1,26 +1,55 @@
 package app.pjb.reactum.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,9 +58,13 @@ import app.pjb.reactum.lib.compose.model.TagUiModel
 import app.pjb.reactum.ui.tags.TagViewModel
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Delete
+import com.composables.icons.materialsymbols.rounded.Edit
 import com.composables.icons.materialsymbols.rounded.Label
 import org.koin.androidx.compose.koinViewModel
 
+private fun deleteSharedKey(tagId: Long) = "delete-tag-$tagId"
+
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun TagsScreen(
     modifier: Modifier = Modifier,
@@ -40,29 +73,54 @@ fun TagsScreen(
     val tags by viewModel.tags.collectAsStateWithLifecycle()
     val smartTags by viewModel.smartTags.collectAsStateWithLifecycle()
 
-    Column(modifier = modifier.fillMaxSize()) {
-        Text(
-            text = "Smart Tags",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        )
-        SmartTagChipRow(smartTags)
+    var tagPendingDelete by remember { mutableStateOf<TagUiModel?>(null) }
+    var tagPendingRename by remember { mutableStateOf<TagUiModel?>(null) }
 
-        Divider(
-            modifier = Modifier.padding(horizontal = 8.dp).padding(top = 8.dp),
-            color = MaterialTheme.colorScheme.outlineVariant,
+    SharedTransitionLayout(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Text(
+                text = "Smart Tags",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            SmartTagChipRow(smartTags)
+
+            Divider(
+                modifier = Modifier.padding(horizontal = 8.dp).padding(top = 8.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+            Text(
+                text = "Tags",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 8.dp),
+            )
+            UserTagsList(
+                tags = tags,
+                deletingTagId = tagPendingDelete?.id,
+                onRename = { tagPendingRename = it },
+                onDelete = { tagPendingDelete = it },
+                modifier = Modifier.weight(1f).padding(top = 4.dp),
+            )
+        }
+
+        RenameTagDialog(
+            tag = tagPendingRename,
+            onConfirm = { newName ->
+                tagPendingRename?.let { viewModel.renameAsync(it.id, newName.trim()) }
+                tagPendingRename = null
+            },
+            onDismiss = { tagPendingRename = null },
         )
-        Text(
-            text = "Tags",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 8.dp),
-        )
-        UserTagsList(
-            tags = tags,
-            onDelete = { viewModel.deleteAsync(it.id) },
-            modifier = Modifier.weight(1f).padding(top = 4.dp),
+
+        DeleteTagDialog(
+            tag = tagPendingDelete,
+            onConfirm = {
+                tagPendingDelete?.let { viewModel.deleteAsync(it.id) }
+                tagPendingDelete = null
+            },
+            onDismiss = { tagPendingDelete = null },
         )
     }
 }
@@ -91,20 +149,20 @@ private fun SmartTagChipRow(smartTags: List<TagUiModel>, modifier: Modifier = Mo
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun UserTagsList(
+private fun SharedTransitionScope.UserTagsList(
     tags: List<TagUiModel>,
+    deletingTagId: Long?,
+    onRename: (TagUiModel) -> Unit,
     onDelete: (TagUiModel) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val userTags = remember(tags) { tags.filter { !it.isSmart } }
-    LazyColumn(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        contentPadding = PaddingValues(horizontal = 8.dp),
-    ) {
-        items(userTags, key = { it.id }) { tag ->
+    LazyColumn(modifier = modifier) {
+        itemsIndexed(userTags, key = { _, tag -> tag.id }) { index, tag ->
             ListItem(
+                modifier = Modifier.animateItem(),
                 headlineContent = {
                     Text(
                         tag.name,
@@ -127,14 +185,203 @@ private fun UserTagsList(
                     )
                 },
                 trailingContent = {
-                    IconButton(onClick = { onDelete(tag) }) {
-                        Icon(
-                            MaterialSymbols.Rounded.Delete,
-                            contentDescription = "Delete tag ${tag.name}",
+                    val renameInteraction = remember { MutableInteractionSource() }
+                    val deleteInteraction = remember { MutableInteractionSource() }
+                    ButtonGroup(
+                        overflowIndicator = { menuState ->
+                            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+                        },
+                    ) {
+                        customItem(
+                            buttonGroupContent = {
+                                FilledTonalIconButton(
+                                    onClick = { onRename(tag) },
+                                    interactionSource = renameInteraction,
+                                    modifier = Modifier.animateWidth(renameInteraction),
+                                ) {
+                                    Icon(
+                                        MaterialSymbols.Rounded.Edit,
+                                        contentDescription = "Rename tag ${tag.name}",
+                                    )
+                                }
+                            },
+                            menuContent = { menuState ->
+                                DropdownMenuItem(
+                                    text = { Text("Rename") },
+                                    leadingIcon = { Icon(MaterialSymbols.Rounded.Edit, contentDescription = null) },
+                                    onClick = {
+                                        menuState.dismiss()
+                                        onRename(tag)
+                                    },
+                                )
+                            },
+                        )
+                        customItem(
+                            buttonGroupContent = {
+                                // The trash button is the start of the container transform: hide it
+                                // while its dialog is showing so the shared bounds can morph into it.
+                                AnimatedVisibility(
+                                    visible = tag.id != deletingTagId,
+                                    enter = fadeIn(),
+                                    exit = fadeOut(),
+                                    modifier = Modifier.animateWidth(deleteInteraction),
+                                ) {
+                                    FilledTonalIconButton(
+                                        onClick = { onDelete(tag) },
+                                        interactionSource = deleteInteraction,
+                                        modifier = Modifier.sharedBounds(
+                                            rememberSharedContentState(key = deleteSharedKey(tag.id)),
+                                            animatedVisibilityScope = this@AnimatedVisibility,
+                                        ),
+                                    ) {
+                                        Icon(
+                                            MaterialSymbols.Rounded.Delete,
+                                            contentDescription = "Delete tag ${tag.name}",
+                                        )
+                                    }
+                                }
+                            },
+                            menuContent = { menuState ->
+                                DropdownMenuItem(
+                                    text = { Text("Delete") },
+                                    leadingIcon = { Icon(MaterialSymbols.Rounded.Delete, contentDescription = null) },
+                                    onClick = {
+                                        menuState.dismiss()
+                                        onDelete(tag)
+                                    },
+                                )
+                            },
                         )
                     }
                 },
             )
+            if (index < userTags.lastIndex) {
+                Divider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RenameTagDialog(
+    tag: TagUiModel?,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    if (tag == null) return
+    var name by remember(tag.id) { mutableStateOf(tag.name) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Rename \"${tag.name}\"") },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Tag name") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(
+                    onDone = { if (name.isNotBlank()) onConfirm(name) },
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(name) },
+                enabled = name.isNotBlank(),
+            ) { Text("Rename") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun SharedTransitionScope.DeleteTagDialog(
+    tag: TagUiModel?,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // Dismiss on system back while the dialog is showing.
+    BackHandler(enabled = tag != null, onBack = onDismiss)
+
+    // Scrim fades in/out independently of the morphing container.
+    AnimatedVisibility(
+        visible = tag != null,
+        enter = fadeIn(),
+        exit = fadeOut(),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss,
+                ),
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f),
+                content = {},
+            )
+        }
+    }
+
+    // The dialog container is the end of the transform, keyed to the same tag as its trash icon.
+    AnimatedContent(
+        targetState = tag,
+        transitionSpec = { fadeIn(tween(90)) togetherWith fadeOut(tween(90)) },
+        label = "deleteTagDialog",
+    ) { currentTag ->
+        if (currentTag != null) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .padding(horizontal = 40.dp)
+                        .sharedBounds(
+                            rememberSharedContentState(key = deleteSharedKey(currentTag.id)),
+                            animatedVisibilityScope = this@AnimatedContent,
+                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.extraLarge),
+                        ),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    tonalElevation = 6.dp,
+                ) {
+                    Column(modifier = Modifier.padding(24.dp)) {
+                        Text(
+                            text = "Delete \"${currentTag.name}\"?",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Are you sure you want to delete this tag?",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 16.dp),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 24.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        ) {
+                            TextButton(onClick = onDismiss) {
+                                Text("Cancel")
+                            }
+                            TextButton(onClick = onConfirm) {
+                                Text("Delete")
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

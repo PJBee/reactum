@@ -3,20 +3,32 @@ package app.pjb.reactum.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
@@ -27,11 +39,11 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,7 +55,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import app.pjb.reactum.R
 import app.pjb.reactum.lib.compose.theme.ThemeTransitionRequest
 import app.pjb.reactum.lib.data.prefs.AppPrefs
@@ -63,7 +77,13 @@ private const val TAB_TAGS = 0
 private const val TAB_LIBRARY = 1
 private const val TAB_SETTINGS = 2
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+private const val CREATE_TAG_SHARED_KEY = "create-tag"
+
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalSharedTransitionApi::class,
+)
 @Composable
 fun MainScreen(
     onNavigateToImageDetail: (imageId: Long) -> Unit,
@@ -104,6 +124,7 @@ fun MainScreen(
     // screen has no primary action (Settings / the import flow).
     val fabVisible = !importing && (selectedTab == TAB_TAGS || selectedTab == TAB_LIBRARY)
 
+    SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -142,30 +163,40 @@ fun MainScreen(
             }
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    when (selectedTab) {
-                        TAB_TAGS -> showCreateTagDialog = true
-                        TAB_LIBRARY -> importUris = emptyList()
-                    }
-                },
-                modifier = Modifier.animateFloatingActionButton(
-                    visible = fabVisible,
-                    alignment = Alignment.BottomEnd,
-                ),
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
+            // Hidden while the create-tag dialog is open so its shared bounds can morph
+            // into the dialog container (and back). The AnimatedVisibility also supplies the
+            // AnimatedVisibilityScope the shared element needs.
+            AnimatedVisibility(
+                visible = fabVisible && !showCreateTagDialog,
+                enter = scaleIn() + fadeIn(),
+                exit = scaleOut() + fadeOut(),
             ) {
-                Icon(
-                    MaterialSymbols.Rounded.Add,
-                    contentDescription = stringResource(
-                        if (selectedTab == TAB_TAGS) {
-                            R.string.tag_add_content_description
-                        } else {
-                            R.string.fab_import
-                        },
+                FloatingActionButton(
+                    onClick = {
+                        when (selectedTab) {
+                            TAB_TAGS -> showCreateTagDialog = true
+                            TAB_LIBRARY -> importUris = emptyList()
+                        }
+                    },
+                    modifier = Modifier.sharedBounds(
+                        rememberSharedContentState(key = CREATE_TAG_SHARED_KEY),
+                        animatedVisibilityScope = this@AnimatedVisibility,
+                        clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.extraLarge),
                     ),
-                )
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) {
+                    Icon(
+                        MaterialSymbols.Rounded.Add,
+                        contentDescription = stringResource(
+                            if (selectedTab == TAB_TAGS) {
+                                R.string.tag_add_content_description
+                            } else {
+                                R.string.fab_import
+                            },
+                        ),
+                    )
+                }
             }
         },
     ) { paddingValues ->
@@ -231,39 +262,112 @@ fun MainScreen(
         }
     }
 
-    if (showCreateTagDialog) {
-        AlertDialog(
-            onDismissRequest = {
-                showCreateTagDialog = false
-                newTagName = ""
-            },
-            title = { Text(stringResource(R.string.tag_new_dialog_title)) },
-            text = {
-                OutlinedTextField(
-                    value = newTagName,
-                    onValueChange = { newTagName = it },
-                    label = { Text(stringResource(R.string.tag_name_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+    CreateTagDialog(
+        visible = showCreateTagDialog,
+        name = newTagName,
+        onNameChange = { newTagName = it },
+        onConfirm = {
+            tagViewModel.createAsync(newTagName.trim())
+            newTagName = ""
+            showCreateTagDialog = false
+        },
+        onDismiss = {
+            showCreateTagDialog = false
+            newTagName = ""
+        },
+    )
+    }
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun SharedTransitionScope.CreateTagDialog(
+    visible: Boolean,
+    name: String,
+    onNameChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // Dismiss on system back while the dialog is showing.
+    BackHandler(enabled = visible, onBack = onDismiss)
+
+    // Scrim fades in/out independently of the morphing container.
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(),
+        exit = fadeOut(),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss,
                 )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        tagViewModel.createAsync(newTagName.trim())
-                        newTagName = ""
-                        showCreateTagDialog = false
-                    },
-                    enabled = newTagName.isNotBlank(),
-                ) { Text(stringResource(R.string.action_create)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showCreateTagDialog = false
-                    newTagName = ""
-                }) { Text(stringResource(R.string.action_cancel)) }
-            },
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)),
         )
+    }
+
+    // The dialog container is the end of the transform, sharing the FAB's bounds key.
+    AnimatedContent(
+        targetState = visible,
+        transitionSpec = { fadeIn(tween(90)) togetherWith fadeOut(tween(90)) },
+        label = "createTagDialog",
+    ) { isVisible ->
+        if (isVisible) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .padding(horizontal = 40.dp)
+                        .sharedBounds(
+                            rememberSharedContentState(key = CREATE_TAG_SHARED_KEY),
+                            animatedVisibilityScope = this@AnimatedContent,
+                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.extraLarge),
+                        ),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    tonalElevation = 6.dp,
+                ) {
+                    Column(modifier = Modifier.padding(24.dp)) {
+                        Text(
+                            text = stringResource(R.string.tag_new_dialog_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = onNameChange,
+                            label = { Text(stringResource(R.string.tag_name_label)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(
+                                onDone = { if (name.isNotBlank()) onConfirm() },
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 16.dp),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 24.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        ) {
+                            TextButton(onClick = onDismiss) {
+                                Text(stringResource(R.string.action_cancel))
+                            }
+                            TextButton(onClick = onConfirm, enabled = name.isNotBlank()) {
+                                Text(stringResource(R.string.action_create))
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

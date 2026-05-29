@@ -47,6 +47,10 @@ class TagViewModel(
         viewModelScope.launch { create(name) }
     }
 
+    fun renameAsync(tagId: Long, newName: String) {
+        viewModelScope.launch { rename(tagId, newName) }
+    }
+
     fun deleteAsync(tagId: Long) {
         viewModelScope.launch { delete(tagId) }
     }
