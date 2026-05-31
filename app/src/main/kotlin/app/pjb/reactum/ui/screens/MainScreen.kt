@@ -181,10 +181,11 @@ fun MainScreen(
                     modifier = Modifier.sharedBounds(
                         rememberSharedContentState(key = CREATE_TAG_SHARED_KEY),
                         animatedVisibilityScope = this@AnimatedVisibility,
-                        clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.extraLarge),
+                        clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large),
                     ),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shape = MaterialTheme.shapes.large,
                 ) {
                     Icon(
                         MaterialSymbols.Rounded.Add,
@@ -326,9 +327,9 @@ private fun SharedTransitionScope.CreateTagDialog(
                         .sharedBounds(
                             rememberSharedContentState(key = CREATE_TAG_SHARED_KEY),
                             animatedVisibilityScope = this@AnimatedContent,
-                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.extraLarge),
+                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large),
                         ),
-                    shape = MaterialTheme.shapes.extraLarge,
+                    shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     tonalElevation = 6.dp,
                 ) {

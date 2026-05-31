@@ -37,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialShapes
@@ -97,19 +98,19 @@ fun TagsScreen(
                 text = "Smart Tags",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
             )
             SmartTagChipRow(smartTags)
 
             Divider(
-                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 8.dp),
+                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 8.dp),
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
             Text(
                 text = "Tags",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 8.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
             )
             UserTagsList(
                 tags = tags,
@@ -117,7 +118,7 @@ fun TagsScreen(
                 renamingTagId = tagPendingRename?.id,
                 onRename = { tagPendingRename = it },
                 onDelete = { tagPendingDelete = it },
-                modifier = Modifier.weight(1f).padding(top = 4.dp),
+                modifier = Modifier.weight(1f).padding(top = 8.dp),
             )
         }
 
@@ -176,11 +177,15 @@ private fun SharedTransitionScope.UserTagsList(
     modifier: Modifier = Modifier,
 ) {
     val userTags = remember(tags) { tags.filter { !it.isSmart } }
-    LazyColumn(modifier = modifier) {
+    LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         itemsIndexed(userTags, key = { _, tag -> tag.id }) { index, tag ->
             ListItem(
-                modifier = Modifier.animateItem(),
-                headlineContent = {
+                onClick = {},
+                modifier = Modifier.animateItem().padding(horizontal = 16.dp),
+                shapes = ListItemDefaults.segmentedShapes(index = index, count = userTags.size),
+                colors = ListItemDefaults.segmentedColors(),
+                elevation = ListItemDefaults.elevation(),
+                content = {
                     Text(
                         tag.name,
                         maxLines = 1,
@@ -377,9 +382,9 @@ private fun SharedTransitionScope.RenameTagDialog(
                         .sharedBounds(
                             rememberSharedContentState(key = renameSharedKey(currentTag.id)),
                             animatedVisibilityScope = this@AnimatedContent,
-                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.extraLarge),
+                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large),
                         ),
-                    shape = MaterialTheme.shapes.extraLarge,
+                    shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     tonalElevation = 6.dp,
                 ) {
@@ -484,9 +489,9 @@ private fun SharedTransitionScope.DeleteTagDialog(
                         .sharedBounds(
                             rememberSharedContentState(key = deleteSharedKey(currentTag.id)),
                             animatedVisibilityScope = this@AnimatedContent,
-                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.extraLarge),
+                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large),
                         ),
-                    shape = MaterialTheme.shapes.extraLarge,
+                    shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     tonalElevation = 6.dp,
                 ) {
