@@ -72,6 +72,8 @@ tasks.register("seedTestData") {
             if (exit != 0) throw GradleException("Command failed ($exit): ${cmd.joinToString(" ")}")
         }
 
+        val appId = android.defaultConfig.applicationId
+        adb("shell", "pm", "clear", appId)
         adb("install", "-r", "-t", testApk)
         adb(
             "shell", "am", "instrument", "-w",

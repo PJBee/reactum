@@ -22,8 +22,8 @@ import java.io.File
  * assets (`app/src/androidTest/assets/test_images`).
  *
  * Re-running is safe: tags are resolved by name (the `tag.name` unique index means
- * a second insert is ignored), but images have no uniqueness constraint, so each
- * run appends another copy of every image.
+ * a second insert is ignored); the Gradle task clears app data before running
+ * so the library starts fresh each time.
  */
 @RunWith(AndroidJUnit4::class)
 class SeedTestData {
