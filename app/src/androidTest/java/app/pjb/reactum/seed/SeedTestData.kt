@@ -62,7 +62,6 @@ class SeedTestData {
             ImageSeed("test_images/michael.gif", "Michael Scott \"No\"", setOf("Reaction")),
             ImageSeed("test_images/chang.gif", "Chang", setOf("Reaction")),
             ImageSeed("test_images/rogers.gif", "Rogers", emptySet()),
-            ImageSeed("test_images/coffee.gif", "Coffee", emptySet()),
             ImageSeed("test_images/larry.gif", "Larry David", setOf("Reaction")),
             ImageSeed("test_images/perry.gif", "Perry", emptySet()),
         )
