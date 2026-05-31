@@ -63,8 +63,9 @@ tasks.register("seedTestData") {
         val testApk = layout.buildDirectory
             .file("outputs/apk/androidTest/debug/app-debug-androidTest.apk")
             .get().asFile.absolutePath
-        val testAppId = "${android.defaultConfig.applicationId}.test"
+        val testAppId = "${android.defaultConfig.applicationId!!}.test"
         val runner = android.defaultConfig.testInstrumentationRunner
+            ?: error("testInstrumentationRunner not configured")
 
         fun adb(vararg args: String) {
             val cmd = listOf(adb) + args
@@ -73,6 +74,7 @@ tasks.register("seedTestData") {
         }
 
         val appId = android.defaultConfig.applicationId
+            ?: error("applicationId not configured")
         adb("shell", "pm", "clear", appId)
         adb("install", "-r", "-t", testApk)
         adb(
