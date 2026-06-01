@@ -21,10 +21,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -93,7 +94,11 @@ fun TagsScreen(
     var tagPendingRename by remember { mutableStateOf<TagUiModel?>(null) }
 
     SharedTransitionLayout(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+        ) {
             Text(
                 text = "Smart Tags",
                 style = MaterialTheme.typography.titleSmall,
@@ -118,7 +123,7 @@ fun TagsScreen(
                 renamingTagId = tagPendingRename?.id,
                 onRename = { tagPendingRename = it },
                 onDelete = { tagPendingDelete = it },
-                modifier = Modifier.weight(1f).padding(top = 8.dp),
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
 
@@ -177,11 +182,11 @@ private fun SharedTransitionScope.UserTagsList(
     modifier: Modifier = Modifier,
 ) {
     val userTags = remember(tags) { tags.filter { !it.isSmart } }
-    LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        itemsIndexed(userTags, key = { _, tag -> tag.id }) { index, tag ->
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        userTags.forEachIndexed { index, tag ->
             ListItem(
                 onClick = {},
-                modifier = Modifier.animateItem().padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
                 shapes = ListItemDefaults.segmentedShapes(index = index, count = userTags.size),
                 colors = ListItemDefaults.segmentedColors(),
                 elevation = ListItemDefaults.elevation(),
@@ -236,7 +241,7 @@ private fun SharedTransitionScope.UserTagsList(
                                     ) {
                                         Icon(MaterialSymbols.Rounded.Edit, contentDescription = null)
                                     }
-                                    AnimatedVisibility(
+                                    androidx.compose.animation.AnimatedVisibility(
                                         visible = tag.id != renamingTagId,
                                         enter = fadeIn(),
                                         exit = fadeOut(),
@@ -293,7 +298,7 @@ private fun SharedTransitionScope.UserTagsList(
                                     ) {
                                         Icon(MaterialSymbols.Rounded.Delete, contentDescription = null)
                                     }
-                                    AnimatedVisibility(
+                                    androidx.compose.animation.AnimatedVisibility(
                                         visible = tag.id != deletingTagId,
                                         enter = fadeIn(),
                                         exit = fadeOut(),
