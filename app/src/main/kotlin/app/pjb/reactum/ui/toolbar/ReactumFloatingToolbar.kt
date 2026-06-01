@@ -17,6 +17,8 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
 import com.composables.icons.materialsymbols.rounded.Check
@@ -99,7 +101,8 @@ fun ReactumFloatingToolbar(
             ) {
                 FilledIconButton(
                     onClick = onSave,
-                    modifier = saveButtonModifier,
+                    modifier = saveButtonModifier.size(IconButtonDefaults.smallContainerSize() * 1.2f),
+                    shape = IconButtonDefaults.smallRoundShape,
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,

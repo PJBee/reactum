@@ -10,8 +10,11 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -89,6 +92,14 @@ private const val TAB_SETTINGS = 2
 
 private const val CREATE_TAG_SHARED_KEY = "create-tag"
 private const val IMPORT_FAB_SHARED_KEY = "import-fab"
+
+private val ImportFabBoundsTransform = BoundsTransform { initialBounds, targetBounds ->
+    keyframes {
+        durationMillis = 300
+        initialBounds at 0 using FastOutSlowInEasing
+        targetBounds at durationMillis using FastOutSlowInEasing
+    }
+}
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -198,6 +209,7 @@ fun MainScreen(
                     Modifier.sharedElement(
                         rememberSharedContentState(key = IMPORT_FAB_SHARED_KEY),
                         animatedVisibilityScope = this@AnimatedVisibility,
+                        boundsTransform = ImportFabBoundsTransform,
                     )
                 } else {
                     Modifier.sharedBounds(
@@ -314,6 +326,7 @@ fun MainScreen(
                                 saveButtonModifier = Modifier.sharedElement(
                                     rememberSharedContentState(key = IMPORT_FAB_SHARED_KEY),
                                     animatedVisibilityScope = this@AnimatedVisibility,
+                                    boundsTransform = ImportFabBoundsTransform,
                                 ),
                             )
                         }
