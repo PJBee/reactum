@@ -113,16 +113,16 @@ fun ImportCard(
                 }
             }
 
-            OutlinedTextField(
-                value = item.displayName,
-                onValueChange = onDisplayNameChanged,
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                label = { Text(stringResource(R.string.import_name_field)) },
-                placeholder = { Text(stringResource(R.string.import_name_placeholder)) },
-                singleLine = true,
-            )
-
             if (imageReplaced) {
+                OutlinedTextField(
+                    value = item.displayName,
+                    onValueChange = onDisplayNameChanged,
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                    label = { Text(stringResource(R.string.import_name_field)) },
+                    placeholder = { Text(stringResource(R.string.import_name_placeholder)) },
+                    singleLine = true,
+                )
+
                 Text(
                     text = stringResource(R.string.import_tags_label),
                     style = MaterialTheme.typography.titleSmall,
