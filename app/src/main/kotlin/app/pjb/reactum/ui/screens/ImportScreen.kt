@@ -24,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,7 +31,6 @@ import androidx.lifecycle.viewModelScope
 import app.pjb.reactum.ui.import.ImportCard
 import app.pjb.reactum.ui.import.ImportViewModel
 import app.pjb.reactum.ui.mapping.toUiModel
-import app.pjb.reactum.ui.toolbar.ReactumFloatingToolbar
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -43,17 +41,19 @@ fun ImportContent(
     uris: List<String>,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     onClose: () -> Unit,
+    saveRequested: Boolean = false,
+    onSaveHandled: () -> Unit = {},
 ) {
     val vm: ImportViewModel = koinViewModel(parameters = { parametersOf(uris) })
-    var saveTriggered by remember { mutableStateOf(false) }
 
     LaunchedEffect(uris) {
         vm.reset(uris)
     }
 
-    LaunchedEffect(vm, saveTriggered) {
-        if (saveTriggered) {
-            saveTriggered = false
+    // The Save button lives in the toolbar overlay (MainScreen); it signals via [saveRequested].
+    LaunchedEffect(vm, saveRequested) {
+        if (saveRequested) {
+            onSaveHandled()
             vm.viewModelScope.launch {
                 val current = vm.items.value
                 if (current.isNotEmpty() && current.any { it.uri.isNotBlank() }) {
@@ -118,15 +118,5 @@ fun ImportContent(
                 )
             }
         }
-
-        ReactumFloatingToolbar(
-            onSave = { saveTriggered = true },
-            onAddImage = {},
-            onAddTag = {},
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(contentPadding)
-                .padding(bottom = 16.dp),
-        )
     }
 }

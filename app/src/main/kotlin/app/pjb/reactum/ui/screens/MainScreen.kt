@@ -5,11 +5,16 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -70,6 +75,7 @@ import app.pjb.reactum.lib.compose.theme.ThemeTransitionRequest
 import app.pjb.reactum.lib.data.prefs.AppPrefs
 import app.pjb.reactum.ui.library.LibraryViewModel
 import app.pjb.reactum.ui.tags.TagViewModel
+import app.pjb.reactum.ui.toolbar.ReactumFloatingToolbar
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
 import com.composables.icons.materialsymbols.rounded.Arrow_back
@@ -85,6 +91,15 @@ private const val TAB_LIBRARY = 1
 private const val TAB_SETTINGS = 2
 
 private const val CREATE_TAG_SHARED_KEY = "create-tag"
+private const val IMPORT_FAB_SHARED_KEY = "import-fab"
+
+private val ImportFabBoundsTransform = BoundsTransform { initialBounds, targetBounds ->
+    keyframes {
+        durationMillis = 300
+        initialBounds at 0 using FastOutSlowInEasing
+        targetBounds at durationMillis using FastOutSlowInEasing
+    }
+}
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -104,6 +119,8 @@ fun MainScreen(
     var importUris by remember { mutableStateOf(initialImportUris) }
     var showCreateTagDialog by rememberSaveable { mutableStateOf(false) }
     var newTagName by rememberSaveable { mutableStateOf("") }
+    // Set by the import toolbar's Save button; observed by ImportContent (which owns the VM).
+    var saveRequested by remember { mutableStateOf(false) }
 
     LaunchedEffect(initialImportUris) {
         if (!initialImportUris.isNullOrEmpty()) {
@@ -183,9 +200,24 @@ fun MainScreen(
             // AnimatedVisibilityScope the shared element needs.
             AnimatedVisibility(
                 visible = fabVisible && !showCreateTagDialog,
-                enter = scaleIn() + fadeIn(),
-                exit = scaleOut() + fadeOut(),
+                enter = fadeIn(),
+                exit = fadeOut(),
             ) {
+                // Library -> import is a shape morph into the Save button: sharedElement (no
+                // content crossfade). Tags -> create-tag dialog stays a container transform.
+                val fabSharedModifier = if (selectedTab == TAB_LIBRARY) {
+                    Modifier.sharedElement(
+                        rememberSharedContentState(key = IMPORT_FAB_SHARED_KEY),
+                        animatedVisibilityScope = this@AnimatedVisibility,
+                        boundsTransform = ImportFabBoundsTransform,
+                    )
+                } else {
+                    Modifier.sharedBounds(
+                        rememberSharedContentState(key = CREATE_TAG_SHARED_KEY),
+                        animatedVisibilityScope = this@AnimatedVisibility,
+                        clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large),
+                    )
+                }
                 FloatingActionButton(
                     onClick = {
                         when (selectedTab) {
@@ -193,11 +225,7 @@ fun MainScreen(
                             TAB_LIBRARY -> importUris = emptyList()
                         }
                     },
-                    modifier = Modifier.sharedBounds(
-                        rememberSharedContentState(key = CREATE_TAG_SHARED_KEY),
-                        animatedVisibilityScope = this@AnimatedVisibility,
-                        clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large),
-                    ),
+                    modifier = fabSharedModifier,
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     shape = MaterialTheme.shapes.large,
@@ -240,32 +268,66 @@ fun MainScreen(
             ) {
                 when (tab) {
                     TAB_TAGS -> TagsScreen(modifier = Modifier.padding(paddingValues))
-                    TAB_LIBRARY -> AnimatedContent(
-                        targetState = importUris,
-                        modifier = Modifier.fillMaxSize(),
-                        transitionSpec = {
-                            val enteringImport = initialState == null && targetState != null
-                            val direction = if (enteringImport) SlideDirection.Start else SlideDirection.End
-                            (slideIntoContainer(direction, animationSpec = spatialSpec) togetherWith
-                                slideOutOfContainer(direction, animationSpec = spatialSpec) +
-                                    fadeOut(animationSpec = effectsSpec))
-                                .using(SizeTransform(clip = false))
-                        },
-                        contentKey = { it != null },
-                        label = "library-import",
-                    ) { uris ->
-                        if (uris != null) {
-                            ImportContent(
-                                uris = uris,
-                                contentPadding = paddingValues,
-                                onClose = { importUris = null },
-                            )
-                        } else {
-                            LibraryScreen(
-                                modifier = Modifier.padding(paddingValues),
-                                onNavigateToImport = { newUris -> importUris = newUris },
-                                onNavigateToImageDetail = onNavigateToImageDetail,
-                                onImportClicked = { importUris = emptyList() },
+                    TAB_LIBRARY -> Box(modifier = Modifier.fillMaxSize()) {
+                        // Cards / library swap with a horizontal slide. The bottom toolbar is
+                        // NOT part of this content, so it doesn't slide in from the edge.
+                        AnimatedContent(
+                            targetState = importUris,
+                            modifier = Modifier.fillMaxSize(),
+                            transitionSpec = {
+                                val enteringImport = initialState == null && targetState != null
+                                val direction =
+                                    if (enteringImport) SlideDirection.Start else SlideDirection.End
+                                (slideIntoContainer(direction, animationSpec = spatialSpec) togetherWith
+                                    slideOutOfContainer(direction, animationSpec = spatialSpec) +
+                                        fadeOut(animationSpec = effectsSpec))
+                                    .using(SizeTransform(clip = false))
+                            },
+                            contentKey = { it != null },
+                            label = "library-import",
+                        ) { uris ->
+                            if (uris != null) {
+                                ImportContent(
+                                    uris = uris,
+                                    contentPadding = paddingValues,
+                                    onClose = { importUris = null },
+                                    saveRequested = saveRequested,
+                                    onSaveHandled = { saveRequested = false },
+                                )
+                            } else {
+                                LibraryScreen(
+                                    modifier = Modifier.padding(paddingValues),
+                                    onNavigateToImport = { newUris -> importUris = newUris },
+                                    onNavigateToImageDetail = onNavigateToImageDetail,
+                                    onImportClicked = { importUris = emptyList() },
+                                )
+                            }
+                        }
+
+                        // Bottom-anchored toolbar overlay. Stays put (no slide); the library FAB
+                        // morphs into its Save button while the secondary actions roll out from
+                        // behind it.
+                        AnimatedVisibility(
+                            visible = importing,
+                            // Roll the pill out from / collapse it back toward the Save button
+                            // (trailing edge). The Save button itself is a shared element, so it
+                            // morphs in place regardless of this expand/shrink.
+                            enter = expandHorizontally(expandFrom = Alignment.End),
+                            exit = shrinkHorizontally(shrinkTowards = Alignment.End),
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(paddingValues)
+                                .padding(bottom = 16.dp, end = 16.dp),
+                        ) {
+                            ReactumFloatingToolbar(
+                                onSave = { saveRequested = true },
+                                onAddImage = {},
+                                onAddTag = {},
+                                saveButtonModifier = Modifier.sharedElement(
+                                    rememberSharedContentState(key = IMPORT_FAB_SHARED_KEY),
+                                    animatedVisibilityScope = this@AnimatedVisibility,
+                                    boundsTransform = ImportFabBoundsTransform,
+                                ),
                             )
                         }
                     }
