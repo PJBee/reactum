@@ -18,25 +18,31 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FlexibleBottomAppBar
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -54,6 +60,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.IntOffset
@@ -115,6 +122,8 @@ fun MainScreen(
 
     val importing = importUris != null
 
+    val scrollBehavior = BottomAppBarDefaults.exitAlwaysScrollBehavior()
+
     val motionScheme = MaterialTheme.motionScheme
     val spatialSpec: FiniteAnimationSpec<IntOffset> = motionScheme.defaultSpatialSpec()
     val effectsSpec: FiniteAnimationSpec<Float> = motionScheme.defaultEffectsSpec()
@@ -148,19 +157,25 @@ fun MainScreen(
             )
         },
         bottomBar = {
-            NavigationBar {
-                tabs.forEachIndexed { index, tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = {
-                            importUris = null
-                            selectedTab = index
-                        },
-                        icon = { tab.icon?.let { Icon(it, contentDescription = tab.label) } },
-                        label = { Text(tab.label) },
-                    )
-                }
-            }
+            FlexibleBottomAppBar(
+                horizontalArrangement = BottomAppBarDefaults.FlexibleFixedHorizontalArrangement,
+                scrollBehavior = scrollBehavior,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                content = {
+                    tabs.forEachIndexed { index, tab ->
+                        NavigationBarTabItem(
+                            selected = selectedTab == index,
+                            onClick = {
+                                importUris = null
+                                selectedTab = index
+                            },
+                            icon = tab.icon,
+                            label = tab.label,
+                        )
+                    }
+                },
+            )
         },
         floatingActionButton = {
             // Hidden while the create-tag dialog is open so its shared bounds can morph
@@ -204,7 +219,8 @@ fun MainScreen(
         AnimatedContent(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
             targetState = selectedTab,
             transitionSpec = {
                 val duration = 300
@@ -376,3 +392,31 @@ data class MainScreenTab(
     val label: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector?,
 )
+
+@Composable
+private fun RowScope.NavigationBarTabItem(
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: androidx.compose.ui.graphics.vector.ImageVector?,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    NavigationBarItem(
+        selected = selected,
+        onClick = onClick,
+        icon = {
+            if (icon != null) {
+                Icon(imageVector = icon, contentDescription = null)
+            }
+        },
+        label = { Text(text = label) },
+        modifier = modifier,
+        colors = NavigationBarItemDefaults.colors(
+            selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+            unselectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f),
+            unselectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f),
+        ),
+    )
+}
