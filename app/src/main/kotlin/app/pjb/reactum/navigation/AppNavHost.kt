@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
+import androidx.navigation.toRoute
+import app.pjb.reactum.ImageDetail
 import app.pjb.reactum.lib.compose.theme.ThemeTransitionRequest
 import app.pjb.reactum.ui.screens.ImageDetailScreen
 import app.pjb.reactum.ui.screens.MainScreen
@@ -34,23 +34,19 @@ fun AppNavHost(
     ) {
         composable("main") {
             MainScreen(
-                onNavigateToImageDetail = { imageId -> navController.navigate("image_detail/$imageId") { launchSingleTop = true } },
+                onNavigateToImageDetail = { imageId -> navController.navigate(ImageDetail(imageId)) { launchSingleTop = true } },
                 initialImportUris = importUris,
                 themeTransitionFlow = themeTransitionFlow,
             )
         }
 
-        composable(
-            route = "image_detail/{imageId}",
-            arguments = listOf(
-                navArgument("imageId") { type = NavType.LongType }
-            ),
+        composable<ImageDetail>(
             enterTransition = { slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(300)) },
             exitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(300)) },
             popEnterTransition = { slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(300)) },
             popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(300)) },
         ) { backStackEntry ->
-            val imageId = backStackEntry.arguments?.getLong("imageId") ?: 0L
+            val imageId = backStackEntry.toRoute<ImageDetail>().imageId
             ImageDetailScreen(imageId = imageId, onNavigateBack = { navController.popBackStack() })
         }
     }
