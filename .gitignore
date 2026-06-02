@@ -39,6 +39,7 @@ google-services.json
 
 # Kilo files
 .kilo/**
+kilo
 
 # Agent Zero project files
 .a0proj/
