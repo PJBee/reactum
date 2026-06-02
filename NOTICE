@@ -1,0 +1,15 @@
+Reactum
+Copyright 2026 PJB.ee
+
+This product is licensed under the GNU General Public License v3.0 or later;
+see the LICENSE file for the full terms.
+
+This product bundles or derives from third-party software licensed under the
+Apache License, Version 2.0. A copy of that license is provided in
+third_party/Apache-2.0.txt. The following attributions are required:
+
+--------------------------------------------------------------------------------
+Gradle Wrapper
+  Files:     gradle/wrapper/gradle-wrapper.jar
+  Copyright: The original Gradle authors
+  License:   Apache License, Version 2.0

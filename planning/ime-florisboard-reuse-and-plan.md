@@ -340,7 +340,7 @@ Reactum's goals are: open source, distributed via F-Droid and/or a public repo, 
 Because Prompts 1, 3, 5, and 9 port/adapt real FlorisBoard source, satisfy Apache 2.0:
 
 1. **Retain the license header** on files copied substantially intact (the `Copyright ... The FlorisBoard Contributors` + Apache 2.0 block). For heavily-rewritten files, add `// Adapted from FlorisBoard (https://github.com/florisboard/florisboard), licensed under Apache 2.0. Modified by the Reactum authors.` — this also satisfies the §4(b) "state your changes" requirement.
-2. **Ship the Apache 2.0 license text** and a NOTICE attributing FlorisBoard, surfaced in-app (an "Open source licenses" entry in the existing Settings screen) and/or as `LICENSE-third-party` in the repo.
+2. **Ship the Apache 2.0 license text** (`third_party/Apache-2.0.txt`) and a `NOTICE` file attributing FlorisBoard, surfaced in-app (an "Open source licenses" entry in the existing Settings screen) and as the root `NOTICE` in the repo.
 3. **No FlorisBoard marks** — attribution in comments/credits is fine; don't imply endorsement (§6).
 
 ### E.3 — Prompt 13 — Add licensing & attribution
@@ -353,10 +353,11 @@ Add project licensing and third-party attribution to the repo and app.
    stating "Reactum is licensed under GPL-3.0-or-later" and noting it incorporates code from
    FlorisBoard (Apache 2.0).
 
-2. Add a top-level LICENSE-third-party (or THIRD_PARTY_NOTICES) file containing the Apache
-   License 2.0 text and a notice: "Portions of this software are adapted from FlorisBoard
+2. Add the Apache License 2.0 text at third_party/Apache-2.0.txt, and a root NOTICE file
+   with the attribution: "Portions of this software are adapted from FlorisBoard
    (https://github.com/florisboard/florisboard), Copyright The FlorisBoard Contributors,
-   licensed under the Apache License, Version 2.0."
+   licensed under the Apache License, Version 2.0." (Add a FlorisBoard entry to NOTICE
+   when that code actually lands.)
 
 3. On every Reactum source file that was ported from FlorisBoard (the lifecycle service, the
    EditorInstance image-commit logic, AppInputFeedbackController, ImeRootView), add a top-of-file
@@ -423,7 +424,15 @@ to relicense contributions into the proprietary Play Store edition.
 Do not change any application code. This is repo/governance configuration only.
 ```
 
-### E.7 — Prompt 15 — Apply SPDX headers & REUSE compliance
+### E.7 — Prompt 15 — Apply SPDX headers & header check
+
+> ⚠️ **Superseded.** Full REUSE compliance was dropped as too heavyweight for a solo
+> open-core project. Current approach: SPDX headers on source files (auto-inserted via the
+> psioniq psi-header VSCodium extension) + a lightweight CI/pre-commit grep
+> (`scripts/check-license-headers.sh`, `.github/workflows/license-headers.yml`). No
+> `REUSE.toml`, no `LICENSES/` directory. FlorisBoard-derived files still carry their
+> Apache-2.0 SPDX headers; the Apache text lives at `third_party/Apache-2.0.txt`. The
+> original REUSE-based prompt is kept below for reference only.
 
 ```
 Make the repo REUSE-compliant (https://reuse.software) so every file carries SPDX copyright + license
