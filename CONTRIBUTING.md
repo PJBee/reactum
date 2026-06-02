@@ -49,7 +49,41 @@ This is required because:
 2. Create a feature branch.
 3. Make your changes following the project's [code conventions](AGENTS.md).
 4. Submit a pull request.
-5. Sign the CLA (automatically prompted on first contribution).
+5. Sign the CLA. On your first pull request, the **CLA Assistant** bot will
+   comment with a link to the [CLA](CLA.md). To sign, reply on the PR with the
+   exact sentence:
+
+   > I have read the CLA Document and I hereby sign the CLA
+
+   The bot records your signature and turns the CLA status check green. Your PR
+   cannot be merged until this check passes. You only need to sign once; future
+   contributions are recognized automatically.
+
+## License Headers
+
+Every source file must carry an SPDX license header. For Kotlin/Java that is:
+
+```kotlin
+// SPDX-FileCopyrightText: 2026 PJB.ee
+// SPDX-License-Identifier: GPL-3.0-or-later
+```
+
+Files adapted from Apache-2.0 sources (e.g. FlorisBoard) keep their original
+`Apache-2.0` header instead; see the root `NOTICE` and `third_party/Apache-2.0.txt`.
+
+To make this automatic, install the recommended **psioniq File Header**
+extension (VSCodium will prompt from `.vscode/extensions.json`, or run
+`ext install psioniq.psi-header`). With the committed workspace settings it
+inserts the header on first save of any new `.kt`/`.kts`/`.java` file. For an
+existing file, run **Header Insert** from the command palette.
+
+A CI check (`scripts/check-license-headers.sh`) fails the build if any source
+file is missing its header, so this is enforced regardless of editor. You can
+run the same check locally before committing:
+
+```sh
+git config core.hooksPath .githooks   # one-time: enable the pre-commit hook
+```
 
 ## Code Conventions
 
