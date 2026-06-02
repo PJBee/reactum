@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PJB.ee
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Service Locator vs Hilt/Koin Tradeoffs
 
 ## Service Locator Pattern

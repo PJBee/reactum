@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PJB.ee
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Edge-to-Edge in Compose
 
 ## Edge-to-Edge Enforcement

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PJB.ee
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 plugins {
     id("com.android.application") version(libs.versions.agp) apply false
     id("com.android.library") version(libs.versions.agp) apply false

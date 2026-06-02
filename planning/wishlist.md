@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PJB.ee
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Reactum — Wishlist
 
 Items deferred from the v1 plan ([reactum-brainstorm-v1.md](reactum-brainstorm-v1.md)). Captured here so they don't clutter the v1 doc but aren't lost. Each is open-ended; revisit once v1 ships.

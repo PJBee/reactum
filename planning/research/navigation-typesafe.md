@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PJB.ee
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Navigation: Type-Safe Routes via @Serializable
 
 ## Setup Requirements (Navigation 2.8.0+)

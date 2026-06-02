@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PJB.ee
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Reactum IME — FlorisBoard Reuse Analysis & Image-Insertion Implementation Plan
 
 > Generated: 2026-06-01
@@ -435,16 +438,16 @@ ported/adapted from FlorisBoard are Apache-2.0. Use the `reuse` CLI (install via
 2. Annotate the maintainer's own source files as GPL (do this per-module, recursively, but EXCLUDE the
    FlorisBoard-derived files in step 3):
      reuse annotate --recursive --skip-unrecognised \
-       --copyright "Perry Barnoy" --year 2026 --license GPL-3.0-or-later <module/src dirs>
+       --copyright "PJB.ee" --year 2026 --license GPL-3.0-or-later <module/src dirs>
    Resulting header per file:
-     // SPDX-FileCopyrightText: 2026 Perry Barnoy
+     // SPDX-FileCopyrightText: 2026 PJB.ee
      // SPDX-License-Identifier: GPL-3.0-or-later
 
 3. Annotate ONLY the FlorisBoard-derived files (the lifecycle service, EditorInstance image-commit
    logic, AppInputFeedbackController, ImeRootView) as Apache-2.0 with dual copyright:
      reuse annotate --merge-copyrights \
        --copyright "2022-2025 The FlorisBoard Contributors" \
-       --copyright "2026 Perry Barnoy" \
+       --copyright "2026 PJB.ee" \
        --license Apache-2.0 <file>
    For near-verbatim copies, retain the original Apache header instead.
 
@@ -453,7 +456,7 @@ ported/adapted from FlorisBoard are Apache-2.0. Use the `reuse` CLI (install via
      version = 1
      [[annotations]]
      path = ["app/src/main/res/**", "**/*.png", "**/*.webp"]
-     SPDX-FileCopyrightText = "2026 Perry Barnoy"
+     SPDX-FileCopyrightText = "2026 PJB.ee"
      SPDX-License-Identifier = "GPL-3.0-or-later"
    (App name/icon remain Reactum branding — they are still copyright-noted but are NOT a grant of
    trademark rights.)

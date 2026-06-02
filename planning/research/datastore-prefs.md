@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PJB.ee
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # DataStore Preferences — Research Notes
 
 ## Dependencies (2026, current version 1.1.x–1.2.x)

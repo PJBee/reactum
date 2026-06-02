@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PJB.ee
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package app.pjb.reactum.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
@@ -6,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import com.composables.icons.materialsymbols.MaterialSymbols
@@ -25,13 +29,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -58,6 +68,7 @@ fun SettingsScreen(
     val view = LocalView.current
 
     val themeMode by prefs.themeMode.collectAsState(initial = null)
+    var showLicensesDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -164,5 +175,90 @@ fun SettingsScreen(
                 }
             }
         }
+
+        Spacer(Modifier.height(24.dp))
+
+        val licensesClickable = remember { MutableInteractionSource() }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    interactionSource = licensesClickable,
+                    indication = null,
+                    onClick = { showLicensesDialog = true },
+                )
+                .padding(8.dp),
+        ) {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.Palette,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(20.dp),
+            )
+            Spacer(Modifier.width(16.dp))
+            Text(
+                text = "Open source licenses",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+
+    if (showLicensesDialog) {
+        AlertDialog(
+            onDismissRequest = { showLicensesDialog = false },
+            title = { Text("Open source licenses") },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 8.dp),
+                ) {
+                    Text(
+                        text = "Reactum",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "Licensed under GNU General Public License v3.0 or later (GPL-3.0-or-later).",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 16.dp),
+                    )
+                    Text(
+                        text = "FlorisBoard",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "Portions of this software are adapted from FlorisBoard " +
+                            "(https://github.com/florisboard/florisboard), Copyright The " +
+                            "FlorisBoard Contributors, licensed under the Apache License, " +
+                            "Version 2.0.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 16.dp),
+                    )
+                    Text(
+                        text = "Other dependencies",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "See the LICENSES/ directory in the source repository for " +
+                            "full license text of all third-party dependencies.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLicensesDialog = false }) {
+                    Text("Dismiss")
+                }
+            },
+        )
     }
 }

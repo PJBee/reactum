@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PJB.ee
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Step 2 — min/target/compile SDK
 
 ## Current stable SDK levels (as of May 2026)

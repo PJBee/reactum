@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PJB.ee
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Library Screen — Plan
 
 Build out [LibraryScreen.kt](app/src/main/kotlin/app/pjb/reactum/ui/screens/LibraryScreen.kt) with:

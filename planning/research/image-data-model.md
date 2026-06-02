@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 PJB.ee
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Image Data Model
 
 > Plain-language description of how images and their associated data are stored in the user's library.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PJB.ee
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.pjb.reactum.ui.screens

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PJB.ee
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package app.pjb.reactum.navigation
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
