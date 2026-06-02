@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 PJB.ee
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Blocks commits when a source file is missing its SPDX license header.
+# Enable with:  git config core.hooksPath .githooks
+exec "$(git rev-parse --show-toplevel)/scripts/check-license-headers.sh"

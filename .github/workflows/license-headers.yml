@@ -1,11 +1,12 @@
 # SPDX-FileCopyrightText: 2026 PJB.ee
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-name: REUSE Compliance
+name: License Headers
 on: [push, pull_request]
 jobs:
-  reuse:
+  headers:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: fsfe/reuse-action@v5
+      - name: Check SPDX headers
+        run: ./scripts/check-license-headers.sh

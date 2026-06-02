@@ -1,0 +1,25 @@
+{
+  "psi-header.config": {
+    "forceToTop": true,
+    "blankLinesAfter": 1
+  },
+  "psi-header.lang-config": [
+    { "language": "kotlin", "begin": "", "end": "", "prefix": "// " },
+    { "language": "java", "begin": "", "end": "", "prefix": "// " }
+  ],
+  "psi-header.templates": [
+    {
+      "language": "*",
+      "template": [
+        "SPDX-FileCopyrightText: <<year>> PJB.ee",
+        "SPDX-License-Identifier: GPL-3.0-or-later"
+      ]
+    }
+  ],
+  "psi-header.changes-tracking": {
+    "isActive": true,
+    "autoHeader": "autoSave",
+    "include": ["kotlin", "java"],
+    "excludeGlob": ["**/build/**", "**/.gradle/**", "**/generated/**"]
+  }
+}
