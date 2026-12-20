@@ -9,6 +9,18 @@
         <package android:name="app.reactum" />
     </queries>
 
-    <application />
+    <application>
+        <service
+            android:name=".ReactumKeyboardService"
+            android:exported="true"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/method" />
+        </service>
+    </application>
 
 </manifest>
