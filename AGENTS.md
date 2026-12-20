@@ -5,6 +5,11 @@
 - Companion app manages the library: import (photo picker / share-in), naming, flat tags, drag-reorder, search/filter; images copied into app-private storage + Room metadata DB, exposed over a signature-permission-guarded ContentProvider.
 - Planned modules (single Gradle repo, not yet scaffolded): `:core` (pure JVM — ImageSource plug-in contract + models, no `android.*`), `:picker-ui` (shared tag-chips + image-grid panel), `:keyboard` (IME), `:app` (companion). Details: `planning/implementation-plan.md`.
 
+## Superpowers skills (REQUIRED)
+- Before ANY response or action — including questions — check `.omp/skills/` for a matching skill and invoke it; if it might apply (≥1% chance), you MUST use it.
+- Process skills before implementation skills: `brainstorming` before creative work, `systematic-debugging` before fixes, `tdd`/`test-driven-development` when building features.
+- Verify with `verification-loop` / `verification-before-completion` before claiming work complete; commit only via `git-commit`.
+
 ## Sources of truth
 | Need | File |
 |---|---|
