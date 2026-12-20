@@ -36,6 +36,18 @@ Non-goals: no product-design changes; no reopening grilled decisions; no network
 3. **Environment facts** (AGP 9 built-in Kotlin, toolchain 17, compileSdk 37.1) are absorbed into plan §13 and module configs; the plan's pins stay otherwise unchanged.
 4. **Doc layout**: the new task-formatted plan is a separate file (placement per `writing-plans`); `planning/implementation-plan.md` remains the binding spec/source of truth. This design doc goes in `planning/` (repo convention reserves `docs/` for usage docs).
 
+## Builder check — answers & calls (2026-12-20)
+
+Reviewer questions; all resolved without partner input:
+
+1. **Phase 1 signing gate** = static evidence: permission declared in `:app` manifest, used in `:keyboard` manifest, both APKs share one signing certificate (`apksigner verify`). Runtime grant resolution is Phase 4 — the provider must exist before "resolvable" can mean anything dynamic.
+2. **Phase 3 preview data path**: `LocalLibrarySource` backed in-process by the Room DAO (`:app` hosts the UI and will host the provider); the provider becomes the external client surface in Phase 4 and `:keyboard`'s path in Phase 5. "Same source path" = same `ImageSource` implementation, not necessarily a cross-process call. Cost if wrong: preview skips exercising the provider in Phase 3 — Phase 4 contract tests + Phase 5 smoke cover it.
+3. **`:keyboard` is a `com.android.application` module** — an IME ships as an installable APK (`method.xml`, `InputMethodService`); `:core`/`:picker-ui` are libraries.
+4. **Signing fallback** = each machine's default debug keystore: one machine builds both modules with one key, so local dev + emulator satisfies the signature permission. Release without `keystore.properties` is not a shippable artifact (documented). Cross-machine dev installs would fail the permission — accepted for solo single-machine development.
+5. **One plan covers Phases 1–6** — that is this process; Phase 1 gets no separate cycle. TDD exemption applies only to pure build-config tasks, per the TDD skill's exception list.
+6. **Phase 4 probe** = `:keyboard` instrumentation test querying provider metadata (no new module in the DAG); **denial evidence** = `adb shell content query` from the shell uid, which holds no signature permission.
+7. **Automated vs manual**: exit criteria are automated wherever §11 names a test kind (JUnit / instrumented / Compose UI); purely experiential criteria (cold-start measurement, prompt & theming UX) are manual emulator-5554 checks with evidence (logs, screenshots) recorded in the ledger.
+
 ## Left to the builder
 
 Task decomposition and briefs (`writing-plans`); TDD ordering within phases; exact test implementations per §11; device smoke tests (emulator-5554); ledger + review per `executing-plans`.
