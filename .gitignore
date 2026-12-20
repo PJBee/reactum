@@ -82,3 +82,15 @@ gen-external-apklibs
 # omp agent tooling
 .omp/
 .claude/
+
+# Keep the Gradle wrapper jar (negates *.jar above)
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local release-signing config (template: keystore.properties.example)
+keystore.properties
+
+# Kotlin build scratch
+.kotlin/
+
+# Superpowers execution workspace (scratch, recoverable from git log)
+.superpowers/

@@ -3,7 +3,7 @@
 ## Project Overview
 - Reactum: Android keyboard (IME) whose keys are a scrollable grid of user-curated images; picking an image inserts it into the target app (Commit Content when the field accepts images, clipboard+prompt fallback).
 - Companion app manages the library: import (photo picker / share-in), naming, flat tags, drag-reorder, search/filter; images copied into app-private storage + Room metadata DB, exposed over a signature-permission-guarded ContentProvider.
-- Planned modules (single Gradle repo, not yet scaffolded): `:core` (pure JVM — ImageSource plug-in contract + models, no `android.*`), `:picker-ui` (shared tag-chips + image-grid panel), `:keyboard` (IME), `:app` (companion). Details: `planning/implementation-plan.md`.
+- Modules (single Gradle repo): `:core` (pure JVM — ImageSource plug-in contract + models, no `android.*`), `:picker-ui` (shared tag-chips + image-grid panel), `:keyboard` (IME), `:app` (companion). Details: `planning/implementation-plan.md`.
 
 ## Superpowers skills (REQUIRED)
 - Before ANY response or action — including questions — check `.omp/skills/` for a matching skill and invoke it; if it might apply (≥1% chance), you MUST use it.
@@ -27,12 +27,18 @@
   - Completed item discovered after the fact → check it off with a docs commit; never leave `[ ]` on done work.
 - `TODO.md` = ad-hoc next steps only; roadmap items live in the plan's phases — do not duplicate plan phases into TODO.md.
 - `IDEAS.md` = deferred backlog; do not duplicate settled plan content; prune entries that become obsolete.
-- When scaffolding begins (plan Phase 1), add real build/test commands to AGENTS.md and remove the "no build system" note.
 
 ## Commits
 - Always use Conventional Commits (`feat:`, `fix:`, `chore:`, ...).
 - Always commit via the `git-commit` skill; never hand-write commit messages or run `git commit` directly.
 
+## Build & Test
+- Full build: `./gradlew build` (green required at every task boundary).
+- Pure-JVM unit tests (`:core`): `./gradlew :core:test`.
+- Instrumented tests (emulator required): `./gradlew :app:connectedDebugAndroidTest`, `./gradlew :picker-ui:connectedDebugAndroidTest`, `./gradlew :keyboard:connectedDebugAndroidTest`.
+- Debug APKs: `app/build/outputs/apk/debug/app-debug.apk`, `keyboard/build/outputs/apk/debug/keyboard-debug.apk`.
+- Launch rule (companion app): `adb install -r app/build/outputs/apk/debug/app-debug.apk` then `adb shell monkey -p app.reactum -c android.intent.category.LAUNCHER 1` (launcher activity lands with the app skeleton; install-only until then).
+- Signing: `:app` and `:keyboard` share one debug key by default; release reads gitignored `keystore.properties` (template `keystore.properties.example`), falling back to the debug key when absent.
+
 ## Kotlin/Android work
 - Before Kotlin/Android tasks, read the relevant project skills in `.omp/skills/`: kotlin-patterns, kotlin-testing, kotlin-coroutines-flows, hexagonal-architecture, android-clean-architecture, coding-standards.
-- No build system exists yet — commands come from `planning/implementation-plan.md` §12-§13 once Phase 1 lands; never invent commands.
