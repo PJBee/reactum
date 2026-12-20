@@ -8,4 +8,5 @@
     <string name="action_backspace">Backspace</string>
     <string name="copied_prompt">Image copied — long-press the field and tap Paste.</string>
     <string name="rejected_message">This field doesn\'t accept images.</string>
+    <string name="ime_label">Reactum</string>
 </resources>
