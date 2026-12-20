@@ -13,10 +13,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
@@ -44,6 +45,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import app.reactum.R
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 import app.reactum.data.source.LocalLibrarySource
 import app.reactum.data.db.ImageEntityWithTags
 import app.reactum.pickerui.TagChipRow
@@ -134,6 +137,7 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
                 LibraryGrid(
                     images = state.images,
                     onImageTap = viewModel::onImageTap,
+                    onReorder = viewModel::onReordered,
                 )
             }
         }
@@ -174,29 +178,48 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
 }
 
 @Composable
-private fun LibraryGrid(images: List<ImageEntityWithTags>, onImageTap: (Long) -> Unit) {
+private fun LibraryGrid(
+    images: List<ImageEntityWithTags>,
+    onImageTap: (Long) -> Unit,
+    onReorder: (Int, Int) -> Unit,
+) {
+    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val reorderState = rememberReorderableLazyGridState(gridState) { from, to ->
+        onReorder(from.index, to.index)
+    }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 96.dp),
         contentPadding = PaddingValues(8.dp),
+        state = gridState,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        items(images, key = { it.image.id }) { row ->
-            Box(
-                modifier = Modifier
-                    .aspectRatio(1f)
-                    .clickable { onImageTap(row.image.id) }
-                    .semantics {
-                        testTag = "image-cell"
-                        contentDescription = row.image.name
-                    },
-            ) {
-                AsyncImage(
-                    model = LocalLibrarySource.fileUri(row.image.id),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(2.dp),
-                )
+        itemsIndexed(images, key = { _, row -> row.image.id }) { _, row ->
+            ReorderableItem(reorderState, row.image.id) {
+                // Outer Box carries NO semantics: a clickable/semantics node here would merge
+                // descendant semantics, swallowing the handle's testTag. Clickable + cell
+                // semantics live on the image; the handle is a sibling node.
+                Box(modifier = Modifier.aspectRatio(1f)) {
+                    AsyncImage(
+                        model = LocalLibrarySource.fileUri(row.image.id),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(2.dp)
+                            .clickable { onImageTap(row.image.id) }
+                            .semantics {
+                                testTag = "image-cell"
+                                contentDescription = row.image.name
+                            },
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(androidx.compose.ui.Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(20.dp)
+                            .draggableHandle()
+                            .semantics { testTag = "drag-handle" },
+                    )
+                }
             }
         }
     }

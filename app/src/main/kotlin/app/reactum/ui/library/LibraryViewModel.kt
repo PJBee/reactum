@@ -35,6 +35,10 @@ class LibraryViewModel(
     private val multiSelectFlow = MutableStateFlow(false)
     private val selectedIdsFlow = MutableStateFlow<Set<Long>>(emptySet())
 
+    // Full position-ASC list (for global reorder mapping when a filtered view is showing)
+    private val fullImages: StateFlow<List<ImageEntityWithTags>> =
+        repository.observeLibrary().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     // v1: in-memory filter over the position-ASC stream (single global order, tag views reuse it — §5/§9)
     private val filteredImages: StateFlow<Pair<List<ImageEntityWithTags>, Pair<String, String?>>> =
         combine(
@@ -75,6 +79,14 @@ class LibraryViewModel(
         }
     }
 
+    /** Drag-drop in the grid: maps view indices onto the ONE global order and persists. */
+    fun onReordered(from: Int, to: Int) {
+        val fullIds = fullImages.value.map { it.image.id }
+        val displayIds = state.value.images.map { it.image.id }
+        val newOrder = reorderedFullIds(from, to, fullIds, displayIds)
+        viewModelScope.launch { repository.reorder(newOrder) }
+    }
+
     fun onSearch(query: String) {
         queryFlow.value = query
     }
@@ -105,5 +117,28 @@ class LibraryViewModel(
     fun exitMultiSelect() {
         multiSelectFlow.value = false
         selectedIdsFlow.value = emptySet()
+    }
+
+    companion object {
+        /**
+         * Maps a drag (view indices) onto the global id order.
+         * Ungfiltered view → plain move. Filtered view → move within the subset, then splice
+         * the reordered subset back at the first subset member's global position.
+         */
+        internal fun reorderedFullIds(
+            from: Int,
+            to: Int,
+            fullIds: List<Long>,
+            displayIds: List<Long>,
+        ): List<Long> {
+            val display = displayIds.toMutableList()
+            val moved = display.removeAt(from)
+            display.add(to, moved)
+            if (displayIds == fullIds) return display
+            val firstIdx = fullIds.indexOf(displayIds.first())
+            val subset = displayIds.toSet()
+            val rest = fullIds.filterNot { it in subset }
+            return rest.subList(0, firstIdx) + display + rest.subList(firstIdx, rest.size)
+        }
     }
 }
