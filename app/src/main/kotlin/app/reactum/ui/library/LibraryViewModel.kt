@@ -102,6 +102,21 @@ class LibraryViewModel(
         if (multiSelectFlow.value) toggleSelection(id) else _editingId.value = id
     }
 
+    /** Long-press enters multi-select with the pressed image selected (spec §9, v1: DELETE only). */
+    fun onImageLongPress(id: Long) {
+        multiSelectFlow.value = true
+        toggleSelection(id)
+    }
+
+    fun bulkDelete() {
+        val ids = selectedIdsFlow.value.toList()
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            repository.delete(ids)
+            exitMultiSelect()
+        }
+    }
+
     fun clearEditing() {
         _editingId.value = null
     }

@@ -7,6 +7,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -21,6 +23,8 @@ import app.reactum.di.vmModule
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -144,6 +148,72 @@ class LibraryScreenTest {
         rule.waitForIdle()
         rule.onNodeWithText("Enable Reactum keyboard").assertIsDisplayed()
         rule.onNodeWithText("Import images").assertIsDisplayed()
+    }
+
+    /** Seeds an image AND its backing file so file deletion is observable. */
+    private fun seedWithFile(name: String, position: Int): Long = runBlocking {
+        java.io.File(context.filesDir, "images").mkdirs()
+        java.io.File(context.filesDir, "images/$name").writeBytes(byteArrayOf(1, 2, 3))
+        db.imageDao().insert(
+            ImageEntity(
+                name = name,
+                relPath = "images/$name",
+                mimeType = "image/png",
+                widthPx = null,
+                heightPx = null,
+                sizeBytes = 3L,
+                position = position,
+                createdAt = 0L,
+                updatedAt = 0L,
+            ),
+        )
+    }
+
+    private fun pollRowsEmpty(id: Long): Boolean {
+        repeat(50) {
+            if (runBlocking { db.imageDao().getById(id) } == null) return true
+            rule.waitForIdle()
+            Thread.sleep(100)
+        }
+        return false
+    }
+
+    @Test
+    fun longPressEntersMultiSelect() {
+        seedWithFile("a.png", 1)
+        seedWithFile("b.png", 2)
+        rule.onAllNodes(hasTestTag("image-cell"))[0].performTouchInput { longClick(center) }
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("selection-count")).assertIsDisplayed()
+    }
+
+    @Test
+    fun selectingTwoAndDeletingRemovesRowsAndFiles() {
+        val a = seedWithFile("a.png", 1)
+        val b = seedWithFile("b.png", 2)
+        rule.onAllNodes(hasTestTag("image-cell"))[0].performTouchInput { longClick(center) }
+        rule.waitForIdle()
+        rule.onAllNodes(hasTestTag("image-cell"))[1].performClick()
+        rule.onNode(hasTestTag("bulk-delete")).performClick()
+        assertTrue(pollRowsEmpty(a))
+        assertTrue(pollRowsEmpty(b))
+        java.io.File(context.filesDir, "images/a.png").takeIf { it.exists() }?.let {
+            fail("file not deleted: ${it.path}")
+        }
+        java.io.File(context.filesDir, "images/b.png").takeIf { it.exists() }?.let {
+            fail("file not deleted: ${it.path}")
+        }
+    }
+
+    @Test
+    fun bulkDeleteExitsSelectionMode() {
+        val a = seedWithFile("a.png", 1)
+        rule.onAllNodes(hasTestTag("image-cell"))[0].performTouchInput { longClick(center) }
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("bulk-delete")).performClick()
+        assertTrue(pollRowsEmpty(a))
+        rule.waitForIdle()
+        assertTrue(runCatching { rule.onNode(hasTestTag("selection-count")).assertIsDisplayed() }.isFailure)
     }
 
     @Test

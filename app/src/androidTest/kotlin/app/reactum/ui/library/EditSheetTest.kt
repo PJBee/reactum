@@ -152,6 +152,7 @@ class EditSheetTest {
         val id = seedImage("a.png")
         openSheet()
         rule.onNode(hasTestTag("edit-new-tag")).performTextInput("funny")
+        rule.waitForIdle()
         rule.onNode(hasTestTag("edit-confirm")).performClick()
         val tags = pollTags(id)
         assertEquals(listOf("funny"), tags)

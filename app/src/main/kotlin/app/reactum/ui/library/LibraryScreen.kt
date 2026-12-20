@@ -5,6 +5,7 @@ import android.os.Build
 import android.provider.MediaStore
 import android.provider.Settings
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
@@ -53,6 +56,33 @@ import app.reactum.pickerui.TagChipRow
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 import org.koin.android.ext.android.getKoin
+
+@Composable
+private fun SelectionToolbar(count: Int, onDelete: () -> Unit, onExit: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "$count selected",
+            modifier = Modifier.semantics { testTag = "selection-count" },
+        )
+        Row {
+            IconButton(onClick = onExit) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.selection_exit))
+            }
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.semantics { testTag = "bulk-delete" },
+            ) {
+                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.selection_delete))
+            }
+        }
+    }
+}
 
 /** Test hook: captures launched intents instead of starting activities (set by instrumentation tests). */
 object LibraryScreenHooks {
@@ -131,12 +161,20 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
                     )
                 }
             }
+            if (state.multiSelect) {
+                SelectionToolbar(
+                    count = state.selectedIds.size,
+                    onDelete = viewModel::bulkDelete,
+                    onExit = viewModel::exitMultiSelect,
+                )
+            }
             if (state.images.isEmpty() && !state.loading) {
                 EmptyState(onImport = { launchPickImages(context) })
             } else {
                 LibraryGrid(
                     images = state.images,
                     onImageTap = viewModel::onImageTap,
+                    onImageLongPress = viewModel::onImageLongPress,
                     onReorder = viewModel::onReordered,
                 )
             }
@@ -189,6 +227,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
 private fun LibraryGrid(
     images: List<ImageEntityWithTags>,
     onImageTap: (Long) -> Unit,
+    onImageLongPress: (Long) -> Unit,
     onReorder: (Int, Int) -> Unit,
 ) {
     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
@@ -213,7 +252,10 @@ private fun LibraryGrid(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(2.dp)
-                            .clickable { onImageTap(row.image.id) }
+                            .combinedClickable(
+                                onClick = { onImageTap(row.image.id) },
+                                onLongClick = { onImageLongPress(row.image.id) },
+                            )
                             .semantics {
                                 testTag = "image-cell"
                                 contentDescription = row.image.name

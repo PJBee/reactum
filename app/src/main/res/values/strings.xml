@@ -21,4 +21,6 @@
     <string name="tag_manager_title">Tags</string>
     <string name="tag_save">Save</string>
     <string name="tag_delete">Delete tag</string>
+    <string name="selection_exit">Exit selection</string>
+    <string name="selection_delete">Delete selected</string>
 </resources>
