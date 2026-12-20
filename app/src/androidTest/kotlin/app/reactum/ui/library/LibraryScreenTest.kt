@@ -3,6 +3,7 @@ package app.reactum.ui.library
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -234,5 +235,18 @@ class LibraryScreenTest {
         seed("a.png" to 1)
         rule.onNodeWithText("Import").performClick()
         assertEquals(android.provider.MediaStore.ACTION_PICK_IMAGES, capturedIntent?.action)
+    }
+
+    /** Inset regression: the first content row must clear the top app bar (status-bar insets). */
+    @Test
+    fun searchFieldSitsBelowTopAppBar() {
+        rule.waitForIdle()
+        val searchTop = rule.onNodeWithTag("search-field").fetchSemanticsNode().boundsInRoot.top
+        val titleBottom = rule.onNodeWithText(rule.activity.getString(app.reactum.R.string.app_name))
+            .fetchSemanticsNode().boundsInRoot.bottom
+        assertTrue(
+            "search field top ($searchTop) must be at or below the app bar title bottom ($titleBottom)",
+            searchTop >= titleBottom,
+        )
     }
 }

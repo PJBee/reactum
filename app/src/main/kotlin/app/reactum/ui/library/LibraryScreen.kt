@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -223,8 +222,6 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
                 .fillMaxSize(),
         ) {
         Column(
-            // Scaffold innerPadding omits the status-bar inset on this Compose build;
-            // add it explicitly so the first row clears the app bar.
             modifier = Modifier
                 .fillMaxSize()
                 .padding(bottom = 28.dp),

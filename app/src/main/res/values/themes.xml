@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NoActionBar: the platform ActionBar's decor consumes window insets, which
+         starves Compose of WindowInsets (Scaffold/TopAppBar then cannot pad). -->
+    <style name="Theme.Reactum" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
