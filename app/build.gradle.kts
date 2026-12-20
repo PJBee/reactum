@@ -19,6 +19,8 @@ android {
     defaultConfig {
         minSdk = 31
         targetSdk = 37
+        versionCode = 1
+        versionName = "1.0-phase1"
     }
 
     compileOptions {
@@ -28,6 +30,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     signingConfigs {

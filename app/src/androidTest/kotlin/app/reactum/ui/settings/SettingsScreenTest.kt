@@ -1,0 +1,116 @@
+package app.reactum.ui.settings
+
+import android.content.Context
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.reactum.MainActivity
+import app.reactum.data.prefs.ShareInMode
+import app.reactum.data.prefs.SettingsRepository
+import app.reactum.data.prefs.ThemeMode
+import app.reactum.di.repoModule
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
+
+@RunWith(AndroidJUnit4::class)
+class SettingsScreenTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+    private lateinit var settingsRepository: SettingsRepository
+
+    @Before
+    fun setUp() {
+        // Settings tests use the APP's real DataStore + Koin graph (persistence is the contract).
+        // Full app graph: SettingsScreen's Koin lookups must resolve (LibraryRepository etc.).
+        stopKoin()
+        startKoin {
+            androidContext(context)
+            modules(app.reactum.di.dbModule, repoModule, app.reactum.di.vmModule)
+        }
+        settingsRepository = org.koin.core.context.GlobalContext.get().get<SettingsRepository>()
+        rule.activityRule.scenario.recreate()
+    }
+
+    @After
+    fun tearDown() {
+        SettingsScreenHooks.intentSink = null
+        stopKoin()
+        startKoin {
+            androidContext(context)
+            modules(app.reactum.di.dbModule, repoModule, app.reactum.di.vmModule)
+        }
+    }
+
+    private fun openSettings() {
+        rule.onNodeWithContentDescription("Settings").performClick()
+        rule.onNode(hasTestTag("settings-screen")).assertExists()
+    }
+
+    @Test
+    fun themeChangePersistsToDataStore() = runBlocking {
+        openSettings()
+        rule.onNode(hasTestTag("theme-dark")).performClick()
+        rule.waitForIdle()
+        val theme = pollTheme()
+        assertEquals(ThemeMode.DARK, theme)
+        val selected = rule.onNode(hasTestTag("theme-dark"))
+            .fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Selected]
+        assertEquals(true, selected)
+    }
+
+    @Test
+    fun shareModeRoundTrips() = runBlocking {
+        openSettings()
+        rule.onNode(hasTestTag("share-review")).performClick()
+        rule.waitForIdle()
+        assertEquals(ShareInMode.REVIEW, pollShare())
+        rule.onNode(hasTestTag("share-quick")).performClick()
+        rule.waitForIdle()
+        assertEquals(ShareInMode.QUICK, pollShare())
+    }
+
+    @Test
+    fun enableKeyboardRowFiresInputMethodSettings() {
+        var action: String? = null
+        SettingsScreenHooks.intentSink = { action = it.action }
+        openSettings()
+        rule.onNode(hasTestTag("enable-keyboard")).performClick()
+        assertEquals(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS, action)
+    }
+
+    private fun pollTheme(): ThemeMode {
+        repeat(50) {
+            val value = runBlocking { settingsRepository.settings.first().theme }
+            if (value == ThemeMode.DARK) return value
+            rule.waitForIdle()
+            Thread.sleep(100)
+        }
+        return runBlocking { settingsRepository.settings.first().theme }
+    }
+
+    private fun pollShare(): ShareInMode {
+        repeat(50) {
+            val value = runBlocking { settingsRepository.settings.first().shareInMode }
+            if (value == ShareInMode.REVIEW) return value
+            rule.waitForIdle()
+            Thread.sleep(100)
+        }
+        return runBlocking { settingsRepository.settings.first().shareInMode }
+    }
+}

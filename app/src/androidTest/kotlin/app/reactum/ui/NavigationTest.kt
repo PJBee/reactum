@@ -28,7 +28,7 @@ class NavigationTest {
         rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
         rule.onNodeWithContentDescription("Settings").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Settings screen").assertIsDisplayed()
+        rule.onNode(hasTestTag("settings-screen")).assertExists()
         rule.onNodeWithContentDescription("Back").performClick()
         rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
     }

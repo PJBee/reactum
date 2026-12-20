@@ -1,21 +1,49 @@
 package app.reactum.ui.settings
 
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.dp
+import app.reactum.BuildConfig
 import app.reactum.R
+import app.reactum.data.prefs.ShareInMode
+import app.reactum.data.prefs.ThemeMode
+import org.koin.android.ext.android.getKoin
 
-/** Placeholder route target — replaced by the real settings screen in Task 12. */
+/** Test hook: captures launched intents instead of starting activities. */
+object SettingsScreenHooks {
+    var intentSink: ((Intent) -> Unit)? = null
+}
+
+/** Settings screen (spec §9): theme, share-in mode, keyboard shortcut, about/version. */
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
+    val activity = checkNotNull(androidx.activity.compose.LocalActivity.current)
+    val viewModel = remember { SettingsViewModel(activity.getKoin().get()) }
+    val settings by viewModel.settings.collectAsState()
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -23,7 +51,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
                         )
                     }
@@ -31,9 +59,65 @@ fun SettingsScreen(onBack: () -> Unit) {
             )
         },
     ) { padding ->
-        Text(
-            text = stringResource(R.string.settings_placeholder),
-            modifier = Modifier.padding(padding),
-        )
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .fillMaxWidth()
+                .semantics { testTag = "settings-screen" }
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(stringResource(R.string.theme_title))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = settings.theme == mode,
+                        onClick = { viewModel.setTheme(mode) },
+                        label = { Text(stringResource(mode.labelRes())) },
+                        modifier = Modifier.semantics { testTag = "theme-${mode.name.lowercase()}" },
+                    )
+                }
+            }
+
+            Text(stringResource(R.string.share_title))
+            ShareInMode.entries.forEach { mode ->
+                Row {
+                    RadioButton(
+                        selected = settings.shareInMode == mode,
+                        onClick = { viewModel.setShareInMode(mode) },
+                        modifier = Modifier.semantics { testTag = "share-${mode.name.lowercase()}" },
+                    )
+                    Text(stringResource(mode.labelRes()))
+                }
+            }
+
+            androidx.compose.material3.Button(
+                onClick = {
+                    val intent = Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS)
+                    val sink = SettingsScreenHooks.intentSink
+                    if (sink != null) sink(intent) else activity.startActivity(intent)
+                },
+                modifier = Modifier.semantics { testTag = "enable-keyboard" },
+            ) {
+                Text(stringResource(R.string.enable_keyboard))
+            }
+
+            Text(
+                text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                modifier = Modifier.semantics { testTag = "about-version" },
+            )
+        }
     }
+}
+
+private fun ThemeMode.labelRes(): Int = when (this) {
+    ThemeMode.SYSTEM -> R.string.theme_system
+    ThemeMode.LIGHT -> R.string.theme_light
+    ThemeMode.DARK -> R.string.theme_dark
+}
+
+private fun ShareInMode.labelRes(): Int = when (this) {
+    ShareInMode.QUICK -> R.string.share_quick
+    ShareInMode.REVIEW -> R.string.share_review
 }
