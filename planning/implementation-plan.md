@@ -1,6 +1,6 @@
 # Reactum — Implementation Plan
 
-Android keyboard (IME) that replaces letter keys with a scrollable grid of user-curated images; picking an image inserts it into the target app. A companion app manages the library. This plan encodes all user-confirmed decisions from research (`docs/research.md`). Repo license: **GPLv3**.
+Android keyboard (IME) that replaces letter keys with a scrollable grid of user-curated images; picking an image inserts it into the target app. A companion app manages the library. This plan encodes all user-confirmed decisions from research (`planning/research.md`). Repo license: **GPLv3**.
 
 ---
 
