@@ -1,0 +1,34 @@
+package app.reactum.ui
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.reactum.MainActivity
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class NavigationTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun libraryScreenShowsAtStart() {
+        rule.onNodeWithText("Library").assertIsDisplayed()
+    }
+
+    @Test
+    fun gearNavigatesToSettingsAndBack() {
+        rule.onNodeWithText("Library").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Settings").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Settings screen").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithText("Library").assertIsDisplayed()
+    }
+}

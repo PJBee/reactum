@@ -1,0 +1,29 @@
+package app.reactum.di
+
+import androidx.room.Room
+import app.reactum.data.ImageStorage
+import app.reactum.data.LibraryRepository
+import app.reactum.data.db.LibraryDatabase
+import app.reactum.data.prefs.SettingsRepository
+import app.reactum.data.prefs.settingsDataStore
+import app.reactum.data.source.LocalLibrarySource
+import org.koin.dsl.module
+
+val dbModule = module {
+    single {
+        Room.databaseBuilder(get(), LibraryDatabase::class.java, "reactum.db").build()
+    }
+    single { get<LibraryDatabase>().imageDao() }
+    single { get<LibraryDatabase>().tagDao() }
+}
+
+val repoModule = module {
+    single { ImageStorage(get()) }
+    single { LibraryRepository(get(), get(), get(), get()) }
+    single { LocalLibrarySource(get()) }
+    single { SettingsRepository(get<android.content.Context>().settingsDataStore) }
+}
+
+val vmModule = module {
+    // ViewModels land with the library screen (Task 7).
+}

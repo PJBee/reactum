@@ -1,0 +1,27 @@
+package app.reactum
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import app.reactum.data.prefs.AppSettings
+import app.reactum.data.prefs.SettingsRepository
+import app.reactum.ui.nav.ReactumNav
+import app.reactum.ui.theme.ReactumTheme
+import org.koin.android.ext.android.inject
+
+class MainActivity : ComponentActivity() {
+
+    private val settingsRepository: SettingsRepository by inject()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            val settings by settingsRepository.settings.collectAsState(initial = AppSettings())
+            ReactumTheme(settings.theme) {
+                ReactumNav()
+            }
+        }
+    }
+}
