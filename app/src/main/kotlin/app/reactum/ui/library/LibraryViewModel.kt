@@ -30,6 +30,9 @@ class LibraryViewModel(
     private val importer: ImageImporter,
 ) : ViewModel() {
 
+    /** In-process preview source (design call 2): DAO-backed, no ContentProvider in v1. */
+    val previewSource = app.reactum.data.source.LocalLibrarySource(repository)
+
     private val queryFlow = MutableStateFlow("")
     private val activeTagFlow = MutableStateFlow<String?>(null)
     private val multiSelectFlow = MutableStateFlow(false)

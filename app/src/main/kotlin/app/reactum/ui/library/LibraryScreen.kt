@@ -55,6 +55,7 @@ import app.reactum.data.db.ImageEntityWithTags
 import app.reactum.pickerui.TagChipRow
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
 
 @Composable
@@ -101,6 +102,22 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
     }
     val state by viewModel.state.collectAsState()
     val editingId by viewModel.editingId.collectAsState()
+    val settingsRepository = remember { activity.getKoin().get<app.reactum.data.prefs.SettingsRepository>() }
+    val settings by settingsRepository.settings.collectAsState(initial = app.reactum.data.prefs.AppSettings())
+    val previewExpanded = settings.previewExpanded
+    val expandPreview: () -> Unit = {
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+            settingsRepository.setPreviewExpanded(true)
+        }
+        Unit
+    }
+    val collapsePreview: () -> Unit = {
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+            settingsRepository.setPreviewExpanded(false)
+        }
+        Unit
+    }
+    androidx.activity.compose.BackHandler(enabled = previewExpanded) { collapsePreview() }
     val pickLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris -> viewModel.onPicked(uris) }
@@ -134,11 +151,12 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
             }
         },
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize(),
         ) {
+        Column(modifier = Modifier.fillMaxSize()) {
             SearchField(
                 query = state.query,
                 onQueryChange = viewModel::onSearch,
@@ -178,6 +196,19 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
                     onReorder = viewModel::onReordered,
                 )
             }
+        }
+            if (previewExpanded) {
+                app.reactum.ui.preview.PreviewPanel(
+                    source = viewModel.previewSource,
+                    tags = state.tags,
+                    onCollapse = collapsePreview,
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
+                )
+            }
+            app.reactum.ui.preview.HandleBar(
+                onExpand = expandPreview,
+                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
+            )
         }
     }
 

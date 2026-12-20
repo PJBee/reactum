@@ -31,4 +31,7 @@
     <string name="share_quick">Quick (import immediately)</string>
     <string name="share_review">Review (confirm first)</string>
     <string name="about_version">Version %1$s</string>
+    <string name="preview_keyboard">Preview keyboard</string>
+    <string name="preview_collapse">Collapse preview</string>
+    <string name="preview_disabled">Preview only — open the keyboard to pick</string>
 </resources>
