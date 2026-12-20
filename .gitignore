@@ -82,6 +82,7 @@ gen-external-apklibs
 # omp agent tooling
 .omp/
 .claude/
+.serena/
 
 # Keep the Gradle wrapper jar (negates *.jar above)
 !gradle/wrapper/gradle-wrapper.jar
