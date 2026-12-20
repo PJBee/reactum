@@ -39,6 +39,9 @@ class LibraryScreenTest {
 
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
+    @org.junit.Before
+    fun skipOnboarding() = app.reactum.ui.SkipOnboarding.apply()
+
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var db: LibraryDatabase

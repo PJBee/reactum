@@ -30,6 +30,9 @@ class SettingsScreenTest {
 
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
+    @org.junit.Before
+    fun skipOnboarding() = app.reactum.ui.SkipOnboarding.apply()
+
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var settingsRepository: SettingsRepository

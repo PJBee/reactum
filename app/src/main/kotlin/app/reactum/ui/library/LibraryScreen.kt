@@ -96,10 +96,14 @@ object LibraryScreenHooks {
 fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val activity = checkNotNull(androidx.activity.compose.LocalActivity.current)
-    val viewModel = remember {
-        val koin = activity.getKoin()
-        LibraryViewModel(koin.get(), koin.get())
-    }
+    val koin = activity.getKoin()
+    val viewModel: LibraryViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+        factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                LibraryViewModel(koin.get(), koin.get()) as T
+        },
+    )
     val state by viewModel.state.collectAsState()
     val editingId by viewModel.editingId.collectAsState()
     val settingsRepository = remember { activity.getKoin().get<app.reactum.data.prefs.SettingsRepository>() }

@@ -27,6 +27,9 @@ class PreviewPanelTest {
 
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
+    @org.junit.Before
+    fun skipOnboarding() = app.reactum.ui.SkipOnboarding.apply()
+
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())

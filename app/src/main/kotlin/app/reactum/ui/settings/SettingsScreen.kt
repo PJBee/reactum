@@ -41,7 +41,14 @@ object SettingsScreenHooks {
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
     val activity = checkNotNull(androidx.activity.compose.LocalActivity.current)
-    val viewModel = remember { SettingsViewModel(activity.getKoin().get()) }
+    val koin = activity.getKoin()
+    val viewModel: SettingsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+        factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                SettingsViewModel(koin.get()) as T
+        },
+    )
     val settings by viewModel.settings.collectAsState()
 
     Scaffold(

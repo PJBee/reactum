@@ -34,7 +34,10 @@ fun OnboardingScreen(onFinished: () -> Unit) {
             Text("Enable keyboard")
         }
         Spacer(Modifier.height(12.dp))
-        Button(onClick = { onFinished() }) {
+        Button(onClick = {
+            context.startActivity(importImagesIntent())
+            onFinished()
+        }) {
             Text("Import images")
         }
         Spacer(Modifier.height(24.dp))
@@ -46,3 +49,8 @@ fun OnboardingScreen(onFinished: () -> Unit) {
 
 internal fun keyboardSettingsIntent(): Intent =
     Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+/** Import CTA lands in the companion app, where the import pipeline lives. */
+internal fun importImagesIntent(): Intent =
+    Intent().setClassName("app.reactum", "app.reactum.MainActivity")
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

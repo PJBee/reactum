@@ -47,6 +47,14 @@ class OnboardingTest {
     }
 
     @Test
+    fun importCtaFiresCompanionAppIntent() {
+        assertEquals(
+            "app.reactum.MainActivity",
+            importImagesIntent().component?.className,
+        )
+    }
+
+    @Test
     fun navGatesOnOnboardingFlag() {
         // Rule launched MainActivity with flag=false (reset in @Before races the initial
         // composition, but the flow re-emits false) → onboarding visible.
