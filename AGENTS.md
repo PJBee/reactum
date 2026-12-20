@@ -5,8 +5,9 @@
 - Companion app manages the library: import (photo picker / share-in), naming, flat tags, drag-reorder, search/filter; images copied into app-private storage + Room metadata DB, exposed over a signature-permission-guarded ContentProvider.
 - Modules (single Gradle repo): `:core` (pure JVM — ImageSource plug-in contract + models, no `android.*`), `:picker-ui` (shared tag-chips + image-grid panel), `:keyboard` (IME), `:app` (companion). Details: `planning/implementation-plan.md`.
 
-## Superpowers skills (REQUIRED)
-- Before ANY response or action — including questions — check `.omp/skills/` for a matching skill and invoke it; if it might apply (≥1% chance), you MUST use it.
+## Superpowers skills (REQUIRED — always use them)
+- Before ANY response or action — including questions — check `.omp/skills/` for a matching skill and invoke it; if it might apply (≥1% chance), you MUST use it. Never skip this step, never rely on memory of a skill instead of reading it.
+- **Debugging is non-negotiable:** for ANY bug, test failure, build failure, crash, or unexpected behavior — no matter how obvious it looks — invoke `systematic-debugging` and complete its Phase 1 (root-cause investigation) BEFORE proposing or writing any fix. Symptom patches are forbidden. This applies even when you are confident you know the cause; confidence is not evidence.
 - Process skills before implementation skills: `brainstorming` before creative work, `systematic-debugging` before fixes, `tdd`/`test-driven-development` when building features.
 - Verify with `verification-loop` / `verification-before-completion` before claiming work complete; commit only via `git-commit`.
 
@@ -31,6 +32,7 @@
 ## Commits
 - Always use Conventional Commits (`feat:`, `fix:`, `chore:`, ...).
 - Always commit via the `git-commit` skill; never hand-write commit messages or run `git commit` directly.
+- **Commit after every task:** once a task (feature, fix, refactor, investigation with a result) is complete and verified, commit it immediately — don't batch unrelated work or leave verified changes uncommitted across tasks.
 
 ## Build & Test
 - Full build: `./gradlew build` (green required at every task boundary).
