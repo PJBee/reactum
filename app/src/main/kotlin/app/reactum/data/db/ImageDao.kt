@@ -11,19 +11,19 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 abstract class ImageDao {
 
-@Insert
+    @Insert
     abstract suspend fun insert(image: ImageEntity): Long
 
-@Update
+    @Update
     abstract suspend fun update(image: ImageEntity)
 
-@Query("SELECT * FROM images WHERE id = :id")
+    @Query("SELECT * FROM images WHERE id = :id")
     abstract suspend fun getById(id: Long): ImageEntity?
 
-@Query("SELECT MAX(position) FROM images")
+    @Query("SELECT MAX(position) FROM images")
     abstract suspend fun maxPosition(): Int?
 
-@Query("UPDATE images SET position = :position WHERE id = :id")
+    @Query("UPDATE images SET position = :position WHERE id = :id")
     abstract suspend fun updatePosition(id: Long, position: Int)
 
     @Transaction
@@ -31,10 +31,16 @@ abstract class ImageDao {
         entries.forEach { (id, position) -> updatePosition(id, position) }
     }
 
-@Query("DELETE FROM image_tags WHERE imageId IN (:ids)")
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertJunction(ref: ImageTagCrossRef)
+
+    @Query("DELETE FROM image_tags WHERE imageId = :imageId")
+    abstract suspend fun clearJunctions(imageId: Long)
+
+    @Query("DELETE FROM image_tags WHERE imageId IN (:ids)")
     abstract suspend fun deleteJunctionsFor(ids: List<Long>)
 
-@Query("DELETE FROM images WHERE id IN (:ids)")
+    @Query("DELETE FROM images WHERE id IN (:ids)")
     abstract suspend fun deleteImagesByIds(ids: List<Long>)
 
     @Transaction
