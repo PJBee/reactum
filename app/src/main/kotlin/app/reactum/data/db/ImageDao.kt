@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 @Dao
 abstract class ImageDao {
@@ -22,6 +23,13 @@ abstract class ImageDao {
 
     @Query("SELECT MAX(position) FROM images")
     abstract suspend fun maxPosition(): Int?
+
+    @Query(
+        "SELECT images.*, (SELECT group_concat(t.name, char(31)) FROM image_tags jt " +
+            "JOIN tags t ON t.id = jt.tagId WHERE jt.imageId = images.id) AS tagsCsv " +
+            "FROM images ORDER BY images.position ASC LIMIT :limit OFFSET :offset",
+    )
+    abstract suspend fun page(limit: Int, offset: Int): List<ImageEntityWithTags>
 
     @Query("UPDATE images SET position = :position WHERE id = :id")
     abstract suspend fun updatePosition(id: Long, position: Int)

@@ -1,0 +1,135 @@
+package app.reactum.provider
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import androidx.room.Room
+import app.reactum.data.db.ImageEntityWithTags
+import app.reactum.data.db.LibraryDatabase
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import java.io.File
+
+/**
+ * Signature-guarded read-only library provider (spec §4).
+ *
+ * Built lazily per process from the app's real DB file; providers are created before
+ * Application.onCreate, so Koin is deliberately not used here.
+ */
+class LibraryProvider : ContentProvider() {
+
+    private val database: LibraryDatabase by lazy {
+        Room.databaseBuilder(
+            checkNotNull(context).applicationContext,
+            LibraryDatabase::class.java,
+            "reactum.db",
+        ).build()
+    }
+
+    override fun onCreate(): Boolean = true
+
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?,
+    ): Cursor? {
+        val segments = uri.pathSegments ?: return null
+        return when {
+            segments.size == 1 && segments[0] == "images" -> queryAll(limitOf(selection, selectionArgs))
+            segments.size == 2 && segments[0] == "images" -> {
+                val id = segments[1].toLongOrNull() ?: return null
+                querySingle(id)
+            }
+            else -> null
+        }
+    }
+
+    private fun limitOf(selection: String?, args: Array<out String>?): Int? =
+        if (selection == "limit" && args != null && args.isNotEmpty()) args[0].toIntOrNull() else null
+
+    /** Chunked (batched) read: pages of [LibraryContract.CHUNK], honoring an optional limit. */
+    private fun queryAll(limit: Int?): Cursor {
+        val cursor = MatrixCursor(contractColumns())
+        var offset = 0
+        while (true) {
+            val remaining = limit?.let { it - cursor.count } ?: Int.MAX_VALUE
+            if (remaining <= 0) break
+            val page = runBlocking {
+                database.imageDao().page(limit = minOf(LibraryContract.CHUNK, remaining), offset = offset)
+            }
+            if (page.isEmpty()) break
+            page.forEach { row -> cursor.addRow(row.toCursorRow()) }
+            offset += page.size
+            if (page.size < minOf(LibraryContract.CHUNK, remaining)) break
+        }
+        return cursor
+    }
+
+    private fun querySingle(id: Long): Cursor? {
+        val row = runBlocking { database.imageDao().getById(id) } ?: return null
+        val tags = runBlocking { database.tagDao().tagsForImage(id).first() }
+        val cursor = MatrixCursor(contractColumns())
+        cursor.addRow(cursorRow(row, tags))
+        return cursor
+    }
+
+    private fun contractColumns() = arrayOf(
+        LibraryContract.COL_ID,
+        LibraryContract.COL_NAME,
+        LibraryContract.COL_MIME,
+        LibraryContract.COL_TAGS,
+        LibraryContract.COL_POSITION,
+        LibraryContract.COL_WIDTH,
+        LibraryContract.COL_HEIGHT,
+    )
+
+    private fun ImageEntityWithTags.toCursorRow(): Array<Any?> = cursorRow(image, tags)
+
+    private fun cursorRow(image: app.reactum.data.db.ImageEntity, tags: List<String>): Array<Any?> = arrayOf(
+        image.id,
+        image.name,
+        image.mimeType,
+        tags.joinToString("\u001F"),
+        image.position,
+        image.widthPx,
+        image.heightPx,
+    )
+
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
+        val segments = uri.pathSegments ?: return null
+        if (segments.size != 3 || segments[0] != "images" || segments[2] != "file") return null
+        val id = segments[1].toLongOrNull() ?: return null
+        val row = runBlocking { database.imageDao().getById(id) } ?: return null
+        val file = File(checkNotNull(context).filesDir, row.relPath)
+        if (!file.exists()) return null
+        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode))
+    }
+
+    override fun getType(uri: Uri): String? {
+        val segments = uri.pathSegments ?: return null
+        return when {
+            segments.size == 1 -> "vnd.android.cursor.dir/vnd.reactum.images"
+            segments.size == 2 -> "vnd.android.cursor.item/vnd.reactum.image"
+            segments.size == 3 && segments[2] == "file" -> {
+                val id = segments[1].toLongOrNull() ?: return null
+                runBlocking { database.imageDao().getById(id)?.mimeType }
+            }
+            else -> null
+        }
+    }
+
+    // Read-only in v1: mutators are unsupported.
+    override fun insert(uri: Uri, values: ContentValues?): Uri? =
+        throw UnsupportedOperationException("library provider is read-only in v1")
+
+    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int =
+        throw UnsupportedOperationException("library provider is read-only in v1")
+
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int =
+        throw UnsupportedOperationException("library provider is read-only in v1")
+}

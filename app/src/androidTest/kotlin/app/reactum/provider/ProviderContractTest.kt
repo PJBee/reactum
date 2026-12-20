@@ -1,0 +1,120 @@
+package app.reactum.provider
+
+import android.content.Context
+import android.database.Cursor
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.reactum.data.db.ImageEntity
+import app.reactum.data.db.ImageTagCrossRef
+import app.reactum.data.db.LibraryDatabase
+import app.reactum.data.db.TagEntity
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ProviderContractTest {
+
+    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val db: LibraryDatabase by lazy {
+        Room.databaseBuilder(context, LibraryDatabase::class.java, "reactum.db").build()
+    }
+
+    @Before
+    fun clearLibrary() = runBlocking { db.imageDao().deleteByIds(allIds()) }
+
+    @After
+    fun clearLibraryAfter() = runBlocking { db.imageDao().deleteByIds(allIds()) }
+
+    private fun allIds(): List<Long> = runBlocking {
+        db.imageDao().observeAll().first().map { it.image.id }
+    }
+
+    private fun seed(name: String, position: Int, tags: List<String> = emptyList()): Long = runBlocking {
+        val id = db.imageDao().insert(
+            ImageEntity(
+                name = name,
+                relPath = "images/$name",
+                mimeType = "image/png",
+                widthPx = 1,
+                heightPx = 2,
+                sizeBytes = 3L,
+                position = position,
+                createdAt = 0L,
+                updatedAt = 0L,
+            ),
+        )
+        java.io.File(context.filesDir, "images").mkdirs()
+        java.io.File(context.filesDir, "images/$name").writeBytes(byteArrayOf(9, 8, 7))
+        tags.forEach { tag ->
+            val tagId = db.tagDao().insert(TagEntity(name = tag)).takeIf { it != -1L }
+                ?: db.tagDao().getByName(tag)!!.id
+            db.imageDao().insertJunction(ImageTagCrossRef(id, tagId))
+        }
+        id
+    }
+
+    @Test
+    fun metadataQueryReturnsRowsInPositionOrderWithConcatenatedTags() {
+        seed("beta.png", 2)
+        seed("alpha.png", 1, tags = listOf("pets"))
+        checkNotNull(context.contentResolver.query(LibraryContract.BASE_URI, null, null, null, null)).use { cursor ->
+            val names = mutableListOf<String>()
+            val tagsByName = mutableMapOf<String, String>()
+            while (cursor.moveToNext()) {
+                names += cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_NAME))
+                tagsByName[names.last()] = cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_TAGS)).orEmpty()
+            }
+            assertEquals(listOf("alpha.png", "beta.png"), names)
+            assertEquals("pets", tagsByName["alpha.png"])
+            assertEquals("", tagsByName["beta.png"])
+        }
+    }
+
+    @Test
+    fun limitIsHonored() {
+        seed("a.png", 1)
+        seed("b.png", 2)
+        seed("c.png", 3)
+        checkNotNull(
+            context.contentResolver.query(LibraryContract.BASE_URI, null, "limit", arrayOf("2"), null),
+        ).use { assertEquals(2, it.count) }
+    }
+
+    @Test
+    fun singleRowFetchReturnsOneRow() {
+        val id = seed("solo.png", 1)
+        checkNotNull(
+            context.contentResolver.query(LibraryContract.imageUri(id), null, null, null, null),
+        ).use { cursor ->
+                assertEquals(1, cursor.count)
+                cursor.moveToFirst()
+                assertEquals("solo.png", cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_NAME)))
+                assertEquals(1, cursor.getInt(cursor.getColumnIndexOrThrow(LibraryContract.COL_WIDTH)))
+            }
+    }
+
+    @Test
+    fun openFileUriReturnsBytesWithRowMimeType() {
+        val id = seed("bytes.png", 1)
+        checkNotNull(context.contentResolver.openFileDescriptor(LibraryContract.fileUri(id), "r")).use { pfd ->
+            val bytes = java.io.FileInputStream(pfd.fileDescriptor).readBytes()
+            assertArrayEquals(byteArrayOf(9, 8, 7), bytes)
+        }
+        assertEquals("image/png", context.contentResolver.getType(LibraryContract.fileUri(id)))
+    }
+
+    @Test
+    fun fiveHundredRowsQueryInChunksWithoutFailure() {
+        repeat(500) { i -> seed("img-$i.png", i + 1) }
+        checkNotNull(context.contentResolver.query(LibraryContract.BASE_URI, null, null, null, null)).use {
+            assertEquals(500, it.count)
+        }
+    }
+}

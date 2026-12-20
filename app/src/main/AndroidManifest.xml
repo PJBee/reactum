@@ -21,6 +21,13 @@
         </activity>
 
         <provider
+            android:name=".provider.LibraryProvider"
+            android:authorities="com.reactum.library"
+            android:exported="true"
+            android:permission="com.reactum.permission.ACCESS_LIBRARY"
+            android:grantUriPermissions="true" />
+
+        <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="app.reactum.filesystem"
             android:exported="false"
