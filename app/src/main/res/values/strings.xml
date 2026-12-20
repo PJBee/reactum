@@ -34,4 +34,6 @@
     <string name="preview_keyboard">Preview keyboard</string>
     <string name="preview_collapse">Collapse preview</string>
     <string name="preview_disabled">Preview only — open the keyboard to pick</string>
+    <string name="seed_demo">Seed demo images</string>
+    <string name="seed_demo_result">Seeded %1$d images</string>
 </resources>

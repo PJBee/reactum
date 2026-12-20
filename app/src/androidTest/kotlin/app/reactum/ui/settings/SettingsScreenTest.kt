@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -63,6 +64,12 @@ class SettingsScreenTest {
     private fun openSettings() {
         rule.onNodeWithContentDescription("Settings").performClick()
         rule.onNode(hasTestTag("settings-screen")).assertExists()
+    }
+
+    @Test
+    fun seedDemoRowVisibleInDebugBuilds() {
+        openSettings()
+        rule.onNodeWithText("Seed demo images").assertExists()
     }
 
     @Test

@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ object SettingsScreenHooks {
 fun SettingsScreen(onBack: () -> Unit) {
     val activity = checkNotNull(androidx.activity.compose.LocalActivity.current)
     val koin = activity.getKoin()
+    val seedScope = androidx.compose.runtime.rememberCoroutineScope()
     val viewModel: SettingsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
         factory = object : androidx.lifecycle.ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -108,6 +110,26 @@ fun SettingsScreen(onBack: () -> Unit) {
                 modifier = Modifier.semantics { testTag = "enable-keyboard" },
             ) {
                 Text(stringResource(R.string.enable_keyboard))
+            }
+
+            if (BuildConfig.DEBUG) {
+                androidx.compose.material3.Button(
+                    onClick = {
+                        seedScope.launch {
+                            val count = app.reactum.data.seed.DebugSeeder.seed(
+                                activity, koin.get<app.reactum.data.LibraryRepository>()
+                            )
+                            android.widget.Toast.makeText(
+                                activity,
+                                activity.getString(R.string.seed_demo_result, count),
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    },
+                    modifier = Modifier.semantics { testTag = "seed-demo" },
+                ) {
+                    Text(stringResource(R.string.seed_demo))
+                }
             }
 
             Text(
