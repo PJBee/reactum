@@ -176,6 +176,7 @@ class EditSheetTest {
         val id = seedImage("a.png", tags = listOf("pets"))
         openSheet()
         rule.onNode(hasTestTag("edit-delete")).performClick()
+        rule.onNode(hasTestTag("confirm-delete")).performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
         assertNull(runBlocking { db.imageDao().getById(id) })
     }

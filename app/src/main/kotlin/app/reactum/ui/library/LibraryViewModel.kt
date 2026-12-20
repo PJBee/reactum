@@ -75,10 +75,15 @@ class LibraryViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
 
+    /** One-shot import feedback (imported/skipped counts) for the Snackbar (critique F3). */
+    private val _importResult = MutableStateFlow<Pair<Int, Int>?>(null)
+    val importResult: StateFlow<Pair<Int, Int>?> = _importResult
+
     /** Picker result (QUICK mode, spec §9): import immediately with original filenames. */
     fun onPicked(uris: List<Uri>) {
         viewModelScope.launch {
-            importer.importFrom(uris, ShareInMode.QUICK)
+            val ids = importer.importFrom(uris, ShareInMode.QUICK)
+            _importResult.value = ids.size to (uris.size - ids.size)
         }
     }
 

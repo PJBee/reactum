@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExitToApp
-import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -70,6 +70,7 @@ fun KeyboardPanel(
                     onTagSelected = onTagSelected,
                     onImageTap = { meta -> onImageTap(meta) },
                     cellModel = { meta -> LibraryClient.fileUri(meta.refId) },
+                    loading = loading,
                 )
             }
         }
@@ -99,7 +100,7 @@ fun ActionRow(
             Icon(Icons.Filled.ExitToApp, contentDescription = stringResource(R.string.open_app))
         }
         IconButton(onClick = onSwitchIme, modifier = Modifier.semantics { testTag = "action-switch-ime" }) {
-            Icon(Icons.Filled.ArrowForward, contentDescription = stringResource(R.string.switch_ime))
+            Icon(Icons.Filled.Language, contentDescription = stringResource(R.string.switch_ime))
         }
     }
 }

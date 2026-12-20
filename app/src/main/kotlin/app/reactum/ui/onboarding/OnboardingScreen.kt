@@ -15,6 +15,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import app.reactum.R
 import androidx.compose.ui.unit.dp
 
 /**
@@ -41,10 +43,27 @@ fun OnboardingScreen(onFinished: () -> Unit) {
             Text("Import images")
         }
         Spacer(Modifier.height(24.dp))
+        Text(
+            text = stringResource(
+                if (context.isReactumImeEnabled()) R.string.onboarding_enabled
+                else R.string.onboarding_disabled,
+            ),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Spacer(Modifier.height(8.dp))
         TextButton(onClick = onFinished) {
             Text("Get started")
         }
     }
+}
+
+/** Whether Reactum is among the enabled input methods (critique F10). */
+internal fun android.content.Context.isReactumImeEnabled(): Boolean {
+    val imm = getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+        ?: return false
+    // Settings.Secure enabled_input_methods is unreadable at targetSdk 34+;
+    // the enabled IME list is the public equivalent.
+    return imm.enabledInputMethodList.any { it.packageName == "app.reactum.keyboard" }
 }
 
 internal fun keyboardSettingsIntent(): Intent =

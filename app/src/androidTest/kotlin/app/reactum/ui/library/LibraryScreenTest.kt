@@ -3,6 +3,8 @@ package app.reactum.ui.library
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -198,6 +200,10 @@ class LibraryScreenTest {
         rule.waitForIdle()
         rule.onAllNodes(hasTestTag("image-cell"))[1].performClick()
         rule.onNode(hasTestTag("bulk-delete")).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag("confirm-delete")).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNode(hasTestTag("confirm-delete")).performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(pollRowsEmpty(a))
         assertTrue(pollRowsEmpty(b))
         java.io.File(context.filesDir, "images/a.png").takeIf { it.exists() }?.let {
@@ -214,6 +220,10 @@ class LibraryScreenTest {
         rule.onAllNodes(hasTestTag("image-cell"))[0].performTouchInput { longClick(center) }
         rule.waitForIdle()
         rule.onNode(hasTestTag("bulk-delete")).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag("confirm-delete")).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNode(hasTestTag("confirm-delete")).performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(pollRowsEmpty(a))
         rule.waitForIdle()
         assertTrue(runCatching { rule.onNode(hasTestTag("selection-count")).assertIsDisplayed() }.isFailure)

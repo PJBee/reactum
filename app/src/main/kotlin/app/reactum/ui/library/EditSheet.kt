@@ -43,6 +43,27 @@ fun EditSheet(
     var name by remember { mutableStateOf(image.image.name) }
     var newTag by remember { mutableStateOf("") }
     val selected = remember { mutableStateOf(image.tags.toMutableSet()) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    if (confirmDelete) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    modifier = Modifier.semantics { testTag = "confirm-delete" },
+                    onClick = {
+                        confirmDelete = false
+                        onDelete()
+                    },
+                ) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { confirmDelete = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+            title = { Text(stringResource(R.string.delete_confirm_one)) },
+        )
+    }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -105,7 +126,7 @@ fun EditSheet(
                     Text(stringResource(android.R.string.cancel))
                 }
                 Button(
-                    onClick = onDelete,
+                    onClick = { confirmDelete = true },
                     modifier = Modifier.semantics { testTag = "edit-delete" },
                 ) {
                     Text(stringResource(R.string.edit_delete))

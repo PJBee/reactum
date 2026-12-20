@@ -14,6 +14,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +41,7 @@ fun PreviewPanel(
     val images by produceState(initialValue = emptyList(), source) {
         value = source.query(SourceQuery())
     }
+    var loaded by androidx.compose.runtime.remember { mutableStateOf(false) }
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -63,8 +66,10 @@ fun PreviewPanel(
                     Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.preview_collapse))
                 }
             }
+            androidx.compose.runtime.LaunchedEffect(images) { loaded = true }
             PickerPanel(
                 images = images,
+                loading = !loaded,
                 tags = tags,
                 activeTag = null,
                 enabled = false, // preview: taps are no-ops (disabledMessage shown instead)

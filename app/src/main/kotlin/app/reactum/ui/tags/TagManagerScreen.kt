@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import app.reactum.R
 import app.reactum.data.LibraryRepository
 import app.reactum.data.db.TagEntity
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
 
@@ -41,6 +42,38 @@ fun TagManagerScreen(onBack: () -> Unit) {
     val repository = remember { activity.getKoin().get<LibraryRepository>() }
     val scope = rememberCoroutineScope()
     val tags by repository.observeTags().collectAsState(initial = emptyList())
+    var pendingDelete by remember { mutableStateOf<Pair<TagEntity, Int>?>(null) }
+    if (pendingDelete != null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    modifier = Modifier.semantics { testTag = "confirm-delete" },
+                    onClick = {
+                    val tag = pendingDelete!!.first
+                    pendingDelete = null
+                    scope.launch { repository.deleteTag(tag.id) }
+                    },
+                ) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { pendingDelete = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+            title = {
+                Text(
+                    androidx.compose.ui.platform.LocalContext.current.resources
+                        .getQuantityString(
+                            R.plurals.delete_confirm_tag,
+                            pendingDelete!!.second,
+                            pendingDelete!!.first.name,
+                            pendingDelete!!.second,
+                        ),
+                )
+            },
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -67,7 +100,13 @@ fun TagManagerScreen(onBack: () -> Unit) {
                 TagRow(
                     tag = tag,
                     onRename = { newName -> scope.launch { repository.renameTag(tag.id, newName) } },
-                    onDelete = { scope.launch { repository.deleteTag(tag.id) } },
+                    onDelete = {
+                        scope.launch {
+                            val count = repository.observeLibrary().first()
+                                .count { tag.name in it.tags }
+                            pendingDelete = tag to count
+                        }
+                    },
                 )
             }
         }

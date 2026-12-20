@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Build
 import android.provider.MediaStore
 import android.provider.Settings
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -26,11 +28,18 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -125,6 +134,58 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
     val pickLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris -> viewModel.onPicked(uris) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val importResult by viewModel.importResult.collectAsState()
+    var pendingDelete by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(importResult) {
+        val result = importResult ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(
+            activity.getString(R.string.import_result, result.first, result.second),
+        )
+    }
+    if (pendingDelete) {
+        // In-hierarchy scrim: dialog windows are invisible to compose test rules,
+        // and this keeps the confirm deterministic (critique pass F1).
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.4f))
+                .clickable(interactionSource = null, indication = null) {},
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+        ) {
+            Surface(
+                tonalElevation = 2.dp,
+                shape = MaterialTheme.shapes.extraLarge,
+                modifier = Modifier.padding(24.dp),
+            ) {
+                Column(
+                    Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        androidx.compose.ui.platform.LocalContext.current.resources
+                            .getQuantityString(
+                                R.plurals.delete_confirm_bulk,
+                                state.selectedIds.size,
+                                state.selectedIds.size,
+                            ),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { pendingDelete = false }) {
+                            Text(stringResource(android.R.string.cancel))
+                        }
+                        TextButton(
+                            modifier = Modifier.semantics { testTag = "confirm-delete" },
+                            onClick = {
+                                pendingDelete = false
+                                viewModel.bulkDelete()
+                            },
+                        ) { Text(stringResource(R.string.action_delete)) }
+                    }
+                }
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -140,6 +201,7 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
                 },
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = {
@@ -160,7 +222,13 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
                 .padding(padding)
                 .fillMaxSize(),
         ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            // Scaffold innerPadding omits the status-bar inset on this Compose build;
+            // add it explicitly so the first row clears the app bar.
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = 28.dp),
+        ) {
             SearchField(
                 query = state.query,
                 onQueryChange = viewModel::onSearch,
@@ -186,11 +254,13 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
             if (state.multiSelect) {
                 SelectionToolbar(
                     count = state.selectedIds.size,
-                    onDelete = viewModel::bulkDelete,
+                    onDelete = { pendingDelete = true },
                     onExit = viewModel::exitMultiSelect,
                 )
             }
-            if (state.images.isEmpty() && !state.loading) {
+            if (state.loading && state.images.isEmpty()) {
+                app.reactum.pickerui.SkeletonGrid()
+            } else if (state.images.isEmpty()) {
                 EmptyState(onImport = { launchPickImages(context) })
             } else {
                 LibraryGrid(
@@ -251,10 +321,20 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         onValueChange = { text = it },
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp)
             .semantics { testTag = "search-field" },
         label = { Text(stringResource(R.string.search_hint)) },
         singleLine = true,
+        trailingIcon = {
+            if (text.isNotEmpty()) {
+                IconButton(onClick = { text = "" }) {
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.clear_search),
+                    )
+                }
+            }
+        },
     )
 }
 

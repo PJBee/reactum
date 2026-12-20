@@ -128,6 +128,7 @@ class TagManagerTest {
         val id = seedImageWithTag("a.png", "pets")
         openTagManager()
         rule.onNode(hasTestTag("tag-delete-pets")).performClick()
+        rule.onNode(hasTestTag("confirm-delete")).performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
         assertTrue(runBlocking { db.tagDao().tagsForImage(id).first() }.isEmpty())
         rule.onNodeWithContentDescription("Back").performClick()

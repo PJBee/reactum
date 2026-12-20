@@ -6,14 +6,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
+import app.reactum.pickerui.R
 
-private const val ALL_LABEL = "All"
 
 /** Horizontally scrollable tag chips: one FilterChip per tag + an "All" chip that clears the filter. */
 @Composable
@@ -32,7 +33,7 @@ fun TagChipRow(
         FilterChip(
             selected = activeTag == null,
             onClick = { onTagSelected(null) },
-            label = { Text(ALL_LABEL) },
+            label = { Text(stringResource(R.string.all_label)) },
         )
         tags.forEach { tag ->
             FilterChip(

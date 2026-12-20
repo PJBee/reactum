@@ -15,6 +15,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import kotlinx.coroutines.launch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -40,6 +44,7 @@ object SettingsScreenHooks {
 
 /** Settings screen (spec §9): theme, share-in mode, keyboard shortcut, about/version. */
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun SettingsScreen(onBack: () -> Unit) {
     val activity = checkNotNull(androidx.activity.compose.LocalActivity.current)
     val koin = activity.getKoin()
@@ -78,11 +83,17 @@ fun SettingsScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(stringResource(R.string.theme_title))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ThemeMode.entries.forEach { mode ->
-                    FilterChip(
+            // Material You control group for mutually-exclusive choices (critique pass).
+            SingleChoiceSegmentedButtonRow {
+                ThemeMode.entries.forEachIndexed { index, mode ->
+                    SegmentedButton(
                         selected = settings.theme == mode,
                         onClick = { viewModel.setTheme(mode) },
+                        shape = SegmentedButtonDefaults.itemShape(
+                            index = index,
+                            count = ThemeMode.entries.size,
+                            baseShape = SegmentedButtonDefaults.baseShape,
+                        ),
                         label = { Text(stringResource(mode.labelRes())) },
                         modifier = Modifier.semantics { testTag = "theme-${mode.name.lowercase()}" },
                     )

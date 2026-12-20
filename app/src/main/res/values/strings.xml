@@ -36,4 +36,18 @@
     <string name="preview_disabled">Preview only — open the keyboard to pick</string>
     <string name="seed_demo">Seed demo images</string>
     <string name="seed_demo_result">Seeded %1$d images</string>
+    <plurals name="delete_confirm_bulk">
+        <item quantity="one">Delete %1$d image?</item>
+        <item quantity="other">Delete %1$d images?</item>
+    </plurals>
+    <string name="delete_confirm_one">Delete this image?</string>
+    <plurals name="delete_confirm_tag">
+        <item quantity="one">Remove "%1$s"? It is used by %2$d image.</item>
+        <item quantity="other">Remove "%1$s"? It is used by %2$d images.</item>
+    </plurals>
+    <string name="import_result">Imported %1$d · skipped %2$d</string>
+    <string name="clear_search">Clear search</string>
+    <string name="action_delete">Delete</string>
+    <string name="onboarding_enabled">Reactum keyboard enabled</string>
+    <string name="onboarding_disabled">Reactum keyboard not enabled yet</string>
 </resources>

@@ -28,17 +28,24 @@ fun PickerPanel(
     onImageTap: (ImageMeta) -> Unit,
     modifier: Modifier = Modifier,
     cellModel: (ImageMeta) -> Any? = { it.refId },
+    loading: Boolean = false,
 ) {
     Column(modifier) {
         TagChipRow(tags = tags, activeTag = activeTag, onTagSelected = onTagSelected)
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            ImageGrid(
-                images = images,
-                enabled = enabled,
-                cellModel = cellModel,
-                onImageTap = onImageTap,
-                modifier = if (enabled) Modifier else Modifier.alpha(DISABLED_ALPHA),
-            )
+            if (loading && images.isEmpty()) {
+                SkeletonGrid(
+                    modifier = if (enabled) Modifier else Modifier.alpha(DISABLED_ALPHA),
+                )
+            } else {
+                ImageGrid(
+                    images = images,
+                    enabled = enabled,
+                    cellModel = cellModel,
+                    onImageTap = onImageTap,
+                    modifier = if (enabled) Modifier else Modifier.alpha(DISABLED_ALPHA),
+                )
+            }
             if (!enabled) {
                 Text(
                     text = disabledMessage,
