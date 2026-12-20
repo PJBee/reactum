@@ -44,7 +44,13 @@ class TagManagerTest {
 
     @Before
     fun setUp() {
-        db = Room.inMemoryDatabaseBuilder(context, LibraryDatabase::class.java).build()
+        // Unique FILE db per test: in-memory DBs are keyed by class name (data leaks across
+        // tests) and closing them races live VM flows (pool-closed crashes).
+        db = Room.databaseBuilder(
+            context,
+            LibraryDatabase::class.java,
+            "uitest-${java.util.UUID.randomUUID()}",
+        ).build()
         stopKoin()
         startKoin {
             androidContext(context)
@@ -68,7 +74,7 @@ class TagManagerTest {
             androidContext(context)
             modules(dbModule, repoModule, vmModule)
         }
-        db.close()
+        // db intentionally NOT closed (see setUp)
     }
 
     private fun seedImageWithTag(name: String, tag: String): Long = runBlocking {

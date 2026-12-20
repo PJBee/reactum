@@ -42,8 +42,13 @@ class LibraryScreenTest {
 
     @Before
     fun setUp() {
-        db = Room.inMemoryDatabaseBuilder(context, LibraryDatabase::class.java)
-            .allowMainThreadQueries().build()
+        // Unique FILE db per test: in-memory DBs are keyed by class name (data leaks across
+        // tests) and closing them races live VM flows (pool-closed crashes).
+        db = Room.databaseBuilder(
+            context,
+            LibraryDatabase::class.java,
+            "uitest-${java.util.UUID.randomUUID()}",
+        ).allowMainThreadQueries().build()
         stopKoin()
         startKoin {
             androidContext(context)
@@ -76,7 +81,7 @@ class LibraryScreenTest {
         }
         // Restore BEFORE closing: a live activity recomposing in this window must not
         // resolve the test DB's (about-to-close) instances.
-        db.close()
+        // db intentionally NOT closed (see setUp)
     }
 
     /** Seeds images at the given positions (names may be inserted out of position order). */
