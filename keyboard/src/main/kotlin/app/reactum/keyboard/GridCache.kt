@@ -1,0 +1,57 @@
+package app.reactum.keyboard
+
+import app.reactum.core.ImageMeta
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * In-memory grid cache (spec §8): loaded lazily on first panel show, reused on subsequent
+ * shows, evicted a few seconds after hide (delayed release survives quick hide/show toggles).
+ * Coil memory cache is cleared/trimmed on eviction via [onEvict].
+ */
+class GridCache(
+    private val library: ImageLibrary,
+    private val scope: CoroutineScope,
+    private val onEvict: () -> Unit = {},
+) {
+
+    companion object {
+        const val EVICT_DELAY_MS = 5_000L
+    }
+
+    private var cached: List<ImageMeta>? = null
+    private var cachedTags: List<String> = emptyList()
+    private var evictionJob: Job? = null
+
+    /** First call loads; later calls hit the cache until eviction. */
+    suspend fun show(): List<ImageMeta> {
+        evictionJob?.cancel()
+        evictionJob = null
+        cached?.let { return it }
+        val metas = library.query(tag = null)
+        cached = metas
+        cachedTags = metas.flatMapTo(mutableSetOf()) { it.tags }.sorted()
+        return metas
+    }
+
+    /** Schedule eviction [EVICT_DELAY_MS] after hide; a [show] before then cancels it. */
+    fun hide() {
+        evictionJob?.cancel()
+        evictionJob = scope.launch {
+            delay(EVICT_DELAY_MS)
+            evict()
+        }
+    }
+
+    private fun evict() {
+        cached = null
+        cachedTags = emptyList()
+        onEvict()
+    }
+
+    fun tags(): List<String> = cachedTags
+
+    fun peek(): List<ImageMeta>? = cached
+}
