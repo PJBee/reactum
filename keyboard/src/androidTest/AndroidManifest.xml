@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Compose host for KeyboardSmokeTest, launched explicitly from the test package. -->
+    <application>
+        <!-- The merged IME service would hijack the test APK's launcher intent resolution. -->
+        <service
+            android:name="app.reactum.keyboard.ReactumKeyboardService"
+            tools:node="remove" />
+    </application>
+</manifest>
