@@ -32,9 +32,11 @@ class ReactumKeyboardService : InputMethodService() {
 
     private var editorInfo: EditorInfo? = null
     private var fieldState: FieldState = FieldState.ClipboardFallback
+    private var createdAtMs: Long = 0
 
     override fun onCreateInputView(): View {
-        android.util.Log.i(TAG, "onCreateInputView")
+        createdAtMs = System.currentTimeMillis()
+        android.util.Log.i(TAG, "onCreateInputView ts=$createdAtMs")
         gridCache = GridCache(LibraryClient(this), serviceScope) {
             Coil.imageLoader(this).memoryCache?.clear()
         }
@@ -62,6 +64,12 @@ class ReactumKeyboardService : InputMethodService() {
         }
     }
 
+    override fun onFinishInputView(finishingInput: Boolean) {
+        // Delayed release: evict grid a few seconds after hide (spec §8).
+        if (::gridCache.isInitialized) gridCache.hide()
+        super.onFinishInputView(finishingInput)
+    }
+
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         android.util.Log.i(TAG, "onStartInputView fieldState=$fieldState")
         super.onStartInputView(info, restarting)
@@ -87,6 +95,10 @@ class ReactumKeyboardService : InputMethodService() {
             images = metas
             tags = metas.flatMapTo(mutableSetOf()) { it.tags }.sorted()
             loading = false
+            android.util.Log.i(
+                "ReactumIME",
+                "firstFrame ts=${System.currentTimeMillis()} deltaMs=${System.currentTimeMillis() - service.createdAtMs}"
+            )
         }
 
         KeyboardPanel(
