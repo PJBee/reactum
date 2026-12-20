@@ -61,9 +61,13 @@ object LibraryScreenHooks {
 fun LibraryScreen(onOpenSettings: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val viewModel = remember {
-        LibraryViewModel(checkNotNull(context as? android.app.Activity).getKoin().get())
+        val koin = checkNotNull(context as? android.app.Activity).getKoin()
+        LibraryViewModel(koin.get(), koin.get())
     }
     val state by viewModel.state.collectAsState()
+    val pickLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments(),
+    ) { uris -> viewModel.onPicked(uris) }
 
     Scaffold(
         topBar = {
@@ -81,7 +85,13 @@ fun LibraryScreen(onOpenSettings: () -> Unit) {
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { launchPickImages(context) },
+                onClick = {
+                    if (LibraryScreenHooks.intentSink != null) {
+                        launchPickImages(context)
+                    } else {
+                        pickLauncher.launch(arrayOf("image/*"))
+                    }
+                },
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null)
                 Text(stringResource(R.string.import_fab))

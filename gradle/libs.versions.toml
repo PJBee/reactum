@@ -16,6 +16,7 @@ androidxTestJunit = "1.2.1"
 androidxTestRunner = "1.6.2"
 
 [libraries]
+androidx-core-ktx = { module = "androidx.core:core-ktx", version = "1.15.0" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

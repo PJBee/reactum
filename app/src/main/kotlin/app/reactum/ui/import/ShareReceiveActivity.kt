@@ -1,0 +1,68 @@
+package app.reactum.ui.import
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
+import app.reactum.data.import.ImageImporter
+import app.reactum.data.prefs.SettingsRepository
+import app.reactum.data.prefs.ShareInMode
+import app.reactum.data.prefs.settingsDataStore
+import app.reactum.ui.theme.ReactumTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.getKoin
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Share-receive entry (spec §9): SEND with an image MIME type → QUICK imports immediately
+ * with a date-based name; REVIEW shows [ImportDialog] first. Finishes itself once resolved.
+ */
+class ShareReceiveActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val uri: Uri? = intent?.getParcelableExtra(Intent.EXTRA_STREAM)
+        if (uri == null) {
+            finish()
+            return
+        }
+        val importer = ImageImporter(getKoin().get())
+        lifecycleScope.launch {
+            val mode = SettingsRepository(settingsDataStore).settings.first().shareInMode
+            when (mode) {
+                ShareInMode.QUICK -> {
+                    importer.importFrom(listOf(uri), ShareInMode.QUICK, nameOverride = dateName())
+                    finish()
+                }
+                ShareInMode.REVIEW -> {
+                    setContent {
+                        ReactumTheme(app.reactum.data.prefs.ThemeMode.SYSTEM) {
+                            ImportDialog(
+                                onConfirm = { name, tags ->
+                                    lifecycleScope.launch {
+                                        importer.importFrom(
+                                            listOf(uri),
+                                            ShareInMode.REVIEW,
+                                            nameOverride = name.ifBlank { dateName() },
+                                            tags = tags,
+                                        )
+                                        finish()
+                                    }
+                                },
+                                onDismiss = { finish() },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun dateName(): String =
+        SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).format(Date())
+}

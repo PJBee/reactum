@@ -6,6 +6,7 @@ import app.reactum.data.LibraryRepository
 import app.reactum.data.db.LibraryDatabase
 import app.reactum.data.prefs.SettingsRepository
 import app.reactum.data.prefs.settingsDataStore
+import app.reactum.data.import.ImageImporter
 import app.reactum.data.source.LocalLibrarySource
 import org.koin.dsl.module
 
@@ -22,6 +23,7 @@ val repoModule = module {
     single { LibraryRepository(get(), get(), get(), get()) }
     single { LocalLibrarySource(get()) }
     single { SettingsRepository(get<android.content.Context>().settingsDataStore) }
+    single { ImageImporter(get()) }
 }
 
 val vmModule = module {

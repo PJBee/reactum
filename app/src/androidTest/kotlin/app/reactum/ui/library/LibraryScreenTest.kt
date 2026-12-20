@@ -70,11 +70,13 @@ class LibraryScreenTest {
         // reuses THIS db (data leaks across tests). stopKoin cancels VM scopes first so the
         // closed DB is never queried; the app Koin is restored for later test classes.
         stopKoin()
-        db.close()
         startKoin {
             androidContext(context)
             modules(dbModule, repoModule, vmModule)
         }
+        // Restore BEFORE closing: a live activity recomposing in this window must not
+        // resolve the test DB's (about-to-close) instances.
+        db.close()
     }
 
     /** Seeds images at the given positions (names may be inserted out of position order). */

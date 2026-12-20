@@ -9,4 +9,8 @@
     <string name="search_hint">Search</string>
     <string name="enable_keyboard">Enable Reactum keyboard</string>
     <string name="import_images">Import images</string>
+    <string name="import_review_title">Review import</string>
+    <string name="import_name_label">Name</string>
+    <string name="import_tags_label">Tags (comma-separated)</string>
+    <string name="import_confirm">Import</string>
 </resources>
