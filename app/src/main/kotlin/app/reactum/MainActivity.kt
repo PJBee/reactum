@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import app.reactum.data.prefs.AppSettings
 import app.reactum.data.prefs.SettingsRepository
 import app.reactum.ui.nav.ReactumNav
@@ -19,8 +21,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val settings by settingsRepository.settings.collectAsState(initial = AppSettings())
+            val scope = rememberCoroutineScope()
             ReactumTheme(settings.theme) {
-                ReactumNav()
+                ReactumNav(
+                    onboardingDone = settings.onboardingDone,
+                    onOnboardingFinished = {
+                        scope.launch { settingsRepository.setOnboardingDone(true) }
+                    },
+                )
             }
         }
     }

@@ -1,0 +1,48 @@
+package app.reactum.ui.onboarding
+
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+
+/**
+ * First-run onboarding (spec §10): enable-keyboard CTA + import CTA, shown once.
+ * Dismissal ("Get started") is the caller's job — it persists the flag.
+ */
+@Composable
+fun OnboardingScreen(onFinished: () -> Unit) {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text("Welcome to Reactum", style = MaterialTheme.typography.headlineMedium)
+        Spacer(Modifier.height(24.dp))
+        Button(onClick = { context.startActivity(keyboardSettingsIntent()) }) {
+            Text("Enable keyboard")
+        }
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = { onFinished() }) {
+            Text("Import images")
+        }
+        Spacer(Modifier.height(24.dp))
+        TextButton(onClick = onFinished) {
+            Text("Get started")
+        }
+    }
+}
+
+internal fun keyboardSettingsIntent(): Intent =
+    Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
