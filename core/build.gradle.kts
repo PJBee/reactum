@@ -6,6 +6,10 @@ kotlin {
     jvmToolchain(17)
 }
 
+tasks.withType<Test> {
+    useJUnitPlatform()
+}
+
 dependencies {
     implementation(libs.kotlinx.coroutines.core)
 
