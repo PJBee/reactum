@@ -1,0 +1,43 @@
+package app.reactum.pickerui
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+private const val ALL_LABEL = "All"
+
+/** Horizontally scrollable tag chips: one FilterChip per tag + an "All" chip that clears the filter. */
+@Composable
+internal fun TagChipRow(
+    tags: List<String>,
+    activeTag: String?,
+    onTagSelected: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilterChip(
+            selected = activeTag == null,
+            onClick = { onTagSelected(null) },
+            label = { Text(ALL_LABEL) },
+        )
+        tags.forEach { tag ->
+            FilterChip(
+                selected = tag == activeTag,
+                onClick = { onTagSelected(tag) },
+                label = { Text(tag) },
+            )
+        }
+    }
+}
