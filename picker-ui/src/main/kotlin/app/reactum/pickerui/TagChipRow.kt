@@ -9,6 +9,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 
 private const val ALL_LABEL = "All"
@@ -37,6 +39,7 @@ fun TagChipRow(
                 selected = tag == activeTag,
                 onClick = { onTagSelected(tag) },
                 label = { Text(tag) },
+                modifier = Modifier.semantics { testTag = "tag-chip-$tag" },
             )
         }
     }

@@ -6,6 +6,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.reactum.ui.library.LibraryScreen
 import app.reactum.ui.settings.SettingsScreen
+import app.reactum.ui.tags.TagManagerScreen
 
 const val ROUTE_LIBRARY = "library"
 const val ROUTE_SETTINGS = "settings"
@@ -16,7 +17,13 @@ fun ReactumNav() {
     val navController = rememberNavController()
     NavHost(navController = navController, startDestination = ROUTE_LIBRARY) {
         composable(ROUTE_LIBRARY) {
-            LibraryScreen(onOpenSettings = { navController.navigate(ROUTE_SETTINGS) })
+            LibraryScreen(
+                onOpenSettings = { navController.navigate(ROUTE_SETTINGS) },
+                onOpenTags = { navController.navigate(ROUTE_TAGS) },
+            )
+        }
+        composable(ROUTE_TAGS) {
+            TagManagerScreen(onBack = { navController.popBackStack() })
         }
         composable(ROUTE_SETTINGS) {
             SettingsScreen(onBack = { navController.popBackStack() })

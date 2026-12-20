@@ -83,9 +83,15 @@ class LibraryViewModel(
         activeTagFlow.value = tag
     }
 
+    private val _editingId = MutableStateFlow<Long?>(null)
+    val editingId: StateFlow<Long?> = _editingId
+
     fun onImageTap(id: Long) {
-        if (multiSelectFlow.value) toggleSelection(id)
-        // non-multiselect tap → edit sheet (Task 9)
+        if (multiSelectFlow.value) toggleSelection(id) else _editingId.value = id
+    }
+
+    fun clearEditing() {
+        _editingId.value = null
     }
 
     fun enterMultiSelect() {

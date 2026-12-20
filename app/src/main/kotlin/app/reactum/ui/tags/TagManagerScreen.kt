@@ -1,0 +1,108 @@
+package app.reactum.ui.tags
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.dp
+import app.reactum.R
+import app.reactum.data.LibraryRepository
+import app.reactum.data.db.TagEntity
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.getKoin
+
+/** Tag manager (spec §6): inline rename + delete (cascade via Room FK) for every tag. */
+@Composable
+fun TagManagerScreen(onBack: () -> Unit) {
+    val activity = checkNotNull(androidx.activity.compose.LocalActivity.current)
+    val repository = remember { activity.getKoin().get<LibraryRepository>() }
+    val scope = rememberCoroutineScope()
+    val tags by repository.observeTags().collectAsState(initial = emptyList())
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.tag_manager_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(tags, key = { it.id }) { tag ->
+                TagRow(
+                    tag = tag,
+                    onRename = { newName -> scope.launch { repository.renameTag(tag.id, newName) } },
+                    onDelete = { scope.launch { repository.deleteTag(tag.id) } },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TagRow(tag: TagEntity, onRename: (String) -> Unit, onDelete: () -> Unit) {
+    var text by remember(tag.id) { mutableStateOf(tag.name) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .semantics { testTag = "tag-row-${tag.name}" },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            modifier = Modifier
+                .weight(1f)
+                .semantics { testTag = "tag-rename-${tag.name}" },
+            singleLine = true,
+        )
+        TextButton(
+            onClick = { onRename(text.trim().ifBlank { tag.name }) },
+            modifier = Modifier.semantics { testTag = "tag-save-${tag.name}" },
+        ) {
+            Text(stringResource(R.string.tag_save))
+        }
+        IconButton(
+            onClick = onDelete,
+            modifier = Modifier.semantics { testTag = "tag-delete-${tag.name}" },
+        ) {
+            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.tag_delete))
+        }
+    }
+}

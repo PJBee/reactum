@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -58,13 +59,15 @@ object LibraryScreenHooks {
 
 /** Library management screen: grid (position ASC), search, tag filter, Import FAB, empty state. */
 @Composable
-fun LibraryScreen(onOpenSettings: () -> Unit) {
+fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val activity = checkNotNull(androidx.activity.compose.LocalActivity.current)
     val viewModel = remember {
-        val koin = checkNotNull(context as? android.app.Activity).getKoin()
+        val koin = activity.getKoin()
         LibraryViewModel(koin.get(), koin.get())
     }
     val state by viewModel.state.collectAsState()
+    val editingId by viewModel.editingId.collectAsState()
     val pickLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris -> viewModel.onPicked(uris) }
@@ -107,11 +110,24 @@ fun LibraryScreen(onOpenSettings: () -> Unit) {
                 query = state.query,
                 onQueryChange = viewModel::onSearch,
             )
-            TagChipRow(
-                tags = state.tags,
-                activeTag = state.activeTag,
-                onTagSelected = viewModel::onTagSelected,
-            )
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Box(Modifier.weight(1f)) {
+                    TagChipRow(
+                        tags = state.tags,
+                        activeTag = state.activeTag,
+                        onTagSelected = viewModel::onTagSelected,
+                    )
+                }
+                IconButton(
+                    onClick = onOpenTags,
+                    modifier = Modifier.semantics { testTag = "manage-tags" },
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Edit,
+                        contentDescription = stringResource(R.string.manage_tags),
+                    )
+                }
+            }
             if (state.images.isEmpty() && !state.loading) {
                 EmptyState(onImport = { launchPickImages(context) })
             } else {
@@ -120,6 +136,20 @@ fun LibraryScreen(onOpenSettings: () -> Unit) {
                     onImageTap = viewModel::onImageTap,
                 )
             }
+        }
+    }
+
+    editingId?.let { id ->
+        val row = state.images.find { it.image.id == id }
+        if (row != null) {
+            EditSheet(
+                image = row,
+                allTags = state.tags,
+                onDismiss = viewModel::clearEditing,
+            )
+        } else {
+            // image deleted while sheet open
+            viewModel.clearEditing()
         }
     }
 }
