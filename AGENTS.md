@@ -16,7 +16,7 @@
 |---|---|
 | Architecture, phases, stack pins, risks | `planning/implementation-plan.md` |
 | Research (IMEs, Morphe stack, licensing) | `planning/research.md` |
-| Usage documentation (future; reserved) | `docs/` |
+| Usage documentation; UI design guidance | `docs/` (M3 Expressive: `docs/ui-design.md`) |
 | Next steps | `TODO.md` |
 | Deferred features | `IDEAS.md` |
 
@@ -44,3 +44,6 @@
 
 ## Kotlin/Android work
 - Before Kotlin/Android tasks, read the relevant project skills in `.omp/skills/`: kotlin-patterns, kotlin-testing, kotlin-coroutines-flows, hexagonal-architecture, android-clean-architecture, coding-standards.
+
+## UI design
+- Before UI work, read `docs/ui-design.md` (Material 3 Expressive guidance, sourced via Context7 / m3.material.io).
