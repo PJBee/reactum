@@ -32,7 +32,11 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     ) {
         Text("Welcome to Reactum", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(24.dp))
-        Button(onClick = { context.startActivity(keyboardSettingsIntent()) }) {
+        // Already-enabled IMEs get the M3 disabled state instead of a dead CTA.
+        Button(
+            enabled = !context.isReactumImeEnabled(),
+            onClick = { context.startActivity(keyboardSettingsIntent()) },
+        ) {
             Text("Enable keyboard")
         }
         Spacer(Modifier.height(12.dp))
@@ -62,8 +66,11 @@ internal fun android.content.Context.isReactumImeEnabled(): Boolean {
     val imm = getSystemService(android.view.inputmethod.InputMethodManager::class.java)
         ?: return false
     // Settings.Secure enabled_input_methods is unreadable at targetSdk 34+;
-    // the enabled IME list is the public equivalent.
-    return imm.enabledInputMethodList.any { it.packageName == "app.reactum.keyboard" }
+    // the enabled IME list is the public equivalent. Best-effort: some emulators
+    // return stale lists, so a miss keeps the CTA active (safe default).
+    return runCatching {
+        imm.enabledInputMethodList.any { it.packageName == "app.reactum.keyboard" }
+    }.getOrDefault(false)
 }
 
 internal fun keyboardSettingsIntent(): Intent =
