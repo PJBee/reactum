@@ -3,6 +3,12 @@
 
     <uses-permission android:name="com.reactum.permission.ACCESS_LIBRARY" />
 
+    <!-- Android 11+ package visibility: the keyboard must be able to SEE the companion
+         app's provider authority; the signature permission alone is not visibility. -->
+    <queries>
+        <package android:name="app.reactum" />
+    </queries>
+
     <application />
 
 </manifest>
