@@ -34,6 +34,15 @@ class ReactumKeyboardService : InputMethodService() {
     private var fieldState: FieldState = FieldState.ClipboardFallback
     private var createdAtMs: Long = 0
 
+    // Panel state lives on the service so every onStartInputView re-triggers a load
+    // (post-eviction re-shows must refresh, review finding 1).
+    var images by androidx.compose.runtime.mutableStateOf(emptyList<ImageMeta>())
+        private set
+    var tags by androidx.compose.runtime.mutableStateOf(emptyList<String>())
+        private set
+    var loading by androidx.compose.runtime.mutableStateOf(true)
+        private set
+
     override fun onCreateInputView(): View {
         createdAtMs = System.currentTimeMillis()
         android.util.Log.i(TAG, "onCreateInputView ts=$createdAtMs")
@@ -75,6 +84,14 @@ class ReactumKeyboardService : InputMethodService() {
         super.onStartInputView(info, restarting)
         editorInfo = info
         fieldState = fieldState(info?.contentMimeTypes?.toList().orEmpty(), info?.inputType ?: 0)
+        serviceScope.launch {
+            android.util.Log.i(TAG, "show-load begin")
+            val metas = gridCache.show()
+            android.util.Log.i(TAG, "show-load end count=${'$'}{metas.size}")
+            images = metas
+            tags = metas.flatMapTo(mutableSetOf()) { it.tags }.sorted()
+            loading = false
+        }
     }
 
     override fun onDestroy() {
@@ -85,34 +102,20 @@ class ReactumKeyboardService : InputMethodService() {
     @androidx.compose.runtime.Composable
     private fun KeyboardRoot(service: ReactumKeyboardService) {
         val scope = rememberCoroutineScope()
-        var images by remember { mutableStateOf<List<ImageMeta>>(emptyList()) }
-        var tags by remember { mutableStateOf<List<String>>(emptyList()) }
         var activeTag by remember { mutableStateOf<String?>(null) }
-        var loading by remember { mutableStateOf(true) }
-
-        androidx.compose.runtime.LaunchedEffect(Unit) {
-            val metas = service.gridCache.show()
-            images = metas
-            tags = metas.flatMapTo(mutableSetOf()) { it.tags }.sorted()
-            loading = false
-            android.util.Log.i(
-                "ReactumIME",
-                "firstFrame ts=${System.currentTimeMillis()} deltaMs=${System.currentTimeMillis() - service.createdAtMs}"
-            )
-        }
 
         KeyboardPanel(
-            images = images,
-            tags = tags,
+            images = service.images,
+            tags = service.tags,
             activeTag = activeTag,
             fieldState = fieldState,
-            loading = loading,
+            loading = service.loading,
             onTagSelected = { tag ->
                 activeTag = tag
                 scope.launch {
                     val metas = if (tag == null) service.gridCache.show()
                     else service.gridCache.show().filter { tag in it.tags }
-                    images = metas
+                    service.images = metas
                 }
             },
             onImageTap = { meta -> insert(service, meta) },

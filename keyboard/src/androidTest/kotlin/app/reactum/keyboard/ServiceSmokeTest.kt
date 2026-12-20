@@ -35,6 +35,33 @@ class ServiceSmokeTest {
     }
 
     @Test
+    fun onStartInputViewReloadsAfterEviction() {
+        var cache: GridCache? = null
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val service = ReactumKeyboardService()
+            android.content.ContextWrapper::class.java
+                .getDeclaredMethod("attachBaseContext", android.content.Context::class.java)
+                .apply { isAccessible = true }
+                .invoke(service, androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext)
+            service.onCreate()
+            service.onCreateInputView()
+            cache = ReactumKeyboardService::class.java.getDeclaredField("gridCache").apply {
+                isAccessible = true
+            }.get(service) as GridCache
+            // Simulate post-eviction state: a re-show must reload, not show stale/empty.
+            GridCache::class.java.getDeclaredField("cached").apply {
+                isAccessible = true
+            }.set(cache, null)
+            service.onStartInputView(android.view.inputmethod.EditorInfo(), false)
+        }
+        val deadline = System.currentTimeMillis() + 2_000
+        while (System.currentTimeMillis() < deadline && cache!!.peek() == null) {
+            Thread.sleep(50)
+        }
+        assertTrue("re-show must trigger a grid load after eviction", cache!!.peek() != null)
+    }
+
+    @Test
     fun hideSchedulesDelayedEvictionWithoutImmediateClear() {
         var result: GridCache? = null
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync {
