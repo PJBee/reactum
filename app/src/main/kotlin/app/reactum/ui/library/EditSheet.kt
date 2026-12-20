@@ -19,17 +19,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import app.reactum.R
-import app.reactum.data.LibraryRepository
 import app.reactum.data.db.ImageEntityWithTags
-import kotlinx.coroutines.launch
-import org.koin.android.ext.android.getKoin
 
 /**
  * Edit sheet (spec §6): rename, tag toggles + inline create, delete.
@@ -40,11 +36,10 @@ import org.koin.android.ext.android.getKoin
 fun EditSheet(
     image: ImageEntityWithTags,
     allTags: List<String>,
+    onSave: (name: String, tags: List<String>) -> Unit,
+    onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val activity = checkNotNull(androidx.activity.compose.LocalActivity.current)
-    val repository = remember { activity.getKoin().get<LibraryRepository>() }
-    val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(image.image.name) }
     var newTag by remember { mutableStateOf("") }
     val selected = remember { mutableStateOf(image.tags.toMutableSet()) }
@@ -97,12 +92,7 @@ fun EditSheet(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
-                        val tags = selected.value + newTag.trim()
-                        scope.launch {
-                            repository.rename(image.image.id, name.trim().ifBlank { image.image.name })
-                            repository.setTags(image.image.id, tags.filter(String::isNotEmpty))
-                            onDismiss()
-                        }
+                        onSave(name.trim(), (selected.value + newTag.trim()).filter(String::isNotEmpty))
                     },
                     modifier = Modifier.semantics { testTag = "edit-confirm" },
                 ) {
@@ -115,12 +105,7 @@ fun EditSheet(
                     Text(stringResource(android.R.string.cancel))
                 }
                 Button(
-                    onClick = {
-                        scope.launch {
-                            repository.delete(listOf(image.image.id))
-                            onDismiss()
-                        }
-                    },
+                    onClick = onDelete,
                     modifier = Modifier.semantics { testTag = "edit-delete" },
                 ) {
                     Text(stringResource(R.string.edit_delete))

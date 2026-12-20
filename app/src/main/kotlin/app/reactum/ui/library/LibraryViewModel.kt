@@ -106,6 +106,19 @@ class LibraryViewModel(
         _editingId.value = null
     }
 
+    /** Survives sheet dismissal: mutations run on viewModelScope, not the sheet's scope. */
+    fun saveEdit(id: Long, name: String, tags: List<String>) {
+        viewModelScope.launch {
+            val current = repository.getById(id) ?: return@launch
+            repository.rename(id, name.ifBlank { current.name })
+            repository.setTags(id, tags.filter(String::isNotEmpty))
+        }
+    }
+
+    fun deleteImage(id: Long) {
+        viewModelScope.launch { repository.delete(listOf(id)) }
+    }
+
     fun enterMultiSelect() {
         multiSelectFlow.value = true
     }

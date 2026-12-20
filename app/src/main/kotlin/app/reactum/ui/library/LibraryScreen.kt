@@ -149,6 +149,14 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
             EditSheet(
                 image = row,
                 allTags = state.tags,
+                onSave = { name, tags ->
+                    viewModel.saveEdit(id, name, tags)
+                    viewModel.clearEditing()
+                },
+                onDelete = {
+                    viewModel.deleteImage(id)
+                    viewModel.clearEditing()
+                },
                 onDismiss = viewModel::clearEditing,
             )
         } else {
