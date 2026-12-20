@@ -1,6 +1,7 @@
 package app.reactum.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -19,16 +20,16 @@ class NavigationTest {
 
     @Test
     fun libraryScreenShowsAtStart() {
-        rule.onNodeWithText("Library").assertIsDisplayed()
+        rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
     }
 
     @Test
     fun gearNavigatesToSettingsAndBack() {
-        rule.onNodeWithText("Library").assertIsDisplayed()
+        rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
         rule.onNodeWithContentDescription("Settings").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Settings screen").assertIsDisplayed()
         rule.onNodeWithContentDescription("Back").performClick()
-        rule.onNodeWithText("Library").assertIsDisplayed()
+        rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
     }
 }

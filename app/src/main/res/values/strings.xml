@@ -5,4 +5,8 @@
     <string name="action_back">Back</string>
     <string name="library_placeholder">Library</string>
     <string name="settings_placeholder">Settings screen</string>
+    <string name="import_fab">Import</string>
+    <string name="search_hint">Search</string>
+    <string name="enable_keyboard">Enable Reactum keyboard</string>
+    <string name="import_images">Import images</string>
 </resources>

@@ -15,7 +15,7 @@ private const val ALL_LABEL = "All"
 
 /** Horizontally scrollable tag chips: one FilterChip per tag + an "All" chip that clears the filter. */
 @Composable
-internal fun TagChipRow(
+fun TagChipRow(
     tags: List<String>,
     activeTag: String?,
     onTagSelected: (String?) -> Unit,

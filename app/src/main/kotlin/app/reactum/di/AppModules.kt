@@ -25,5 +25,5 @@ val repoModule = module {
 }
 
 val vmModule = module {
-    // ViewModels land with the library screen (Task 7).
+    // koin-android 4.2.2 ships no viewModel DSL; ViewModels are constructed in screens via remember + get().
 }

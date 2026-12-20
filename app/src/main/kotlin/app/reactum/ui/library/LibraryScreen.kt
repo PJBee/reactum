@@ -1,21 +1,70 @@
 package app.reactum.ui.library
 
+import android.content.Intent
+import android.os.Build
+import android.provider.MediaStore
+import android.provider.Settings
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.dp
 import app.reactum.R
+import app.reactum.data.source.LocalLibrarySource
+import app.reactum.data.db.ImageEntityWithTags
+import app.reactum.pickerui.TagChipRow
+import coil.compose.AsyncImage
+import kotlinx.coroutines.delay
+import org.koin.android.ext.android.getKoin
 
-/** Placeholder route target — replaced by the real library screen in Task 7. */
+/** Test hook: captures launched intents instead of starting activities (set by instrumentation tests). */
+object LibraryScreenHooks {
+    @Volatile
+    var intentSink: ((Intent) -> Unit)? = null
+}
+
+/** Library management screen: grid (position ASC), search, tag filter, Import FAB, empty state. */
 @Composable
 fun LibraryScreen(onOpenSettings: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val viewModel = remember {
+        LibraryViewModel(checkNotNull(context as? android.app.Activity).getKoin().get())
+    }
+    val state by viewModel.state.collectAsState()
+
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -30,10 +79,131 @@ fun LibraryScreen(onOpenSettings: () -> Unit) {
                 },
             )
         },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { launchPickImages(context) },
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null)
+                Text(stringResource(R.string.import_fab))
+            }
+        },
     ) { padding ->
-        Text(
-            text = stringResource(R.string.library_placeholder),
-            modifier = Modifier.padding(padding),
-        )
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize(),
+        ) {
+            SearchField(
+                query = state.query,
+                onQueryChange = viewModel::onSearch,
+            )
+            TagChipRow(
+                tags = state.tags,
+                activeTag = state.activeTag,
+                onTagSelected = viewModel::onTagSelected,
+            )
+            if (state.images.isEmpty() && !state.loading) {
+                EmptyState(onImport = { launchPickImages(context) })
+            } else {
+                LibraryGrid(
+                    images = state.images,
+                    onImageTap = viewModel::onImageTap,
+                )
+            }
+        }
     }
+}
+
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf(query) }
+    LaunchedEffect(text) {
+        delay(SEARCH_DEBOUNCE_MS)
+        onQueryChange(text)
+    }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .semantics { testTag = "search-field" },
+        label = { Text(stringResource(R.string.search_hint)) },
+        singleLine = true,
+    )
+}
+
+@Composable
+private fun LibraryGrid(images: List<ImageEntityWithTags>, onImageTap: (Long) -> Unit) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 96.dp),
+        contentPadding = PaddingValues(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        items(images, key = { it.image.id }) { row ->
+            Box(
+                modifier = Modifier
+                    .aspectRatio(1f)
+                    .clickable { onImageTap(row.image.id) }
+                    .semantics {
+                        testTag = "image-cell"
+                        contentDescription = row.image.name
+                    },
+            ) {
+                AsyncImage(
+                    model = LocalLibrarySource.fileUri(row.image.id),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(2.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyState(onImport: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+    ) {
+        Button(
+            onClick = {
+                val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
+                val sink = LibraryScreenHooks.intentSink
+                if (sink != null) sink(intent) else context.startActivity(intent)
+            },
+        ) {
+            Text(stringResource(R.string.enable_keyboard))
+        }
+        Button(
+            onClick = onImport,
+            modifier = Modifier.padding(top = 8.dp),
+        ) {
+            Text(stringResource(R.string.import_images))
+        }
+    }
+}
+
+internal const val SEARCH_DEBOUNCE_MS = 300L
+
+private fun launchPickImages(context: android.content.Context) {
+    // ACTION_PICK_IMAGES needs API 33+ (minSdk is 31) — older devices fall back to the document picker.
+    val intent = if (Build.VERSION.SDK_INT >= 33) {
+        Intent(MediaStore.ACTION_PICK_IMAGES).apply {
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*"))
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
+    } else {
+        Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            setType("image/*")
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
+    }
+    val sink = LibraryScreenHooks.intentSink
+    if (sink != null) sink(intent) else context.startActivity(intent)
 }
