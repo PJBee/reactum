@@ -46,29 +46,14 @@ class ReactumKeyboardService : InputMethodService() {
     override fun onCreateInputView(): View {
         createdAtMs = System.currentTimeMillis()
         android.util.Log.i(TAG, "onCreateInputView ts=$createdAtMs")
+        // Compose's recomposer walk starts at the IMS panel root; tag the window tree
+        // before the input view attaches so the walk finds an owner.
+        tagWindowTreeOwners()
         gridCache = GridCache(LibraryClient(this), serviceScope) {
             Coil.imageLoader(this).memoryCache?.clear()
         }
         insertion = InsertionController(this)
         return ComposeView(this).apply {
-            // The IME window has no activity lifecycle owner; ComposeView needs one.
-            val owner = object : androidx.lifecycle.LifecycleOwner {
-                private val registry = androidx.lifecycle.LifecycleRegistry(this)
-                override val lifecycle: androidx.lifecycle.Lifecycle get() = registry
-            }
-            // ViewTreeLifecycleOwner lives in lifecycle-runtime-android; resolve reflectively
-            // because the KMP root artifact redirects inconsistently on this toolchain.
-            runCatching {
-                Class.forName("androidx.lifecycle.ViewTreeLifecycleOwner")
-                    .getMethod(
-                        "set",
-                        android.view.View::class.java,
-                        androidx.lifecycle.LifecycleOwner::class.java
-                    )
-                    .invoke(null, this, owner)
-            }
-            (owner.lifecycle as? androidx.lifecycle.LifecycleRegistry)?.currentState =
-                androidx.lifecycle.Lifecycle.State.RESUMED
             setContent { KeyboardRoot(this@ReactumKeyboardService) }
         }
     }
@@ -79,15 +64,72 @@ class ReactumKeyboardService : InputMethodService() {
         super.onFinishInputView(finishingInput)
     }
 
+    /**
+     * Compose's window-recomposer walk starts at the IMS window root (the parentPanel
+     * LinearLayout), above our wrapper — tag every view in the IME window tree that lacks
+     * an owner so the walk finds one wherever it starts.
+     */
+    private fun tagWindowTreeOwners() {
+        // savedstate 1.5's SavedStateRegistryOwner extends LifecycleOwner — one owner
+        // implements both so a single tag satisfies both Compose walks.
+        lateinit var ssController: androidx.savedstate.SavedStateRegistryController
+        val owner = object :
+            androidx.lifecycle.LifecycleOwner,
+            androidx.savedstate.SavedStateRegistryOwner {
+            private val registry = androidx.lifecycle.LifecycleRegistry(this)
+            override val lifecycle: androidx.lifecycle.Lifecycle get() = registry
+            override val savedStateRegistry: androidx.savedstate.SavedStateRegistry
+                get() = ssController.savedStateRegistry
+        }
+        ssController = androidx.savedstate.SavedStateRegistryController.create(owner)
+        // performAttach requires the lifecycle to still be INITIALIZED; go RESUMED after.
+        ssController.performRestore(null)
+        android.util.Log.i(TAG, "restore isRestored=${ssController.savedStateRegistry.isRestored}")
+        (owner.lifecycle as? androidx.lifecycle.LifecycleRegistry)?.currentState =
+            androidx.lifecycle.Lifecycle.State.RESUMED
+        // ViewTree*Owner helpers are runtime-only on this classpath; tag reflectively.
+        val lcSet = reflectStatic("ViewTreeLifecycleOwner", "set",
+            androidx.lifecycle.LifecycleOwner::class.java) ?: return
+        val lcGet = reflectStatic("ViewTreeLifecycleOwner", "get") ?: return
+        val ssSet = reflectStatic("savedstate.ViewTreeSavedStateRegistryOwner", "set",
+            androidx.savedstate.SavedStateRegistryOwner::class.java) ?: return
+        val ssGet = reflectStatic("savedstate.ViewTreeSavedStateRegistryOwner", "get") ?: return
+        fun tag(v: android.view.View) {
+            if (lcGet.invoke(null, v) == null) lcSet.invoke(null, v, owner)
+            if (ssGet.invoke(null, v) == null) ssSet.invoke(null, v, owner)
+            if (v is android.view.ViewGroup) {
+                for (i in 0 until v.childCount) tag(v.getChildAt(i))
+            }
+        }
+        // InputMethodService.getWindow() is the IME Dialog; its Window owns the decor tree.
+        window?.window?.decorView?.let(::tag)
+    }
+
+    private fun reflectStatic(
+        className: String,
+        method: String,
+        ownerType: Class<*>? = null,
+    ): java.lang.reflect.Method? = runCatching {
+        val prefix = if (className.startsWith("savedstate.")) "androidx.savedstate." else "androidx.lifecycle."
+        Class.forName(prefix + className.removePrefix("savedstate."))
+            .getMethod(
+                method,
+                android.view.View::class.java,
+                *(ownerType?.let { arrayOf(it) } ?: emptyArray()),
+            )
+    }.getOrNull()
+
+
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         android.util.Log.i(TAG, "onStartInputView fieldState=$fieldState")
+        tagWindowTreeOwners()
         super.onStartInputView(info, restarting)
         editorInfo = info
         fieldState = fieldState(info?.contentMimeTypes?.toList().orEmpty(), info?.inputType ?: 0)
         serviceScope.launch {
             android.util.Log.i(TAG, "show-load begin")
             val metas = gridCache.show()
-            android.util.Log.i(TAG, "show-load end count=${'$'}{metas.size}")
+            android.util.Log.i(TAG, "show-load end count=${metas.size}")
             images = metas
             tags = metas.flatMapTo(mutableSetOf()) { it.tags }.sorted()
             loading = false

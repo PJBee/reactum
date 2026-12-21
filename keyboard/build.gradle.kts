@@ -56,8 +56,9 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":picker-ui"))
 
+    implementation(project(":core"))
+    implementation("androidx.savedstate:savedstate:1.5.0")
     implementation(platform(libs.compose.bom))
     implementation(libs.coil.compose)
     implementation(libs.androidx.compose.material.icons.core)
