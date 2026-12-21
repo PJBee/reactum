@@ -1,6 +1,7 @@
 package app.reactum.ui.settings
 
 import android.content.Context
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -48,12 +49,14 @@ class SettingsScreenTest {
             modules(app.reactum.di.dbModule, repoModule, app.reactum.di.vmModule)
         }
         settingsRepository = org.koin.core.context.GlobalContext.get().get<SettingsRepository>()
+        SettingsScreenHooks.imeEnabledOverride = null
         rule.activityRule.scenario.recreate()
     }
 
     @After
     fun tearDown() {
         SettingsScreenHooks.intentSink = null
+        SettingsScreenHooks.imeEnabledOverride = null
         stopKoin()
         startKoin {
             androidContext(context)
@@ -99,9 +102,23 @@ class SettingsScreenTest {
     fun enableKeyboardRowFiresInputMethodSettings() {
         var action: String? = null
         SettingsScreenHooks.intentSink = { action = it.action }
+        // The button disables itself when the IME is already enabled; force the
+        // not-enabled state so the intent path is deterministic on any device.
+        SettingsScreenHooks.imeEnabledOverride = false
         openSettings()
         rule.onNode(hasTestTag("enable-keyboard")).performClick()
         assertEquals(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS, action)
+    }
+
+    @Test
+    fun enableKeyboardDisabledWhenImeAlreadyEnabled() {
+        var action: String? = null
+        SettingsScreenHooks.intentSink = { action = it.action }
+        SettingsScreenHooks.imeEnabledOverride = true
+        openSettings()
+        rule.onNode(hasTestTag("enable-keyboard")).assertIsNotEnabled()
+        rule.onNode(hasTestTag("enable-keyboard")).performClick()
+        assertEquals(null, action)
     }
 
     private fun pollTheme(): ThemeMode {

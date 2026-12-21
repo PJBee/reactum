@@ -1,66 +1,97 @@
 package app.reactum.ui.settings
 
 import android.content.Intent
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import kotlinx.coroutines.launch
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.reactum.BuildConfig
 import app.reactum.R
+import app.reactum.data.LibraryRepository
 import app.reactum.data.prefs.ShareInMode
 import app.reactum.data.prefs.ThemeMode
+import app.reactum.data.seed.DebugSeeder
+import app.reactum.ui.onboarding.isReactumImeEnabled
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
 
-/** Test hook: captures launched intents instead of starting activities. */
+/**
+ * Test hooks: [intentSink] captures launched intents instead of starting activities;
+ * [imeEnabledOverride] forces the IME-enabled state so tests are deterministic
+ * (the device's real IME list is environment-dependent).
+ */
 object SettingsScreenHooks {
     var intentSink: ((Intent) -> Unit)? = null
+    var imeEnabledOverride: Boolean? = null
 }
 
-/** Settings screen (spec §9): theme, share-in mode, keyboard shortcut, about/version. */
+/** Settings screen (spec §9): theme, share-in mode, keyboard state, developer tools, about. */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun SettingsScreen(onBack: () -> Unit) {
-    val activity = checkNotNull(androidx.activity.compose.LocalActivity.current)
+    val activity = checkNotNull(LocalActivity.current)
     val koin = activity.getKoin()
-    val seedScope = androidx.compose.runtime.rememberCoroutineScope()
-    val viewModel: SettingsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
-        factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+    val seedScope = rememberCoroutineScope()
+    val viewModel: SettingsViewModel = viewModel(
+        factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
-                SettingsViewModel(koin.get()) as T
+            override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                SettingsViewModel(koin.get()) {
+                    SettingsScreenHooks.imeEnabledOverride ?: activity.isReactumImeEnabled()
+                } as T
         },
     )
     val settings by viewModel.settings.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val keyboardEnabled = viewModel.keyboardEnabled()
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.action_settings)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -72,6 +103,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 },
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -80,74 +112,157 @@ fun SettingsScreen(onBack: () -> Unit) {
                 .fillMaxWidth()
                 .semantics { testTag = "settings-screen" }
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            Text(stringResource(R.string.theme_title))
-            // Material You control group for mutually-exclusive choices (critique pass).
-            SingleChoiceSegmentedButtonRow {
-                ThemeMode.entries.forEachIndexed { index, mode ->
-                    SegmentedButton(
-                        selected = settings.theme == mode,
-                        onClick = { viewModel.setTheme(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = ThemeMode.entries.size,
-                            baseShape = SegmentedButtonDefaults.baseShape,
-                        ),
-                        label = { Text(stringResource(mode.labelRes())) },
-                        modifier = Modifier.semantics { testTag = "theme-${mode.name.lowercase()}" },
-                    )
+            SettingsSection(title = stringResource(R.string.theme_title)) {
+                // User decision: theme stays a segmented button group (overrides the
+                // docs/ui-design.md deprecation note for this control); share-in is radios.
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    ThemeMode.entries.forEachIndexed { index, mode ->
+                        SegmentedButton(
+                            selected = settings.theme == mode,
+                            onClick = { viewModel.setTheme(mode) },
+                            shape = SegmentedButtonDefaults.itemShape(
+                                index = index,
+                                count = ThemeMode.entries.size,
+                                baseShape = SegmentedButtonDefaults.baseShape,
+                            ),
+                            label = { Text(stringResource(mode.labelRes())) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .semantics { testTag = "theme-${mode.name.lowercase()}" },
+                        )
+                    }
                 }
             }
 
-            Text(stringResource(R.string.share_title))
-            ShareInMode.entries.forEach { mode ->
-                Row {
-                    RadioButton(
+            SettingsSection(title = stringResource(R.string.share_title)) {
+                ShareInMode.entries.forEach { mode ->
+                    RadioRow(
                         selected = settings.shareInMode == mode,
+                        label = stringResource(mode.labelRes()),
+                        tag = "share-${mode.name.lowercase()}",
                         onClick = { viewModel.setShareInMode(mode) },
-                        modifier = Modifier.semantics { testTag = "share-${mode.name.lowercase()}" },
                     )
-                    Text(stringResource(mode.labelRes()))
                 }
             }
 
-            androidx.compose.material3.Button(
-                onClick = {
-                    val intent = Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS)
-                    val sink = SettingsScreenHooks.intentSink
-                    if (sink != null) sink(intent) else activity.startActivity(intent)
-                },
-                modifier = Modifier.semantics { testTag = "enable-keyboard" },
-            ) {
-                Text(stringResource(R.string.enable_keyboard))
+            SettingsSection(title = stringResource(R.string.keyboard_title)) {
+                Button(
+                    onClick = {
+                        val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
+                        val sink = SettingsScreenHooks.intentSink
+                        if (sink != null) sink(intent) else activity.startActivity(intent)
+                    },
+                    enabled = !keyboardEnabled,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .semantics { testTag = "enable-keyboard" },
+                ) {
+                    Text(stringResource(R.string.enable_keyboard))
+                }
+                Text(
+                    text = stringResource(
+                        if (keyboardEnabled) R.string.onboarding_enabled
+                        else R.string.onboarding_disabled,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             if (BuildConfig.DEBUG) {
-                androidx.compose.material3.Button(
-                    onClick = {
-                        seedScope.launch {
-                            val count = app.reactum.data.seed.DebugSeeder.seed(
-                                activity, koin.get<app.reactum.data.LibraryRepository>()
-                            )
-                            android.widget.Toast.makeText(
-                                activity,
-                                activity.getString(R.string.seed_demo_result, count),
-                                android.widget.Toast.LENGTH_SHORT,
-                            ).show()
-                        }
-                    },
-                    modifier = Modifier.semantics { testTag = "seed-demo" },
-                ) {
-                    Text(stringResource(R.string.seed_demo))
+                SettingsSection(title = stringResource(R.string.developer_title)) {
+                    TextButton(
+                        onClick = {
+                            seedScope.launch {
+                                val count = DebugSeeder.seed(
+                                    activity, koin.get<LibraryRepository>()
+                                )
+                                snackbarHostState.showSnackbar(
+                                    activity.getString(R.string.seed_demo_result, count),
+                                )
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .semantics { testTag = "seed-demo" },
+                    ) {
+                        Text(stringResource(R.string.seed_demo))
+                    }
                 }
             }
 
-            Text(
-                text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                modifier = Modifier.semantics { testTag = "about-version" },
+            SettingsSection(title = stringResource(R.string.about_title)) {
+                Text(
+                    text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.semantics { testTag = "about-version" },
+                )
+            }
+        }
+    }
+}
+
+/** Titled section: header + tonal card, per the settings-critique grouping (F1). */
+@Composable
+private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Surface(
+            tonalElevation = 2.dp,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                content = content,
             )
         }
+    }
+}
+
+/**
+ * Full-width, label-tappable radio row (F2/F3): the whole row is the touch target,
+ * text is center-aligned with the radio, and descendants merge into one labelled
+ * semantics node. Selection background animates with the theme's effects spec (F10).
+ */
+@Composable
+private fun RadioRow(
+    selected: Boolean,
+    label: String,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    val backgroundColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            Color.Transparent
+        },
+        label = "radio-row-background",
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .background(backgroundColor)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics(mergeDescendants = true) { testTag = tag },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(text = label, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
