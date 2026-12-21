@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
@@ -171,7 +170,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                         }
                     }
 
-                    HorizontalDivider()
                     SectionHeader(stringResource(R.string.settings_section_import))
                     // Two adjacent tap zones (text side + indicator) so both testTags stay
                     // in the merged tree; together they span the row.
@@ -198,7 +196,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                         )
                     }
 
-                    HorizontalDivider()
                     SectionHeader(stringResource(R.string.keyboard_title))
                     SettingsRow {
                         RowText(
@@ -225,7 +222,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
 
                     if (BuildConfig.DEBUG) {
-                        HorizontalDivider()
                         SettingsRow {
                             RowText(headline = stringResource(R.string.developer_title))
                             TextButton(
@@ -248,7 +244,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                         }
                     }
 
-                    HorizontalDivider()
                     SectionHeader(stringResource(R.string.about_title))
                     // Repo link is the tap target (whole text-side zone); version footnote
                     // stays a visible, unmerged trailing node.
@@ -323,7 +318,7 @@ private fun SectionHeader(label: String) {
         text = label,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp),
     )
 }
 
@@ -339,7 +334,7 @@ private fun SettingsRow(
             .fillMaxWidth()
             .heightIn(min = 72.dp)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         content = content,
