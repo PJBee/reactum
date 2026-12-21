@@ -20,6 +20,7 @@ import app.reactum.data.prefs.settingsDataStore
 import androidx.room.Room
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -55,6 +56,16 @@ class ShareReceiveTest {
 
     private fun clearLibrary() = runBlocking {
         db.imageDao().observeAll().first().forEach { db.imageDao().deleteByIds(listOf(it.image.id)) }
+    }
+
+    @After
+    fun restoreSettings() {
+        // These tests flip shared prefs; restore so later classes in the process
+        // (SettingsScreenTest round-trip) don't inherit REVIEW mode.
+        runBlocking {
+            SettingsRepository(context.settingsDataStore).setShareInMode(ShareInMode.QUICK)
+            SettingsRepository(context.settingsDataStore).setTheme(ThemeMode.SYSTEM)
+        }
     }
 
     @Test
