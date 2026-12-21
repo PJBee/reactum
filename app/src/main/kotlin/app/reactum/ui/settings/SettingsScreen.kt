@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
@@ -75,11 +76,12 @@ object SettingsScreenHooks {
 /**
  * Settings screen (spec §9), modeled on the Google Photos app settings
  * (evidence: tmp/photos_*.png, 2026-12-21): a tinted screen background carrying a
- * stack of individually rounded setting cards (72dp-tall one-line rows, ~2dp gaps,
- * 16dp side margins), a large left-aligned display title under the back arrow
- * (Preferences-screen anatomy: headline + supporting, trailing control, no leading
- * icons), and a plain footer text block for version + link — no card chrome around
- * the about info.
+ * single rounded container that wraps the whole settings list (72dp-tall one-line
+ * rows separated by thin full-width dividers, 16dp side margins) — only the outer
+ * bounds are rounded, per the Photos pattern; a large left-aligned display title
+ * under the back arrow (Preferences-screen anatomy: headline + supporting, trailing
+ * control, no leading icons), and a plain footer text block for version + link —
+ * no card chrome around the about info.
  */
 @Composable
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -102,8 +104,8 @@ fun SettingsScreen(onBack: () -> Unit) {
     var shareDialogOpen by remember { mutableStateOf(false) }
 
     Scaffold(
-        // Photos paints the settings canvas in a container tone so the cards read as
-        // distinct surfaces; semantic role only (docs/ui-design.md).
+        // Photos paints the settings canvas in a container tone so the grouped list
+        // container reads as a distinct surface; semantic role only (docs/ui-design.md).
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         topBar = {
             LargeTopAppBar(
@@ -128,146 +130,160 @@ fun SettingsScreen(onBack: () -> Unit) {
                 .semantics { testTag = "settings-screen" }
                 .padding(horizontal = 16.dp),
         ) {
-            // Card stack: one rounded card per setting, tight 2dp gutters (Photos
-            // geometry: 216px-tall cards at 480dpi = 72dp, 6px = 2dp gaps).
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                SettingsCard {
-                    RowText(
-                        headline = stringResource(R.string.theme_title),
-                    )
-                    // Connected button group per docs/ui-design.md (stable API since
-                    // material3 1.5.0); three fixed options, so no overflow indicator.
-                    // Photos dictates card chrome, not the selection control: the
-                    // group's silhouette keeps the three-way choice self-contained
-                    // inside the trailing slot at phone width.
-                    ConnectedGroupScope {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                        ) {
-                            ThemeMode.entries.forEachIndexed { index, mode ->
-                                ToggleButton(
-                                    checked = settings.theme == mode,
-                                    onCheckedChange = { viewModel.setTheme(mode) },
-                                    shapes = when (index) {
-                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                        ThemeMode.entries.lastIndex ->
-                                            ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                    },
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .semantics {
-                                            testTag = "theme-${mode.name.lowercase()}"
-                                            role = Role.RadioButton
+            // Grouped list: ONE rounded container wraps the whole settings list —
+            // only the outer bounds are rounded; rows are square-edged and
+            // separated by thin full-width dividers, no gutters (Photos pattern,
+            // user observation 2026-12-21). Row height 72dp (216px at 480dpi).
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column {
+                    SettingsRow {
+                        RowText(
+                            headline = stringResource(R.string.theme_title),
+                        )
+                        // Connected button group per docs/ui-design.md (stable API since
+                        // material3 1.5.0); three fixed options, so no overflow indicator.
+                        // Photos dictates the list chrome, not the selection control: the
+                        // group's silhouette keeps the three-way choice self-contained
+                        // inside the trailing slot at phone width.
+                        ConnectedGroupScope {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                            ) {
+                                ThemeMode.entries.forEachIndexed { index, mode ->
+                                    ToggleButton(
+                                        checked = settings.theme == mode,
+                                        onCheckedChange = { viewModel.setTheme(mode) },
+                                        shapes = when (index) {
+                                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                            ThemeMode.entries.lastIndex ->
+                                                ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                                         },
-                                ) {
-                                    Text(stringResource(mode.labelRes()))
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Value-row pattern kept from the current design (user decision
-                // 2026-12-21): trailing indicator of the current selection, row tap
-                // opens the single-choice dialog; the row height never moves when
-                // the selection changes.
-                SettingsCard(
-                    onClick = { shareDialogOpen = true },
-                    modifier = Modifier.semantics { testTag = "share-row" },
-                ) {
-                    RowText(
-                        headline = stringResource(R.string.share_title),
-                        supporting = stringResource(R.string.share_supporting),
-                    )
-                    Text(
-                        stringResource(settings.shareInMode.labelRes()),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.semantics { testTag = "share-indicator" },
-                    )
-                }
-                if (shareDialogOpen) {
-                    // M3 single-choice dialog: radio rows, select-to-apply-and-close.
-                    AlertDialog(
-                        onDismissRequest = { shareDialogOpen = false },
-                        // Select-to-apply-and-close: no confirm button needed.
-                        confirmButton = {},
-                        title = { Text(stringResource(R.string.share_title)) },
-                        text = {
-                            Column {
-                                ShareInMode.entries.forEach { mode ->
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier
-                                            .fillMaxWidth()
                                             .minimumInteractiveComponentSize()
-                                            .semantics(mergeDescendants = true) {
-                                                testTag = "share-${mode.name.lowercase()}"
+                                            .semantics {
+                                                testTag = "theme-${mode.name.lowercase()}"
                                                 role = Role.RadioButton
-                                            }
-                                            .clickable {
-                                                viewModel.setShareInMode(mode)
-                                                shareDialogOpen = false
                                             },
                                     ) {
-                                        RadioButton(
-                                            selected = settings.shareInMode == mode,
-                                            onClick = null,
-                                        )
                                         Text(stringResource(mode.labelRes()))
                                     }
                                 }
                             }
-                        },
-                    )
-                }
-
-                SettingsCard {
-                    RowText(
-                        headline = stringResource(R.string.keyboard_title),
-                        supporting = stringResource(
-                            if (keyboardEnabled) R.string.onboarding_enabled
-                            else R.string.onboarding_disabled,
-                        ),
-                    )
-                    Button(
-                        onClick = {
-                            val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
-                            val sink = SettingsScreenHooks.intentSink
-                            if (sink != null) sink(intent) else activity.startActivity(intent)
-                        },
-                        enabled = !keyboardEnabled,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .semantics { testTag = "enable-keyboard" },
-                    ) {
-                        Text(stringResource(R.string.enable_keyboard))
+                        }
                     }
-                }
 
-                if (BuildConfig.DEBUG) {
-                    SettingsCard {
-                        RowText(headline = stringResource(R.string.developer_title))
-                        TextButton(
+                    HorizontalDivider()
+
+                    // Value-row pattern kept from the current design (user decision
+                    // 2026-12-21): trailing indicator of the current selection, row tap
+                    // opens the single-choice dialog; the row height never moves when
+                    // the selection changes.
+                    SettingsRow(
+                        onClick = { shareDialogOpen = true },
+                        modifier = Modifier.semantics { testTag = "share-row" },
+                    ) {
+                        RowText(
+                            headline = stringResource(R.string.share_title),
+                            supporting = stringResource(R.string.share_supporting),
+                        )
+                        Text(
+                            stringResource(settings.shareInMode.labelRes()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.semantics { testTag = "share-indicator" },
+                        )
+                    }
+
+                    HorizontalDivider()
+
+                    SettingsRow {
+                        RowText(
+                            headline = stringResource(R.string.keyboard_title),
+                            supporting = stringResource(
+                                if (keyboardEnabled) R.string.onboarding_enabled
+                                else R.string.onboarding_disabled,
+                            ),
+                        )
+                        Button(
                             onClick = {
-                                seedScope.launch {
-                                    val count = DebugSeeder.seed(
-                                        activity, koin.get<LibraryRepository>()
-                                    )
-                                    snackbarHostState.showSnackbar(
-                                        activity.getString(R.string.seed_demo_result, count),
-                                    )
-                                }
+                                val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
+                                val sink = SettingsScreenHooks.intentSink
+                                if (sink != null) sink(intent) else activity.startActivity(intent)
                             },
+                            enabled = !keyboardEnabled,
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
-                                .semantics { testTag = "seed-demo" },
+                                .semantics { testTag = "enable-keyboard" },
                         ) {
-                            Text(stringResource(R.string.seed_demo))
+                            Text(stringResource(R.string.enable_keyboard))
+                        }
+                    }
+
+                    if (BuildConfig.DEBUG) {
+                        HorizontalDivider()
+                        SettingsRow {
+                            RowText(headline = stringResource(R.string.developer_title))
+                            TextButton(
+                                onClick = {
+                                    seedScope.launch {
+                                        val count = DebugSeeder.seed(
+                                            activity, koin.get<LibraryRepository>()
+                                        )
+                                        snackbarHostState.showSnackbar(
+                                            activity.getString(R.string.seed_demo_result, count),
+                                        )
+                                    }
+                                },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .semantics { testTag = "seed-demo" },
+                            ) {
+                                Text(stringResource(R.string.seed_demo))
+                            }
                         }
                     }
                 }
+            }
+
+            if (shareDialogOpen) {
+                // M3 single-choice dialog: radio rows, select-to-apply-and-close.
+                AlertDialog(
+                    onDismissRequest = { shareDialogOpen = false },
+                    // Select-to-apply-and-close: no confirm button needed.
+                    confirmButton = {},
+                    title = { Text(stringResource(R.string.share_title)) },
+                    text = {
+                        Column {
+                            ShareInMode.entries.forEach { mode ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .minimumInteractiveComponentSize()
+                                        .semantics(mergeDescendants = true) {
+                                            testTag = "share-${mode.name.lowercase()}"
+                                            role = Role.RadioButton
+                                        }
+                                        .clickable {
+                                            viewModel.setShareInMode(mode)
+                                            shareDialogOpen = false
+                                        },
+                                ) {
+                                    RadioButton(
+                                        selected = settings.shareInMode == mode,
+                                        onClick = null,
+                                    )
+                                    Text(stringResource(mode.labelRes()))
+                                }
+                            }
+                        }
+                    },
+                )
             }
 
             // Photos footer anatomy (tmp/photos_02_main_settings.png): plain text
@@ -312,36 +328,30 @@ fun SettingsScreen(onBack: () -> Unit) {
 }
 
 /**
- * One settings card: rounded container surface on the tinted canvas, 72dp minimum
- * row height (Photos: 216px at 480dpi), 16dp inner margins. [onClick] makes the
- * whole card the tap target (48dp floor guaranteed by the height).
+ * One settings row inside the grouped list container: square edges (the container's
+ * rounded outer bounds and the inter-row dividers carry the separation), 72dp
+ * minimum row height (Photos: 216px at 480dpi), 16dp inner margins. [onClick] makes
+ * the whole row the tap target (48dp floor guaranteed by the height).
  */
 @Composable
-private fun SettingsCard(
+private fun SettingsRow(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.medium,
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 72.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            content = content,
-        )
-    }
+            .heightIn(min = 72.dp)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        content = content,
+    )
 }
 
-/** Headline + optional supporting text filling the leading side of a card row. */
+/** Headline + optional supporting text filling the leading side of a list row. */
 @Composable
 private fun RowScope.RowText(headline: String, supporting: String? = null) {
     Column(modifier = Modifier.weight(1f)) {
