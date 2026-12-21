@@ -24,8 +24,9 @@
 | Screen shell | `Scaffold(containerColor, topBar, snackbarHost, floatingActionButton)`; tint the canvas `colorScheme.surfaceContainerLow` so grouped containers read as distinct surfaces |
 | Settings-style screen, large title | `LargeTopAppBar(title, navigationIcon)` |
 | Content screen with actions | `CenterAlignedTopAppBar(title, actions)` |
-| Grouped settings list | ONE `Surface(color = colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium)` wrapping all rows; `HorizontalDivider()` between rows; rows ≥72dp; 16dp side margins; only outer bounds rounded (Google Photos pattern) |
+| Settings-style list | Per-row card pattern (shipped in 5f24439 after user iteration): each row is its own `Surface(color = colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium)` on the tinted canvas; ~2dp canvas-colored gaps between cards (`Arrangement.spacedBy(2.dp)`); section labels OUTSIDE the cards on the canvas between groups; NO hairlines/dividers inside cards (rejected in iteration — separation reads as shape/edge, spacing-only grouping was also rejected); rows ≥72dp, 16dp side margins. Exception: a short section may share ONE card across its rows with 2–4dp internal spacing (About section). Grouped single-container lists remain for other list types where this guide names them |
 | Settings row anatomy | headline `bodyLarge` + supporting `bodyMedium` (`onSurfaceVariant`) + trailing control; whole row is the tap target |
+| Link inside a settings card | Underlined `Text` (`colorScheme.primary`, `textDecoration = TextDecoration.Underline`, `bodyMedium`) + `Modifier.clickable`; tap target is the link, not the row (About GitHub entry) |
 | Primary contextual action | `ExtendedFloatingActionButton(onClick)` with `Icon` + `Text` |
 | Search | `OutlinedTextField(singleLine = true, label, value, onValueChange)` atop the screen |
 | Reorderable image grid | `LazyVerticalGrid` + `itemsIndexed` + `rememberReorderableLazyGridState` / `ReorderableItem` (sh.calvin.reorderable) |
@@ -77,7 +78,7 @@ Feedback hierarchy (skill): inline state < component state < transient message <
 
 | Pattern | File |
 |---|---|
-| Grouped settings list (tinted canvas + single rounded container + dividers) | `app/src/main/kotlin/app/reactum/ui/settings/SettingsScreen.kt` |
+| Per-row card settings list (tinted canvas, 2dp gaps, labels on canvas; About = one shared card with underlined link) | `app/src/main/kotlin/app/reactum/ui/settings/SettingsScreen.kt` |
 | Connected `ToggleButton` group in trailing slot (local `standard()` motion) | same |
 | Share-mode radio dialog (select-to-apply-and-close) | same |
 | Dynamic color + `MotionScheme.expressive()` theme | `app/src/main/kotlin/app/reactum/ui/theme/Theme.kt` |
