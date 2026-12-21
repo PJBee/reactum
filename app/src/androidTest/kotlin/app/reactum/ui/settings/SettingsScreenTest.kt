@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -94,33 +95,25 @@ class SettingsScreenTest {
 
     @Test
     fun shareModeRoundTrips() {
-        runBlocking {
-            openSettings()
-            // Short labels on the connected ToggleButton group; the explanation for
-            // the current selection renders as helper text below the group.
-            rule.onNodeWithText("Review").assertExists()
-            rule.onNode(hasTestTag("share-review")).performClick()
-            rule.waitForIdle()
-            assertEquals(ShareInMode.REVIEW, pollShare())
-            assertEquals(
-                ToggleableState.On,
-                rule.onNode(hasTestTag("share-review"))
-                    .fetchSemanticsNode()
-                    .config[SemanticsProperties.ToggleableState],
-            )
-            rule.onNodeWithText("Asks for confirmation before importing").assertExists()
-            rule.onNode(hasTestTag("share-quick")).performClick()
-            rule.waitForIdle()
-            assertEquals(ShareInMode.QUICK, pollShare())
-            assertEquals(
-                ToggleableState.On,
-                rule.onNode(hasTestTag("share-quick"))
-                    .fetchSemanticsNode()
-                    .config[SemanticsProperties.ToggleableState],
-            )
-            rule.onNodeWithText("Quick").assertExists()
-            rule.onNodeWithText("Imports images immediately").assertExists()
-        }
+        openSettings()
+        // Clock-pattern row: indicator shows the current selection; tapping the row
+        // opens the single-choice dialog.
+        // Trailing-slot content is merged by ListItem; the tag lives in the unmerged tree.
+        rule.onNodeWithTag("share-indicator", useUnmergedTree = true).assertExists()
+        rule.onNode(hasTestTag("share-row")).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Edit").assertExists()
+        rule.onNode(hasTestTag("share-review")).performClick()
+        rule.waitForIdle()
+        assertEquals(ShareInMode.REVIEW, pollShare())
+        // Selection closes the dialog and moves the indicator.
+        rule.onNodeWithText("Edit").assertExists()
+        rule.onNode(hasTestTag("share-row")).performClick()
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("share-quick")).performClick()
+        rule.waitForIdle()
+        assertEquals(ShareInMode.QUICK, pollShare())
+        rule.onNodeWithText("Quick").assertExists()
     }
 
     @Test
@@ -140,7 +133,9 @@ class SettingsScreenTest {
         var data: android.net.Uri? = null
         SettingsScreenHooks.intentSink = { data = it.data }
         openSettings()
-        rule.onNode(hasTestTag("about-version")).assertExists()
+        // The version text lives in ListItem's supporting slot, which the list
+        // merges for TalkBack; the tag is only visible in the unmerged tree.
+        rule.onNodeWithTag("about-version", useUnmergedTree = true).assertExists()
         rule.onNode(hasTestTag("about-github")).performClick()
         assertEquals("https://github.com/PJBee/reactum", data?.toString())
     }

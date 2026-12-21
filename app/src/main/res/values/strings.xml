@@ -12,7 +12,7 @@
     <string name="developer_title">Developer</string>
     <string name="about_title">About</string>
     <string name="import_images">Import images</string>
-    <string name="import_review_title">Review import</string>
+    <string name="import_review_title">Edit import</string>
     <string name="import_name_label">Name</string>
     <string name="import_tags_label">Tags (comma-separated)</string>
     <string name="import_confirm">Import</string>
@@ -32,9 +32,8 @@
     <string name="theme_dark">Dark</string>
     <string name="share_title">Import from other apps</string>
     <string name="share_quick">Quick</string>
-    <string name="share_review">Review</string>
-    <string name="share_quick_helper">Imports images immediately</string>
-    <string name="share_review_helper">Asks for confirmation before importing</string>
+    <string name="share_review">Edit</string>
+    <string name="share_supporting">Choose how shared images are imported</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_github">github.com/PJBee/reactum</string>
     <string name="about_github_url" translatable="false">https://github.com/PJBee/reactum</string>
