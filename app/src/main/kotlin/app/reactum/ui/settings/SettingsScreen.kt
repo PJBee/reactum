@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
@@ -170,6 +171,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                             }
                         }
                     }
+                    RowSeparator()
 
                     SectionHeader(stringResource(R.string.settings_section_import))
                     // One tap target per row (spec tmp/settings-row-spec.md): the whole row
@@ -187,6 +189,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                             testTag = "share-indicator",
                         )
                     }
+                    RowSeparator()
 
                     // §7 persistent inline state. The row IS its section: a header repeating
                     // its own headline is redundant, so it stands alone between groups with
@@ -218,6 +221,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                             ),
                         )
                     }
+                    RowSeparator()
 
                     if (BuildConfig.DEBUG) {
                         SectionHeader(stringResource(R.string.developer_title))
@@ -243,6 +247,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                             }
                         }
                     }
+                    RowSeparator()
 
                     SectionHeader(stringResource(R.string.about_title))
                     SettingsRow {
@@ -254,6 +259,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                             valueStyle = MaterialTheme.typography.bodySmall,
                         )
                     }
+                    RowSeparator()
                     val githubUrl = stringResource(R.string.about_github_url)
                     SettingsRow(
                         modifier = Modifier.semantics { testTag = "about-github" },
@@ -315,6 +321,22 @@ private fun SectionHeader(label: String) {
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp),
+    )
+}
+
+/**
+ * Hairline between rows inside the grouped container. Anatomy measured from the captures
+ * (tmp/ui-research/settings-rows/): Google Photos' notifications list draws 1dp lines inset
+ * 16dp from both edges; Android 16 system Settings separates rows by card gaps instead, and
+ * the M3 ListItem reference separates items with HorizontalDivider. Inset to the text column
+ * keeps the line inside the rounded container without touching its edges; outlineVariant is
+ * the M3 divider role (divider color default).
+ */
+@Composable
+private fun RowSeparator() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        color = MaterialTheme.colorScheme.outlineVariant,
     )
 }
 
