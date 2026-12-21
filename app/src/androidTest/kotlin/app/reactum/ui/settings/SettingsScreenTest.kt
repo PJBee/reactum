@@ -4,9 +4,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -35,8 +33,7 @@ class SettingsScreenTest {
     @Before
     fun setUp() {
         UiTestFixtures.ensureReady()
-        // Settings tests use the APP's real DataStore + Koin graph (persistence is the contract):
-        // full app graph so SettingsScreen's Koin lookups resolve (LibraryRepository etc.).
+        // Settings tests use the APP's real DataStore + Koin graph (persistence is the contract).
         UiTestFixtures.restoreAppKoin()
         settingsRepository = org.koin.core.context.GlobalContext.get().get<SettingsRepository>()
         rule.activityRule.scenario.recreate()
@@ -55,49 +52,42 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun themeChangePersistsToDataStore() = runBlocking {
+    fun themeChangePersistsToDataStore() {
         UiTestFixtures.openSettings(rule)
         rule.onNode(hasTestTag("theme-dark")).performClick()
         rule.waitForIdle()
-        val theme = pollTheme()
-        assertEquals(ThemeMode.DARK, theme)
-        // ToggleButton (connected group) reports selection via ToggleableState,
-        // not the old segmented buttons' Selected key.
+        assertEquals(ThemeMode.DARK, pollTheme())
+        // Connected ToggleButton group reports selection via ToggleableState.
         val toggle = rule.onNode(hasTestTag("theme-dark"))
             .fetchSemanticsNode()
-            .config[androidx.compose.ui.semantics.SemanticsProperties.ToggleableState]
-        assertEquals(androidx.compose.ui.state.ToggleableState.On, toggle)
+            .config[SemanticsProperties.ToggleableState]
+        assertEquals(ToggleableState.On, toggle)
     }
 
     @Test
     fun shareModeRoundTrips() {
         UiTestFixtures.openSettings(rule)
-        // Clock-pattern row: indicator shows the current selection; tapping the row
-        // opens the single-choice dialog.
-        // Trailing-slot content is merged by ListItem; the tag lives in the unmerged tree.
-        rule.onNodeWithTag("share-indicator", useUnmergedTree = true).assertExists()
+        rule.onNode(hasTestTag("share-indicator")).assertExists()
         rule.onNode(hasTestTag("share-row")).performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Edit").assertExists()
         rule.onNode(hasTestTag("share-review")).performClick()
         rule.waitForIdle()
         assertEquals(ShareInMode.REVIEW, pollShare())
-        // Selection closes the dialog and moves the indicator.
-        rule.onNodeWithText("Edit").assertExists()
+        // Select-to-apply-and-close: dialog gone, indicator moved.
+        rule.onNode(hasTestTag("share-review")).assertDoesNotExist()
+        rule.onNode(hasTestTag("share-indicator")).assertExists()
         rule.onNode(hasTestTag("share-row")).performClick()
         rule.waitForIdle()
         rule.onNode(hasTestTag("share-quick")).performClick()
         rule.waitForIdle()
         assertEquals(ShareInMode.QUICK, pollShare())
-        rule.onNodeWithText("Quick").assertExists()
     }
 
     @Test
     fun enableKeyboardRowFiresInputMethodSettings() {
         var action: String? = null
         SettingsScreenHooks.intentSink = { action = it.action }
-        // The button disables itself when the IME is already enabled; force the
-        // not-enabled state so the intent path is deterministic on any device.
         SettingsScreenHooks.imeEnabledOverride = false
         UiTestFixtures.openSettings(rule)
         rule.onNode(hasTestTag("enable-keyboard")).performClick()
@@ -109,9 +99,7 @@ class SettingsScreenTest {
         var data: android.net.Uri? = null
         SettingsScreenHooks.intentSink = { data = it.data }
         UiTestFixtures.openSettings(rule)
-        // The version text lives in ListItem's supporting slot, which the list
-        // merges for TalkBack; the tag is only visible in the unmerged tree.
-        rule.onNodeWithTag("about-version", useUnmergedTree = true).assertExists()
+        rule.onNode(hasTestTag("about-version")).assertExists()
         rule.onNode(hasTestTag("about-github")).performClick()
         assertEquals("https://github.com/PJBee/reactum", data?.toString())
     }

@@ -25,7 +25,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -34,13 +33,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -48,7 +48,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -74,14 +73,11 @@ object SettingsScreenHooks {
 }
 
 /**
- * Settings screen (spec §9), modeled on the Google Photos app settings
- * (evidence: tmp/photos_*.png, 2026-12-21): a tinted screen background carrying a
- * single rounded container that wraps the whole settings list (72dp-tall one-line
- * rows separated by thin full-width dividers, 16dp side margins) — only the outer
- * bounds are rounded, per the Photos pattern; a large left-aligned display title
- * under the back arrow (Preferences-screen anatomy: headline + supporting, trailing
- * control, no leading icons), and a plain footer text block for version + link —
- * no card chrome around the about info.
+ * Settings, rebuilt from scratch on the M3 Expressive guide (docs/ui-design.md):
+ * tinted canvas + ONE grouped container per §2, section headers inside the container,
+ * connected ToggleButton theme group with local standard() motion (§1/§3), radio dialog
+ * for the single-choice import mode (§1), persistent inline IME state (§7), snackbar
+ * seed feedback (§7). TestTags and persistence semantics are the carry-over contract.
  */
 @Composable
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -104,8 +100,6 @@ fun SettingsScreen(onBack: () -> Unit) {
     var shareDialogOpen by remember { mutableStateOf(false) }
 
     Scaffold(
-        // Photos paints the settings canvas in a container tone so the grouped list
-        // container reads as a distinct surface; semantic role only (docs/ui-design.md).
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         topBar = {
             LargeTopAppBar(
@@ -130,28 +124,27 @@ fun SettingsScreen(onBack: () -> Unit) {
                 .semantics { testTag = "settings-screen" }
                 .padding(horizontal = 16.dp),
         ) {
-            // Grouped list: ONE rounded container wraps the whole settings list —
-            // only the outer bounds are rounded; rows are square-edged and
-            // separated by thin full-width dividers, no gutters (Photos pattern,
-            // user observation 2026-12-21). Row height 72dp (216px at 480dpi).
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column {
+                    SectionHeader(stringResource(R.string.settings_section_appearance))
                     SettingsRow {
-                        RowText(
-                            headline = stringResource(R.string.theme_title),
-                        )
-                        // Connected button group per docs/ui-design.md (stable API since
-                        // material3 1.5.0); three fixed options, so no overflow indicator.
-                        // Photos dictates the list chrome, not the selection control: the
-                        // group's silhouette keeps the three-way choice self-contained
-                        // inside the trailing slot at phone width.
-                        ConnectedGroupScope {
+                        RowText(headline = stringResource(R.string.theme_title))
+                        // §1: connected ToggleButton group for 3 fixed options; §3: local
+                        // standard() motion damps the expressive shape-morph overshoot.
+                        MaterialTheme(
+                            colorScheme = MaterialTheme.colorScheme,
+                            motionScheme = MotionScheme.standard(),
+                            shapes = MaterialTheme.shapes,
+                            typography = MaterialTheme.typography,
+                        ) {
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                                horizontalArrangement = Arrangement.spacedBy(
+                                    ButtonGroupDefaults.ConnectedSpaceBetween,
+                                ),
                             ) {
                                 ThemeMode.entries.forEachIndexed { index, mode ->
                                     ToggleButton(
@@ -161,7 +154,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                                             0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                                             ThemeMode.entries.lastIndex ->
                                                 ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                            else ->
+                                                ButtonGroupDefaults.connectedMiddleButtonShapes()
                                         },
                                         modifier = Modifier
                                             .minimumInteractiveComponentSize()
@@ -178,29 +172,34 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
 
                     HorizontalDivider()
-
-                    // Value-row pattern kept from the current design (user decision
-                    // 2026-12-21): trailing indicator of the current selection, row tap
-                    // opens the single-choice dialog; the row height never moves when
-                    // the selection changes.
-                    SettingsRow(
-                        onClick = { shareDialogOpen = true },
-                        modifier = Modifier.semantics { testTag = "share-row" },
-                    ) {
-                        RowText(
-                            headline = stringResource(R.string.share_title),
-                            supporting = stringResource(R.string.share_supporting),
-                        )
+                    SectionHeader(stringResource(R.string.settings_section_import))
+                    // Two adjacent tap zones (text side + indicator) so both testTags stay
+                    // in the merged tree; together they span the row.
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        SettingsRow(
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics { testTag = "share-row" },
+                            onClick = { shareDialogOpen = true },
+                        ) {
+                            RowText(
+                                headline = stringResource(R.string.share_title),
+                                supporting = stringResource(R.string.share_supporting),
+                            )
+                        }
                         Text(
                             stringResource(settings.shareInMode.labelRes()),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.semantics { testTag = "share-indicator" },
+                            modifier = Modifier
+                                .clickable { shareDialogOpen = true }
+                                .padding(end = 16.dp)
+                                .semantics { testTag = "share-indicator" },
                         )
                     }
 
                     HorizontalDivider()
-
+                    SectionHeader(stringResource(R.string.keyboard_title))
                     SettingsRow {
                         RowText(
                             headline = stringResource(R.string.keyboard_title),
@@ -209,6 +208,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                                 else R.string.onboarding_disabled,
                             ),
                         )
+                        // §7: persistent state — inline supporting text + disabled CTA, never a dialog.
                         Button(
                             onClick = {
                                 val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
@@ -247,92 +247,87 @@ fun SettingsScreen(onBack: () -> Unit) {
                             }
                         }
                     }
-                }
-            }
 
-            if (shareDialogOpen) {
-                // M3 single-choice dialog: radio rows, select-to-apply-and-close.
-                AlertDialog(
-                    onDismissRequest = { shareDialogOpen = false },
-                    // Select-to-apply-and-close: no confirm button needed.
-                    confirmButton = {},
-                    title = { Text(stringResource(R.string.share_title)) },
-                    text = {
-                        Column {
-                            ShareInMode.entries.forEach { mode ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .minimumInteractiveComponentSize()
-                                        .semantics(mergeDescendants = true) {
-                                            testTag = "share-${mode.name.lowercase()}"
-                                            role = Role.RadioButton
-                                        }
-                                        .clickable {
-                                            viewModel.setShareInMode(mode)
-                                            shareDialogOpen = false
-                                        },
-                                ) {
-                                    RadioButton(
-                                        selected = settings.shareInMode == mode,
-                                        onClick = null,
-                                    )
-                                    Text(stringResource(mode.labelRes()))
-                                }
-                            }
-                        }
-                    },
-                )
-            }
-
-            // Photos footer anatomy (tmp/photos_02_main_settings.png): plain text
-            // lines at the screen margin — "2026 github.com/PJBee/reactum" with
-            // the repo as an underlined link, then the version line. No card.
-            Column(
-                modifier = Modifier.padding(top = 24.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.about_year),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    HorizontalDivider()
+                    SectionHeader(stringResource(R.string.about_title))
+                    // Repo link is the tap target (whole text-side zone); version footnote
+                    // stays a visible, unmerged trailing node.
                     val githubUrl = stringResource(R.string.about_github_url)
-                    Text(
-                        stringResource(R.string.about_github),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textDecoration = TextDecoration.Underline,
-                        modifier = Modifier
-                            .padding(start = 4.dp)
-                            .semantics { testTag = "about-github" }
-                            .minimumInteractiveComponentSize()
-                            .clickable {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(githubUrl))
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        SettingsRow(
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics { testTag = "about-github" },
+                            onClick = {
+                                val intent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse(githubUrl),
+                                )
                                 val sink = SettingsScreenHooks.intentSink
                                 if (sink != null) sink(intent) else activity.startActivity(intent)
                             },
-                    )
+                        ) {
+                            RowText(headline = stringResource(R.string.about_github))
+                        }
+                        Text(
+                            stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .padding(end = 16.dp)
+                                .semantics { testTag = "about-version" },
+                        )
+                    }
                 }
-                Text(
-                    stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.semantics { testTag = "about-version" },
-                )
             }
         }
     }
+
+    if (shareDialogOpen) {
+        // §1: single-choice radio dialog — select-to-apply-and-close, no confirm button.
+        AlertDialog(
+            onDismissRequest = { shareDialogOpen = false },
+            confirmButton = {},
+            title = { Text(stringResource(R.string.share_title)) },
+            text = {
+                Column {
+                    ShareInMode.entries.forEach { mode ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .semantics(mergeDescendants = true) {
+                                    testTag = "share-${mode.name.lowercase()}"
+                                    role = Role.RadioButton
+                                }
+                                .clickable {
+                                    viewModel.setShareInMode(mode)
+                                    shareDialogOpen = false
+                                },
+                        ) {
+                            RadioButton(selected = settings.shareInMode == mode, onClick = null)
+                            Text(stringResource(mode.labelRes()))
+                        }
+                    }
+                }
+            },
+        )
+    }
 }
 
-/**
- * One settings row inside the grouped list container: square edges (the container's
- * rounded outer bounds and the inter-row dividers carry the separation), 72dp
- * minimum row height (Photos: 216px at 480dpi), 16dp inner margins. [onClick] makes
- * the whole row the tap target (48dp floor guaranteed by the height).
- */
+/** Section label inside the grouped container: small caps-quiet heading over its rows. */
+@Composable
+private fun SectionHeader(label: String) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+    )
+}
+
+/** Guide §2 row: ≥72dp, whole-row tap target when [onClick], headline/supporting/trailing. */
 @Composable
 private fun SettingsRow(
     modifier: Modifier = Modifier,
@@ -351,7 +346,6 @@ private fun SettingsRow(
     )
 }
 
-/** Headline + optional supporting text filling the leading side of a list row. */
 @Composable
 private fun RowScope.RowText(headline: String, supporting: String? = null) {
     Column(modifier = Modifier.weight(1f)) {
@@ -364,25 +358,6 @@ private fun RowScope.RowText(headline: String, supporting: String? = null) {
             )
         }
     }
-}
-
-/**
- * Runs a connected button group under standard motion. The expressive fastSpatial
- * spring (damping 0.6, stiffness 800) overshoots the selection shape morph, so a
- * picked button flashes its squared resting silhouette before settling into the
- * pill; standard (damping 0.9, stiffness 1400) settles it crisply, as the
- * reference connected-group implementations do. docs/ui-design.md allows
- * standard() for minimal bounce.
- */
-@Composable
-private fun ConnectedGroupScope(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = MaterialTheme.colorScheme,
-        motionScheme = MotionScheme.standard(),
-        shapes = MaterialTheme.shapes,
-        typography = MaterialTheme.typography,
-        content = content,
-    )
 }
 
 private fun ThemeMode.labelRes(): Int = when (this) {
