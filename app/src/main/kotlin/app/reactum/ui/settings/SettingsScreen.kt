@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -187,12 +188,16 @@ fun SettingsScreen(onBack: () -> Unit) {
                         )
                     }
 
-                    SectionHeader(stringResource(R.string.keyboard_title))
-                    // §7 persistent inline state. Enabling an IME is a system action the app
-                    // cannot perform (the Switch on the system's own IME row is privileged),
-                    // so the row navigates to input-method settings instead of faking a toggle.
+                    // §7 persistent inline state. The row IS its section: a header repeating
+                    // its own headline is redundant, so it stands alone between groups with
+                    // top padding matching the group rhythm (SectionHeader top = 20dp).
+                    // Enabling an IME is a system action the app cannot perform (the Switch
+                    // on the system's own IME row is privileged), so the row navigates to
+                    // input-method settings instead of faking a toggle.
                     SettingsRow(
-                        modifier = Modifier.semantics { testTag = "enable-keyboard" },
+                        modifier = Modifier
+                            .padding(top = 20.dp)
+                            .semantics { testTag = "enable-keyboard" },
                         onClick = {
                             val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
                             val sink = SettingsScreenHooks.intentSink
@@ -215,8 +220,10 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
 
                     if (BuildConfig.DEBUG) {
+                        SectionHeader(stringResource(R.string.developer_title))
+                        // Action row per spec §3: headline left, trailing TextButton.
                         SettingsRow {
-                            RowText(headline = stringResource(R.string.developer_title))
+                            RowText(headline = stringResource(R.string.seed_demo))
                             TextButton(
                                 onClick = {
                                     seedScope.launch {
@@ -232,7 +239,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                                     .minimumInteractiveComponentSize()
                                     .semantics { testTag = "seed-demo" },
                             ) {
-                                Text(stringResource(R.string.seed_demo))
+                                Text(stringResource(R.string.seed_demo_action))
                             }
                         }
                     }
@@ -244,6 +251,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                             value = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
                             testTag = "about-version",
                             showChevron = false,
+                            valueStyle = MaterialTheme.typography.bodySmall,
                         )
                     }
                     val githubUrl = stringResource(R.string.about_github_url)
@@ -354,11 +362,12 @@ private fun RowScope.RowTrailingValue(
     value: String? = null,
     testTag: String? = null,
     showChevron: Boolean = true,
+    valueStyle: TextStyle = MaterialTheme.typography.bodyMedium,
 ) {
     if (value != null) {
         Text(
             value,
-            style = MaterialTheme.typography.bodyMedium,
+            style = valueStyle,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = if (testTag != null) {
                 Modifier.semantics { this.testTag = testTag }
