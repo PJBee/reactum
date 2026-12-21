@@ -8,30 +8,56 @@ import kotlinx.coroutines.flow.first
 import java.io.File
 
 /**
- * Debug-only seeder: copies the `assets/seed_images` directory into private storage and imports them
- * through the normal repository pipeline. Idempotent by file name; no-op outside debug builds.
+ * Debug-only seeder: copies the `assets/seed_images` directory into private storage, imports them
+ * through the normal repository pipeline, and applies the [MANIFEST] metadata (display name +
+ * flat tags, restored from the old branch's SeedTestData seeder). Idempotent by display name;
+ * no-op outside debug builds.
  */
 object DebugSeeder {
 
     const val DIR = "seed_images"
     private const val PROVIDER_AUTHORITY = "app.reactum.filesystem"
 
+    /** Display names the seeder writes; used by tests for self-hygiene cleanup. */
+    val displayNames: Set<String>
+        get() = MANIFEST.mapTo(mutableSetOf()) { it.displayName }
+
+    private data class SeedEntry(val asset: String, val displayName: String, val tags: List<String>)
+
+    private val MANIFEST = listOf(
+        SeedEntry("chang.gif", "Chang", listOf("Reaction")),
+        SeedEntry("doge.jpg", "Doge", listOf("Meme", "Classic")),
+        SeedEntry("firstworld.jpg", "First World Problems", listOf("Meme")),
+        SeedEntry("fry.jpg", "Not Sure If", listOf("Meme", "Reaction")),
+        SeedEntry("larry.gif", "Larry David", listOf("Reaction")),
+        SeedEntry("michael.gif", "Michael Scott \"No\"", listOf("Reaction")),
+        SeedEntry("perry.gif", "Perry", emptyList()),
+        SeedEntry("rogers.gif", "Rogers", emptyList()),
+        SeedEntry("smart.jpg", "Roll Safe", listOf("Meme", "Reaction")),
+        SeedEntry("spongemock.jpg", "Mocking SpongeBob", listOf("Meme", "Reaction")),
+    )
+
     suspend fun seed(context: Context, repository: LibraryRepository): Int {
         if (!BuildConfig.DEBUG) return 0
-        val names = context.assets.list(DIR)?.sorted() ?: return 0
+        val assetNames = context.assets.list(DIR)?.toSet() ?: return 0
+        val entries = MANIFEST.filter { it.asset in assetNames }
         val existing = repository.observeLibrary().first().map { it.image.name }.toSet()
-        val missing = names.filter { it !in existing }
+        val missing = entries.filter { it.displayName !in existing }
         if (missing.isEmpty()) return 0
         val dir = File(context.cacheDir, "images").apply { mkdirs() }
-        val uris = missing.map { name ->
-            val file = File(dir, name)
-            context.assets.open("$DIR/$name").use { input ->
+        val uris = missing.map { entry ->
+            val file = File(dir, entry.asset)
+            context.assets.open("$DIR/${entry.asset}").use { input ->
                 file.outputStream().use { output -> input.copyTo(output) }
             }
-            name to FileProvider.getUriForFile(context, PROVIDER_AUTHORITY, file)
+            entry to FileProvider.getUriForFile(context, PROVIDER_AUTHORITY, file)
         }
         val byUri = uris.associate { it.second to it.first }
-        repository.import(uris.map { it.second }) { uri -> byUri[uri] }
+        val ids = repository.import(uris.map { it.second }) { uri -> byUri[uri]?.displayName }
+        ids.forEachIndexed { index, id ->
+            val tags = uris[index].first.tags
+            if (tags.isNotEmpty()) repository.setTags(id, tags)
+        }
         return missing.size
     }
 }
