@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
+import app.reactum.data.LibraryRepository
 import app.reactum.data.import.ImageImporter
 import app.reactum.data.prefs.SettingsRepository
 import app.reactum.data.prefs.ShareInMode
@@ -32,17 +33,20 @@ class ShareReceiveActivity : ComponentActivity() {
             return
         }
         val importer = ImageImporter(getKoin().get())
+        val repository = getKoin().get<LibraryRepository>()
         lifecycleScope.launch {
-            val mode = SettingsRepository(settingsDataStore).settings.first().shareInMode
-            when (mode) {
+            val settings = SettingsRepository(settingsDataStore).settings.first()
+            when (settings.shareInMode) {
                 ShareInMode.QUICK -> {
                     importer.importFrom(listOf(uri), ShareInMode.QUICK, nameOverride = dateName())
                     finish()
                 }
                 ShareInMode.REVIEW -> {
+                    val allTags = repository.observeTags().first().map { it.name }
                     setContent {
-                        ReactumTheme(app.reactum.data.prefs.ThemeMode.SYSTEM) {
+                        ReactumTheme(settings.theme) {
                             ImportDialog(
+                                allTags = allTags,
                                 onConfirm = { name, tags ->
                                     lifecycleScope.launch {
                                         importer.importFrom(

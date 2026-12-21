@@ -28,6 +28,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Content host for createComposeRule()-based composable tests; inert in production. -->
+        <activity
+            android:name="androidx.activity.ComponentActivity"
+            android:exported="false" />
+
         <provider
             android:name=".provider.LibraryProvider"
             android:authorities="com.reactum.library"

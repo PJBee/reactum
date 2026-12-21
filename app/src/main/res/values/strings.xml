@@ -14,7 +14,7 @@
     <string name="import_images">Import images</string>
     <string name="import_review_title">Edit import</string>
     <string name="import_name_label">Name</string>
-    <string name="import_tags_label">Tags (comma-separated)</string>
+    <string name="import_new_tag_label">New tag</string>
     <string name="import_confirm">Import</string>
     <string name="manage_tags">Manage tags</string>
     <string name="edit_name_label">Name</string>

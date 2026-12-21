@@ -2,6 +2,12 @@ package app.reactum.ui.import
 
 import android.content.Context
 import android.content.Intent
+import android.view.WindowInsetsController
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -9,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.reactum.data.db.LibraryDatabase
 import app.reactum.data.prefs.SettingsRepository
 import app.reactum.data.prefs.ShareInMode
+import app.reactum.data.prefs.ThemeMode
 import app.reactum.data.prefs.settingsDataStore
 import androidx.room.Room
 import kotlinx.coroutines.flow.first
@@ -29,6 +36,9 @@ class ShareReceiveTest {
     private val db: LibraryDatabase by lazy {
         Room.databaseBuilder(context, LibraryDatabase::class.java, "reactum.db").build()
     }
+
+    @get:org.junit.Rule
+    val composeRule = createComposeRule()
 
     private val pngBytes: ByteArray
         get() = Base64.getDecoder().decode(PNG_BASE64)
@@ -73,6 +83,60 @@ class ShareReceiveTest {
         val count = runBlocking { db.imageDao().observeAll().first().size }
         assertEquals(0, count)
         clearLibrary()
+    }
+
+    /** Guide §1: existing library tags are chips; the free-text field adds new ones on confirm. */
+    @Test
+    fun importDialogChipsAndNewTagMergeOnConfirm() {
+        var captured: Pair<String, List<String>>? = null
+        composeRule.setContent {
+            ImportDialog(
+                allTags = listOf("pets", "memes"),
+                onConfirm = { name, tags -> captured = name to tags },
+                onDismiss = {},
+            )
+        }
+        composeRule.onNode(hasTestTag("import-tag-chip-pets")).performClick()
+        composeRule.onNode(hasTestTag("import-new-tag")).performTextInput("funny")
+        composeRule.onNodeWithText("Import").performClick()
+        assertEquals(listOf("pets", "funny"), captured?.second)
+    }
+
+    /** The review dialog must render under the user's saved theme, not a hardcoded one. */
+    @Test
+    fun reviewDialogHonorsThemeSetting() {
+        val repo = SettingsRepository(context.settingsDataStore)
+        runBlocking {
+            repo.setShareInMode(ShareInMode.REVIEW)
+            repo.setTheme(ThemeMode.DARK)
+        }
+        val darkFlag = pollSystemUiLightFlag(expectLight = false)
+        assertTrue("dark theme must clear LIGHT_STATUS_BARS, got $darkFlag", !darkFlag)
+        runBlocking { repo.setTheme(ThemeMode.LIGHT) }
+        val lightFlag = pollSystemUiLightFlag(expectLight = true)
+        assertTrue("light theme must set LIGHT_STATUS_BARS, got $lightFlag", lightFlag)
+        runBlocking { repo.setTheme(ThemeMode.SYSTEM) }
+        clearLibrary()
+    }
+
+    /**
+     * Dark UI → light glyphs → APPEARANCE_LIGHT_STATUS_BARS cleared (Theme.kt SideEffect).
+     * Read via WindowInsetsController: decorView.systemUiVisibility is a deprecated stub on API 36.
+     */
+    private fun pollSystemUiLightFlag(expectLight: Boolean): Boolean {
+        var seen = !expectLight
+        repeat(30) {
+            ActivityScenario.launch<ShareReceiveActivity>(shareIntent()).use { scenario ->
+                scenario.onActivity { act ->
+                    val appearance = act.window.insetsController?.systemBarsAppearance ?: 0
+                    val light = appearance and WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS != 0
+                    if (light == expectLight) seen = light
+                }
+            }
+            if (seen == expectLight) return seen
+            Thread.sleep(100)
+        }
+        return seen
     }
 
     private fun pollName(): String? {
