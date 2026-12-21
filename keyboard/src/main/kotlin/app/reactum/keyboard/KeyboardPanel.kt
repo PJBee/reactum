@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.ExitToApp
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,7 +63,6 @@ fun KeyboardPanel(
     onImageTap: (ImageMeta) -> Unit,
     onBackspace: () -> Unit,
     onOpenApp: () -> Unit,
-    onSwitchIme: () -> Unit,
 ) {
     val context = LocalContext.current
     MaterialTheme(
@@ -121,20 +119,43 @@ fun KeyboardPanel(
                             }
                         }
                     }
-                    else -> {
-                        KeyboardTagChips(tags = tags, activeTag = activeTag, onTagSelected = onTagSelected)
-                        if (loading) {
+                else -> {
+                    if (loading) {
                             KeyboardSkeleton(modifier = Modifier.heightIn(max = KEY_GRID_MAX_HEIGHT))
                         } else {
                             KeyboardGrid(images = images, onImageTap = onImageTap, modifier = Modifier.heightIn(max = KEY_GRID_MAX_HEIGHT))
                         }
                     }
                 }
-                ActionRow(
-                    onBackspace = onBackspace,
-                    onOpenApp = onOpenApp,
-                    onSwitchIme = onSwitchIme,
-                )
+            // Single bottom row: open-app left, tag chips center, backspace right.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(
+                    onClick = onOpenApp,
+                    modifier = Modifier.semantics { testTag = "action-open-app" },
+                ) {
+                    Icon(
+                        Icons.Filled.ExitToApp,
+                        contentDescription = stringResource(R.string.open_app),
+                    )
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    KeyboardTagChips(tags = tags, activeTag = activeTag, onTagSelected = onTagSelected)
+                }
+                IconButton(
+                    onClick = onBackspace,
+                    modifier = Modifier.semantics { testTag = "action-backspace" },
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.Backspace,
+                        contentDescription = stringResource(R.string.action_backspace),
+                    )
+                }
+            }
             }
         }
     }
@@ -237,25 +258,3 @@ private fun KeyboardSkeleton(modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-fun ActionRow(
-    onBackspace: () -> Unit,
-    onOpenApp: () -> Unit,
-    onSwitchIme: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBackspace, modifier = Modifier.semantics { testTag = "action-backspace" }) {
-            Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = stringResource(R.string.action_backspace))
-        }
-        IconButton(onClick = onOpenApp, modifier = Modifier.semantics { testTag = "action-open-app" }) {
-            Icon(Icons.Filled.ExitToApp, contentDescription = stringResource(R.string.open_app))
-        }
-        IconButton(onClick = onSwitchIme, modifier = Modifier.semantics { testTag = "action-switch-ime" }) {
-            Icon(Icons.Filled.Language, contentDescription = stringResource(R.string.switch_ime))
-        }
-    }
-}

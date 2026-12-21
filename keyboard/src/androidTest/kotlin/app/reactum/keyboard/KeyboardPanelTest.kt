@@ -72,7 +72,6 @@ class KeyboardPanelTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = {},
-                onSwitchIme = {},
             )
         }
         rule.onNode(hasTestTag("tag-chip-pets")).performClick()
@@ -96,7 +95,6 @@ class KeyboardPanelTest {
                 onImageTap = { tapped += it.name },
                 onBackspace = {},
                 onOpenApp = {},
-                onSwitchIme = {},
             )
         }
         rule.onNode(hasContentDescription("b.png")).performClick()
@@ -116,7 +114,6 @@ class KeyboardPanelTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = {},
-                onSwitchIme = {},
             )
         }
         rule.onNode(hasTestTag("disabled-message")).assertExists()
@@ -139,7 +136,6 @@ class KeyboardPanelTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = { opened++ },
-                onSwitchIme = {},
             )
         }
         rule.onNodeWithText("No images yet — add some in the Reactum app").assertExists()
@@ -160,7 +156,6 @@ class KeyboardPanelTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = {},
-                onSwitchIme = {},
             )
         }
         rule.onNode(hasTestTag("grid-skeleton")).assertExists()

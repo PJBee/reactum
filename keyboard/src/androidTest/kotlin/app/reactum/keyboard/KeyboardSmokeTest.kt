@@ -73,7 +73,6 @@ class KeyboardSmokeTest {
                 onImageTap = { taps++ },
                 onBackspace = {},
                 onOpenApp = {},
-                onSwitchIme = {},
             )
         }
         rule.onNode(hasTestTag("disabled-message")).assertExists()
@@ -96,7 +95,6 @@ class KeyboardSmokeTest {
                 onImageTap = { taps++ },
                 onBackspace = {},
                 onOpenApp = {},
-                onSwitchIme = {},
             )
         }
         rule.onNode(hasContentDescription("seed.png")).performClick()
@@ -117,7 +115,6 @@ class KeyboardSmokeTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = { opened++ },
-                onSwitchIme = {},
             )
         }
         rule.onNode(hasTestTag("open-app-empty")).performClick()

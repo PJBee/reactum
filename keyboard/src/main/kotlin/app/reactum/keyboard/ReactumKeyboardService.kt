@@ -168,7 +168,6 @@ class ReactumKeyboardService : InputMethodService() {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
             },
-            onSwitchIme = { switchToNextInputMethod(false) },
         )
     }
 
