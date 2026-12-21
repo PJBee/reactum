@@ -298,3 +298,16 @@ User taps image ──► keyboard: mime check (from onStartInputView cache)
 | R5 | Signing-key mismatch between `:app` and `:keyboard` breaks the signature permission | Phase 1 exit criterion + shared signing config; documented release requirement (§4) |
 | R6 | Large libraries → slow provider queries | Cursor batching, `limit` in `SourceQuery`, tag-filtered queries instead of full-table scans |
 | R7 | Preview panel consumes keyboard-height space on small screens (Library screen) | Fixed bottom panel with constrained height; library list scrolls above it; minor layout risk only |
+
+---
+
+## 15. UI Rewrite Phases (branch `ui-rewrite`)
+
+Full rebuild of every UI surface against `docs/ui-design.md` (M3 Expressive); `:picker-ui` dissolves — `:keyboard` gets its own expressive IME grid surface, `:app` its own library grid, shared logic stays in `:core`. Data/provider/tests-data untouched; UI tests rewritten per screen in the same commit. Detail + per-screen contracts: `planning/ui-rewrite-plan.md`. Gate: per-phase screenshots approved by the user before the next phase; merge to `main` when all phases green.
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1 | Library + nav: LibraryScreen rewrite (tinted shell, AlertDialog bulk-delete, selection badges), app-local `ui/components` TagChipRow/SkeletonGrid | [ ] |
+| 2 | Onboarding/import/preview/tags/edit-sheet: strings + expressive CTAs, chip-based import dialog + theme fix, app-local preview grid + 48dp handle bar, tag manager grouped-list rebuild, edit-sheet pass | [ ] |
+| 3 | Settings rebuilt from scratch (behavior contracts only: testTags, persistence, dialog flow, IME state, seeder, About); prior Photos geometry is input, not constraint | [ ] |
+| 4 | Keyboard expressive IME grid surface (local chips/grid/skeleton, KeyboardPanelTest) + `:picker-ui` module dissolution (§2/§6/§9 picker-ui references above are superseded) | [ ] |
