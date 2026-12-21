@@ -138,10 +138,18 @@ fun ImageEditorSheet(
                             singleLine = true,
                         )
                     } else {
-                        Text(
-                            text = initialName,
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
+                        // Anchored read-only name: label above the value, same 64dp slot.
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = stringResource(R.string.edit_name_label),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = initialName,
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
                     }
                 }
                 Row(
