@@ -39,6 +39,7 @@
 - Pure-JVM unit tests (`:core`): `./gradlew :core:test`.
 - Instrumented tests (emulator required): `./gradlew :app:connectedDebugAndroidTest`, `./gradlew :picker-ui:connectedDebugAndroidTest`, `./gradlew :keyboard:connectedDebugAndroidTest`. Live per-test names while a suite runs: `adb logcat -s TestRunner:I` (runner logs `started:`/`finished:` per test); the on-screen UI storm is otherwise unlabelled. Connected runs UNINSTALL the tested APKs afterwards: re-seed the app (`adb install` app + androidTest APKs, then `am instrument -w -e class app.reactum.data.SeedTest app.reactum.test/androidx.test.runner.AndroidJUnitRunner`) and reinstall `keyboard-debug.apk` before IME work, or the IME disappears from the system keyboard list.
 - Debug APKs: `app/build/outputs/apk/debug/app-debug.apk`, `keyboard/build/outputs/apk/debug/keyboard-debug.apk`.
+- Scratch artifacts (screenshots, uiautomator dumps, extracted jars, one-off scripts) go in `tmp/` at the repo root (gitignored) — never `/tmp`.
 - Launch rule (companion app): `adb install -r app/build/outputs/apk/debug/app-debug.apk` then `adb shell monkey -p app.reactum -c android.intent.category.LAUNCHER 1`.
 - Signing: `:app` and `:keyboard` share one debug key by default; release reads gitignored `keystore.properties` (template `keystore.properties.example`), falling back to the debug key when absent.
 

@@ -95,3 +95,6 @@ keystore.properties
 
 # Superpowers execution workspace (scratch, recoverable from git log)
 .superpowers/
+
+# Agent scratch artifacts (screenshots, uiautomator dumps, extracted jars, one-off scripts)
+tmp/
