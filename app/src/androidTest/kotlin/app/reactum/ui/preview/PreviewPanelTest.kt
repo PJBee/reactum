@@ -10,7 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import app.reactum.MainActivity
-import app.reactum.data.db.ImageEntity
+import app.reactum.UiTestFixtures
 import app.reactum.data.db.LibraryDatabase
 import app.reactum.data.prefs.SettingsRepository
 import app.reactum.data.prefs.settingsDataStore
@@ -27,9 +27,6 @@ class PreviewPanelTest {
 
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
-    @org.junit.Before
-    fun skipOnboarding() = app.reactum.ui.SkipOnboarding.apply()
-
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
@@ -41,6 +38,7 @@ class PreviewPanelTest {
 
     @Before
     fun setUp() {
+        UiTestFixtures.ensureReady()
         runBlocking {
             SettingsRepository(context.settingsDataStore).setPreviewExpanded(false)
         }
@@ -51,22 +49,6 @@ class PreviewPanelTest {
         runBlocking {
             SettingsRepository(context.settingsDataStore).setPreviewExpanded(false)
         }
-    }
-
-    private fun seed(name: String, position: Int) = runBlocking {
-        db.imageDao().insert(
-            ImageEntity(
-                name = name,
-                relPath = "images/$name",
-                mimeType = "image/png",
-                widthPx = null,
-                heightPx = null,
-                sizeBytes = 1L,
-                position = position,
-                createdAt = 0L,
-                updatedAt = 0L,
-            ),
-        )
     }
 
     private fun collapseIfOpen() {
@@ -87,8 +69,8 @@ class PreviewPanelTest {
     @Test
     fun tapExpandsPanelRenderingLibraryImages() {
         collapseIfOpen()
-        seed("alpha.png", 1)
-        seed("beta.png", 2)
+        UiTestFixtures.seedImage(db, "alpha.png", 1)
+        UiTestFixtures.seedImage(db, "beta.png", 2)
         rule.waitForIdle()
         rule.onNode(hasTestTag("handle-bar-expand")).performClick()
         rule.onNode(hasTestTag("preview-panel")).assertExists()

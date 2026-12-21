@@ -1,6 +1,5 @@
 package app.reactum.ui.settings
 
-import android.content.Context
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -11,12 +10,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import app.reactum.MainActivity
+import app.reactum.UiTestFixtures
 import app.reactum.data.prefs.ShareInMode
 import app.reactum.data.prefs.SettingsRepository
 import app.reactum.data.prefs.ThemeMode
-import app.reactum.di.repoModule
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -25,62 +23,40 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.koin.android.ext.koin.androidContext
-import org.koin.core.context.startKoin
-import org.koin.core.context.stopKoin
-import org.koin.dsl.module
 
 @RunWith(AndroidJUnit4::class)
 class SettingsScreenTest {
 
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
-    @org.junit.Before
-    fun skipOnboarding() = app.reactum.ui.SkipOnboarding.apply()
 
-
-    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var settingsRepository: SettingsRepository
 
     @Before
     fun setUp() {
-        // Settings tests use the APP's real DataStore + Koin graph (persistence is the contract).
-        // Full app graph: SettingsScreen's Koin lookups must resolve (LibraryRepository etc.).
-        stopKoin()
-        startKoin {
-            androidContext(context)
-            modules(app.reactum.di.dbModule, repoModule, app.reactum.di.vmModule)
-        }
+        UiTestFixtures.ensureReady()
+        // Settings tests use the APP's real DataStore + Koin graph (persistence is the contract):
+        // full app graph so SettingsScreen's Koin lookups resolve (LibraryRepository etc.).
+        UiTestFixtures.restoreAppKoin()
         settingsRepository = org.koin.core.context.GlobalContext.get().get<SettingsRepository>()
-        SettingsScreenHooks.imeEnabledOverride = null
         rule.activityRule.scenario.recreate()
     }
 
     @After
     fun tearDown() {
-        SettingsScreenHooks.intentSink = null
-        SettingsScreenHooks.imeEnabledOverride = null
-        stopKoin()
-        startKoin {
-            androidContext(context)
-            modules(app.reactum.di.dbModule, repoModule, app.reactum.di.vmModule)
-        }
-    }
-
-    private fun openSettings() {
-        rule.onNodeWithContentDescription("Settings").performClick()
-        rule.onNode(hasTestTag("settings-screen")).assertExists()
+        UiTestFixtures.resetHooks()
+        UiTestFixtures.restoreAppKoin()
     }
 
     @Test
     fun seedDemoRowVisibleInDebugBuilds() {
-        openSettings()
+        UiTestFixtures.openSettings(rule)
         rule.onNodeWithText("Seed demo images").assertExists()
     }
 
     @Test
     fun themeChangePersistsToDataStore() = runBlocking {
-        openSettings()
+        UiTestFixtures.openSettings(rule)
         rule.onNode(hasTestTag("theme-dark")).performClick()
         rule.waitForIdle()
         val theme = pollTheme()
@@ -95,7 +71,7 @@ class SettingsScreenTest {
 
     @Test
     fun shareModeRoundTrips() {
-        openSettings()
+        UiTestFixtures.openSettings(rule)
         // Clock-pattern row: indicator shows the current selection; tapping the row
         // opens the single-choice dialog.
         // Trailing-slot content is merged by ListItem; the tag lives in the unmerged tree.
@@ -123,7 +99,7 @@ class SettingsScreenTest {
         // The button disables itself when the IME is already enabled; force the
         // not-enabled state so the intent path is deterministic on any device.
         SettingsScreenHooks.imeEnabledOverride = false
-        openSettings()
+        UiTestFixtures.openSettings(rule)
         rule.onNode(hasTestTag("enable-keyboard")).performClick()
         assertEquals(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS, action)
     }
@@ -132,7 +108,7 @@ class SettingsScreenTest {
     fun aboutSectionGithubLinkOpensRepo() {
         var data: android.net.Uri? = null
         SettingsScreenHooks.intentSink = { data = it.data }
-        openSettings()
+        UiTestFixtures.openSettings(rule)
         // The version text lives in ListItem's supporting slot, which the list
         // merges for TalkBack; the tag is only visible in the unmerged tree.
         rule.onNodeWithTag("about-version", useUnmergedTree = true).assertExists()
@@ -145,7 +121,7 @@ class SettingsScreenTest {
         var action: String? = null
         SettingsScreenHooks.intentSink = { action = it.action }
         SettingsScreenHooks.imeEnabledOverride = true
-        openSettings()
+        UiTestFixtures.openSettings(rule)
         rule.onNode(hasTestTag("enable-keyboard")).assertIsNotEnabled()
         rule.onNode(hasTestTag("enable-keyboard")).performClick()
         assertEquals(null, action)

@@ -6,8 +6,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import app.reactum.MainActivity
-import app.reactum.data.prefs.SettingsRepository
-import kotlinx.coroutines.runBlocking
+import app.reactum.UiTestFixtures
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -21,10 +20,7 @@ class LibraryRecreateTest {
     val rule = createAndroidComposeRule<MainActivity>()
 
     @Before
-    fun skipOnboarding() = runBlocking {
-        org.koin.core.context.GlobalContext.get()
-            .get<SettingsRepository>().setOnboardingDone(true)
-    }
+    fun setUp() = UiTestFixtures.ensureReady()
 
     @Test
     fun searchStateSurvivesRecreation() {

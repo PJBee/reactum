@@ -3,16 +3,12 @@ package app.reactum.ui.library
 import android.content.Context
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.reactum.MainActivity
+import app.reactum.UiTestFixtures
 import app.reactum.data.LibraryRepository
-import app.reactum.data.db.ImageEntity
 import app.reactum.data.db.LibraryDatabase
-import app.reactum.di.dbModule
-import app.reactum.di.repoModule
-import app.reactum.di.vmModule
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -21,19 +17,12 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.koin.android.ext.koin.androidContext
-import org.koin.core.context.startKoin
-import org.koin.core.context.stopKoin
-import org.koin.dsl.module
 
 @RunWith(AndroidJUnit4::class)
 class ReorderTest {
 
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
-    @org.junit.Before
-    fun skipOnboarding() = app.reactum.ui.SkipOnboarding.apply()
-
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var db: LibraryDatabase
@@ -41,62 +30,21 @@ class ReorderTest {
 
     @Before
     fun setUp() {
-        // Unique FILE db per test: in-memory DBs are keyed by class name (data leaks across
-        // tests) and closing them races live VM flows (pool-closed crashes). Files leak in the
-        // test device's data dir — acceptable for instrumentation tests.
-        db = Room.databaseBuilder(
-            context,
-            LibraryDatabase::class.java,
-            "reorder-test-${java.util.UUID.randomUUID()}",
-        ).build()
+        UiTestFixtures.ensureReady()
+        // Fresh DB state per test: isolated FILE db (see UiTestFixtures.useIsolatedDb).
+        db = UiTestFixtures.useIsolatedDb()
         repository = LibraryRepository(context, app.reactum.data.ImageStorage(context), db.imageDao(), db.tagDao())
-        stopKoin()
-        startKoin {
-            androidContext(context)
-            modules(
-                module {
-                    single { db }
-                    single { db.imageDao() }
-                    single { db.tagDao() }
-                },
-                repoModule,
-                vmModule,
-            )
-        }
         rule.activityRule.scenario.recreate()
     }
 
     @After
-    fun tearDown() {
-        stopKoin()
-        startKoin {
-            androidContext(context)
-            modules(dbModule, repoModule, vmModule)
-        }
-        // db intentionally NOT closed (see setUp)
-    }
-
-    private fun seed(name: String, position: Int): Long = runBlocking {
-        db.imageDao().insert(
-            ImageEntity(
-                name = name,
-                relPath = "images/$name",
-                mimeType = "image/png",
-                widthPx = null,
-                heightPx = null,
-                sizeBytes = 1L,
-                position = position,
-                createdAt = 0L,
-                updatedAt = 0L,
-            ),
-        )
-    }
+    fun tearDown() = UiTestFixtures.restoreAppKoin()
 
     @Test
     fun repositoryReorderRenumbersGapFreeAndPersists() = runBlocking {
-        val a = seed("a.png", 1)
-        val b = seed("b.png", 2)
-        val c = seed("c.png", 3)
+        val a = UiTestFixtures.seedImage(db, "a.png", 1)
+        val b = UiTestFixtures.seedImage(db, "b.png", 2)
+        val c = UiTestFixtures.seedImage(db, "c.png", 3)
 
         // move c to front: [c, a, b]
         repository.reorder(listOf(c, a, b))
@@ -112,9 +60,9 @@ class ReorderTest {
 
     @Test
     fun dragHandleOnEveryCell() {
-        seed("a.png", 1)
-        seed("b.png", 2)
-        seed("c.png", 3)
+        UiTestFixtures.seedImage(db, "a.png", 1)
+        UiTestFixtures.seedImage(db, "b.png", 2)
+        UiTestFixtures.seedImage(db, "c.png", 3)
         var count = 0
         var cells = 0
         repeat(50) {

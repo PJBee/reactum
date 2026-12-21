@@ -26,11 +26,14 @@ class OnboardingTest {
     private val repo: SettingsRepository
         get() = org.koin.core.context.GlobalContext.get().get()
 
+    // Onboarding IS the subject under test: flag management stays local (not the shared
+    // process-once fixture). @After leaves the app ONBOARDED so later UI classes — whose
+    // ensureReady() is process-once and won't re-set — still see the library screen.
     @Before
     fun resetFlag() = runBlocking { repo.setOnboardingDone(false) }
 
     @After
-    fun clearFlag() = runBlocking { repo.setOnboardingDone(false) }
+    fun restoreOnboarded() = runBlocking { repo.setOnboardingDone(true) }
 
     @Test
     fun ctasRenderAndDonePersistsFlag() {

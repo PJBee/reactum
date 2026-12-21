@@ -8,17 +8,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.reactum.MainActivity
-import app.reactum.data.db.ImageEntity
-import app.reactum.data.db.ImageTagCrossRef
+import app.reactum.UiTestFixtures
 import app.reactum.data.db.LibraryDatabase
-import app.reactum.data.db.TagEntity
-import app.reactum.di.dbModule
-import app.reactum.di.repoModule
-import app.reactum.di.vmModule
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -29,79 +23,26 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.koin.android.ext.koin.androidContext
-import org.koin.core.context.startKoin
-import org.koin.core.context.stopKoin
-import org.koin.dsl.module
 
 @RunWith(AndroidJUnit4::class)
 class EditSheetTest {
 
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
-    @org.junit.Before
-    fun skipOnboarding() = app.reactum.ui.SkipOnboarding.apply()
-
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var db: LibraryDatabase
 
     @Before
     fun setUp() {
-        // Unique FILE db per test: in-memory DBs are keyed by class name (data leaks across
-        // tests) and closing them races live VM flows (pool-closed crashes).
-        db = Room.databaseBuilder(
-            context,
-            LibraryDatabase::class.java,
-            "uitest-${java.util.UUID.randomUUID()}",
-        ).build()
-        stopKoin()
-        startKoin {
-            androidContext(context)
-            modules(
-                module {
-                    single { db }
-                    single { db.imageDao() }
-                    single { db.tagDao() }
-                },
-                repoModule,
-                vmModule,
-            )
-        }
+        UiTestFixtures.ensureReady()
+        // Fresh DB state per test: isolated FILE db (see UiTestFixtures.useIsolatedDb).
+        db = UiTestFixtures.useIsolatedDb()
         rule.activityRule.scenario.recreate()
     }
 
     @After
-    fun tearDown() {
-        stopKoin()
-        startKoin {
-            androidContext(context)
-            modules(dbModule, repoModule, vmModule)
-        }
-        // db intentionally NOT closed (see setUp)
-    }
-
-    private fun seedImage(name: String, tags: List<String> = emptyList()): Long = runBlocking {
-        val id = db.imageDao().insert(
-            ImageEntity(
-                name = name,
-                relPath = "images/$name",
-                mimeType = "image/png",
-                widthPx = null,
-                heightPx = null,
-                sizeBytes = 1L,
-                position = 1,
-                createdAt = 0L,
-                updatedAt = 0L,
-            ),
-        )
-        tags.forEach { tag ->
-            val tagId = db.tagDao().insert(TagEntity(name = tag)).takeIf { it != -1L }
-                ?: db.tagDao().getByName(tag)!!.id
-            db.imageDao().insertJunction(ImageTagCrossRef(id, tagId))
-        }
-        id
-    }
+    fun tearDown() = UiTestFixtures.restoreAppKoin()
 
     private fun openSheet() {
         rule.onNode(hasTestTag("image-cell")).performClick()
@@ -110,14 +51,14 @@ class EditSheetTest {
 
     @Test
     fun tapImageOpensSheetWithCurrentName() {
-        seedImage("sunset.png")
+        UiTestFixtures.seedImage(db, "sunset.png")
         openSheet()
         assertEquals("sunset.png", rule.onNode(hasTestTag("edit-name")).editableText())
     }
 
     @Test
     fun renamePersistsToRepository() {
-        val id = seedImage("sunset.png")
+        val id = UiTestFixtures.seedImage(db, "sunset.png")
         openSheet()
         rule.onNode(hasTestTag("edit-name"))
             .performSemanticsAction(SemanticsActions.SetText) {
@@ -140,7 +81,7 @@ class EditSheetTest {
 
     @Test
     fun togglingTagUpdatesImageTags() {
-        val id = seedImage("a.png", tags = listOf("pets"))
+        val id = UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
         openSheet()
         // "funny" exists? no — seed only "pets"; toggle "pets" OFF via chip, confirm
         rule.onNode(hasTestTag("edit-tag-chip-pets")).performClick()
@@ -152,7 +93,7 @@ class EditSheetTest {
 
     @Test
     fun creatingNewTagFromSheetAttachesIt() {
-        val id = seedImage("a.png")
+        val id = UiTestFixtures.seedImage(db, "a.png")
         openSheet()
         rule.onNode(hasTestTag("edit-new-tag")).performTextInput("funny")
         rule.waitForIdle()
@@ -173,7 +114,7 @@ class EditSheetTest {
 
     @Test
     fun deleteRemovesTheImage() {
-        val id = seedImage("a.png", tags = listOf("pets"))
+        val id = UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
         openSheet()
         rule.onNode(hasTestTag("edit-delete")).performClick()
         rule.onNode(hasTestTag("confirm-delete")).performSemanticsAction(SemanticsActions.OnClick)
