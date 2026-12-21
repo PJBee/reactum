@@ -3,6 +3,7 @@ package app.reactum.ui.library
 import android.net.Uri
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -99,21 +100,30 @@ fun ImageEditorSheet(
                     .fillMaxWidth()
                     .height(220.dp),
             )
-            if (editing) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { testTag = "edit-name" },
-                    label = { Text(stringResource(R.string.edit_name_label)) },
-                    singleLine = true,
-                )
-            } else {
-                Text(
-                    text = initialName,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+            // Name slot: fixed 64dp (measured OutlinedTextField height) in BOTH modes so the
+            // morph keeps the rhythm — info shows the name text in the same slot.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (editing) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { testTag = "edit-name" },
+                        label = { Text(stringResource(R.string.edit_name_label)) },
+                        singleLine = true,
+                    )
+                } else {
+                    Text(
+                        text = initialName,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
             }
             Row(
                 modifier = Modifier
