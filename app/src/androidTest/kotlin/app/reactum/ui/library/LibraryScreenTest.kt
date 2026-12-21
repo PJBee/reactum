@@ -83,16 +83,31 @@ class LibraryScreenTest {
         UiTestFixtures.seedImage(db, "a.png", 1, tags = listOf("pets"))
         UiTestFixtures.seedImage(db, "b.png", 2)
         UiTestFixtures.seedImage(db, "c.png", 3, tags = listOf("pets"))
-        rule.onNodeWithText("pets").performClick()
+        // Chip contract: testTag "tag-chip-$tag" (unchanged from picker-ui move).
+        rule.onNode(hasTestTag("tag-chip-pets")).performClick()
         rule.waitForIdle()
         assertEquals(listOf("a.png", "c.png"), cellNames())
     }
 
     @Test
-    fun emptyLibraryShowsEnableKeyboardAndImportButtons() {
+    fun emptyLibraryShowsHeroAndEnableKeyboardAndImportButtons() {
         rule.waitForIdle()
+        rule.onNodeWithText(rule.activity.getString(app.reactum.R.string.empty_library_hero)).assertIsDisplayed()
         rule.onNodeWithText("Enable Reactum keyboard").assertIsDisplayed()
         rule.onNodeWithText("Import images").assertIsDisplayed()
+    }
+
+    /** Guide §5/§7: selection must carry a non-color signal — a badge per selected cell. */
+    @Test
+    fun selectedCellsShowCheckBadgeMatchingSelectionCount() {
+        UiTestFixtures.seedImage(db, "a.png", 1)
+        UiTestFixtures.seedImage(db, "b.png", 2)
+        rule.onAllNodes(hasTestTag("image-cell"))[0].performTouchInput { longClick(center) }
+        rule.waitForIdle()
+        assertEquals(1, rule.onAllNodes(hasTestTag("cell-selected")).fetchSemanticsNodes().size)
+        rule.onAllNodes(hasTestTag("image-cell"))[1].performClick()
+        rule.waitForIdle()
+        assertEquals(2, rule.onAllNodes(hasTestTag("cell-selected")).fetchSemanticsNodes().size)
     }
 
     private fun pollRowsEmpty(id: Long): Boolean {
@@ -120,6 +135,7 @@ class LibraryScreenTest {
         rule.onAllNodes(hasTestTag("image-cell"))[0].performTouchInput { longClick(center) }
         rule.waitForIdle()
         rule.onAllNodes(hasTestTag("image-cell"))[1].performClick()
+        // Real AlertDialog (guide §2): confirm reached via its "confirm-delete" testTag.
         rule.onNode(hasTestTag("bulk-delete")).performClick()
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodes(hasTestTag("confirm-delete")).fetchSemanticsNodes().isNotEmpty()
@@ -133,6 +149,22 @@ class LibraryScreenTest {
         java.io.File(context.filesDir, "images/b.png").takeIf { it.exists() }?.let {
             fail("file not deleted: ${it.path}")
         }
+    }
+
+    /** Guide §2: dismissing the destructive confirm keeps the selection intact. */
+    @Test
+    fun bulkDeleteDialogCancelKeepsSelection() {
+        val a = UiTestFixtures.seedImageWithFile(db, "a.png", 1)
+        rule.onAllNodes(hasTestTag("image-cell"))[0].performTouchInput { longClick(center) }
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("bulk-delete")).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag("confirm-delete")).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("Cancel").performClick()
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("selection-count")).assertIsDisplayed()
+        assertTrue(runBlocking { db.imageDao().getById(a) } != null)
     }
 
     @Test

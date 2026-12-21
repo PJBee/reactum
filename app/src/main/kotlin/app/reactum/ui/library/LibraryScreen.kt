@@ -4,6 +4,10 @@ import android.content.Intent
 import android.os.Build
 import android.provider.MediaStore
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.BackHandler
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -17,66 +21,84 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.ui.graphics.Color
-import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.reactum.R
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyGridState
-import app.reactum.data.source.LocalLibrarySource
 import app.reactum.data.db.ImageEntityWithTags
-import app.reactum.pickerui.TagChipRow
+import app.reactum.data.prefs.AppSettings
+import app.reactum.data.prefs.SettingsRepository
+import app.reactum.data.source.LocalLibrarySource
+import app.reactum.ui.components.SkeletonGrid
+import app.reactum.ui.components.TagChipRow
+import app.reactum.ui.preview.HandleBar
+import app.reactum.ui.preview.PreviewPanel
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 
 @Composable
 private fun SelectionToolbar(count: Int, onDelete: () -> Unit, onExit: () -> Unit) {
+    val resources = LocalContext.current.resources
+    val countText = remember(count) {
+        resources.getQuantityString(R.plurals.selected_count, count, count)
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "$count selected",
+            text = countText,
+            style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.semantics { testTag = "selection-count" },
         )
         Row {
@@ -102,91 +124,67 @@ object LibraryScreenHooks {
 /** Library management screen: grid (position ASC), search, tag filter, Import FAB, empty state. */
 @Composable
 fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val activity = checkNotNull(androidx.activity.compose.LocalActivity.current)
+    val context = LocalContext.current
+    val activity = checkNotNull(LocalActivity.current)
     val koin = activity.getKoin()
-    val viewModel: LibraryViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
-        factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+    val viewModel: LibraryViewModel = viewModel(
+        factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+            override fun <T : ViewModel> create(modelClass: Class<T>): T =
                 LibraryViewModel(koin.get(), koin.get()) as T
         },
     )
     val state by viewModel.state.collectAsState()
     val editingId by viewModel.editingId.collectAsState()
-    val settingsRepository = remember { activity.getKoin().get<app.reactum.data.prefs.SettingsRepository>() }
-    val settings by settingsRepository.settings.collectAsState(initial = app.reactum.data.prefs.AppSettings())
+    val settingsRepository = remember { koin.get<SettingsRepository>() }
+    val settings by settingsRepository.settings.collectAsState(initial = AppSettings())
     val previewExpanded = settings.previewExpanded
-    val expandPreview: () -> Unit = {
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-            settingsRepository.setPreviewExpanded(true)
-        }
-        Unit
-    }
-    val collapsePreview: () -> Unit = {
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-            settingsRepository.setPreviewExpanded(false)
-        }
-        Unit
-    }
-    androidx.activity.compose.BackHandler(enabled = previewExpanded) { collapsePreview() }
-    val pickLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments(),
+    val scope = rememberCoroutineScope()
+    val expandPreview: () -> Unit = { scope.launch { settingsRepository.setPreviewExpanded(true) } }
+    val collapsePreview: () -> Unit = { scope.launch { settingsRepository.setPreviewExpanded(false) } }
+    BackHandler(enabled = previewExpanded) { collapsePreview() }
+    val pickLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris -> viewModel.onPicked(uris) }
     val snackbarHostState = remember { SnackbarHostState() }
     val importResult by viewModel.importResult.collectAsState()
     var pendingDelete by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(importResult) {
+    LaunchedEffect(importResult) {
         val result = importResult ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(
             activity.getString(R.string.import_result, result.first, result.second),
         )
     }
     if (pendingDelete) {
-        // In-hierarchy scrim: dialog windows are invisible to compose test rules,
-        // and this keeps the confirm deterministic (critique pass F1).
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.4f))
-                .clickable(interactionSource = null, indication = null) {},
-            contentAlignment = androidx.compose.ui.Alignment.Center,
-        ) {
-            Surface(
-                tonalElevation = 2.dp,
-                shape = MaterialTheme.shapes.extraLarge,
-                modifier = Modifier.padding(24.dp),
-            ) {
-                Column(
-                    Modifier.padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        androidx.compose.ui.platform.LocalContext.current.resources
-                            .getQuantityString(
-                                R.plurals.delete_confirm_bulk,
-                                state.selectedIds.size,
-                                state.selectedIds.size,
-                            ),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { pendingDelete = false }) {
-                            Text(stringResource(android.R.string.cancel))
-                        }
-                        TextButton(
-                            modifier = Modifier.semantics { testTag = "confirm-delete" },
-                            onClick = {
-                                pendingDelete = false
-                                viewModel.bulkDelete()
-                            },
-                        ) { Text(stringResource(R.string.action_delete)) }
-                    }
+        // Guide §2: destructive confirmations are real AlertDialogs (TextButton confirm/dismiss).
+        val count = state.selectedIds.size
+        AlertDialog(
+            onDismissRequest = { pendingDelete = false },
+            text = {
+                Text(
+                    context.resources.getQuantityString(R.plurals.delete_confirm_bulk, count, count),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    modifier = Modifier.semantics { testTag = "confirm-delete" },
+                    onClick = {
+                        pendingDelete = false
+                        viewModel.bulkDelete()
+                    },
+                ) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = false }) {
+                    Text(stringResource(android.R.string.cancel))
                 }
-            }
-        }
+            },
+        )
     }
 
     Scaffold(
+        // Guide §2: tinted canvas so grouped surfaces read as distinct.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
@@ -221,64 +219,65 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
                 .padding(padding)
                 .fillMaxSize(),
         ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = 28.dp),
-        ) {
-            SearchField(
-                query = state.query,
-                onQueryChange = viewModel::onSearch,
-            )
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Box(Modifier.weight(1f)) {
-                    TagChipRow(
-                        tags = state.tags,
-                        activeTag = state.activeTag,
-                        onTagSelected = viewModel::onTagSelected,
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = 28.dp),
+            ) {
+                SearchField(
+                    query = state.query,
+                    onQueryChange = viewModel::onSearch,
+                )
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Box(Modifier.weight(1f)) {
+                        TagChipRow(
+                            tags = state.tags,
+                            activeTag = state.activeTag,
+                            onTagSelected = viewModel::onTagSelected,
+                        )
+                    }
+                    IconButton(
+                        onClick = onOpenTags,
+                        modifier = Modifier.semantics { testTag = "manage-tags" },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Edit,
+                            contentDescription = stringResource(R.string.manage_tags),
+                        )
+                    }
+                }
+                if (state.multiSelect) {
+                    SelectionToolbar(
+                        count = state.selectedIds.size,
+                        onDelete = { pendingDelete = true },
+                        onExit = viewModel::exitMultiSelect,
                     )
                 }
-                IconButton(
-                    onClick = onOpenTags,
-                    modifier = Modifier.semantics { testTag = "manage-tags" },
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Edit,
-                        contentDescription = stringResource(R.string.manage_tags),
+                if (state.loading && state.images.isEmpty()) {
+                    SkeletonGrid()
+                } else if (state.images.isEmpty()) {
+                    EmptyState(onImport = { launchPickImages(context) })
+                } else {
+                    LibraryGrid(
+                        images = state.images,
+                        selectedIds = state.selectedIds,
+                        onImageTap = viewModel::onImageTap,
+                        onImageLongPress = viewModel::onImageLongPress,
+                        onReorder = viewModel::onReordered,
                     )
                 }
             }
-            if (state.multiSelect) {
-                SelectionToolbar(
-                    count = state.selectedIds.size,
-                    onDelete = { pendingDelete = true },
-                    onExit = viewModel::exitMultiSelect,
-                )
-            }
-            if (state.loading && state.images.isEmpty()) {
-                app.reactum.pickerui.SkeletonGrid()
-            } else if (state.images.isEmpty()) {
-                EmptyState(onImport = { launchPickImages(context) })
-            } else {
-                LibraryGrid(
-                    images = state.images,
-                    onImageTap = viewModel::onImageTap,
-                    onImageLongPress = viewModel::onImageLongPress,
-                    onReorder = viewModel::onReordered,
-                )
-            }
-        }
             if (previewExpanded) {
-                app.reactum.ui.preview.PreviewPanel(
+                PreviewPanel(
                     source = viewModel.previewSource,
                     tags = state.tags,
                     onCollapse = collapsePreview,
-                    modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
+                    modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
-            app.reactum.ui.preview.HandleBar(
+            HandleBar(
                 onExpand = expandPreview,
-                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
+                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
     }
@@ -338,11 +337,12 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
 @Composable
 private fun LibraryGrid(
     images: List<ImageEntityWithTags>,
+    selectedIds: Set<Long>,
     onImageTap: (Long) -> Unit,
     onImageLongPress: (Long) -> Unit,
     onReorder: (Int, Int) -> Unit,
 ) {
-    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val gridState = rememberLazyGridState()
     val reorderState = rememberReorderableLazyGridState(gridState) { from, to ->
         onReorder(from.index, to.index)
     }
@@ -375,12 +375,35 @@ private fun LibraryGrid(
                     )
                     Box(
                         modifier = Modifier
-                            .align(androidx.compose.ui.Alignment.BottomCenter)
+                            .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .height(20.dp)
                             .draggableHandle()
                             .semantics { testTag = "drag-handle" },
                     )
+                    // Guide §5: selection carries a non-color signal — a check badge per cell.
+                    if (row.image.id in selectedIds) {
+                        val selectedLabel = stringResource(R.string.cell_selected)
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(6.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                .semantics {
+                                    testTag = "cell-selected"
+                                    contentDescription = selectedLabel
+                                },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier
+                                    .padding(4.dp)
+                                    .size(16.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -389,12 +412,17 @@ private fun LibraryGrid(
 
 @Composable
 private fun EmptyState(onImport: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Text(
+            text = stringResource(R.string.empty_library_hero),
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(bottom = 16.dp),
+        )
         Button(
             onClick = {
                 val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)

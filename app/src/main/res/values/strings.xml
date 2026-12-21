@@ -57,4 +57,11 @@
     <string name="action_delete">Delete</string>
     <string name="onboarding_enabled">Reactum keyboard enabled</string>
     <string name="onboarding_disabled">Reactum keyboard not enabled yet</string>
+    <string name="all_label">All</string>
+    <string name="empty_library_hero">Your library is empty</string>
+    <string name="cell_selected">Selected</string>
+    <plurals name="selected_count">
+        <item quantity="one">%1$d image selected</item>
+        <item quantity="other">%1$d images selected</item>
+    </plurals>
 </resources>
