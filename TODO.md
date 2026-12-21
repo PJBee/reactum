@@ -15,3 +15,4 @@
 - [ ] Code review: unify test seed/navigation duplication into UiTestFixtures (RepositoryTest, DaoTest, LibraryScreenTest, etc.)
 - [ ] Code review: sweep fully-qualified inline references to imports across TagManagerScreen, SettingsScreenTest, ServiceSmokeTest, etc.
 - [ ] Code review: replace magic numbers/strings with shared constants (72.dp grid cell, WhileSubscribed timeout, image/*, pendingDelete!!, getParcelableExtra)
+- [ ] Linter setup: ktlint + detekt wired into build (ktlint_official style, max_line_length 120, fix-all-now sweep), AFTER UI rewrite completes (decided 2026-12-21)
