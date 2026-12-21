@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -14,6 +15,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,10 +47,10 @@ fun EditSheet(
     val selected = remember { mutableStateOf(image.tags.toMutableSet()) }
     var confirmDelete by remember { mutableStateOf(false) }
     if (confirmDelete) {
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { confirmDelete = false },
             confirmButton = {
-                androidx.compose.material3.TextButton(
+                TextButton(
                     modifier = Modifier.semantics { testTag = "confirm-delete" },
                     onClick = {
                         confirmDelete = false
@@ -57,7 +59,7 @@ fun EditSheet(
                 ) { Text(stringResource(R.string.action_delete)) }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { confirmDelete = false }) {
+                TextButton(onClick = { confirmDelete = false }) {
                     Text(stringResource(android.R.string.cancel))
                 }
             },
@@ -115,19 +117,25 @@ fun EditSheet(
                     onClick = {
                         onSave(name.trim(), (selected.value + newTag.trim()).filter(String::isNotEmpty))
                     },
-                    modifier = Modifier.semantics { testTag = "edit-confirm" },
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .semantics { testTag = "edit-confirm" },
                 ) {
                     Text(stringResource(R.string.edit_confirm))
                 }
                 TextButton(
                     onClick = onDismiss,
-                    modifier = Modifier.semantics { testTag = "edit-cancel" },
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .semantics { testTag = "edit-cancel" },
                 ) {
                     Text(stringResource(android.R.string.cancel))
                 }
                 Button(
                     onClick = { confirmDelete = true },
-                    modifier = Modifier.semantics { testTag = "edit-delete" },
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .semantics { testTag = "edit-delete" },
                 ) {
                     Text(stringResource(R.string.edit_delete))
                 }
