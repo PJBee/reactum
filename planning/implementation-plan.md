@@ -57,6 +57,8 @@ graph TD
   pickerui --> core
 ```
 
+Note (Phase 4, §15): `:picker-ui` has been dissolved — `:keyboard` and `:app` each host their own grid surface; the table and diagram above describe the pre-rewrite architecture.
+
 Why `:core` is pure JVM:
 - The plug-in contract and models must stay Android-free so any image source (local provider today; Tenor/Giphy/Unsplash later) can be implemented, tested, and unit-tested on the JVM without Android dependencies (HoneyBoard precedent, research §1.1/§1.2).
 - Keeps both apps free of contract drift: one definition, two thin adapters.

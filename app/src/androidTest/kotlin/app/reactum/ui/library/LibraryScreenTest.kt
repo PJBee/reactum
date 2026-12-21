@@ -83,7 +83,7 @@ class LibraryScreenTest {
         UiTestFixtures.seedImage(db, "a.png", 1, tags = listOf("pets"))
         UiTestFixtures.seedImage(db, "b.png", 2)
         UiTestFixtures.seedImage(db, "c.png", 3, tags = listOf("pets"))
-        // Chip contract: testTag "tag-chip-$tag" (unchanged from picker-ui move).
+        // Chip contract: testTag "tag-chip-$tag" (unchanged app-local move).
         rule.onNode(hasTestTag("tag-chip-pets")).performClick()
         rule.waitForIdle()
         assertEquals(listOf("a.png", "c.png"), cellNames())

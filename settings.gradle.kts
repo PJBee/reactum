@@ -23,6 +23,5 @@ dependencyResolutionManagement {
 rootProject.name = "reactum"
 
 include(":core")
-include(":picker-ui")
 include(":keyboard")
 include(":app")
