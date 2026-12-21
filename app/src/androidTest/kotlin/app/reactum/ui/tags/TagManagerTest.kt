@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
@@ -45,6 +46,7 @@ class TagManagerTest {
 
     private fun openTagManager() {
         rule.onNode(hasTestTag("manage-tags")).performClick()
+        rule.onNodeWithText("Tags").assertExists()
         rule.onNode(hasTestTag("tag-row-pets")).assertExists()
     }
 
