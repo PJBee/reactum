@@ -1,6 +1,7 @@
 package app.reactum.ui.library
 
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -84,6 +85,22 @@ class ImageEditorSheetTest {
         rule.onNode(hasTestTag("edit-new-tag")).performTextInput("funny")
         rule.onNode(hasTestTag("edit-confirm")).performClick()
         assertEquals(listOf("funny"), pollTags(id, listOf("funny")))
+    }
+
+    /** The + button appends fresh selected chips; Save persists every added tag. */
+    @Test
+    fun addButtonAppendsSelectedChipsAndSavePersistsBoth() {
+        val id = UiTestFixtures.seedImage(db, "a.png")
+        openInfoSheet()
+        morphToEdit()
+        listOf("alpha", "beta").forEach { tag ->
+            rule.onNode(hasTestTag("edit-new-tag")).performTextInput(tag)
+            rule.onNode(hasTestTag("add-tag")).performClick()
+        }
+        rule.onNode(hasTestTag("edit-tag-chip-alpha")).assertIsSelected()
+        rule.onNode(hasTestTag("edit-tag-chip-beta")).assertIsSelected()
+        rule.onNode(hasTestTag("edit-confirm")).performClick()
+        assertEquals(listOf("alpha", "beta"), pollTags(id, listOf("alpha", "beta")))
     }
 
     @Test

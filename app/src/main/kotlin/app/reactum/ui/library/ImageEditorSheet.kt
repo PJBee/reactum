@@ -13,10 +13,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -64,6 +68,8 @@ fun ImageEditorSheet(
     var name by remember(mode) { mutableStateOf(initialName) }
     var newTag by remember(mode) { mutableStateOf("") }
     val selected = remember(mode) { mutableStateOf(initialTags.toMutableSet()) }
+    // Locally mutable tag list: the + button appends fresh chips (selected) in place.
+    var tags by remember(mode) { mutableStateOf(existingTags) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     if (confirmDelete && onDelete != null) {
@@ -144,7 +150,7 @@ fun ImageEditorSheet(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    existingTags.forEach { tag ->
+                    tags.forEach { tag ->
                         FilterChip(
                             selected = tag in selected.value,
                             onClick = {
@@ -168,6 +174,25 @@ fun ImageEditorSheet(
                             .semantics { testTag = "edit-new-tag" },
                         label = { Text(stringResource(R.string.edit_new_tag_label)) },
                         singleLine = true,
+                        trailingIcon = {
+                            IconButton(
+                                enabled = newTag.isNotBlank(),
+                                onClick = {
+                                    val added = newTag.trim()
+                                    if (added.isNotEmpty()) {
+                                        tags = tags + added
+                                        selected.value = selected.value.toMutableSet().apply { add(added) }
+                                        newTag = ""
+                                    }
+                                },
+                                modifier = Modifier.semantics { testTag = "add-tag" },
+                            ) {
+                                Icon(
+                                    Icons.Filled.Add,
+                                    contentDescription = stringResource(R.string.add_tag),
+                                )
+                            }
+                        },
                     )
                 }
             }

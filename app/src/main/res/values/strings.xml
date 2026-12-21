@@ -18,6 +18,7 @@
     <string name="manage_tags">Manage tags</string>
     <string name="edit_name_label">Name</string>
     <string name="edit_new_tag_label">New tag</string>
+    <string name="add_tag">Add tag</string>
     <string name="edit_confirm">Save</string>
     <string name="edit_action">Edit</string>
     <string name="edit_delete">Delete</string>
