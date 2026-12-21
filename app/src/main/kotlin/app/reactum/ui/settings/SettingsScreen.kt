@@ -22,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -110,62 +111,69 @@ fun SettingsScreen(onBack: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            SettingsSection(title = stringResource(R.string.theme_title)) {
+            SettingsSection(title = stringResource(R.string.theme_title), card = false) {
                 // Connected button group per docs/ui-design.md (stable API since
                 // material3 1.5.0); three fixed options, so no overflow indicator.
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    ThemeMode.entries.forEachIndexed { index, mode ->
-                        ToggleButton(
-                            checked = settings.theme == mode,
-                            onCheckedChange = { viewModel.setTheme(mode) },
-                            shapes = when (index) {
-                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                ThemeMode.entries.lastIndex ->
-                                    ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .minimumInteractiveComponentSize()
-                                .semantics {
-                                    testTag = "theme-${mode.name.lowercase()}"
-                                    role = Role.RadioButton
+                // On the screen background, like the reference implementations: a
+                // tonal card behind the group collides with the unselected container
+                // role (surfaceContainer) and hides the resting silhouette.
+                ConnectedGroupScope {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        ThemeMode.entries.forEachIndexed { index, mode ->
+                            ToggleButton(
+                                checked = settings.theme == mode,
+                                onCheckedChange = { viewModel.setTheme(mode) },
+                                shapes = when (index) {
+                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                    ThemeMode.entries.lastIndex ->
+                                        ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                                 },
-                        ) {
-                            Text(stringResource(mode.labelRes()))
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .semantics {
+                                        testTag = "theme-${mode.name.lowercase()}"
+                                        role = Role.RadioButton
+                                    },
+                            ) {
+                                Text(stringResource(mode.labelRes()))
+                            }
                         }
                     }
                 }
             }
 
-            SettingsSection(title = stringResource(R.string.share_title)) {
+            SettingsSection(title = stringResource(R.string.share_title), card = false) {
                 // Connected button group per docs/ui-design.md, same pattern as
                 // the theme selector; two fixed options, so no overflow indicator.
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    ShareInMode.entries.forEachIndexed { index, mode ->
-                        ToggleButton(
-                            checked = settings.shareInMode == mode,
-                            onCheckedChange = { viewModel.setShareInMode(mode) },
-                            shapes = if (index == 0) {
-                                ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            } else {
-                                ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .minimumInteractiveComponentSize()
-                                .semantics {
-                                    testTag = "share-${mode.name.lowercase()}"
-                                    role = Role.RadioButton
+                ConnectedGroupScope {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        ShareInMode.entries.forEachIndexed { index, mode ->
+                            ToggleButton(
+                                checked = settings.shareInMode == mode,
+                                onCheckedChange = { viewModel.setShareInMode(mode) },
+                                shapes = if (index == 0) {
+                                    ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                } else {
+                                    ButtonGroupDefaults.connectedTrailingButtonShapes()
                                 },
-                        ) {
-                            Text(stringResource(mode.labelRes()))
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .semantics {
+                                        testTag = "share-${mode.name.lowercase()}"
+                                        role = Role.RadioButton
+                                    },
+                            ) {
+                                Text(stringResource(mode.labelRes()))
+                            }
                         }
                     }
                 }
@@ -251,25 +259,52 @@ fun SettingsScreen(onBack: () -> Unit) {
 
 /** Titled section: header + tonal card, per the settings-critique grouping (F1). */
 @Composable
-private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun SettingsSection(
+    title: String,
+    card: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
         )
-        Surface(
-            tonalElevation = 2.dp,
-            shape = MaterialTheme.shapes.large,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                content = content,
-            )
+        if (card) {
+            Surface(
+                tonalElevation = 2.dp,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    content = content,
+                )
+            }
+        } else {
+            content()
         }
     }
+}
+
+/**
+ * Runs a connected button group under standard motion. The expressive fastSpatial
+ * spring (damping 0.6, stiffness 800) overshoots the selection shape morph, so a
+ * picked button flashes its squared resting silhouette before settling into the
+ * pill; standard (damping 0.9, stiffness 1400) settles it crisply, as the
+ * reference connected-group implementations do. docs/ui-design.md allows
+ * standard() for minimal bounce.
+ */
+@Composable
+private fun ConnectedGroupScope(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        motionScheme = MotionScheme.standard(),
+        shapes = MaterialTheme.shapes,
+        typography = MaterialTheme.typography,
+        content = content,
+    )
 }
 
 private fun ThemeMode.labelRes(): Int = when (this) {
