@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ime_subtype">Reactum</string>
+    <string name="all_label">All</string>
     <string name="disabled_message">Images can\'t be inserted here</string>
     <string name="empty_message">No images yet — add some in the Reactum app</string>
     <string name="open_app">Open Reactum app</string>
