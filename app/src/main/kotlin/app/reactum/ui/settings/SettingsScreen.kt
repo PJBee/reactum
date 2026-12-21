@@ -16,8 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -171,33 +171,34 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
 
                     SectionHeader(stringResource(R.string.settings_section_import))
-                    // Two adjacent tap zones (text side + indicator) so both testTags stay
-                    // in the merged tree; together they span the row.
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        SettingsRow(
-                            modifier = Modifier
-                                .weight(1f)
-                                .semantics { testTag = "share-row" },
-                            onClick = { shareDialogOpen = true },
-                        ) {
-                            RowText(
-                                headline = stringResource(R.string.share_title),
-                                supporting = stringResource(R.string.share_supporting),
-                            )
-                        }
-                        Text(
-                            stringResource(settings.shareInMode.labelRes()),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                                .clickable { shareDialogOpen = true }
-                                .padding(end = 16.dp)
-                                .semantics { testTag = "share-indicator" },
+                    // One tap target per row (spec tmp/settings-row-spec.md): the whole row
+                    // opens the radio dialog; value + chevron sit inside its centered box.
+                    SettingsRow(
+                        modifier = Modifier.semantics { testTag = "share-row" },
+                        onClick = { shareDialogOpen = true },
+                    ) {
+                        RowText(
+                            headline = stringResource(R.string.share_title),
+                            supporting = stringResource(R.string.share_supporting),
+                        )
+                        RowTrailingValue(
+                            value = stringResource(settings.shareInMode.labelRes()),
+                            testTag = "share-indicator",
                         )
                     }
 
                     SectionHeader(stringResource(R.string.keyboard_title))
-                    SettingsRow {
+                    // §7 persistent inline state. Enabling an IME is a system action the app
+                    // cannot perform (the Switch on the system's own IME row is privileged),
+                    // so the row navigates to input-method settings instead of faking a toggle.
+                    SettingsRow(
+                        modifier = Modifier.semantics { testTag = "enable-keyboard" },
+                        onClick = {
+                            val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
+                            val sink = SettingsScreenHooks.intentSink
+                            if (sink != null) sink(intent) else activity.startActivity(intent)
+                        },
+                    ) {
                         RowText(
                             headline = stringResource(R.string.keyboard_title),
                             supporting = stringResource(
@@ -205,20 +206,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                                 else R.string.onboarding_disabled,
                             ),
                         )
-                        // §7: persistent state — inline supporting text + disabled CTA, never a dialog.
-                        Button(
-                            onClick = {
-                                val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
-                                val sink = SettingsScreenHooks.intentSink
-                                if (sink != null) sink(intent) else activity.startActivity(intent)
-                            },
-                            enabled = !keyboardEnabled,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .semantics { testTag = "enable-keyboard" },
-                        ) {
-                            Text(stringResource(R.string.enable_keyboard))
-                        }
+                        RowTrailingValue(
+                            value = stringResource(
+                                if (keyboardEnabled) R.string.keyboard_status_enabled
+                                else R.string.keyboard_status_disabled,
+                            ),
+                        )
                     }
 
                     if (BuildConfig.DEBUG) {
@@ -245,33 +238,28 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
 
                     SectionHeader(stringResource(R.string.about_title))
-                    // Repo link is the tap target (whole text-side zone); version footnote
-                    // stays a visible, unmerged trailing node.
-                    val githubUrl = stringResource(R.string.about_github_url)
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        SettingsRow(
-                            modifier = Modifier
-                                .weight(1f)
-                                .semantics { testTag = "about-github" },
-                            onClick = {
-                                val intent = Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse(githubUrl),
-                                )
-                                val sink = SettingsScreenHooks.intentSink
-                                if (sink != null) sink(intent) else activity.startActivity(intent)
-                            },
-                        ) {
-                            RowText(headline = stringResource(R.string.about_github))
-                        }
-                        Text(
-                            stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .padding(end = 16.dp)
-                                .semantics { testTag = "about-version" },
+                    SettingsRow {
+                        RowText(headline = stringResource(R.string.app_name))
+                        RowTrailingValue(
+                            value = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                            testTag = "about-version",
+                            showChevron = false,
                         )
+                    }
+                    val githubUrl = stringResource(R.string.about_github_url)
+                    SettingsRow(
+                        modifier = Modifier.semantics { testTag = "about-github" },
+                        onClick = {
+                            val intent = Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse(githubUrl),
+                            )
+                            val sink = SettingsScreenHooks.intentSink
+                            if (sink != null) sink(intent) else activity.startActivity(intent)
+                        },
+                    ) {
+                        RowText(headline = stringResource(R.string.about_github))
+                        RowTrailingValue()
                     }
                 }
             }
@@ -352,6 +340,39 @@ private fun RowScope.RowText(headline: String, supporting: String? = null) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/**
+ * Trailing slot for tappable rows (spec: value-picker/nav anatomy): muted meta value and an
+ * optional decorative chevron, vertically centered by the row. M3 ListItem allows trailing
+ * meta text/icon; both captured real examples (system Settings, Google Photos) keep the
+ * value muted like supporting text.
+ */
+@Composable
+private fun RowScope.RowTrailingValue(
+    value: String? = null,
+    testTag: String? = null,
+    showChevron: Boolean = true,
+) {
+    if (value != null) {
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = if (testTag != null) {
+                Modifier.semantics { this.testTag = testTag }
+            } else {
+                Modifier
+            },
+        )
+    }
+    if (showChevron) {
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

@@ -9,6 +9,8 @@
     <string name="search_hint">Search</string>
     <string name="enable_keyboard">Enable Reactum keyboard</string>
     <string name="keyboard_title">Keyboard</string>
+    <string name="keyboard_status_enabled">Enabled</string>
+    <string name="keyboard_status_disabled">Not enabled</string>
     <string name="developer_title">Developer</string>
     <string name="about_title">About</string>
     <string name="import_images">Import images</string>

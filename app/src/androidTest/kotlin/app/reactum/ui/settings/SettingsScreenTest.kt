@@ -2,7 +2,6 @@ package app.reactum.ui.settings
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -67,7 +66,8 @@ class SettingsScreenTest {
     @Test
     fun shareModeRoundTrips() {
         UiTestFixtures.openSettings(rule)
-        rule.onNode(hasTestTag("share-indicator")).assertExists()
+        // Indicator lives inside the row's semantics subtree — find it unmerged.
+        rule.onNode(hasTestTag("share-indicator"), useUnmergedTree = true).assertExists()
         rule.onNode(hasTestTag("share-row")).performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Edit").assertExists()
@@ -76,7 +76,7 @@ class SettingsScreenTest {
         assertEquals(ShareInMode.REVIEW, pollShare())
         // Select-to-apply-and-close: dialog gone, indicator moved.
         rule.onNode(hasTestTag("share-review")).assertDoesNotExist()
-        rule.onNode(hasTestTag("share-indicator")).assertExists()
+        rule.onNode(hasTestTag("share-indicator"), useUnmergedTree = true).assertExists()
         rule.onNode(hasTestTag("share-row")).performClick()
         rule.waitForIdle()
         rule.onNode(hasTestTag("share-quick")).performClick()
@@ -105,14 +105,17 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun enableKeyboardDisabledWhenImeAlreadyEnabled() {
+    fun keyboardRowShowsEnabledStateWhenImeActive() {
         var action: String? = null
         SettingsScreenHooks.intentSink = { action = it.action }
         SettingsScreenHooks.imeEnabledOverride = true
         UiTestFixtures.openSettings(rule)
-        rule.onNode(hasTestTag("enable-keyboard")).assertIsNotEnabled()
+        // §7 inline state: supporting text + trailing value; the row navigates to system
+        // settings (an app cannot toggle its own IME — no dead disabled pill anymore).
+        rule.onNodeWithText("Reactum keyboard enabled").assertExists()
+        rule.onNodeWithText("Enabled").assertExists()
         rule.onNode(hasTestTag("enable-keyboard")).performClick()
-        assertEquals(null, action)
+        assertEquals(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS, action)
     }
 
     private fun pollTheme(): ThemeMode {
