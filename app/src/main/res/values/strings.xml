@@ -36,6 +36,8 @@
     <string name="share_quick_helper">Imports images immediately</string>
     <string name="share_review_helper">Asks for confirmation before importing</string>
     <string name="about_version">Version %1$s</string>
+    <string name="about_github">github.com/PJBee/reactum</string>
+    <string name="about_github_url" translatable="false">https://github.com/PJBee/reactum</string>
     <string name="preview_keyboard">Preview keyboard</string>
     <string name="preview_collapse">Collapse preview</string>
     <string name="preview_disabled">Preview only — open the keyboard to pick</string>

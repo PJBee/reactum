@@ -136,6 +136,16 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun aboutSectionGithubLinkOpensRepo() {
+        var data: android.net.Uri? = null
+        SettingsScreenHooks.intentSink = { data = it.data }
+        openSettings()
+        rule.onNode(hasTestTag("about-version")).assertExists()
+        rule.onNode(hasTestTag("about-github")).performClick()
+        assertEquals("https://github.com/PJBee/reactum", data?.toString())
+    }
+
+    @Test
     fun enableKeyboardDisabledWhenImeAlreadyEnabled() {
         var action: String? = null
         SettingsScreenHooks.intentSink = { action = it.action }

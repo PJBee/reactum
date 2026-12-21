@@ -1,8 +1,10 @@
 package app.reactum.ui.settings
 
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -223,11 +225,24 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
 
             SettingsSection(title = stringResource(R.string.about_title)) {
+                val githubUrl = stringResource(R.string.about_github_url)
                 Text(
                     text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.semantics { testTag = "about-version" },
+                )
+                Text(
+                    text = stringResource(R.string.about_github),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .semantics { testTag = "about-github" }
+                        .clickable {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(githubUrl))
+                            val sink = SettingsScreenHooks.intentSink
+                            if (sink != null) sink(intent) else activity.startActivity(intent)
+                        },
                 )
             }
         }
