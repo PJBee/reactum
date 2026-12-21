@@ -5,3 +5,13 @@
 - [x] UI rewrite Phase 2 — onboarding/import/preview/tags/edit-sheet (plan Task 2.1–2.5; gate: screenshots approved)
 - [ ] UI rewrite Phase 3 — settings rebuilt from scratch (plan Task 3.1; gate: screenshots approved)
 - [ ] UI rewrite Phase 4 — keyboard grid surface + picker-ui dissolution (plan Task 4.1–4.2; gate: screenshots approved, then merge `ui-rewrite` → main)
+- [ ] Code review: fix duplicate import + misindented AnimatedContent lambdas in ImageEditorSheet.kt
+- [ ] Code review: strip debug scaffolding (createdAtMs + Log.i calls) from ReactumKeyboardService.kt
+- [ ] Code review: delete dead FALLBACK_PROMPT/REJECTED_MESSAGE constants in InsertionController.kt
+- [ ] Code review: delete never-instantiated KeyboardLibrarySource adapter in LibraryClient.kt
+- [ ] Code review: delete picker-ui duplicates TagChipRow.kt/SkeletonGrid.kt in app/ui/components
+- [ ] Code review: remove 5 dead string entries from app strings.xml
+- [ ] Code review: fix misplaced KDoc in ImageGrid.kt and PreviewPanel.kt
+- [ ] Code review: unify test seed/navigation duplication into UiTestFixtures (RepositoryTest, DaoTest, LibraryScreenTest, etc.)
+- [ ] Code review: sweep fully-qualified inline references to imports across TagManagerScreen, SettingsScreenTest, ServiceSmokeTest, etc.
+- [ ] Code review: replace magic numbers/strings with shared constants (72.dp grid cell, WhileSubscribed timeout, image/*, pendingDelete!!, getParcelableExtra)
