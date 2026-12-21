@@ -31,8 +31,10 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="share_title">Import from other apps</string>
-    <string name="share_quick">Quick (import immediately)</string>
-    <string name="share_review">Review (confirm first)</string>
+    <string name="share_quick">Quick</string>
+    <string name="share_review">Review</string>
+    <string name="share_quick_helper">Imports images immediately</string>
+    <string name="share_review_helper">Asks for confirmation before importing</string>
     <string name="about_version">Version %1$s</string>
     <string name="preview_keyboard">Preview keyboard</string>
     <string name="preview_collapse">Collapse preview</string>

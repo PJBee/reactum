@@ -1,6 +1,8 @@
 package app.reactum.ui.settings
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -91,14 +93,34 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun shareModeRoundTrips() = runBlocking {
-        openSettings()
-        rule.onNode(hasTestTag("share-review")).performClick()
-        rule.waitForIdle()
-        assertEquals(ShareInMode.REVIEW, pollShare())
-        rule.onNode(hasTestTag("share-quick")).performClick()
-        rule.waitForIdle()
-        assertEquals(ShareInMode.QUICK, pollShare())
+    fun shareModeRoundTrips() {
+        runBlocking {
+            openSettings()
+            // Short labels on the connected ToggleButton group; the explanation for
+            // the current selection renders as helper text below the group.
+            rule.onNodeWithText("Review").assertExists()
+            rule.onNode(hasTestTag("share-review")).performClick()
+            rule.waitForIdle()
+            assertEquals(ShareInMode.REVIEW, pollShare())
+            assertEquals(
+                ToggleableState.On,
+                rule.onNode(hasTestTag("share-review"))
+                    .fetchSemanticsNode()
+                    .config[SemanticsProperties.ToggleableState],
+            )
+            rule.onNodeWithText("Asks for confirmation before importing").assertExists()
+            rule.onNode(hasTestTag("share-quick")).performClick()
+            rule.waitForIdle()
+            assertEquals(ShareInMode.QUICK, pollShare())
+            assertEquals(
+                ToggleableState.On,
+                rule.onNode(hasTestTag("share-quick"))
+                    .fetchSemanticsNode()
+                    .config[SemanticsProperties.ToggleableState],
+            )
+            rule.onNodeWithText("Quick").assertExists()
+            rule.onNodeWithText("Imports images immediately").assertExists()
+        }
     }
 
     @Test

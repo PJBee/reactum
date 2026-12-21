@@ -3,8 +3,6 @@ package app.reactum.ui.settings
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -12,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -24,7 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -37,9 +33,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -146,14 +140,38 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
 
             SettingsSection(title = stringResource(R.string.share_title)) {
-                ShareInMode.entries.forEach { mode ->
-                    RadioRow(
-                        selected = settings.shareInMode == mode,
-                        label = stringResource(mode.labelRes()),
-                        tag = "share-${mode.name.lowercase()}",
-                        onClick = { viewModel.setShareInMode(mode) },
-                    )
+                // Connected button group per docs/ui-design.md, same pattern as
+                // the theme selector; two fixed options, so no overflow indicator.
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    ShareInMode.entries.forEachIndexed { index, mode ->
+                        ToggleButton(
+                            checked = settings.shareInMode == mode,
+                            onCheckedChange = { viewModel.setShareInMode(mode) },
+                            shapes = if (index == 0) {
+                                ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            } else {
+                                ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .semantics {
+                                    testTag = "share-${mode.name.lowercase()}"
+                                    role = Role.RadioButton
+                                },
+                        ) {
+                            Text(stringResource(mode.labelRes()))
+                        }
+                    }
                 }
+                Text(
+                    text = stringResource(settings.shareInMode.helperRes()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             SettingsSection(title = stringResource(R.string.keyboard_title)) {
@@ -239,41 +257,6 @@ private fun SettingsSection(title: String, content: @Composable ColumnScope.() -
     }
 }
 
-/**
- * Full-width, label-tappable radio row (F2/F3): the whole row is the touch target,
- * text is center-aligned with the radio, and descendants merge into one labelled
- * semantics node. Selection background animates with the theme's effects spec (F10).
- */
-@Composable
-private fun RadioRow(
-    selected: Boolean,
-    label: String,
-    tag: String,
-    onClick: () -> Unit,
-) {
-    val backgroundColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.secondaryContainer
-        } else {
-            Color.Transparent
-        },
-        label = "radio-row-background",
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-    )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .minimumInteractiveComponentSize()
-            .background(backgroundColor)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics(mergeDescendants = true) { testTag = tag },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(text = label, style = MaterialTheme.typography.bodyLarge)
-    }
-}
-
 private fun ThemeMode.labelRes(): Int = when (this) {
     ThemeMode.SYSTEM -> R.string.theme_system
     ThemeMode.LIGHT -> R.string.theme_light
@@ -283,4 +266,9 @@ private fun ThemeMode.labelRes(): Int = when (this) {
 private fun ShareInMode.labelRes(): Int = when (this) {
     ShareInMode.QUICK -> R.string.share_quick
     ShareInMode.REVIEW -> R.string.share_review
+}
+
+private fun ShareInMode.helperRes(): Int = when (this) {
+    ShareInMode.QUICK -> R.string.share_quick_helper
+    ShareInMode.REVIEW -> R.string.share_review_helper
 }
