@@ -2,6 +2,8 @@ package app.reactum.ui.library
 
 import android.net.Uri
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,7 +87,11 @@ fun ImageEditorSheet(
         )
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -92,71 +99,84 @@ fun ImageEditorSheet(
                 .semantics { testTag = "info-sheet" },
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AsyncImage(
-                model = previewUri,
-                contentDescription = initialName.ifBlank { null },
-                contentScale = ContentScale.Fit,
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp),
-            )
-            // Name slot: fixed 64dp (measured OutlinedTextField height) in BOTH modes so the
-            // morph keeps the rhythm — info shows the name text in the same slot.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp),
-                contentAlignment = Alignment.CenterStart,
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (editing) {
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { testTag = "edit-name" },
-                        label = { Text(stringResource(R.string.edit_name_label)) },
-                        singleLine = true,
-                    )
-                } else {
-                    Text(
-                        text = initialName,
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                existingTags.forEach { tag ->
-                    FilterChip(
-                        selected = tag in selected.value,
-                        onClick = {
-                            if (!editing) return@FilterChip
-                            val next = selected.value.toMutableSet()
-                            if (!next.add(tag)) next.remove(tag)
-                            selected.value = next
-                        },
-                        enabled = editing,
-                        label = { Text(tag) },
-                        modifier = Modifier.semantics { testTag = "edit-tag-chip-$tag" },
-                    )
-                }
-            }
-            if (editing) {
-                OutlinedTextField(
-                    value = newTag,
-                    onValueChange = { newTag = it },
+                AsyncImage(
+                    model = previewUri,
+                    contentDescription = initialName.ifBlank { null },
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .semantics { testTag = "edit-new-tag" },
-                    label = { Text(stringResource(R.string.edit_new_tag_label)) },
-                    singleLine = true,
+                        .height(220.dp),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Name slot: fixed 64dp (measured OutlinedTextField height) in BOTH modes so the
+                // morph keeps the rhythm — info shows the name text in the same slot.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (editing) {
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = { name = it },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { testTag = "edit-name" },
+                            label = { Text(stringResource(R.string.edit_name_label)) },
+                            singleLine = true,
+                        )
+                    } else {
+                        Text(
+                            text = initialName,
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    existingTags.forEach { tag ->
+                        FilterChip(
+                            selected = tag in selected.value,
+                            onClick = {
+                                if (!editing) return@FilterChip
+                                val next = selected.value.toMutableSet()
+                                if (!next.add(tag)) next.remove(tag)
+                                selected.value = next
+                            },
+                            enabled = editing,
+                            label = { Text(tag) },
+                            modifier = Modifier.semantics { testTag = "edit-tag-chip-$tag" },
+                        )
+                    }
+                }
+                if (editing) {
+                    OutlinedTextField(
+                        value = newTag,
+                        onValueChange = { newTag = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { testTag = "edit-new-tag" },
+                        label = { Text(stringResource(R.string.edit_new_tag_label)) },
+                        singleLine = true,
+                    )
+                }
+            }
+            // Action row pinned OUTSIDE the scroll body: always reachable.
+            if (editing) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Button(
                         onClick = {
                             onConfirm(
@@ -186,6 +206,7 @@ fun ImageEditorSheet(
                 }
             } else {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
