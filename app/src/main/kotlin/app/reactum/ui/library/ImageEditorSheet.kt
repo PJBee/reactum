@@ -1,6 +1,11 @@
 package app.reactum.ui.library
 
 import android.net.Uri
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -39,6 +44,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.reactum.R
 import coil.compose.AsyncImage
@@ -105,6 +111,9 @@ fun ImageEditorSheet(
                 .semantics { testTag = "info-sheet" },
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // Info→edit morph: matching AnimatedContent specs (expressive spatial, guide §3).
+            val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+            val morph = SizeTransform(clip = false) { _, _ -> spatial }
             Column(
                 modifier = Modifier
                     .weight(1f, fill = false)
@@ -119,6 +128,17 @@ fun ImageEditorSheet(
                         .fillMaxWidth()
                         .height(220.dp),
                 )
+                AnimatedContent(
+                    targetState = editing,
+                    transitionSpec = {
+                        ContentTransform(
+                            targetContentEnter = fadeIn(),
+                            initialContentExit = fadeOut(),
+                            sizeTransform = morph,
+                        )
+                    },
+                ) { isEditing ->
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Name slot: fixed 64dp (measured OutlinedTextField height) in BOTH modes so the
                 // morph keeps the rhythm — info shows the name text in the same slot.
                 Box(
@@ -127,7 +147,7 @@ fun ImageEditorSheet(
                         .height(64.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    if (editing) {
+                    if (isEditing) {
                         OutlinedTextField(
                             value = name,
                             onValueChange = { name = it },
@@ -162,18 +182,18 @@ fun ImageEditorSheet(
                         FilterChip(
                             selected = tag in selected.value,
                             onClick = {
-                                if (!editing) return@FilterChip
+                                if (!isEditing) return@FilterChip
                                 val next = selected.value.toMutableSet()
                                 if (!next.add(tag)) next.remove(tag)
                                 selected.value = next
                             },
-                            enabled = editing,
+                            enabled = isEditing,
                             label = { Text(tag) },
                             modifier = Modifier.semantics { testTag = "edit-tag-chip-$tag" },
                         )
                     }
                 }
-                if (editing) {
+                if (isEditing) {
                     OutlinedTextField(
                         value = newTag,
                         onValueChange = { newTag = it },
@@ -203,9 +223,21 @@ fun ImageEditorSheet(
                         },
                     )
                 }
+                    }
+                }
             }
-            // Action row pinned OUTSIDE the scroll body: always reachable.
-            if (editing) {
+            // Action row pinned OUTSIDE the scroll body: always reachable; morphs with the body.
+            AnimatedContent(
+                targetState = editing,
+                transitionSpec = {
+                    ContentTransform(
+                        targetContentEnter = fadeIn(),
+                        initialContentExit = fadeOut(),
+                        sizeTransform = morph,
+                    )
+                },
+            ) { isEditing ->
+            if (isEditing) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -265,6 +297,7 @@ fun ImageEditorSheet(
                         }
                     }
                 }
+            }
             }
         }
     }
