@@ -168,6 +168,19 @@ Tests rewritten per screen, same commit as the screen (UI split classes in AGENT
 
 ---
 
+### Task 2.6: Unified import/edit sheet with info mode (Phase 2 extension, approved 2026-12-21)
+
+**Files:**
+- Create: `app/src/main/kotlin/app/reactum/ui/library/ImageEditorSheet.kt` (mode `INFO` | `CREATE`).
+- Rewrite: `LibraryScreen.kt` (cell tap → INFO sheet), `ShareReceiveActivity.kt` (REVIEW → CREATE sheet), `ShareReceiveTest.kt`, `LibraryScreenTest.kt`.
+- Delete: `EditSheet.kt`, `ImportDialog.kt`, `EditSheetTest.kt` → replaced by `ImageEditorSheetTest.kt`; AGENTS.md UI-split class list updated.
+
+**Settled design (user answers 6-9, 2026-12-21):** ONE `ModalBottomSheet` surface with aspect-fit preview (Coil `AsyncImage`, GIFs native, `contentDescription`), name field, tag `FilterChip` row, new-tag field. INFO mode is read-only (name text, disabled chips, `[Edit]`/`[Delete]`) and morphs **in place** into the editable form (option c: no close/reopen, no stacked sheets). Delete keeps its `AlertDialog` (`confirm-delete`). Share-receive REVIEW opens CREATE mode (preview of the shared URI, Import confirm → existing `ImageImporter` path); QUICK stays silent-finish.
+
+**testTags:** keep `edit-name`, `edit-tag-chip-$tag`, `edit-new-tag`, `edit-confirm`, `edit-cancel`, `confirm-delete`; add `info-sheet`, `info-edit`, `info-delete`.
+
+**Steps:** rewrite/replace the three test classes → implement the sheet → wire callers → per-class runs green → build → gate screenshots `tmp/ui-rewrite/phase-2/`: `infosheet-{light,dark}`, `editor-morph-{light,dark}`, `sharereceive-sheet-light` → commit `feat(ui): unified import/edit sheet with info mode` (tracker lines in same commit).
+
 ### Task 3.1: Settings rebuilt from scratch (Phase 3)
 
 **Files:** Rewrite `app/src/main/kotlin/app/reactum/ui/settings/SettingsScreen.kt` **from scratch**; test `app/src/androidTest/…/ui/settings/SettingsScreenTest.kt` (same commit, rewritten against the behavior contracts below). `SettingsViewModel.kt` unchanged.

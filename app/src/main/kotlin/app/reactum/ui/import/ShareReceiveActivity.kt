@@ -11,6 +11,8 @@ import app.reactum.data.import.ImageImporter
 import app.reactum.data.prefs.SettingsRepository
 import app.reactum.data.prefs.ShareInMode
 import app.reactum.data.prefs.settingsDataStore
+import app.reactum.ui.library.ImageEditorMode
+import app.reactum.ui.library.ImageEditorSheet
 import app.reactum.ui.theme.ReactumTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -21,7 +23,8 @@ import java.util.Locale
 
 /**
  * Share-receive entry (spec §9): SEND with an image MIME type → QUICK imports immediately
- * with a date-based name; REVIEW shows [ImportDialog] first. Finishes itself once resolved.
+ * with a date-based name; REVIEW shows the unified editor sheet in CREATE mode first.
+ * Finishes itself once resolved.
  */
 class ShareReceiveActivity : ComponentActivity() {
 
@@ -45,8 +48,12 @@ class ShareReceiveActivity : ComponentActivity() {
                     val allTags = repository.observeTags().first().map { it.name }
                     setContent {
                         ReactumTheme(settings.theme) {
-                            ImportDialog(
-                                allTags = allTags,
+                            ImageEditorSheet(
+                                mode = ImageEditorMode.CREATE,
+                                previewUri = uri,
+                                initialName = "",
+                                existingTags = allTags,
+                                initialTags = emptySet(),
                                 onConfirm = { name, tags ->
                                     lifecycleScope.launch {
                                         importer.importFrom(
@@ -58,6 +65,7 @@ class ShareReceiveActivity : ComponentActivity() {
                                         finish()
                                     }
                                 },
+                                onDelete = null,
                                 onDismiss = { finish() },
                             )
                         }

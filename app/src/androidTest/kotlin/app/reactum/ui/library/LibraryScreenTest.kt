@@ -97,6 +97,15 @@ class LibraryScreenTest {
         rule.onNodeWithText("Import images").assertIsDisplayed()
     }
 
+    /** Single tap opens the unified info sheet (Task 2.6); long-press stays multi-select. */
+    @Test
+    fun cellTapOpensInfoSheet() {
+        UiTestFixtures.seedImage(db, "a.png", 1)
+        rule.onAllNodes(hasTestTag("image-cell"))[0].performClick()
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("info-sheet")).assertIsDisplayed()
+    }
+
     /** Guide §5/§7: selection must carry a non-color signal — a badge per selected cell. */
     @Test
     fun selectedCellsShowCheckBadgeMatchingSelectionCount() {

@@ -9,7 +9,7 @@ import app.reactum.data.prefs.ShareInMode
  *
  * QUICK (picker): [nameOverride] null → repository resolves the original filename.
  * QUICK (share-receive): caller passes the date-based name as [nameOverride].
- * REVIEW: caller shows ImportDialog first and passes [nameOverride] + [tags].
+ * REVIEW: caller shows the unified editor sheet first and passes [nameOverride] + [tags].
  */
 class ImageImporter(private val repository: LibraryRepository) {
 

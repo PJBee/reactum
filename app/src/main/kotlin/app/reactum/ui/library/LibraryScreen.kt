@@ -285,10 +285,13 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
     editingId?.let { id ->
         val row = state.images.find { it.image.id == id }
         if (row != null) {
-            EditSheet(
-                image = row,
-                allTags = state.tags,
-                onSave = { name, tags ->
+            ImageEditorSheet(
+                mode = ImageEditorMode.INFO,
+                previewUri = LocalLibrarySource.fileUri(row.image.id),
+                initialName = row.image.name,
+                existingTags = state.tags,
+                initialTags = row.tags.toSet(),
+                onConfirm = { name, tags ->
                     viewModel.saveEdit(id, name, tags)
                     viewModel.clearEditing()
                 },

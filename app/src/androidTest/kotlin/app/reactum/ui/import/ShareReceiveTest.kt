@@ -14,6 +14,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.reactum.data.db.LibraryDatabase
 import app.reactum.data.prefs.SettingsRepository
+import app.reactum.ui.library.ImageEditorMode
+import app.reactum.ui.library.ImageEditorSheet
 import app.reactum.data.prefs.ShareInMode
 import app.reactum.data.prefs.ThemeMode
 import app.reactum.data.prefs.settingsDataStore
@@ -83,8 +85,9 @@ class ShareReceiveTest {
         clearLibrary()
     }
 
+    /** REVIEW opens the unified sheet in CREATE mode; nothing imports until confirm. */
     @Test
-    fun sendImageShowsReviewDialogInReviewMode() {
+    fun sendImageShowsReviewSheetInReviewMode() {
         clearLibrary()
         runBlocking {
             SettingsRepository(context.settingsDataStore).setShareInMode(ShareInMode.REVIEW)
@@ -98,17 +101,22 @@ class ShareReceiveTest {
 
     /** Guide §1: existing library tags are chips; the free-text field adds new ones on confirm. */
     @Test
-    fun importDialogChipsAndNewTagMergeOnConfirm() {
+    fun reviewSheetChipsAndNewTagMergeOnConfirm() {
         var captured: Pair<String, List<String>>? = null
         composeRule.setContent {
-            ImportDialog(
-                allTags = listOf("pets", "memes"),
+            ImageEditorSheet(
+                mode = ImageEditorMode.CREATE,
+                previewUri = android.net.Uri.parse("file:///shared.png"),
+                initialName = "",
+                existingTags = listOf("pets", "memes"),
+                initialTags = emptySet(),
                 onConfirm = { name, tags -> captured = name to tags },
+                onDelete = null,
                 onDismiss = {},
             )
         }
-        composeRule.onNode(hasTestTag("import-tag-chip-pets")).performClick()
-        composeRule.onNode(hasTestTag("import-new-tag")).performTextInput("funny")
+        composeRule.onNode(hasTestTag("edit-tag-chip-pets")).performClick()
+        composeRule.onNode(hasTestTag("edit-new-tag")).performTextInput("funny")
         composeRule.onNodeWithText("Import").performClick()
         assertEquals(listOf("pets", "funny"), captured?.second)
     }

@@ -1,0 +1,207 @@
+package app.reactum.ui.library
+
+import android.net.Uri
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.dp
+import app.reactum.R
+import coil.compose.AsyncImage
+
+/** INFO: read-only preview with [Edit]/[Delete]; morphs in place to editable fields. CREATE: editable up front (share-receive). */
+enum class ImageEditorMode { INFO, CREATE }
+
+/**
+ * Unified import/edit surface (Task 2.6): aspect-fit preview, name, tag chips, new-tag field.
+ * INFO mode shows read-only state and morphs into the editable form on [info-edit] tap —
+ * one instance, no close/reopen, no stacked sheets.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ImageEditorSheet(
+    mode: ImageEditorMode,
+    previewUri: Uri,
+    initialName: String,
+    existingTags: List<String>,
+    initialTags: Set<String>,
+    onConfirm: (name: String, tags: List<String>) -> Unit,
+    onDelete: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
+    // Morph-in-place: one sheet instance flips between read-only and editable state.
+    var editing by remember(mode) { mutableStateOf(mode == ImageEditorMode.CREATE) }
+    var name by remember(mode) { mutableStateOf(initialName) }
+    var newTag by remember(mode) { mutableStateOf("") }
+    val selected = remember(mode) { mutableStateOf(initialTags.toMutableSet()) }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    if (confirmDelete && onDelete != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            confirmButton = {
+                TextButton(
+                    modifier = Modifier.semantics { testTag = "confirm-delete" },
+                    onClick = {
+                        confirmDelete = false
+                        onDelete()
+                    },
+                ) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+            title = { Text(stringResource(R.string.delete_confirm_one)) },
+        )
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .semantics { testTag = "info-sheet" },
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            AsyncImage(
+                model = previewUri,
+                contentDescription = initialName.ifBlank { null },
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(220.dp),
+            )
+            if (editing) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { testTag = "edit-name" },
+                    label = { Text(stringResource(R.string.edit_name_label)) },
+                    singleLine = true,
+                )
+            } else {
+                Text(
+                    text = initialName,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                existingTags.forEach { tag ->
+                    FilterChip(
+                        selected = tag in selected.value,
+                        onClick = {
+                            if (!editing) return@FilterChip
+                            val next = selected.value.toMutableSet()
+                            if (!next.add(tag)) next.remove(tag)
+                            selected.value = next
+                        },
+                        enabled = editing,
+                        label = { Text(tag) },
+                        modifier = Modifier.semantics { testTag = "edit-tag-chip-$tag" },
+                    )
+                }
+            }
+            if (editing) {
+                OutlinedTextField(
+                    value = newTag,
+                    onValueChange = { newTag = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { testTag = "edit-new-tag" },
+                    label = { Text(stringResource(R.string.edit_new_tag_label)) },
+                    singleLine = true,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            onConfirm(
+                                name.trim(),
+                                (selected.value + newTag.trim()).filter(String::isNotEmpty),
+                            )
+                        },
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .semantics { testTag = "edit-confirm" },
+                    ) {
+                        Text(
+                            stringResource(
+                                if (mode == ImageEditorMode.CREATE) R.string.import_confirm
+                                else R.string.edit_confirm,
+                            ),
+                        )
+                    }
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .semantics { testTag = "edit-cancel" },
+                    ) {
+                        Text(stringResource(android.R.string.cancel))
+                    }
+                }
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Button(
+                        onClick = { editing = true },
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .semantics { testTag = "info-edit" },
+                    ) {
+                        Text(stringResource(R.string.edit_action))
+                    }
+                    if (onDelete != null) {
+                        TextButton(
+                            onClick = { confirmDelete = true },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error,
+                            ),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .semantics { testTag = "info-delete" },
+                        ) {
+                            Text(stringResource(R.string.edit_delete))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
