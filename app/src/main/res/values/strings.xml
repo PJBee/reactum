@@ -58,6 +58,10 @@
     <string name="onboarding_enabled">Reactum keyboard enabled</string>
     <string name="onboarding_disabled">Reactum keyboard not enabled yet</string>
     <string name="all_label">All</string>
+    <string name="welcome_title">Welcome to Reactum</string>
+    <string name="onboarding_supporting">Curate images once, drop them into any app with the Reactum keyboard.</string>
+    <string name="onboarding_enable">Enable keyboard</string>
+    <string name="get_started">Get started</string>
     <string name="empty_library_hero">Your library is empty</string>
     <string name="cell_selected">Selected</string>
     <plurals name="selected_count">

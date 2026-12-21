@@ -10,14 +10,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import app.reactum.R
 import androidx.compose.ui.unit.dp
+import app.reactum.R
+
+/** Test hook: forces the IME-enabled state so tests are deterministic (mirrors SettingsScreenHooks). */
+object OnboardingScreenHooks {
+    // Snapshot state: tests flip it after first composition and expect recomposition.
+    var imeEnabledOverride by mutableStateOf<Boolean?>(null)
+}
 
 /**
  * First-run onboarding (spec §10): enable-keyboard CTA + import CTA, shown once.
@@ -26,37 +37,52 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun OnboardingScreen(onFinished: () -> Unit) {
     val context = LocalContext.current
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text("Welcome to Reactum", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(24.dp))
-        // Already-enabled IMEs get the M3 disabled state instead of a dead CTA.
-        Button(
-            enabled = !context.isReactumImeEnabled(),
-            onClick = { context.startActivity(keyboardSettingsIntent()) },
+    val imeEnabled = OnboardingScreenHooks.imeEnabledOverride ?: context.isReactumImeEnabled()
+    Scaffold(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
         ) {
-            Text("Enable keyboard")
-        }
-        Spacer(Modifier.height(12.dp))
-        Button(onClick = {
-            context.startActivity(importImagesIntent())
-            onFinished()
-        }) {
-            Text("Import images")
-        }
-        Spacer(Modifier.height(24.dp))
-        Text(
-            text = stringResource(
-                if (context.isReactumImeEnabled()) R.string.onboarding_enabled
-                else R.string.onboarding_disabled,
-            ),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onFinished) {
-            Text("Get started")
+            Text(
+                stringResource(R.string.welcome_title),
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.onboarding_supporting),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(24.dp))
+            // Already-enabled IMEs get the M3 disabled state instead of a dead CTA.
+            Button(
+                enabled = !imeEnabled,
+                onClick = { context.startActivity(keyboardSettingsIntent()) },
+            ) {
+                Text(stringResource(R.string.onboarding_enable))
+            }
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onClick = {
+                context.startActivity(importImagesIntent())
+                onFinished()
+            }) {
+                Text(stringResource(R.string.import_images))
+            }
+            Spacer(Modifier.height(24.dp))
+            Text(
+                text = stringResource(
+                    if (imeEnabled) R.string.onboarding_enabled
+                    else R.string.onboarding_disabled,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(Modifier.height(8.dp))
+            TextButton(onClick = onFinished) {
+                Text(stringResource(R.string.get_started))
+            }
         }
     }
 }

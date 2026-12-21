@@ -19,6 +19,7 @@ import app.reactum.di.dbModule
 import app.reactum.di.repoModule
 import app.reactum.di.vmModule
 import app.reactum.ui.library.LibraryScreenHooks
+import app.reactum.ui.onboarding.OnboardingScreenHooks
 import app.reactum.ui.settings.SettingsScreenHooks
 import kotlinx.coroutines.runBlocking
 import org.koin.android.ext.koin.androidContext
@@ -62,6 +63,7 @@ object UiTestFixtures {
         LibraryScreenHooks.intentSink = null
         SettingsScreenHooks.intentSink = null
         SettingsScreenHooks.imeEnabledOverride = null
+        OnboardingScreenHooks.imeEnabledOverride = null
     }
 
     /**

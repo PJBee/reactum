@@ -1,11 +1,14 @@
 package app.reactum.ui.onboarding
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.reactum.MainActivity
 import app.reactum.data.prefs.SettingsRepository
+import app.reactum.ui.onboarding.OnboardingScreenHooks
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -30,18 +33,42 @@ class OnboardingTest {
     // process-once fixture). @After leaves the app ONBOARDED so later UI classes — whose
     // ensureReady() is process-once and won't re-set — still see the library screen.
     @Before
-    fun resetFlag() = runBlocking { repo.setOnboardingDone(false) }
+    fun resetFlag() {
+        rule.runOnUiThread { OnboardingScreenHooks.imeEnabledOverride = null }
+        runBlocking { repo.setOnboardingDone(false) }
+    }
 
     @After
-    fun restoreOnboarded() = runBlocking { repo.setOnboardingDone(true) }
+    fun restoreOnboarded() {
+        rule.runOnUiThread { OnboardingScreenHooks.imeEnabledOverride = null }
+        runBlocking { repo.setOnboardingDone(true) }
+    }
 
     @Test
     fun ctasRenderAndDonePersistsFlag() {
+        rule.onNodeWithText("Welcome to Reactum").assertIsDisplayed()
         rule.onNodeWithText("Enable keyboard").assertIsDisplayed()
         rule.onNodeWithText("Import images").assertIsDisplayed()
         rule.onNodeWithText("Get started").performClick()
         rule.waitUntil { runBlocking { repo.settings.first().onboardingDone } }
         rule.onNodeWithText("Get started").assertDoesNotExist()
+    }
+
+    /** Guide §7 persistent state: enabled IME → disabled CTA + inline footnote. */
+    @Test
+    fun enabledImeDisablesCtaAndShowsFootnote() {
+        rule.runOnUiThread { OnboardingScreenHooks.imeEnabledOverride = true }
+        rule.waitForIdle()
+        rule.onNodeWithText("Enable keyboard").assertIsNotEnabled()
+        rule.onNodeWithText("Reactum keyboard enabled").assertIsDisplayed()
+    }
+
+    @Test
+    fun disabledImeKeepsCtaActiveWithFootnote() {
+        rule.runOnUiThread { OnboardingScreenHooks.imeEnabledOverride = false }
+        rule.waitForIdle()
+        rule.onNodeWithText("Enable keyboard").assertIsEnabled()
+        rule.onNodeWithText("Reactum keyboard not enabled yet").assertIsDisplayed()
     }
 
     @Test
