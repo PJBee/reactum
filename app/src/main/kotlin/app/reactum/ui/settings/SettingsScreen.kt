@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -242,29 +243,49 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
 
             SectionHeader(stringResource(R.string.about_title))
-            SettingsRow {
-                RowText(headline = stringResource(R.string.app_name))
-                RowTrailingValue(
-                    value = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                    testTag = "about-version",
-                    showChevron = false,
-                    valueStyle = MaterialTheme.typography.bodySmall,
-                )
-            }
+            // One card for the whole section (user call): version row + GitHub link,
+            // separation inside the card is spacing only — hairlines were rejected.
+            // The GitHub entry is an underlined link (tap target = the link), not a
+            // whole-row tap.
             val githubUrl = stringResource(R.string.about_github_url)
-            SettingsRow(
-                modifier = Modifier.semantics { testTag = "about-github" },
-                onClick = {
-                    val intent = Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse(githubUrl),
-                    )
-                    val sink = SettingsScreenHooks.intentSink
-                    if (sink != null) sink(intent) else activity.startActivity(intent)
-                },
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = MaterialTheme.shapes.medium,
             ) {
-                RowText(headline = stringResource(R.string.about_github))
-                RowTrailingValue()
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    SettingsRowContent {
+                        RowText(headline = stringResource(R.string.app_name))
+                        RowTrailingValue(
+                            value = stringResource(
+                                R.string.about_version,
+                                BuildConfig.VERSION_NAME,
+                            ),
+                            testTag = "about-version",
+                            showChevron = false,
+                            valueStyle = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    SettingsRowContent {
+                        Text(
+                            text = stringResource(R.string.about_github),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            textDecoration = TextDecoration.Underline,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .semantics { testTag = "about-github" }
+                                .clickable {
+                                    val intent = Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse(githubUrl),
+                                    )
+                                    val sink = SettingsScreenHooks.intentSink
+                                    if (sink != null) sink(intent) else activity.startActivity(intent)
+                                },
+                        )
+                    }
+                }
             }
         }
     }
@@ -333,17 +354,31 @@ private fun SettingsRow(
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = MaterialTheme.shapes.medium,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 72.dp)
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            content = content,
-        )
+        SettingsRowContent(onClick = onClick, content = content)
     }
+}
+
+/**
+ * Row anatomy without the card Surface: ≥72dp, 16dp padding, whole-row tap target when
+ * [onClick]. Shared by [SettingsRow] (one row per card) and grouped cards that stack
+ * several rows in one Surface (About section).
+ */
+@Composable
+private fun SettingsRowContent(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 72.dp)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        content = content,
+    )
 }
 
 @Composable
