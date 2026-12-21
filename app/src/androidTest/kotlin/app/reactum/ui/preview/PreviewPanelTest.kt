@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -76,6 +77,8 @@ class PreviewPanelTest {
         rule.onNode(hasTestTag("preview-panel")).assertExists()
         rule.onNodeWithContentDescription("alpha.png").assertExists()
         rule.onNodeWithContentDescription("beta.png").assertExists()
+        // Guide §7: disabled preview shows the centered message.
+        rule.onNodeWithText(rule.activity.getString(app.reactum.R.string.preview_disabled)).assertExists()
     }
 
     @Test

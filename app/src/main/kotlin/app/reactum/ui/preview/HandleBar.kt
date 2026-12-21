@@ -1,6 +1,7 @@
 package app.reactum.ui.preview
 
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,8 @@ fun HandleBar(onExpand: () -> Unit, modifier: Modifier = Modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                // Guide §8: 48dp hit target on the 28dp visual strip.
+                .minimumInteractiveComponentSize()
                 .height(28.dp)
                 .clickable(onClick = onExpand)
                 .semantics { testTag = "handle-bar-expand" },

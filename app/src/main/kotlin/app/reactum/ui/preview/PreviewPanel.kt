@@ -10,13 +10,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -26,9 +29,9 @@ import androidx.compose.ui.unit.dp
 import app.reactum.R
 import app.reactum.core.SourceQuery
 import app.reactum.data.source.LocalLibrarySource
-import app.reactum.pickerui.PickerPanel
+import app.reactum.ui.components.TagChipRow
 
-/** Keyboard-height preview surface (spec §9): real [PickerPanel] over [LocalLibrarySource]. */
+/** Keyboard-height preview surface: app-local grid over [LocalLibrarySource] (guide §7 disabled overlay). */
 private const val PANEL_HEIGHT_DP = 300
 
 @Composable
@@ -41,7 +44,8 @@ fun PreviewPanel(
     val images by produceState(initialValue = emptyList(), source) {
         value = source.query(SourceQuery())
     }
-    var loaded by androidx.compose.runtime.remember { mutableStateOf(false) }
+    var loaded by remember { mutableStateOf(false) }
+    LaunchedEffect(images) { loaded = true }
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -57,26 +61,27 @@ fun PreviewPanel(
             ) {
                 Text(
                     text = stringResource(R.string.preview_keyboard),
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(start = 16.dp),
                 )
                 IconButton(
                     onClick = onCollapse,
                     modifier = Modifier.semantics { testTag = "preview-collapse" },
                 ) {
-                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.preview_collapse))
+                    Icon(
+                        Icons.Filled.KeyboardArrowDown,
+                        contentDescription = stringResource(R.string.preview_collapse),
+                    )
                 }
             }
-            androidx.compose.runtime.LaunchedEffect(images) { loaded = true }
-            PickerPanel(
+            TagChipRow(tags = tags, activeTag = null, onTagSelected = {})
+            PreviewGrid(
                 images = images,
                 loading = !loaded,
-                tags = tags,
-                activeTag = null,
                 enabled = false, // preview: taps are no-ops (disabledMessage shown instead)
                 disabledMessage = stringResource(R.string.preview_disabled),
-                onTagSelected = {},
                 onImageTap = {},
-                cellModel = { LocalLibrarySource.fileUri(it.refId.toLong()) },
+                modifier = Modifier.weight(1f),
             )
         }
     }
