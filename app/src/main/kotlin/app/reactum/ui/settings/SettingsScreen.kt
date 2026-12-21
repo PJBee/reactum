@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
@@ -74,11 +73,13 @@ object SettingsScreenHooks {
 }
 
 /**
- * Settings, rebuilt from scratch on the M3 Expressive guide (docs/ui-design.md):
- * tinted canvas + ONE grouped container per §2, section headers inside the container,
- * connected ToggleButton theme group with local standard() motion (§1/§3), radio dialog
- * for the single-choice import mode (§1), persistent inline IME state (§7), snackbar
- * seed feedback (§7). TestTags and persistence semantics are the carry-over contract.
+ * Settings on the per-row card pattern measured from System Settings / Google Photos
+ * (tmp/settings-row-spec.md): each row is its own rounded Surface card on the tinted
+ * canvas, ~2dp canvas-colored gaps between cards, section labels OUTSIDE the cards on
+ * the canvas between groups — separation reads as shape/edge, not hairlines. Connected
+ * ToggleButton theme group with local standard() motion (§1/§3), radio dialog for the
+ * single-choice import mode (§1), persistent inline IME state (§7), snackbar seed
+ * feedback (§7). TestTags and persistence semantics are the carry-over contract.
  */
 @Composable
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -124,158 +125,146 @@ fun SettingsScreen(onBack: () -> Unit) {
                 .fillMaxWidth()
                 .semantics { testTag = "settings-screen" }
                 .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column {
-                    SectionHeader(stringResource(R.string.settings_section_appearance))
-                    SettingsRow {
-                        RowText(headline = stringResource(R.string.theme_title))
-                        // §1: connected ToggleButton group for 3 fixed options; §3: local
-                        // standard() motion damps the expressive shape-morph overshoot.
-                        MaterialTheme(
-                            colorScheme = MaterialTheme.colorScheme,
-                            motionScheme = MotionScheme.standard(),
-                            shapes = MaterialTheme.shapes,
-                            typography = MaterialTheme.typography,
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(
-                                    ButtonGroupDefaults.ConnectedSpaceBetween,
-                                ),
-                            ) {
-                                ThemeMode.entries.forEachIndexed { index, mode ->
-                                    ToggleButton(
-                                        checked = settings.theme == mode,
-                                        onCheckedChange = { viewModel.setTheme(mode) },
-                                        shapes = when (index) {
-                                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                            ThemeMode.entries.lastIndex ->
-                                                ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                            else ->
-                                                ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                        },
-                                        modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .semantics {
-                                                testTag = "theme-${mode.name.lowercase()}"
-                                                role = Role.RadioButton
-                                            },
-                                    ) {
-                                        Text(stringResource(mode.labelRes()))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    RowSeparator()
-
-                    SectionHeader(stringResource(R.string.settings_section_import))
-                    // One tap target per row (spec tmp/settings-row-spec.md): the whole row
-                    // opens the radio dialog; value + chevron sit inside its centered box.
-                    SettingsRow(
-                        modifier = Modifier.semantics { testTag = "share-row" },
-                        onClick = { shareDialogOpen = true },
+            SectionHeader(stringResource(R.string.settings_section_appearance))
+            SettingsRow {
+                RowText(headline = stringResource(R.string.theme_title))
+                // §1: connected ToggleButton group for 3 fixed options; §3: local
+                // standard() motion damps the expressive shape-morph overshoot.
+                MaterialTheme(
+                    colorScheme = MaterialTheme.colorScheme,
+                    motionScheme = MotionScheme.standard(),
+                    shapes = MaterialTheme.shapes,
+                    typography = MaterialTheme.typography,
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(
+                            ButtonGroupDefaults.ConnectedSpaceBetween,
+                        ),
                     ) {
-                        RowText(
-                            headline = stringResource(R.string.share_title),
-                            supporting = stringResource(R.string.share_supporting),
-                        )
-                        RowTrailingValue(
-                            value = stringResource(settings.shareInMode.labelRes()),
-                            testTag = "share-indicator",
-                        )
-                    }
-                    RowSeparator()
-
-                    // §7 persistent inline state. The row IS its section: a header repeating
-                    // its own headline is redundant, so it stands alone between groups with
-                    // top padding matching the group rhythm (SectionHeader top = 20dp).
-                    // Enabling an IME is a system action the app cannot perform (the Switch
-                    // on the system's own IME row is privileged), so the row navigates to
-                    // input-method settings instead of faking a toggle.
-                    SettingsRow(
-                        modifier = Modifier
-                            .padding(top = 20.dp)
-                            .semantics { testTag = "enable-keyboard" },
-                        onClick = {
-                            val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
-                            val sink = SettingsScreenHooks.intentSink
-                            if (sink != null) sink(intent) else activity.startActivity(intent)
-                        },
-                    ) {
-                        RowText(
-                            headline = stringResource(R.string.keyboard_title),
-                            supporting = stringResource(
-                                if (keyboardEnabled) R.string.onboarding_enabled
-                                else R.string.onboarding_disabled,
-                            ),
-                        )
-                        RowTrailingValue(
-                            value = stringResource(
-                                if (keyboardEnabled) R.string.keyboard_status_enabled
-                                else R.string.keyboard_status_disabled,
-                            ),
-                        )
-                    }
-                    RowSeparator()
-
-                    if (BuildConfig.DEBUG) {
-                        SectionHeader(stringResource(R.string.developer_title))
-                        // Action row per spec §3: headline left, trailing TextButton.
-                        SettingsRow {
-                            RowText(headline = stringResource(R.string.seed_demo))
-                            TextButton(
-                                onClick = {
-                                    seedScope.launch {
-                                        val count = DebugSeeder.seed(
-                                            activity, koin.get<LibraryRepository>()
-                                        )
-                                        snackbarHostState.showSnackbar(
-                                            activity.getString(R.string.seed_demo_result, count),
-                                        )
-                                    }
+                        ThemeMode.entries.forEachIndexed { index, mode ->
+                            ToggleButton(
+                                checked = settings.theme == mode,
+                                onCheckedChange = { viewModel.setTheme(mode) },
+                                shapes = when (index) {
+                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                    ThemeMode.entries.lastIndex ->
+                                        ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                    else ->
+                                        ButtonGroupDefaults.connectedMiddleButtonShapes()
                                 },
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
-                                    .semantics { testTag = "seed-demo" },
+                                    .semantics {
+                                        testTag = "theme-${mode.name.lowercase()}"
+                                        role = Role.RadioButton
+                                    },
                             ) {
-                                Text(stringResource(R.string.seed_demo_action))
+                                Text(stringResource(mode.labelRes()))
                             }
                         }
                     }
-                    RowSeparator()
+                }
+            }
 
-                    SectionHeader(stringResource(R.string.about_title))
-                    SettingsRow {
-                        RowText(headline = stringResource(R.string.app_name))
-                        RowTrailingValue(
-                            value = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                            testTag = "about-version",
-                            showChevron = false,
-                            valueStyle = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    RowSeparator()
-                    val githubUrl = stringResource(R.string.about_github_url)
-                    SettingsRow(
-                        modifier = Modifier.semantics { testTag = "about-github" },
+            SectionHeader(stringResource(R.string.settings_section_import))
+            // One tap target per row (spec tmp/settings-row-spec.md): the whole row
+            // opens the radio dialog; value + chevron sit inside its centered box.
+            SettingsRow(
+                modifier = Modifier.semantics { testTag = "share-row" },
+                onClick = { shareDialogOpen = true },
+            ) {
+                RowText(
+                    headline = stringResource(R.string.share_title),
+                    supporting = stringResource(R.string.share_supporting),
+                )
+                RowTrailingValue(
+                    value = stringResource(settings.shareInMode.labelRes()),
+                    testTag = "share-indicator",
+                )
+            }
+
+            // §7 persistent inline state. The row IS its section: a header repeating
+            // its own headline is redundant, so it stands alone between groups with
+            // top padding matching the group rhythm (SectionHeader top = 20dp).
+            // Enabling an IME is a system action the app cannot perform (the Switch
+            // on the system's own IME row is privileged), so the row navigates to
+            // input-method settings instead of faking a toggle.
+            SettingsRow(
+                modifier = Modifier
+                    .padding(top = 20.dp)
+                    .semantics { testTag = "enable-keyboard" },
+                onClick = {
+                    val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
+                    val sink = SettingsScreenHooks.intentSink
+                    if (sink != null) sink(intent) else activity.startActivity(intent)
+                },
+            ) {
+                RowText(
+                    headline = stringResource(R.string.keyboard_title),
+                    supporting = stringResource(
+                        if (keyboardEnabled) R.string.onboarding_enabled
+                        else R.string.onboarding_disabled,
+                    ),
+                )
+                RowTrailingValue(
+                    value = stringResource(
+                        if (keyboardEnabled) R.string.keyboard_status_enabled
+                        else R.string.keyboard_status_disabled,
+                    ),
+                )
+            }
+
+            if (BuildConfig.DEBUG) {
+                SectionHeader(stringResource(R.string.developer_title))
+                // Action row per spec §3: headline left, trailing TextButton.
+                SettingsRow {
+                    RowText(headline = stringResource(R.string.seed_demo))
+                    TextButton(
                         onClick = {
-                            val intent = Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse(githubUrl),
-                            )
-                            val sink = SettingsScreenHooks.intentSink
-                            if (sink != null) sink(intent) else activity.startActivity(intent)
+                            seedScope.launch {
+                                val count = DebugSeeder.seed(
+                                    activity, koin.get<LibraryRepository>()
+                                )
+                                snackbarHostState.showSnackbar(
+                                    activity.getString(R.string.seed_demo_result, count),
+                                )
+                            }
                         },
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .semantics { testTag = "seed-demo" },
                     ) {
-                        RowText(headline = stringResource(R.string.about_github))
-                        RowTrailingValue()
+                        Text(stringResource(R.string.seed_demo_action))
                     }
                 }
+            }
+
+            SectionHeader(stringResource(R.string.about_title))
+            SettingsRow {
+                RowText(headline = stringResource(R.string.app_name))
+                RowTrailingValue(
+                    value = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                    testTag = "about-version",
+                    showChevron = false,
+                    valueStyle = MaterialTheme.typography.bodySmall,
+                )
+            }
+            val githubUrl = stringResource(R.string.about_github_url)
+            SettingsRow(
+                modifier = Modifier.semantics { testTag = "about-github" },
+                onClick = {
+                    val intent = Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse(githubUrl),
+                    )
+                    val sink = SettingsScreenHooks.intentSink
+                    if (sink != null) sink(intent) else activity.startActivity(intent)
+                },
+            ) {
+                RowText(headline = stringResource(R.string.about_github))
+                RowTrailingValue()
             }
         }
     }
@@ -313,7 +302,10 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 }
 
-/** Section label inside the grouped container: small caps-quiet heading over its rows. */
+/**
+ * Section label on the canvas, outside the cards: small caps-quiet heading between groups,
+ * matching the system Settings group-header rhythm (top padding keeps group spacing).
+ */
 @Composable
 private fun SectionHeader(label: String) {
     Text(
@@ -325,38 +317,33 @@ private fun SectionHeader(label: String) {
 }
 
 /**
- * Hairline between rows inside the grouped container. Anatomy measured from the captures
- * (tmp/ui-research/settings-rows/): Google Photos' notifications list draws 1dp lines inset
- * 16dp from both edges; Android 16 system Settings separates rows by card gaps instead, and
- * the M3 ListItem reference separates items with HorizontalDivider. Inset to the text column
- * keeps the line inside the rounded container without touching its edges; outlineVariant is
- * the M3 divider role (divider color default).
+ * One row as its own rounded card (per-row card pattern, tmp/settings-row-spec.md):
+ * Surface(surfaceContainer, shapes.medium) on the tinted canvas, ≥72dp, whole-row tap
+ * target when [onClick], headline/supporting/trailing. Separator-free within the card —
+ * separation between cards is shape/edge plus the ~2dp canvas gap from the parent Column.
  */
-@Composable
-private fun RowSeparator() {
-    HorizontalDivider(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        color = MaterialTheme.colorScheme.outlineVariant,
-    )
-}
-
-/** Guide §2 row: ≥72dp, whole-row tap target when [onClick], headline/supporting/trailing. */
 @Composable
 private fun SettingsRow(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 72.dp)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        content = content,
-    )
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 72.dp)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            content = content,
+        )
+    }
 }
 
 @Composable
