@@ -82,9 +82,12 @@ class SettingsScreenTest {
         rule.waitForIdle()
         val theme = pollTheme()
         assertEquals(ThemeMode.DARK, theme)
-        val selected = rule.onNode(hasTestTag("theme-dark"))
-            .fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Selected]
-        assertEquals(true, selected)
+        // ToggleButton (connected group) reports selection via ToggleableState,
+        // not the old segmented buttons' Selected key.
+        val toggle = rule.onNode(hasTestTag("theme-dark"))
+            .fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.ToggleableState]
+        assertEquals(androidx.compose.ui.state.ToggleableState.On, toggle)
     }
 
     @Test
