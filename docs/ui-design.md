@@ -1,9 +1,87 @@
-# UI design (Material 3 Expressive)
+# UI design — Compose component selection guide
 
-- Motion comes from tokens, not hand-rolled tweens: pick one scheme at the theme level (`MaterialExpressiveTheme(motionScheme = MotionScheme.expressive())`, or `standard()` for minimal bounce) and animate via `MaterialTheme.motionScheme.defaultSpatialSpec<T>()` (position/size — springs overshoot) and `defaultEffectsSpec<T>()` (color/opacity — no overshoot).
-- Use shape tokens (`extraSmall` → `extraLarge`) instead of ad-hoc corner radii; the Expressive shape library adds decorative shapes whose shape-morph (morph on press/select) communicates interaction state.
-- Color only via semantic roles and tonal palettes — `on-*` roles guarantee contrast; never static hex values. Dynamic color (Material You) means test the UI under light/dark and the user's standard/medium/high contrast setting.
-- Typography: use the Material type scale; use heavier weights/larger sizes/spacing to create hierarchy and guide attention, not decoration everywhere.
-- Component hierarchy: Expressive buttons/icon buttons come in XS–XL sizes, toggle/selected shape morph, and grouped containers (standard/connected button groups); segmented buttons are deprecated in Expressive — replace with a connected button group; nav rails are for app-level navigation, not in-page selection. Keep sizes/shapes uniform within a group; vary only for hero moments.
-- Accessibility floors: 4.5:1 contrast for small text, 3:1 for large text; keep touch targets ≥48×48dp even when the visual element (icon) is smaller.
-- Source: queried via Context7 `/websites/m3_material_io` (m3.material.io).
+**Source of truth:** `.omp/skills/material-expressive-skill` (`SKILL.md` + `references/components-and-patterns.md`, `design-foundations.md`, `motion-and-feedback.md`, `compose-recipes.md`, `api-version-matrix.md`, `accessibility-and-internationalization.md`), cross-checked via Context7 / m3.material.io. Task before treatment: pick components by behavior and semantics, not novelty.
+**Stack:** `androidx.compose.material3:material3` **1.5.0** stable (via Compose BOM `2026.12.00`). Project direction: Material You dynamic color + `MotionScheme.expressive()`.
+**Rules:** every API named below is used in this repo (see §9) or verified against the resolved 1.5.0 artifact. Never invent APIs. Stable over experimental: `LoadingIndicator`, `MaterialShapes`, `AppBarWithSearch`, and `Wavy*` indicators are experimental in 1.5.0 — opt in and verify before use.
+
+## 1. Selection controls
+
+| Situation | Use | Exact API |
+|---|---|---|
+| Mutually exclusive, 2–3 short options, all visible at once (settings trailing slot) | Connected `ToggleButton` group | `ToggleButton(checked, onCheckedChange, shapes)` in `Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween))`; shapes from `ButtonGroupDefaults.connectedLeadingButtonShapes()` / `connectedMiddleButtonShapes()` / `connectedTrailingButtonShapes()` (return `ToggleButtonShapes`); opt in `ExperimentalMaterial3Api`; tag each button `role = Role.RadioButton` |
+| Mutually exclusive, >3 options or long labels | Radio list | `RadioButton(selected, onClick = null)` in a clickable `Row` with `semantics(mergeDescendants = true) { role = Role.RadioButton }` |
+| Single-choice nested inside a settings row | Radio dialog | `AlertDialog(onDismissRequest, confirmButton = {}, title, text)` — select-to-apply-and-close, no confirm button |
+| Filter / tag toggles | Chips | `FilterChip(selected, onClick, label)` in a horizontally scrollable `Row` |
+| Choice inside an edit form | Chips in a sheet | `ModalBottomSheet(onDismissRequest)` containing `FilterChip`s |
+
+- Segmented buttons are deprecated in Expressive → connected `ToggleButton` groups. Nav rails are for app-level navigation, never in-page selection.
+- Keep sizes/shapes uniform within a group; vary only for hero moments.
+
+## 2. Layout chrome
+
+| Situation | Use |
+|---|---|
+| Screen shell | `Scaffold(containerColor, topBar, snackbarHost, floatingActionButton)`; tint the canvas `colorScheme.surfaceContainerLow` so grouped containers read as distinct surfaces |
+| Settings-style screen, large title | `LargeTopAppBar(title, navigationIcon)` |
+| Content screen with actions | `CenterAlignedTopAppBar(title, actions)` |
+| Grouped settings list | ONE `Surface(color = colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium)` wrapping all rows; `HorizontalDivider()` between rows; rows ≥72dp; 16dp side margins; only outer bounds rounded (Google Photos pattern) |
+| Settings row anatomy | headline `bodyLarge` + supporting `bodyMedium` (`onSurfaceVariant`) + trailing control; whole row is the tap target |
+| Primary contextual action | `ExtendedFloatingActionButton(onClick)` with `Icon` + `Text` |
+| Search | `OutlinedTextField(singleLine = true, label, value, onValueChange)` atop the screen |
+| Reorderable image grid | `LazyVerticalGrid` + `itemsIndexed` + `rememberReorderableLazyGridState` / `ReorderableItem` (sh.calvin.reorderable) |
+| Destructive confirmation | `AlertDialog` with `confirmButton` / `dismissButton` = `TextButton` |
+
+## 3. Motion
+
+- Theme level: `MaterialTheme(motionScheme = MotionScheme.expressive())` — spatial springs with overshoot (project direction, `Theme.kt`).
+- Custom animation: `MaterialTheme.motionScheme.defaultSpatialSpec<T>()` for position/size (springs overshoot); `defaultEffectsSpec<T>()` for color/opacity (no overshoot). Never hand-roll tweens or damping constants.
+- Damp with a local `MotionScheme.standard()` when expressive bounce would miscommunicate state — the expressive `fastSpatial` spring overshoots the connected-group shape morph, flashing the squared resting silhouette before the pill settles (`ConnectedGroupScope`, `SettingsScreen.kt`).
+- Prefer component built-in motion; animate only when movement explains state/continuity; never delay task completion; respect reduced motion.
+
+## 4. Shape
+
+- Token scale `MaterialTheme.shapes.extraSmall` → `extraLarge`; never ad-hoc corner radii.
+- Grouped-list container: `shapes.medium`; large in-hierarchy confirm card: `shapes.extraLarge`.
+- Expressive decorative shapes / `MaterialShapes`: experimental in 1.5.0 — verify before use.
+
+## 5. Color
+
+- Dynamic (Material You): `dynamicLightColorScheme(context)` / `dynamicDarkColorScheme(context)`; native at minSdk 31.
+- Semantic roles only (`primary`, `surface`, `surfaceContainer`, `surfaceContainerLow`, `onSurface`, `onSurfaceVariant`, `error`, …); `on-*` roles guarantee contrast against their container. No static hex in UI code.
+- Test every screen under light/dark and the user's standard/medium/high contrast; check pairings after the runtime palette resolves.
+- Never signal meaning with color alone.
+
+## 6. Typography
+
+- `headlineMedium` — screen titles / onboarding hero; `bodyLarge` — row headlines; `bodyMedium` — supporting text, indicators, labels; `bodySmall` — status footnotes.
+- Hierarchy via scale + weight, not decoration; never clip at large text sizes; never encode meaning in typeface alone.
+
+## 7. Feedback
+
+| Situation | Use |
+|---|---|
+| Transient confirmation (import result, seed demo) | `SnackbarHostState().showSnackbar(...)` + `SnackbarHost(snackbarHostState)` in `Scaffold` — wins over Toast: accessible, in-hierarchy, supports actions |
+| Destructive / high-risk confirmation | `AlertDialog` (modal interruption) |
+| Persistent state (keyboard enabled/disabled) | Inline: row supporting text + disabled `Button` — not a snackbar |
+
+Feedback hierarchy (skill): inline state < component state < transient message < modal interruption. Never a dialog for routine success.
+
+## 8. Accessibility floors
+
+- Touch targets ≥48dp: `Modifier.minimumInteractiveComponentSize()` on compact controls (buttons, text links); grouped-list rows are ≥72dp anyway.
+- Contrast: 4.5:1 normal text, 3:1 large text and non-text; recheck after dynamic color resolves.
+- Semantics: `role = Role.RadioButton` (toggle groups, radio rows); `semantics(mergeDescendants = true)` for rows; descriptive `contentDescription` for icon-only `IconButton`s.
+- Respect reduced motion; never make information reachable only through motion.
+
+## 9. Where these live in the repo
+
+| Pattern | File |
+|---|---|
+| Grouped settings list (tinted canvas + single rounded container + dividers) | `app/src/main/kotlin/app/reactum/ui/settings/SettingsScreen.kt` |
+| Connected `ToggleButton` group in trailing slot (local `standard()` motion) | same |
+| Share-mode radio dialog (select-to-apply-and-close) | same |
+| Dynamic color + `MotionScheme.expressive()` theme | `app/src/main/kotlin/app/reactum/ui/theme/Theme.kt` |
+| Import `ExtendedFloatingActionButton`, search field, bulk-delete confirm | `app/src/main/kotlin/app/reactum/ui/library/LibraryScreen.kt` |
+| Tag `FilterChip` row | `picker-ui/src/main/kotlin/app/reactum/pickerui/TagChipRow.kt` |
+| Edit `ModalBottomSheet` + destructive `AlertDialog` confirm | `app/src/main/kotlin/app/reactum/ui/library/EditSheet.kt` |
+| Disabled-state CTA + status footnote | `app/src/main/kotlin/app/reactum/ui/onboarding/OnboardingScreen.kt` |

@@ -51,4 +51,4 @@
 - Look up current docs via Context7 (`mcp__context7_resolve_library_id` → `mcp__context7_query_docs`) before writing code that uses a library, and find usage examples in credible GitHub repos (official androidx/kotlin repos, etc.) before guessing at idioms.
 
 ## UI design
-- Before UI work, read `docs/ui-design.md` (Material 3 Expressive guidance, sourced via Context7 / m3.material.io).
+- Before UI work, read `docs/ui-design.md` — situation→component selection guide for Compose material3 APIs, derived from `.omp/skills/material-expressive-skill`.
