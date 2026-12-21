@@ -46,5 +46,9 @@
 ## Kotlin/Android work
 - Before Kotlin/Android tasks, read the relevant project skills in `.omp/skills/`: kotlin-patterns, kotlin-testing, kotlin-coroutines-flows, hexagonal-architecture, android-clean-architecture, coding-standards.
 
+## Library docs & examples (REQUIRED)
+- Mobile app libraries change quickly: NEVER rely on innate knowledge for how a library works (APIs, options, defaults, versions, deprecations).
+- Look up current docs via Context7 (`mcp__context7_resolve_library_id` → `mcp__context7_query_docs`) before writing code that uses a library, and find usage examples in credible GitHub repos (official androidx/kotlin repos, etc.) before guessing at idioms.
+
 ## UI design
 - Before UI work, read `docs/ui-design.md` (Material 3 Expressive guidance, sourced via Context7 / m3.material.io).
