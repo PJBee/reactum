@@ -36,13 +36,17 @@ class SeedTest {
             .filter { it.image.name.startsWith("seed-") }
             .map { it.image.id }
         if (staleIds.isNotEmpty()) db.imageDao().deleteByIds(staleIds)
-        val png = java.util.Base64.getDecoder().decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-        )
+        // Distinct colors per tile: same-color 1x1 PNGs merge visually into one block in the
+        // keyboard grid, hiding per-cell rendering (count/squareness) from screenshots.
+        val seedPngs = listOf(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4EBX1HwAGhgKkfnv3SQAAAABJRU5ErkJggg==",
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGOI2pf3HwAFggKG44YuXwAAAABJRU5ErkJggg==",
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNI6fnwHwAGGALgyqMGSwAAAABJRU5ErkJggg==",
+        ).map { java.util.Base64.getDecoder().decode(it) }
         val uris = (1..3).map { i ->
             val name = "seed-$run-$i.png"
             File(context.filesDir, "images").mkdirs()
-            File(context.filesDir, "images/$name").writeBytes(png)
+            File(context.filesDir, "images/$name").writeBytes(seedPngs[i - 1])
             // content:// (FileProvider) not file://: contentResolver.getType maps extensions
             // for content URIs; file URIs sniff to application/octet-stream (design note).
             name to androidx.core.content.FileProvider.getUriForFile(

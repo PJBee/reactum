@@ -10,10 +10,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
@@ -23,12 +28,15 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -58,68 +66,86 @@ fun KeyboardPanel(
     onOpenApp: () -> Unit,
     onSwitchIme: () -> Unit,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(),
+    val context = LocalContext.current
+    MaterialTheme(
+        colorScheme = if (isSystemInDarkTheme()) {
+            dynamicDarkColorScheme(context)
+        } else {
+            dynamicLightColorScheme(context)
+        },
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            when {
-                fieldState == FieldState.Disabled -> {
-                    Text(
-                        text = stringResource(R.string.disabled_message),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
-                            .semantics { testTag = "disabled-message" },
-                    )
-                }
-                !loading && images.isEmpty() -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                when {
+                    fieldState == FieldState.Disabled -> {
                         Text(
-                            text = stringResource(R.string.empty_message),
+                            text = stringResource(R.string.disabled_message),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp)
+                                .semantics { testTag = "disabled-message" },
                         )
-                        TextButton(
-                            onClick = onOpenApp,
-                            modifier = Modifier.semantics { testTag = "open-app-empty" },
+                    }
+                    !loading && images.isEmpty() -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Icon(
-                                Icons.Filled.ExitToApp,
-                                contentDescription = stringResource(R.string.open_app),
-                            )
                             Text(
-                                stringResource(R.string.open_app),
-                                modifier = Modifier.padding(start = 8.dp),
+                                text = stringResource(R.string.empty_message),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            TextButton(
+                                onClick = onOpenApp,
+                                modifier = Modifier.semantics { testTag = "open-app-empty" },
+                            ) {
+                                Icon(
+                                    Icons.Filled.ExitToApp,
+                                    contentDescription = stringResource(R.string.open_app),
+                                )
+                                Text(
+                                    stringResource(R.string.open_app),
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
+                        }
+                    }
+                    else -> {
+                        KeyboardTagChips(tags = tags, activeTag = activeTag, onTagSelected = onTagSelected)
+                        if (loading) {
+                            KeyboardSkeleton(modifier = Modifier.heightIn(max = KEY_GRID_MAX_HEIGHT))
+                        } else {
+                            KeyboardGrid(images = images, onImageTap = onImageTap, modifier = Modifier.heightIn(max = KEY_GRID_MAX_HEIGHT))
                         }
                     }
                 }
-                else -> {
-                    KeyboardTagChips(tags = tags, activeTag = activeTag, onTagSelected = onTagSelected)
-                    if (loading) {
-                        KeyboardSkeleton(modifier = Modifier.weight(1f))
-                    } else {
-                        KeyboardGrid(images = images, onImageTap = onImageTap, modifier = Modifier.weight(1f))
-                    }
-                }
+                ActionRow(
+                    onBackspace = onBackspace,
+                    onOpenApp = onOpenApp,
+                    onSwitchIme = onSwitchIme,
+                )
             }
-            ActionRow(
-                onBackspace = onBackspace,
-                onOpenApp = onOpenApp,
-                onSwitchIme = onSwitchIme,
-            )
         }
     }
 }
+
+/**
+ * The IME window is wrap-content height: an unbounded (weighted) grid expands the window to
+ * the full screen, hiding the action row behind the nav bar. Cap the grid so the panel wraps
+ * to a keyboard-sized surface and scrolls beyond the cap.
+ */
+private val KEY_GRID_MAX_HEIGHT = 320.dp
 
 /** §1: tag filter chips — horizontally scrolling row, All chip clears. */
 @Composable
