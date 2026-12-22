@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -51,10 +53,10 @@ fun TagManagerScreen(onBack: () -> Unit) {
     val tags by repository.observeTags().collectAsState(initial = emptyList())
     var pendingDelete by remember { mutableStateOf<Pair<TagEntity, Int>?>(null) }
     if (pendingDelete != null) {
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { pendingDelete = null },
             confirmButton = {
-                androidx.compose.material3.TextButton(
+                TextButton(
                     modifier = Modifier.semantics { testTag = "confirm-delete" },
                     onClick = {
                         val tag = pendingDelete!!.first
@@ -64,13 +66,13 @@ fun TagManagerScreen(onBack: () -> Unit) {
                 ) { Text(stringResource(R.string.action_delete)) }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { pendingDelete = null }) {
+                TextButton(onClick = { pendingDelete = null }) {
                     Text(stringResource(android.R.string.cancel))
                 }
             },
             title = {
                 Text(
-                    androidx.compose.ui.platform.LocalContext.current.resources
+                    LocalContext.current.resources
                         .getQuantityString(
                             R.plurals.delete_confirm_tag,
                             pendingDelete!!.second,

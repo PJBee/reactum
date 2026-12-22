@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.reactum.MainActivity
 import app.reactum.UiTestFixtures
+import app.reactum.data.ImageStorage
 import app.reactum.data.LibraryRepository
 import app.reactum.data.db.LibraryDatabase
 import kotlinx.coroutines.flow.first
@@ -33,7 +34,7 @@ class ReorderTest {
         UiTestFixtures.ensureReady()
         // Fresh DB state per test: isolated FILE db (see UiTestFixtures.useIsolatedDb).
         db = UiTestFixtures.useIsolatedDb()
-        repository = LibraryRepository(context, app.reactum.data.ImageStorage(context), db.imageDao(), db.tagDao())
+        repository = LibraryRepository(context, ImageStorage(context), db.imageDao(), db.tagDao())
         rule.activityRule.scenario.recreate()
     }
 

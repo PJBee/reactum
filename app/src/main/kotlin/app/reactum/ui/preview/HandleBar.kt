@@ -3,6 +3,7 @@ package app.reactum.ui.preview
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,7 +28,7 @@ import app.reactum.R
 fun HandleBar(onExpand: () -> Unit, modifier: Modifier = Modifier) {
     // Outer node carries "handle-bar"; the clickable Row carries "handle-bar-expand".
     // (A clickable node merges descendant semantics — tags must live on distinct nodes.)
-    androidx.compose.foundation.layout.Box(modifier = modifier.semantics { testTag = "handle-bar" }) {
+    Box(modifier = modifier.semantics { testTag = "handle-bar" }) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

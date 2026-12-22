@@ -3,14 +3,22 @@ package app.reactum.keyboard
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.Toast
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
 import app.reactum.core.ImageMeta
 import coil.Coil
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import java.lang.reflect.Method
 
 /**
  * Reactum IME (spec §6/§8): lean initial view, then chips + grid from [GridCache],
@@ -34,11 +43,11 @@ class ReactumKeyboardService : InputMethodService() {
 
     // Panel state lives on the service so every onStartInputView re-triggers a load
     // (post-eviction re-shows must refresh, review finding 1).
-    var images by androidx.compose.runtime.mutableStateOf(emptyList<ImageMeta>())
+    var images by mutableStateOf(emptyList<ImageMeta>())
         private set
-    var tags by androidx.compose.runtime.mutableStateOf(emptyList<String>())
+    var tags by mutableStateOf(emptyList<String>())
         private set
-    var loading by androidx.compose.runtime.mutableStateOf(true)
+    var loading by mutableStateOf(true)
         private set
 
     override fun onCreateInputView(): View {
@@ -68,31 +77,31 @@ class ReactumKeyboardService : InputMethodService() {
     private fun tagWindowTreeOwners() {
         // savedstate 1.5's SavedStateRegistryOwner extends LifecycleOwner — one owner
         // implements both so a single tag satisfies both Compose walks.
-        lateinit var ssController: androidx.savedstate.SavedStateRegistryController
+        lateinit var ssController: SavedStateRegistryController
         val owner = object :
-            androidx.lifecycle.LifecycleOwner,
-            androidx.savedstate.SavedStateRegistryOwner {
-            private val registry = androidx.lifecycle.LifecycleRegistry(this)
-            override val lifecycle: androidx.lifecycle.Lifecycle get() = registry
-            override val savedStateRegistry: androidx.savedstate.SavedStateRegistry
+            LifecycleOwner,
+            SavedStateRegistryOwner {
+            private val registry = LifecycleRegistry(this)
+            override val lifecycle: Lifecycle get() = registry
+            override val savedStateRegistry: SavedStateRegistry
                 get() = ssController.savedStateRegistry
         }
-        ssController = androidx.savedstate.SavedStateRegistryController.create(owner)
+        ssController = SavedStateRegistryController.create(owner)
         // performAttach requires the lifecycle to still be INITIALIZED; go RESUMED after.
         ssController.performRestore(null)
-        (owner.lifecycle as? androidx.lifecycle.LifecycleRegistry)?.currentState =
-            androidx.lifecycle.Lifecycle.State.RESUMED
+        (owner.lifecycle as? LifecycleRegistry)?.currentState =
+            Lifecycle.State.RESUMED
         // ViewTree*Owner helpers are runtime-only on this classpath; tag reflectively.
         val lcSet = reflectStatic("ViewTreeLifecycleOwner", "set",
-            androidx.lifecycle.LifecycleOwner::class.java) ?: return
+            LifecycleOwner::class.java) ?: return
         val lcGet = reflectStatic("ViewTreeLifecycleOwner", "get") ?: return
         val ssSet = reflectStatic("savedstate.ViewTreeSavedStateRegistryOwner", "set",
-            androidx.savedstate.SavedStateRegistryOwner::class.java) ?: return
+            SavedStateRegistryOwner::class.java) ?: return
         val ssGet = reflectStatic("savedstate.ViewTreeSavedStateRegistryOwner", "get") ?: return
-        fun tag(v: android.view.View) {
+        fun tag(v: View) {
             if (lcGet.invoke(null, v) == null) lcSet.invoke(null, v, owner)
             if (ssGet.invoke(null, v) == null) ssSet.invoke(null, v, owner)
-            if (v is android.view.ViewGroup) {
+            if (v is ViewGroup) {
                 for (i in 0 until v.childCount) tag(v.getChildAt(i))
             }
         }
@@ -104,12 +113,12 @@ class ReactumKeyboardService : InputMethodService() {
         className: String,
         method: String,
         ownerType: Class<*>? = null,
-    ): java.lang.reflect.Method? = runCatching {
+    ): Method? = runCatching {
         val prefix = if (className.startsWith("savedstate.")) "androidx.savedstate." else "androidx.lifecycle."
         Class.forName(prefix + className.removePrefix("savedstate."))
             .getMethod(
                 method,
-                android.view.View::class.java,
+                View::class.java,
                 *(ownerType?.let { arrayOf(it) } ?: emptyArray()),
             )
     }.getOrNull()
@@ -133,7 +142,7 @@ class ReactumKeyboardService : InputMethodService() {
         super.onDestroy()
     }
 
-    @androidx.compose.runtime.Composable
+    @Composable
     private fun KeyboardRoot(service: ReactumKeyboardService) {
         val scope = rememberCoroutineScope()
         var activeTag by remember { mutableStateOf<String?>(null) }

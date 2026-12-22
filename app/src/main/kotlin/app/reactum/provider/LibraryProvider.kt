@@ -7,6 +7,7 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.room.Room
+import app.reactum.data.db.ImageEntity
 import app.reactum.data.db.ImageEntityWithTags
 import app.reactum.data.db.LibraryDatabase
 import kotlinx.coroutines.flow.first
@@ -90,7 +91,7 @@ class LibraryProvider : ContentProvider() {
 
     private fun ImageEntityWithTags.toCursorRow(): Array<Any?> = cursorRow(image, tags)
 
-    private fun cursorRow(image: app.reactum.data.db.ImageEntity, tags: List<String>): Array<Any?> = arrayOf(
+    private fun cursorRow(image: ImageEntity, tags: List<String>): Array<Any?> = arrayOf(
         image.id,
         image.name,
         image.mimeType,

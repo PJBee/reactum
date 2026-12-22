@@ -1,5 +1,11 @@
 package app.reactum.keyboard
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import androidx.test.platform.app.InstrumentationRegistry
+import app.reactum.core.ImageMeta
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,39 +17,38 @@ import org.junit.Test
  */
 class ServiceSmokeTest {
 
+    /** Attaches a fresh service; InputMethodService creates Handlers in onCreate, so main thread. */
+    private fun newAttachedService(): ReactumKeyboardService {
+        val service = ReactumKeyboardService()
+        // Service base context is set via the protected ContextWrapper.attachBaseContext
+        // (test-only reflection, spec §8 smoke).
+        ContextWrapper::class.java
+            .getDeclaredMethod("attachBaseContext", Context::class.java)
+            .apply { isAccessible = true }
+            .invoke(service, InstrumentationRegistry.getInstrumentation().targetContext)
+        service.onCreate()
+        return service
+    }
+
     @Test
     fun serviceBindsAndReturnsInputViewUnder500ms() {
-        // InputMethodService creates Handlers in onCreate → needs a Looper thread.
-        var view: android.view.View? = null
+        var view: View? = null
         var elapsedMs = -1L
-        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val service = ReactumKeyboardService()
-            // Service base context is set via the protected ContextWrapper.attachBaseContext
-            // (test-only reflection, spec §8 smoke).
-            android.content.ContextWrapper::class.java
-                .getDeclaredMethod("attachBaseContext", android.content.Context::class.java)
-                .apply { isAccessible = true }
-                .invoke(service, androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext)
-            service.onCreate()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val service = newAttachedService()
             val startNanos = System.nanoTime()
             view = service.onCreateInputView()
             elapsedMs = (System.nanoTime() - startNanos) / 1_000_000
         }
         assertNotNull("onCreateInputView returned null", view)
-        android.util.Log.i("ReactumIME", "coldStartMeasured elapsedMs=$elapsedMs")
         assertTrue("initial view took ${elapsedMs}ms (>= 500ms lean-path budget)", elapsedMs in 0 until 500)
     }
 
     @Test
     fun onStartInputViewReloadsAfterEviction() {
         var cache: GridCache? = null
-        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val service = ReactumKeyboardService()
-            android.content.ContextWrapper::class.java
-                .getDeclaredMethod("attachBaseContext", android.content.Context::class.java)
-                .apply { isAccessible = true }
-                .invoke(service, androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext)
-            service.onCreate()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val service = newAttachedService()
             service.onCreateInputView()
             cache = ReactumKeyboardService::class.java.getDeclaredField("gridCache").apply {
                 isAccessible = true
@@ -52,7 +57,7 @@ class ServiceSmokeTest {
             GridCache::class.java.getDeclaredField("cached").apply {
                 isAccessible = true
             }.set(cache, null)
-            service.onStartInputView(android.view.inputmethod.EditorInfo(), false)
+            service.onStartInputView(EditorInfo(), false)
         }
         val deadline = System.currentTimeMillis() + 2_000
         while (System.currentTimeMillis() < deadline && cache!!.peek() == null) {
@@ -64,13 +69,8 @@ class ServiceSmokeTest {
     @Test
     fun hideSchedulesDelayedEvictionWithoutImmediateClear() {
         var result: GridCache? = null
-        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val service = ReactumKeyboardService()
-            android.content.ContextWrapper::class.java
-                .getDeclaredMethod("attachBaseContext", android.content.Context::class.java)
-                .apply { isAccessible = true }
-                .invoke(service, androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext)
-            service.onCreate()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val service = newAttachedService()
             service.onCreateInputView()
             val cacheField = ReactumKeyboardService::class.java.getDeclaredField("gridCache").apply {
                 isAccessible = true
@@ -79,7 +79,7 @@ class ServiceSmokeTest {
             // Warm the cache synchronously so eviction has something to release.
             GridCache::class.java.getDeclaredField("cached").apply {
                 isAccessible = true
-            }.set(cache, emptyList<app.reactum.core.ImageMeta>())
+            }.set(cache, emptyList<ImageMeta>())
             service.onFinishInputView(false)
             result = cache
         }

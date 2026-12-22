@@ -1,5 +1,7 @@
 package app.reactum.ui.settings
 
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.hasTestTag
@@ -91,12 +93,12 @@ class SettingsScreenTest {
         SettingsScreenHooks.imeEnabledOverride = false
         UiTestFixtures.openSettings(rule)
         rule.onNode(hasTestTag("enable-keyboard")).performClick()
-        assertEquals(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS, action)
+        assertEquals(Settings.ACTION_INPUT_METHOD_SETTINGS, action)
     }
 
     @Test
     fun aboutSectionGithubLinkOpensRepo() {
-        var data: android.net.Uri? = null
+        var data: Uri? = null
         SettingsScreenHooks.intentSink = { data = it.data }
         UiTestFixtures.openSettings(rule)
         rule.onNode(hasTestTag("about-version")).assertExists()
@@ -115,7 +117,7 @@ class SettingsScreenTest {
         rule.onNodeWithText("Reactum keyboard enabled").assertExists()
         rule.onNodeWithText("Enabled").assertExists()
         rule.onNode(hasTestTag("enable-keyboard")).performClick()
-        assertEquals(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS, action)
+        assertEquals(Settings.ACTION_INPUT_METHOD_SETTINGS, action)
     }
 
     private fun pollTheme(): ThemeMode {

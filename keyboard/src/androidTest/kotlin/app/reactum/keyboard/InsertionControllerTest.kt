@@ -3,9 +3,14 @@ package app.reactum.keyboard
 import android.content.ClipData
 import android.content.ClipDescription
 import android.net.Uri
+import android.os.Bundle
+import android.text.InputType
+import android.view.View
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputContentInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -16,13 +21,13 @@ class InsertionControllerTest {
 
     /** Fake InputConnection: commitContent outcome configurable. */
     private class FakeInputConnection(private val contentAccepted: Boolean) :
-        BaseInputConnection(android.view.View(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext), false) {
-        var lastContentInfo: android.view.inputmethod.InputContentInfo? = null
+        BaseInputConnection(View(InstrumentationRegistry.getInstrumentation().targetContext), false) {
+        var lastContentInfo: InputContentInfo? = null
 
         override fun commitContent(
-            content: android.view.inputmethod.InputContentInfo,
+            content: InputContentInfo,
             flags: Int,
-            opts: android.os.Bundle?,
+            opts: Bundle?,
         ): Boolean {
             lastContentInfo = content
             return contentAccepted
@@ -40,7 +45,7 @@ class InsertionControllerTest {
 
     private val editorInfo = EditorInfo().apply {
         packageName = "test"
-        inputType = android.text.InputType.TYPE_CLASS_TEXT
+        inputType = InputType.TYPE_CLASS_TEXT
     }
 
     @Test

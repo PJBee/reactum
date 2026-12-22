@@ -13,7 +13,7 @@
 - [x] Code review: remove 5 dead string entries from app strings.xml — 4 removed; `about_title` is referenced by the rewritten SettingsScreen, so it stays
 - [x] Code review: fix misplaced KDoc in ImageGrid.kt and PreviewPanel.kt — PreviewPanel fixed; ImageGrid half N/A (picker-ui dissolved, file gone)
 - [x] Code review: unify test seed/navigation duplication into UiTestFixtures (RepositoryTest, DaoTest, LibraryScreenTest, etc.)
-- [ ] Code review: sweep fully-qualified inline references to imports across TagManagerScreen, SettingsScreenTest, ServiceSmokeTest, etc.
+- [x] Code review: sweep fully-qualified inline references to imports across TagManagerScreen, SettingsScreenTest, ServiceSmokeTest, etc. — LibraryScreen.kt SemanticsProperties ref already gone in the rewrite (N/A); rest swept
 - [ ] Code review: replace magic numbers/strings with shared constants (72.dp grid cell, WhileSubscribed timeout, image/*, pendingDelete!!, getParcelableExtra)
 - [ ] Linter setup: ktlint + detekt wired into build (ktlint_official style, max_line_length 120, fix-all-now sweep), AFTER UI rewrite completes (decided 2026-12-21)
 - [ ] Unify grid columns: library screen and keyboard IME grid share one column-count setting (2/3/4/5 columns, user-selectable)
