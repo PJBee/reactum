@@ -154,7 +154,8 @@ class LibraryScreenTest {
         rule.waitForIdle()
         rule.onNode(hasTestTag("enable-keyboard-banner")).assertIsDisplayed()
         LibraryScreenHooks.imeEnabledOverride = true
-        Thread.sleep(IME_STATUS_POLL_INTERVAL_MS + 300)
+        // The poll's delay runs on the compose test clock, not wall time.
+        rule.mainClock.advanceTimeBy(IME_STATUS_POLL_INTERVAL_MS + 300)
         rule.waitForIdle()
         rule.onNodeWithTag("enable-keyboard-banner").assertDoesNotExist()
     }
@@ -166,13 +167,13 @@ class LibraryScreenTest {
         LibraryScreenHooks.imeEnabledOverride = true
         rule.waitForIdle()
         val hiddenTicks = LibraryScreenHooks.imeStatusPollTicks
-        Thread.sleep(IME_STATUS_POLL_INTERVAL_MS * 3)
+        rule.mainClock.advanceTimeBy(IME_STATUS_POLL_INTERVAL_MS * 3)
         rule.waitForIdle()
         assertEquals(hiddenTicks, LibraryScreenHooks.imeStatusPollTicks)
         LibraryScreenHooks.imeEnabledOverride = false
         rule.waitForIdle()
         val shownTicks = LibraryScreenHooks.imeStatusPollTicks
-        Thread.sleep(IME_STATUS_POLL_INTERVAL_MS * 3)
+        rule.mainClock.advanceTimeBy(IME_STATUS_POLL_INTERVAL_MS * 3)
         rule.waitForIdle()
         assertTrue(shownTicks < LibraryScreenHooks.imeStatusPollTicks)
     }
