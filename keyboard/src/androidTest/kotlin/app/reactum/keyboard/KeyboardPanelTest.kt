@@ -143,6 +143,71 @@ class KeyboardPanelTest {
         assertEquals(1, opened)
     }
 
+    /** Bar geometry: open-app right edge .. backspace left edge. */
+    private fun barBounds(): Pair<Float, Float> {
+        val left = rule.onNode(hasTestTag("action-open-app"))
+            .fetchSemanticsNode().boundsInRoot.right
+        val right = rule.onNode(hasTestTag("action-backspace"))
+            .fetchSemanticsNode().boundsInRoot.left
+        return left to right
+    }
+
+    /** Chips that fit are centered in the bar (Box contentAlignment). */
+    @Test
+    fun chipsCenteredWhenTheyFit() {
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png")),
+                tags = listOf("a"),
+                activeTag = null,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onBackspace = {},
+                onOpenApp = {},
+            )
+        }
+        // Whole chip Row ([All, a]) centered: midpoint of first..last chip vs bar center.
+        val first = rule.onNodeWithText("All").fetchSemanticsNode().boundsInRoot
+        val last = rule.onNode(hasTestTag("tag-chip-a")).fetchSemanticsNode().boundsInRoot
+        val rowCenter = (first.left + last.right) / 2
+        val (left, right) = barBounds()
+        assertEquals((left + right) / 2, rowCenter, 12f)
+    }
+
+    /** Overflow fills the bar and starts left (scrollable Row wins over centering). */
+    @Test
+    fun chipsLeftAlignedWhenOverflow() {
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png")),
+                tags = (1..40).map { "tag$it" },
+                activeTag = null,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onBackspace = {},
+                onOpenApp = {},
+            )
+        }
+        val all = rule.onNodeWithText("All").fetchSemanticsNode().boundsInRoot
+        val (left, right) = barBounds()
+        // Left-aligned: first chip sits at the bar edge (within the row's 8dp padding),
+        // and the last chip extends past the bar — the Row filled and scrolls.
+        org.junit.Assert.assertTrue(
+            "first chip should start at the bar's left edge, got delta ${all.left - left}",
+            all.left - left < 40f,
+        )
+        // Overflow fills the bar: row width == bar width (vs wrap+center when it fits).
+        val row = rule.onNode(hasTestTag("tag-chip-row")).fetchSemanticsNode().boundsInRoot
+        org.junit.Assert.assertTrue(
+            "overflow row should fill the bar, got ${row.width} vs ${right - left}",
+            row.width >= right - left - 64f, // slack for the row's 8dp side paddings
+        )
+    }
+
     @Test
     fun loadingStateShowsSkeletonAndNoCells() {
         rule.setContent {

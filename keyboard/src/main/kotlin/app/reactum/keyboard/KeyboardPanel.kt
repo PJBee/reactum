@@ -78,7 +78,12 @@ fun KeyboardPanel(
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.navigationBars),
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            // Subtle margin around panel content; nav-bar inset stays on the Surface.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+            ) {
                 when {
                     fieldState == FieldState.Disabled -> {
                         Text(
@@ -143,7 +148,11 @@ fun KeyboardPanel(
                         contentDescription = stringResource(R.string.open_app),
                     )
                 }
-                Box(modifier = Modifier.weight(1f)) {
+                // Centered when the chips fit; the scrollable Row fills and starts left on overflow.
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.Center,
+                ) {
                     KeyboardTagChips(tags = tags, activeTag = activeTag, onTagSelected = onTagSelected)
                 }
                 IconButton(
@@ -176,8 +185,9 @@ private fun KeyboardTagChips(
     onTagSelected: (String?) -> Unit,
 ) {
     Row(
+        // Wrap-content so the parent Box can center it; fills+scrolls when it overflows.
         modifier = Modifier
-            .fillMaxWidth()
+            .semantics { testTag = "tag-chip-row" }
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -208,6 +218,9 @@ private fun KeyboardGrid(
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 72.dp),
         modifier = modifier.fillMaxWidth(),
+        // Small breathing room between tiles; tiles stay square.
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
         userScrollEnabled = true,
     ) {
         items(images, key = { it.refId }) { image ->
@@ -239,6 +252,8 @@ private fun KeyboardSkeleton(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .semantics { testTag = "grid-skeleton" },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         items(12) {
             Box(
