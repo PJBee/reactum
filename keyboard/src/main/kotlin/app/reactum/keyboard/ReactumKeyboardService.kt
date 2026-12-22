@@ -2,7 +2,6 @@ package app.reactum.keyboard
 
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
-import android.util.Log
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Toast
@@ -32,7 +31,6 @@ class ReactumKeyboardService : InputMethodService() {
 
     private var editorInfo: EditorInfo? = null
     private var fieldState: FieldState = FieldState.ClipboardFallback
-    private var createdAtMs: Long = 0
 
     // Panel state lives on the service so every onStartInputView re-triggers a load
     // (post-eviction re-shows must refresh, review finding 1).
@@ -44,8 +42,6 @@ class ReactumKeyboardService : InputMethodService() {
         private set
 
     override fun onCreateInputView(): View {
-        createdAtMs = System.currentTimeMillis()
-        android.util.Log.i(TAG, "onCreateInputView ts=$createdAtMs")
         // Compose's recomposer walk starts at the IMS panel root; tag the window tree
         // before the input view attaches so the walk finds an owner.
         tagWindowTreeOwners()
@@ -84,7 +80,6 @@ class ReactumKeyboardService : InputMethodService() {
         ssController = androidx.savedstate.SavedStateRegistryController.create(owner)
         // performAttach requires the lifecycle to still be INITIALIZED; go RESUMED after.
         ssController.performRestore(null)
-        android.util.Log.i(TAG, "restore isRestored=${ssController.savedStateRegistry.isRestored}")
         (owner.lifecycle as? androidx.lifecycle.LifecycleRegistry)?.currentState =
             androidx.lifecycle.Lifecycle.State.RESUMED
         // ViewTree*Owner helpers are runtime-only on this classpath; tag reflectively.
@@ -121,15 +116,12 @@ class ReactumKeyboardService : InputMethodService() {
 
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
-        android.util.Log.i(TAG, "onStartInputView fieldState=$fieldState")
         tagWindowTreeOwners()
         super.onStartInputView(info, restarting)
         editorInfo = info
         fieldState = fieldState(info?.contentMimeTypes?.toList().orEmpty(), info?.inputType ?: 0)
         serviceScope.launch {
-            android.util.Log.i(TAG, "show-load begin")
             val metas = gridCache.show()
-            android.util.Log.i(TAG, "show-load end count=${metas.size}")
             images = metas
             tags = metas.flatMapTo(mutableSetOf()) { it.tags }.sorted()
             loading = false
@@ -175,10 +167,7 @@ class ReactumKeyboardService : InputMethodService() {
         val ic = currentInputConnection ?: return
         val info = editorInfo ?: return
         when (fieldState) {
-            FieldState.Disabled -> {
-                Log.i(TAG, "insert skipped: field Disabled")
-                return
-            }
+            FieldState.Disabled -> return
             else -> serviceScope.launch {
                 val result = service.insertion.commit(
                     ic = ic,
@@ -187,7 +176,6 @@ class ReactumKeyboardService : InputMethodService() {
                     name = meta.name,
                     mime = meta.mimeType,
                 )
-                Log.i(TAG, "insert result=$result name=${meta.name}")
                 when (result) {
                     InsertResult.CopiedWithPrompt -> toast(getString(R.string.copied_prompt))
                     InsertResult.Rejected -> toast(getString(R.string.rejected_message))
@@ -202,8 +190,4 @@ class ReactumKeyboardService : InputMethodService() {
     }
 
     private fun packageNameOrApp(): String = "app.reactum"
-
-    companion object {
-        private const val TAG = "ReactumIME"
-    }
 }

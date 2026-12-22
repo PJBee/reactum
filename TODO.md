@@ -6,7 +6,7 @@
 - [x] UI rewrite Phase 3 — settings rebuilt from scratch (plan Task 3.1; gate: screenshots approved)
 - [x] UI rewrite Phase 4 — keyboard grid surface + picker-ui dissolution (plan Task 4.1–4.2; gate: screenshots approved, then merge `ui-rewrite` → main)
 - [x] Code review: fix duplicate import + misindented AnimatedContent lambdas in ImageEditorSheet.kt
-- [ ] Code review: strip debug scaffolding (createdAtMs + Log.i calls) from ReactumKeyboardService.kt
+- [x] Code review: strip debug scaffolding (createdAtMs + Log.i calls) from ReactumKeyboardService.kt
 - [ ] Code review: delete dead FALLBACK_PROMPT/REJECTED_MESSAGE constants in InsertionController.kt
 - [ ] Code review: delete never-instantiated KeyboardLibrarySource adapter in LibraryClient.kt
 - [ ] Code review: delete picker-ui duplicates TagChipRow.kt/SkeletonGrid.kt in app/ui/components
