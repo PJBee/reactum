@@ -35,6 +35,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -54,7 +55,8 @@ private const val SKELETON_CELL_COUNT = 12
  * Expressive IME surface (guide docs/ui-design.md): tinted container, chip row for tag
  * filtering (§1), fixed-column key-tap grid with built-in ripple press feedback (§3),
  * persistent disabled/empty messaging (§7), 48dp action targets (§8). Column count is
- * the user setting shared with the companion app's library grid (feature A).
+ * the user setting shared with the companion app's library grid (feature A); image tiles
+ * are clipped to the small shape token (feature B, guide §4).
  */
 @Composable
 @Suppress("LongMethod") // Compose surface: chips + grid + actions in one cohesive IME panel
@@ -233,7 +235,8 @@ private fun KeyboardTagChips(
 
 /**
  * Key-tap grid: list order IS display order; fixed [gridColumns] columns (user setting,
- * shared with the library screen); built-in ripple is the press feedback (§3).
+ * shared with the library screen); built-in ripple is the press feedback (§3); image tiles
+ * clipped to the small shape token (feature B).
  */
 @Composable
 private fun KeyboardGrid(
@@ -265,7 +268,11 @@ private fun KeyboardGrid(
                     model = LibraryClient.fileUri(image.refId),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+                    // Feature B: rounded image corners, same token as the library grid.
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .clip(MaterialTheme.shapes.small),
                 )
             }
         }
@@ -298,6 +305,7 @@ private fun KeyboardSkeleton(
                     modifier =
                         Modifier
                             .fillMaxSize()
+                            .clip(MaterialTheme.shapes.small)
                             .background(
                                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             ),

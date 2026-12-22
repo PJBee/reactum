@@ -57,6 +57,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -394,6 +395,8 @@ private fun LibraryGrid(
                             Modifier
                                 .fillMaxSize()
                                 .padding(2.dp)
+                                // Feature B: rounded image corners, same token as the IME grid.
+                                .clip(MaterialTheme.shapes.small)
                                 .combinedClickable(
                                     onClick = { onImageTap(row.image.id) },
                                     onLongClick = { onImageLongPress(row.image.id) },
