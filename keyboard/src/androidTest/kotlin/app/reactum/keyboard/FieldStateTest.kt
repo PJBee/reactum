@@ -1,6 +1,7 @@
 package app.reactum.keyboard
 
 import android.text.InputType
+import app.reactum.keyboardui.FieldState
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import app.reactum.core.ImageMeta
+import app.reactum.keyboardui.FieldState
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

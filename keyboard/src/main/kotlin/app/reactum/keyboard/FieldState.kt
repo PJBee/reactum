@@ -3,16 +3,9 @@ package app.reactum.keyboard
 import android.text.InputType
 import app.reactum.core.FieldAcceptance
 import app.reactum.core.mimeAcceptsImages
+import app.reactum.keyboardui.FieldState
 
-/** Keyboard-side field classification (spec §7): what the focused field can take. */
-sealed interface FieldState {
-    data object AcceptsImages : FieldState
-
-    data object ClipboardFallback : FieldState
-
-    data object Disabled : FieldState
-}
-
+/** Keyboard-side field classification factory (spec §7). */
 private val HOSTILE_INPUT_TYPES =
     setOf(
         InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,

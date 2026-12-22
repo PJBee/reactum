@@ -66,6 +66,7 @@ detekt {
 dependencies {
 
     implementation(project(":core"))
+    implementation(project(":keyboard-ui"))
     implementation("androidx.savedstate:savedstate:1.5.0")
     implementation(platform(libs.compose.bom))
     implementation(libs.coil.compose)
