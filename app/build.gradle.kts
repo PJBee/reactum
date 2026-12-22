@@ -74,6 +74,7 @@ ksp {
 dependencies {
 
     implementation(project(":core"))
+    implementation(project(":keyboard-ui"))
     implementation(platform(libs.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)

@@ -8,6 +8,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +45,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -58,11 +64,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -286,16 +294,29 @@ fun LibraryScreen(
                     )
                 }
             }
-            if (previewExpanded) {
+            // Preview sheet: damped spring snap between the collapsed bar and the expanded
+            // panel (guide §3: MotionScheme.standard, no overshoot).
+            val previewSpatial = MotionScheme.standard().defaultSpatialSpec<IntSize>()
+            val previewEffects = MotionScheme.standard().defaultEffectsSpec<Float>()
+            AnimatedVisibility(
+                visible = previewExpanded,
+                enter =
+                    fadeIn(previewEffects) +
+                        expandVertically(expandFrom = Alignment.Bottom, animationSpec = previewSpatial),
+                exit =
+                    fadeOut(previewEffects) +
+                        shrinkVertically(shrinkTowards = Alignment.Bottom, animationSpec = previewSpatial),
+                modifier = Modifier.align(Alignment.BottomCenter).clip(RectangleShape),
+            ) {
                 PreviewPanel(
                     source = viewModel.previewSource,
                     tags = state.tags,
-                    onCollapse = collapsePreview,
-                    modifier = Modifier.align(Alignment.BottomCenter),
+                    gridColumns = settings.gridColumns,
                 )
             }
             HandleBar(
-                onExpand = expandPreview,
+                expanded = previewExpanded,
+                onExpandedChange = { expanded -> if (expanded) expandPreview() else collapsePreview() },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
