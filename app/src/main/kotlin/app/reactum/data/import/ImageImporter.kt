@@ -11,8 +11,9 @@ import app.reactum.data.prefs.ShareInMode
  * QUICK (share-receive): caller passes the date-based name as [nameOverride].
  * REVIEW: caller shows the unified editor sheet first and passes [nameOverride] + [tags].
  */
-class ImageImporter(private val repository: LibraryRepository) {
-
+class ImageImporter(
+    private val repository: LibraryRepository,
+) {
     suspend fun importFrom(
         uris: List<Uri>,
         mode: ShareInMode,

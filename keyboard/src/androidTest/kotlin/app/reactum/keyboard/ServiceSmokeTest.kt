@@ -16,7 +16,6 @@ import org.junit.Test
  * delayed-eviction wiring: hide schedules release, cache survives immediately after.
  */
 class ServiceSmokeTest {
-
     /** Attaches a fresh service; InputMethodService creates Handlers in onCreate, so main thread. */
     private fun newAttachedService(): ReactumKeyboardService {
         val service = ReactumKeyboardService()
@@ -50,13 +49,18 @@ class ServiceSmokeTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val service = newAttachedService()
             service.onCreateInputView()
-            cache = ReactumKeyboardService::class.java.getDeclaredField("gridCache").apply {
-                isAccessible = true
-            }.get(service) as GridCache
+            cache =
+                ReactumKeyboardService::class.java
+                    .getDeclaredField("gridCache")
+                    .apply {
+                        isAccessible = true
+                    }.get(service) as GridCache
             // Simulate post-eviction state: a re-show must reload, not show stale/empty.
-            GridCache::class.java.getDeclaredField("cached").apply {
-                isAccessible = true
-            }.set(cache, null)
+            GridCache::class.java
+                .getDeclaredField("cached")
+                .apply {
+                    isAccessible = true
+                }.set(cache, null)
             service.onStartInputView(EditorInfo(), false)
         }
         val deadline = System.currentTimeMillis() + 2_000
@@ -72,14 +76,17 @@ class ServiceSmokeTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val service = newAttachedService()
             service.onCreateInputView()
-            val cacheField = ReactumKeyboardService::class.java.getDeclaredField("gridCache").apply {
-                isAccessible = true
-            }
+            val cacheField =
+                ReactumKeyboardService::class.java.getDeclaredField("gridCache").apply {
+                    isAccessible = true
+                }
             val cache = cacheField.get(service) as GridCache
             // Warm the cache synchronously so eviction has something to release.
-            GridCache::class.java.getDeclaredField("cached").apply {
-                isAccessible = true
-            }.set(cache, emptyList<ImageMeta>())
+            GridCache::class.java
+                .getDeclaredField("cached")
+                .apply {
+                    isAccessible = true
+                }.set(cache, emptyList<ImageMeta>())
             service.onFinishInputView(false)
             result = cache
         }

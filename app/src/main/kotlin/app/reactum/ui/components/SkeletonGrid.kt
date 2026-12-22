@@ -24,11 +24,12 @@ fun SkeletonGrid(modifier: Modifier = Modifier) {
     ) {
         items(SKELETON_CELLS) {
             Box(
-                modifier = Modifier
-                    .aspectRatio(1f)
-                    .background(
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    ),
+                modifier =
+                    Modifier
+                        .aspectRatio(1f)
+                        .background(
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        ),
             )
         }
     }

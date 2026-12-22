@@ -47,10 +47,11 @@ fun PreviewPanel(
     var loaded by remember { mutableStateOf(false) }
     LaunchedEffect(images) { loaded = true }
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(PANEL_HEIGHT_DP.dp)
-            .semantics { testTag = "preview-panel" },
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(PANEL_HEIGHT_DP.dp)
+                .semantics { testTag = "preview-panel" },
         tonalElevation = 3.dp,
     ) {
         Column {

@@ -17,19 +17,23 @@ import org.junit.runners.model.Statement
 
 /** Expressive IME surface contracts: chip filtering, grid order, disabled/empty/loading states. */
 class KeyboardPanelTest {
-
     internal class HostScenarioRule : TestRule {
         var scenario: androidx.test.core.app.ActivityScenario<TestHostActivity>? = null
 
-        override fun apply(base: Statement, description: Description): Statement =
+        override fun apply(
+            base: Statement,
+            description: Description,
+        ): Statement =
             object : Statement() {
                 override fun evaluate() {
-                    scenario = androidx.test.core.app.ActivityScenario.launch(
-                        Intent().setClassName(
-                            InstrumentationRegistry.getInstrumentation().targetContext.packageName,
-                            TestHostActivity::class.java.name,
-                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
+                    scenario =
+                        androidx.test.core.app.ActivityScenario.launch(
+                            Intent()
+                                .setClassName(
+                                    InstrumentationRegistry.getInstrumentation().targetContext.packageName,
+                                    TestHostActivity::class.java.name,
+                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
                     try {
                         base.evaluate()
                     } finally {
@@ -44,13 +48,18 @@ class KeyboardPanelTest {
     internal val hostRule = HostScenarioRule()
 
     @get:Rule
-    internal val rule = AndroidComposeTestRule<HostScenarioRule, TestHostActivity>(hostRule) { r ->
-        var activity: TestHostActivity? = null
-        r.scenario!!.onActivity { activity = it }
-        checkNotNull(activity)
-    }
+    internal val rule =
+        AndroidComposeTestRule<HostScenarioRule, TestHostActivity>(hostRule) { r ->
+            var activity: TestHostActivity? = null
+            r.scenario!!.onActivity { activity = it }
+            checkNotNull(activity)
+        }
 
-    private fun meta(id: String, name: String, tags: List<String> = emptyList()) = ImageMeta(
+    private fun meta(
+        id: String,
+        name: String,
+        tags: List<String> = emptyList(),
+    ) = ImageMeta(
         refId = id,
         sourceId = "library",
         name = name,
@@ -145,10 +154,16 @@ class KeyboardPanelTest {
 
     /** Bar geometry: open-app right edge .. backspace left edge. */
     private fun barBounds(): Pair<Float, Float> {
-        val left = rule.onNode(hasTestTag("action-open-app"))
-            .fetchSemanticsNode().boundsInRoot.right
-        val right = rule.onNode(hasTestTag("action-backspace"))
-            .fetchSemanticsNode().boundsInRoot.left
+        val left =
+            rule
+                .onNode(hasTestTag("action-open-app"))
+                .fetchSemanticsNode()
+                .boundsInRoot.right
+        val right =
+            rule
+                .onNode(hasTestTag("action-backspace"))
+                .fetchSemanticsNode()
+                .boundsInRoot.left
         return left to right
     }
 

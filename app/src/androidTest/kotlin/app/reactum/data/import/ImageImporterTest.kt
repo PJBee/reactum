@@ -1,6 +1,7 @@
 package app.reactum.data.import
 
 import android.content.Context
+import androidx.core.content.FileProvider
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -9,12 +10,11 @@ import app.reactum.data.ImageStorage
 import app.reactum.data.LibraryRepository
 import app.reactum.data.db.LibraryDatabase
 import app.reactum.data.prefs.ShareInMode
-import androidx.core.content.FileProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,7 +23,6 @@ import java.util.Base64
 
 @RunWith(AndroidJUnit4::class)
 class ImageImporterTest {
-
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var db: LibraryDatabase
     private lateinit var repository: LibraryRepository
@@ -51,45 +50,57 @@ class ImageImporterTest {
     }
 
     @Test
-    fun quickImportCopiesBytesAndInsertsWithOriginalFilename() = runBlocking {
-        val uri = tempImageUri("sunset.png")
-        val ids = importer.importFrom(listOf(uri), ShareInMode.QUICK)
+    fun quickImportCopiesBytesAndInsertsWithOriginalFilename() =
+        runBlocking {
+            val uri = tempImageUri("sunset.png")
+            val ids = importer.importFrom(listOf(uri), ShareInMode.QUICK)
 
-        val image = db.imageDao().getById(ids.first())!!
-        assertEquals("sunset.png", image.name)
-        val stored = File(context.filesDir, image.relPath)
-        assertArrayEquals(pngBytes, stored.readBytes())
-    }
-
-    @Test
-    fun shareReceiveQuickImportUsesDateBasedName() = runBlocking {
-        val uri = tempImageUri("IMG_0000.MOV-like.png")
-        val dateName = "2026-12-20 03-30-00"
-        val ids = importer.importFrom(listOf(uri), ShareInMode.QUICK, nameOverride = dateName)
-        assertEquals(dateName, db.imageDao().getById(ids.first())!!.name)
-    }
+            val image = db.imageDao().getById(ids.first())!!
+            assertEquals("sunset.png", image.name)
+            val stored = File(context.filesDir, image.relPath)
+            assertArrayEquals(pngBytes, stored.readBytes())
+        }
 
     @Test
-    fun reviewImportAppliesNameOverrideAndTags() = runBlocking {
-        val uri = tempImageUri()
-        val ids = importer.importFrom(
-            listOf(uri),
-            ShareInMode.REVIEW,
-            nameOverride = "my pic",
-            tags = listOf("pets", "funny"),
-        )
-        val id = ids.first()
-        assertEquals("my pic", db.imageDao().getById(id)!!.name)
-        assertEquals(listOf("funny", "pets"), db.tagDao().tagsForImage(id).first().sorted())
-    }
+    fun shareReceiveQuickImportUsesDateBasedName() =
+        runBlocking {
+            val uri = tempImageUri("IMG_0000.MOV-like.png")
+            val dateName = "2026-12-20 03-30-00"
+            val ids = importer.importFrom(listOf(uri), ShareInMode.QUICK, nameOverride = dateName)
+            assertEquals(dateName, db.imageDao().getById(ids.first())!!.name)
+        }
 
     @Test
-    fun importingThreeUrisAppendsSequentialPositions() = runBlocking {
-        val uris = (1..3).map { tempImageUri("p$it.png") }
-        val ids = importer.importFrom(uris, ShareInMode.QUICK)
-        val positions = ids.map { db.imageDao().getById(it)!!.position }
-        assertEquals(positions.sorted(), positions)
-        assertEquals(3, positions.size)
-        assertEquals(positions.first() + 2, positions.last())
-    }
+    fun reviewImportAppliesNameOverrideAndTags() =
+        runBlocking {
+            val uri = tempImageUri()
+            val ids =
+                importer.importFrom(
+                    listOf(uri),
+                    ShareInMode.REVIEW,
+                    nameOverride = "my pic",
+                    tags = listOf("pets", "funny"),
+                )
+            val id = ids.first()
+            assertEquals("my pic", db.imageDao().getById(id)!!.name)
+            assertEquals(
+                listOf("funny", "pets"),
+                db
+                    .tagDao()
+                    .tagsForImage(id)
+                    .first()
+                    .sorted(),
+            )
+        }
+
+    @Test
+    fun importingThreeUrisAppendsSequentialPositions() =
+        runBlocking {
+            val uris = (1..3).map { tempImageUri("p$it.png") }
+            val ids = importer.importFrom(uris, ShareInMode.QUICK)
+            val positions = ids.map { db.imageDao().getById(it)!!.position }
+            assertEquals(positions.sorted(), positions)
+            assertEquals(3, positions.size)
+            assertEquals(positions.first() + 2, positions.last())
+        }
 }

@@ -1,14 +1,13 @@
 package app.reactum.ui.tags
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.reactum.MainActivity
@@ -26,7 +25,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class TagManagerTest {
-
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
@@ -54,9 +52,13 @@ class TagManagerTest {
     fun renameUpdatesAllImagesChipLabels() {
         val id = UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
         openTagManager()
-        rule.onNode(hasTestTag("tag-rename-pets"))
+        rule
+            .onNode(hasTestTag("tag-rename-pets"))
             .performSemanticsAction(SemanticsActions.SetText) {
-                it(androidx.compose.ui.text.AnnotatedString("animals"))
+                it(
+                    androidx.compose.ui.text
+                        .AnnotatedString("animals"),
+                )
             }
         rule.onNode(hasTestTag("tag-save-pets")).performClick()
         rule.waitForIdle()

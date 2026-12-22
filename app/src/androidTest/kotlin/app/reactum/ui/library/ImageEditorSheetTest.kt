@@ -1,6 +1,6 @@
 package app.reactum.ui.library
 
-import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -8,7 +8,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.reactum.MainActivity
 import app.reactum.UiTestFixtures
@@ -26,7 +25,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ImageEditorSheetTest {
-
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
@@ -68,9 +66,13 @@ class ImageEditorSheetTest {
         val id = UiTestFixtures.seedImage(db, "sunset.png")
         openInfoSheet()
         morphToEdit()
-        rule.onNode(hasTestTag("edit-name"))
+        rule
+            .onNode(hasTestTag("edit-name"))
             .performSemanticsAction(SemanticsActions.SetText) {
-                it(androidx.compose.ui.text.AnnotatedString("sunset.png-edited"))
+                it(
+                    androidx.compose.ui.text
+                        .AnnotatedString("sunset.png-edited"),
+                )
             }
         rule.onNode(hasTestTag("edit-confirm")).performClick()
         assertEquals("sunset.png-edited", pollName(id))
@@ -123,7 +125,10 @@ class ImageEditorSheetTest {
         return runBlocking { db.imageDao().getById(id)?.name }
     }
 
-    private fun pollTags(id: Long, expected: List<String>): List<String> {
+    private fun pollTags(
+        id: Long,
+        expected: List<String>,
+    ): List<String> {
         repeat(50) {
             val current = runBlocking { db.tagDao().tagsForImage(id).first() }
             if (current == expected) return current

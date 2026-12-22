@@ -2,7 +2,6 @@ package app.reactum.keyboard
 
 import app.reactum.core.ImageMeta
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -13,16 +12,24 @@ import org.junit.Test
 /** Pure-logic cache tests: lazy load, reuse, hide-eviction with delayed release. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class GridCacheTest {
-
-    private class CountingLibrary(private val metas: List<ImageMeta>) : ImageLibrary {
+    private class CountingLibrary(
+        private val metas: List<ImageMeta>,
+    ) : ImageLibrary {
         var queries = 0
-        override suspend fun query(tag: String?, limit: Int): List<ImageMeta> {
+
+        override suspend fun query(
+            tag: String?,
+            limit: Int,
+        ): List<ImageMeta> {
             queries++
             return metas
         }
     }
 
-    private fun meta(id: Long, vararg tags: String) = ImageMeta(
+    private fun meta(
+        id: Long,
+        vararg tags: String,
+    ) = ImageMeta(
         refId = id.toString(),
         sourceId = "library",
         name = "img-$id.png",
@@ -31,67 +38,72 @@ class GridCacheTest {
     )
 
     @Test
-    fun firstShowLoadsSecondShowHitsCache() = runTest {
-        val library = CountingLibrary(listOf(meta(1), meta(2, "pets")))
-        var coilClears = 0
-        val cache = GridCache(
-            library = library,
-            scope = backgroundScope,
-            onEvict = { coilClears++ },
-        )
+    fun firstShowLoadsSecondShowHitsCache() =
+        runTest {
+            val library = CountingLibrary(listOf(meta(1), meta(2, "pets")))
+            var coilClears = 0
+            val cache =
+                GridCache(
+                    library = library,
+                    scope = backgroundScope,
+                    onEvict = { coilClears++ },
+                )
 
-        val first = cache.show()
-        assertEquals(2, first.size)
-        assertEquals(1, library.queries)
+            val first = cache.show()
+            assertEquals(2, first.size)
+            assertEquals(1, library.queries)
 
-        val second = cache.show()
-        assertEquals(2, second.size)
-        assertEquals("second show must not re-query", 1, library.queries)
-        assertEquals(listOf("pets"), cache.tags())
-    }
-
-    @Test
-    fun hideEvictsAfterDelayedRelease() = runTest {
-        val library = CountingLibrary(listOf(meta(1)))
-        var coilClears = 0
-        val cache = GridCache(
-            library = library,
-            scope = backgroundScope,
-            onEvict = { coilClears++ },
-        )
-
-        cache.show()
-        cache.hide()
-        // before the delayed release fires: still cached
-        advanceTimeBy(GridCache.EVICT_DELAY_MS - 1)
-        testScheduler.advanceUntilIdle()
-        assertEquals(0, coilClears)
-
-        advanceTimeBy(2)
-        testScheduler.advanceUntilIdle()
-        assertEquals(1, coilClears)
-        assertNull(cache.peek())
-
-        // next show reloads
-        cache.show()
-        assertEquals(2, library.queries)
-        assertTrue(cache.peek()!!.isNotEmpty())
-    }
+            val second = cache.show()
+            assertEquals(2, second.size)
+            assertEquals("second show must not re-query", 1, library.queries)
+            assertEquals(listOf("pets"), cache.tags())
+        }
 
     @Test
-    fun showBeforeEvictionDelayFiresCancelsPendingEviction() = runTest {
-        val library = CountingLibrary(listOf(meta(1)))
-        var coilClears = 0
-        val cache = GridCache(library = library, scope = backgroundScope, onEvict = { coilClears++ })
+    fun hideEvictsAfterDelayedRelease() =
+        runTest {
+            val library = CountingLibrary(listOf(meta(1)))
+            var coilClears = 0
+            val cache =
+                GridCache(
+                    library = library,
+                    scope = backgroundScope,
+                    onEvict = { coilClears++ },
+                )
 
-        cache.show()
-        cache.hide()
-        advanceTimeBy(GridCache.EVICT_DELAY_MS / 2)
-        testScheduler.advanceUntilIdle()
-        cache.show() // cancels the pending eviction
-        advanceTimeBy(GridCache.EVICT_DELAY_MS)
-        testScheduler.advanceUntilIdle()
-        assertEquals("canceled eviction must not fire", 0, coilClears)
-        assertEquals(1, library.queries)
-    }
+            cache.show()
+            cache.hide()
+            // before the delayed release fires: still cached
+            advanceTimeBy(GridCache.EVICT_DELAY_MS - 1)
+            testScheduler.advanceUntilIdle()
+            assertEquals(0, coilClears)
+
+            advanceTimeBy(2)
+            testScheduler.advanceUntilIdle()
+            assertEquals(1, coilClears)
+            assertNull(cache.peek())
+
+            // next show reloads
+            cache.show()
+            assertEquals(2, library.queries)
+            assertTrue(cache.peek()!!.isNotEmpty())
+        }
+
+    @Test
+    fun showBeforeEvictionDelayFiresCancelsPendingEviction() =
+        runTest {
+            val library = CountingLibrary(listOf(meta(1)))
+            var coilClears = 0
+            val cache = GridCache(library = library, scope = backgroundScope, onEvict = { coilClears++ })
+
+            cache.show()
+            cache.hide()
+            advanceTimeBy(GridCache.EVICT_DELAY_MS / 2)
+            testScheduler.advanceUntilIdle()
+            cache.show() // cancels the pending eviction
+            advanceTimeBy(GridCache.EVICT_DELAY_MS)
+            testScheduler.advanceUntilIdle()
+            assertEquals("canceled eviction must not fire", 0, coilClears)
+            assertEquals(1, library.queries)
+        }
 }

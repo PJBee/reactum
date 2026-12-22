@@ -1,7 +1,6 @@
 package app.reactum.provider
 
 import android.content.Context
-import android.database.Cursor
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -18,7 +17,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ProviderContractTest {
-
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val db: LibraryDatabase by lazy {
         Room.databaseBuilder(context, LibraryDatabase::class.java, "reactum.db").build()
@@ -30,11 +28,20 @@ class ProviderContractTest {
     @After
     fun clearLibraryAfter() = runBlocking { db.imageDao().deleteByIds(allIds()) }
 
-    private fun allIds(): List<Long> = runBlocking {
-        db.imageDao().observeAll().first().map { it.image.id }
-    }
+    private fun allIds(): List<Long> =
+        runBlocking {
+            db
+                .imageDao()
+                .observeAll()
+                .first()
+                .map { it.image.id }
+        }
 
-    private fun seed(name: String, position: Int, tags: List<String> = emptyList()): Long {
+    private fun seed(
+        name: String,
+        position: Int,
+        tags: List<String> = emptyList(),
+    ): Long {
         val id = UiTestFixtures.seedImage(db, name, position, tags, widthPx = 1, heightPx = 2, sizeBytes = 3L)
         java.io.File(context.filesDir, "images").mkdirs()
         java.io.File(context.filesDir, "images/$name").writeBytes(byteArrayOf(9, 8, 7))
@@ -50,7 +57,8 @@ class ProviderContractTest {
             val tagsByName = mutableMapOf<String, String>()
             while (cursor.moveToNext()) {
                 names += cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_NAME))
-                tagsByName[names.last()] = cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_TAGS)).orEmpty()
+                tagsByName[names.last()] =
+                    cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_TAGS)).orEmpty()
             }
             assertEquals(listOf("alpha.png", "beta.png"), names)
             assertEquals("pets", tagsByName["alpha.png"])
@@ -74,11 +82,11 @@ class ProviderContractTest {
         checkNotNull(
             context.contentResolver.query(LibraryContract.imageUri(id), null, null, null, null),
         ).use { cursor ->
-                assertEquals(1, cursor.count)
-                cursor.moveToFirst()
-                assertEquals("solo.png", cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_NAME)))
-                assertEquals(1, cursor.getInt(cursor.getColumnIndexOrThrow(LibraryContract.COL_WIDTH)))
-            }
+            assertEquals(1, cursor.count)
+            cursor.moveToFirst()
+            assertEquals("solo.png", cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_NAME)))
+            assertEquals(1, cursor.getInt(cursor.getColumnIndexOrThrow(LibraryContract.COL_WIDTH)))
+        }
     }
 
     @Test

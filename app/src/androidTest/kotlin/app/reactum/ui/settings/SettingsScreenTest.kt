@@ -11,8 +11,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.reactum.MainActivity
 import app.reactum.UiTestFixtures
-import app.reactum.data.prefs.ShareInMode
 import app.reactum.data.prefs.SettingsRepository
+import app.reactum.data.prefs.ShareInMode
 import app.reactum.data.prefs.ThemeMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -25,7 +25,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SettingsScreenTest {
-
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
@@ -36,7 +35,10 @@ class SettingsScreenTest {
         UiTestFixtures.ensureReady()
         // Settings tests use the APP's real DataStore + Koin graph (persistence is the contract).
         UiTestFixtures.restoreAppKoin()
-        settingsRepository = org.koin.core.context.GlobalContext.get().get<SettingsRepository>()
+        settingsRepository =
+            org.koin.core.context.GlobalContext
+                .get()
+                .get<SettingsRepository>()
         rule.activityRule.scenario.recreate()
     }
 
@@ -59,9 +61,11 @@ class SettingsScreenTest {
         rule.waitForIdle()
         assertEquals(ThemeMode.DARK, pollTheme())
         // Connected ToggleButton group reports selection via ToggleableState.
-        val toggle = rule.onNode(hasTestTag("theme-dark"))
-            .fetchSemanticsNode()
-            .config[SemanticsProperties.ToggleableState]
+        val toggle =
+            rule
+                .onNode(hasTestTag("theme-dark"))
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.ToggleableState]
         assertEquals(ToggleableState.On, toggle)
     }
 

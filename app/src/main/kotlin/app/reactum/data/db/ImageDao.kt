@@ -7,11 +7,10 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 
 @Dao
+@Suppress("TooManyFunctions") // Room DAO: one abstract method per query; splitting fragments schema access
 abstract class ImageDao {
-
     @Insert
     abstract suspend fun insert(image: ImageEntity): Long
 
@@ -29,10 +28,16 @@ abstract class ImageDao {
             "JOIN tags t ON t.id = jt.tagId WHERE jt.imageId = images.id) AS tagsCsv " +
             "FROM images ORDER BY images.position ASC LIMIT :limit OFFSET :offset",
     )
-    abstract suspend fun page(limit: Int, offset: Int): List<ImageEntityWithTags>
+    abstract suspend fun page(
+        limit: Int,
+        offset: Int,
+    ): List<ImageEntityWithTags>
 
     @Query("UPDATE images SET position = :position WHERE id = :id")
-    abstract suspend fun updatePosition(id: Long, position: Int)
+    abstract suspend fun updatePosition(
+        id: Long,
+        position: Int,
+    )
 
     @Transaction
     open suspend fun updatePositions(entries: List<Pair<Long, Int>>) {

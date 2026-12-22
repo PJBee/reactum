@@ -28,12 +28,14 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.lang.reflect.Method
 
+/** Package of the companion app, opened from the IME action row. */
+private const val PACKAGE_NAME = "app.reactum"
+
 /**
  * Reactum IME (spec §6/§8): lean initial view, then chips + grid from [GridCache],
  * insertion via [InsertionController], action row. No provider/DB work before first show.
  */
 class ReactumKeyboardService : InputMethodService() {
-
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private lateinit var gridCache: GridCache
     private lateinit var insertion: InsertionController
@@ -54,9 +56,10 @@ class ReactumKeyboardService : InputMethodService() {
         // Compose's recomposer walk starts at the IMS panel root; tag the window tree
         // before the input view attaches so the walk finds an owner.
         tagWindowTreeOwners()
-        gridCache = GridCache(LibraryClient(this), serviceScope) {
-            Coil.imageLoader(this).memoryCache?.clear()
-        }
+        gridCache =
+            GridCache(LibraryClient(this), serviceScope) {
+                Coil.imageLoader(this).memoryCache?.clear()
+            }
         insertion = InsertionController(this)
         return ComposeView(this).apply {
             setContent { KeyboardRoot(this@ReactumKeyboardService) }
@@ -78,26 +81,33 @@ class ReactumKeyboardService : InputMethodService() {
         // savedstate 1.5's SavedStateRegistryOwner extends LifecycleOwner — one owner
         // implements both so a single tag satisfies both Compose walks.
         lateinit var ssController: SavedStateRegistryController
-        val owner = object :
-            LifecycleOwner,
-            SavedStateRegistryOwner {
-            private val registry = LifecycleRegistry(this)
-            override val lifecycle: Lifecycle get() = registry
-            override val savedStateRegistry: SavedStateRegistry
-                get() = ssController.savedStateRegistry
-        }
+        val owner =
+            object :
+                LifecycleOwner,
+                SavedStateRegistryOwner {
+                private val registry = LifecycleRegistry(this)
+                override val lifecycle: Lifecycle get() = registry
+                override val savedStateRegistry: SavedStateRegistry
+                    get() = ssController.savedStateRegistry
+            }
         ssController = SavedStateRegistryController.create(owner)
         // performAttach requires the lifecycle to still be INITIALIZED; go RESUMED after.
         ssController.performRestore(null)
         (owner.lifecycle as? LifecycleRegistry)?.currentState =
             Lifecycle.State.RESUMED
         // ViewTree*Owner helpers are runtime-only on this classpath; tag reflectively.
-        val lcSet = reflectStatic("ViewTreeLifecycleOwner", "set",
-            LifecycleOwner::class.java) ?: return
-        val lcGet = reflectStatic("ViewTreeLifecycleOwner", "get") ?: return
-        val ssSet = reflectStatic("savedstate.ViewTreeSavedStateRegistryOwner", "set",
-            SavedStateRegistryOwner::class.java) ?: return
-        val ssGet = reflectStatic("savedstate.ViewTreeSavedStateRegistryOwner", "get") ?: return
+        val lcSet = reflectStatic("ViewTreeLifecycleOwner", "set", LifecycleOwner::class.java)
+        val lcGet = reflectStatic("ViewTreeLifecycleOwner", "get")
+        val ssSet =
+            reflectStatic(
+                "savedstate.ViewTreeSavedStateRegistryOwner",
+                "set",
+                SavedStateRegistryOwner::class.java,
+            )
+        val ssGet = reflectStatic("savedstate.ViewTreeSavedStateRegistryOwner", "get")
+        if (lcSet == null || lcGet == null) return
+        if (ssSet == null || ssGet == null) return
+
         fun tag(v: View) {
             if (lcGet.invoke(null, v) == null) lcSet.invoke(null, v, owner)
             if (ssGet.invoke(null, v) == null) ssSet.invoke(null, v, owner)
@@ -113,18 +123,22 @@ class ReactumKeyboardService : InputMethodService() {
         className: String,
         method: String,
         ownerType: Class<*>? = null,
-    ): Method? = runCatching {
-        val prefix = if (className.startsWith("savedstate.")) "androidx.savedstate." else "androidx.lifecycle."
-        Class.forName(prefix + className.removePrefix("savedstate."))
-            .getMethod(
-                method,
-                View::class.java,
-                *(ownerType?.let { arrayOf(it) } ?: emptyArray()),
-            )
-    }.getOrNull()
+    ): Method? =
+        runCatching {
+            val prefix = if (className.startsWith("savedstate.")) "androidx.savedstate." else "androidx.lifecycle."
+            Class
+                .forName(prefix + className.removePrefix("savedstate."))
+                .getMethod(
+                    method,
+                    View::class.java,
+                    *(ownerType?.let { arrayOf(it) } ?: emptyArray()),
+                )
+        }.getOrNull()
 
-
-    override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+    override fun onStartInputView(
+        info: EditorInfo?,
+        restarting: Boolean,
+    ) {
         tagWindowTreeOwners()
         super.onStartInputView(info, restarting)
         editorInfo = info
@@ -156,8 +170,12 @@ class ReactumKeyboardService : InputMethodService() {
             onTagSelected = { tag ->
                 activeTag = tag
                 scope.launch {
-                    val metas = if (tag == null) service.gridCache.show()
-                    else service.gridCache.show().filter { tag in it.tags }
+                    val metas =
+                        if (tag == null) {
+                            service.gridCache.show()
+                        } else {
+                            service.gridCache.show().filter { tag in it.tags }
+                        }
                     service.images = metas
                 }
             },
@@ -165,31 +183,34 @@ class ReactumKeyboardService : InputMethodService() {
             onBackspace = { currentInputConnection?.deleteSurroundingText(1, 0) },
             onOpenApp = {
                 startActivity(
-                    Intent().setClassName(packageNameOrApp(), "app.reactum.MainActivity")
+                    Intent()
+                        .setClassName(PACKAGE_NAME, "app.reactum.MainActivity")
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
             },
         )
     }
 
-    private fun insert(service: ReactumKeyboardService, meta: ImageMeta) {
-        val ic = currentInputConnection ?: return
-        val info = editorInfo ?: return
-        when (fieldState) {
-            FieldState.Disabled -> return
-            else -> serviceScope.launch {
-                val result = service.insertion.commit(
+    private fun insert(
+        service: ReactumKeyboardService,
+        meta: ImageMeta,
+    ) {
+        val ic = currentInputConnection
+        val info = editorInfo
+        if (ic == null || info == null || fieldState == FieldState.Disabled) return
+        serviceScope.launch {
+            val result =
+                service.insertion.commit(
                     ic = ic,
                     editorInfo = info,
                     uri = LibraryClient.fileUri(meta.refId),
                     name = meta.name,
                     mime = meta.mimeType,
                 )
-                when (result) {
-                    InsertResult.CopiedWithPrompt -> toast(getString(R.string.copied_prompt))
-                    InsertResult.Rejected -> toast(getString(R.string.rejected_message))
-                    InsertResult.Committed -> Unit
-                }
+            when (result) {
+                InsertResult.CopiedWithPrompt -> toast(getString(R.string.copied_prompt))
+                InsertResult.Rejected -> toast(getString(R.string.rejected_message))
+                InsertResult.Committed -> Unit
             }
         }
     }
@@ -197,6 +218,4 @@ class ReactumKeyboardService : InputMethodService() {
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
-
-    private fun packageNameOrApp(): String = "app.reactum"
 }

@@ -7,8 +7,6 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,12 +14,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,9 +48,6 @@ import androidx.compose.ui.unit.dp
 import app.reactum.R
 import coil.compose.AsyncImage
 
-/** INFO: read-only preview with [Edit]/[Delete]; morphs in place to editable fields. CREATE: editable up front (share-receive). */
-enum class ImageEditorMode { INFO, CREATE }
-
 /**
  * Unified import/edit surface (Task 2.6): aspect-fit preview, name, tag chips, new-tag field.
  * INFO mode shows read-only state and morphs into the editable form on [info-edit] tap —
@@ -58,6 +55,7 @@ enum class ImageEditorMode { INFO, CREATE }
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+@Suppress("LongMethod") // Compose surface: cohesive by design; splitting fragments the morph-in-place state
 fun ImageEditorSheet(
     mode: ImageEditorMode,
     previewUri: Uri,
@@ -104,28 +102,31 @@ fun ImageEditorSheet(
         sheetState = sheetState,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-                .semantics { testTag = "info-sheet" },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+                    .semantics { testTag = "info-sheet" },
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Info→edit morph: matching AnimatedContent specs (expressive spatial, guide §3).
             val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
             val morph = SizeTransform(clip = false) { _, _ -> spatial }
             Column(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 AsyncImage(
                     model = previewUri,
                     contentDescription = initialName.ifBlank { null },
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(220.dp),
                 )
                 AnimatedContent(
                     targetState = editing,
@@ -141,18 +142,20 @@ fun ImageEditorSheet(
                         // Name slot: fixed 64dp (measured OutlinedTextField height) in BOTH modes so the
                         // morph keeps the rhythm — info shows the name text in the same slot.
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(64.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(64.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
                             if (isEditing) {
                                 OutlinedTextField(
                                     value = name,
                                     onValueChange = { name = it },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .semantics { testTag = "edit-name" },
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .semantics { testTag = "edit-name" },
                                     label = { Text(stringResource(R.string.edit_name_label)) },
                                     singleLine = true,
                                 )
@@ -172,9 +175,10 @@ fun ImageEditorSheet(
                             }
                         }
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             tags.forEach { tag ->
@@ -196,9 +200,10 @@ fun ImageEditorSheet(
                             OutlinedTextField(
                                 value = newTag,
                                 onValueChange = { newTag = it },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .semantics { testTag = "edit-new-tag" },
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .semantics { testTag = "edit-new-tag" },
                                 label = { Text(stringResource(R.string.edit_new_tag_label)) },
                                 singleLine = true,
                                 trailingIcon = {
@@ -248,22 +253,27 @@ fun ImageEditorSheet(
                                     (selected.value + newTag.trim()).filter(String::isNotEmpty),
                                 )
                             },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .semantics { testTag = "edit-confirm" },
+                            modifier =
+                                Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .semantics { testTag = "edit-confirm" },
                         ) {
                             Text(
                                 stringResource(
-                                    if (mode == ImageEditorMode.CREATE) R.string.import_confirm
-                                    else R.string.edit_confirm,
+                                    if (mode == ImageEditorMode.CREATE) {
+                                        R.string.import_confirm
+                                    } else {
+                                        R.string.edit_confirm
+                                    },
                                 ),
                             )
                         }
                         TextButton(
                             onClick = onDismiss,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .semantics { testTag = "edit-cancel" },
+                            modifier =
+                                Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .semantics { testTag = "edit-cancel" },
                         ) {
                             Text(stringResource(android.R.string.cancel))
                         }
@@ -276,21 +286,24 @@ fun ImageEditorSheet(
                     ) {
                         Button(
                             onClick = { editing = true },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .semantics { testTag = "info-edit" },
+                            modifier =
+                                Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .semantics { testTag = "info-edit" },
                         ) {
                             Text(stringResource(R.string.edit_action))
                         }
                         if (onDelete != null) {
                             TextButton(
                                 onClick = { confirmDelete = true },
-                                colors = ButtonDefaults.textButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error,
-                                ),
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .semantics { testTag = "info-delete" },
+                                colors =
+                                    ButtonDefaults.textButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.error,
+                                    ),
+                                modifier =
+                                    Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .semantics { testTag = "info-delete" },
                             ) {
                                 Text(stringResource(R.string.edit_delete))
                             }

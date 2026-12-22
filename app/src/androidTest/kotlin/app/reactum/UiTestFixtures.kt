@@ -6,9 +6,9 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.room.Room
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -41,7 +41,6 @@ import java.util.concurrent.atomic.AtomicBoolean
  * need per-test isolation (OnboardingTest, ShareReceiveTest) keep that setup local.
  */
 object UiTestFixtures {
-
     /** App-under-test context (target process of the instrumentation). */
     val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -87,13 +86,15 @@ object UiTestFixtures {
      * leak in the test device's data dir, acceptable for instrumentation tests.
      */
     fun useIsolatedDb(allowMainThreadQueries: Boolean = false): LibraryDatabase {
-        val db = Room.databaseBuilder(
-            context,
-            LibraryDatabase::class.java,
-            "uitest-${UUID.randomUUID()}",
-        ).apply {
-            if (allowMainThreadQueries) allowMainThreadQueries()
-        }.build()
+        val db =
+            Room
+                .databaseBuilder(
+                    context,
+                    LibraryDatabase::class.java,
+                    "uitest-${UUID.randomUUID()}",
+                ).apply {
+                    if (allowMainThreadQueries) allowMainThreadQueries()
+                }.build()
         stopKoin()
         startKoin {
             androidContext(context)
@@ -128,46 +129,58 @@ object UiTestFixtures {
         widthPx: Int? = null,
         heightPx: Int? = null,
         sizeBytes: Long = 1L,
-    ): Long = runBlocking {
-        val id = db.imageDao().insert(
-            ImageEntity(
-                name = name,
-                relPath = "images/$name",
-                mimeType = "image/png",
-                widthPx = widthPx,
-                heightPx = heightPx,
-                sizeBytes = sizeBytes,
-                position = position,
-                createdAt = 0L,
-                updatedAt = 0L,
-            ),
-        )
-        tags.forEach { tag ->
-            val tagId = db.tagDao().insert(TagEntity(name = tag)).takeIf { it != -1L }
-                ?: db.tagDao().getByName(tag)!!.id
-            db.imageDao().insertJunction(ImageTagCrossRef(id, tagId))
+    ): Long =
+        runBlocking {
+            val id =
+                db.imageDao().insert(
+                    ImageEntity(
+                        name = name,
+                        relPath = "images/$name",
+                        mimeType = "image/png",
+                        widthPx = widthPx,
+                        heightPx = heightPx,
+                        sizeBytes = sizeBytes,
+                        position = position,
+                        createdAt = 0L,
+                        updatedAt = 0L,
+                    ),
+                )
+            tags.forEach { tag ->
+                val tagId =
+                    db.tagDao().insert(TagEntity(name = tag)).takeIf { it != -1L }
+                        ?: db.tagDao().getByName(tag)!!.id
+                db.imageDao().insertJunction(ImageTagCrossRef(id, tagId))
+            }
+            id
         }
-        id
-    }
 
     /** Seeds an image AND its backing file so file deletion is observable. */
-    fun seedImageWithFile(db: LibraryDatabase, name: String, position: Int): Long {
+    fun seedImageWithFile(
+        db: LibraryDatabase,
+        name: String,
+        position: Int,
+    ): Long {
         java.io.File(context.filesDir, "images").mkdirs()
         java.io.File(context.filesDir, "images/$name").writeBytes(byteArrayOf(1, 2, 3))
         return seedImage(db, name, position, sizeBytes = 3L)
     }
 
     /** Inserts a real 2x3 PNG into MediaStore (no permissions needed on API 29+); the caller owns cleanup. */
-    fun seedMediaStore(context: Context, name: String): Uri {
+    fun seedMediaStore(
+        context: Context,
+        name: String,
+    ): Uri {
         val bitmap = Bitmap.createBitmap(2, 3, Bitmap.Config.ARGB_8888)
         val bytes = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, name)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.IS_PENDING, 1)
-        }
-        val uri = context.contentResolver
-            .insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
+        val values =
+            ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+        val uri =
+            context.contentResolver
+                .insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
         context.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
         values.clear()
         values.put(MediaStore.Images.Media.IS_PENDING, 0)

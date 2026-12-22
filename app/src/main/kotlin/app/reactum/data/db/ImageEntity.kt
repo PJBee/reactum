@@ -48,7 +48,10 @@ data class TagEntity(
         ),
     ],
 )
-data class ImageTagCrossRef(val imageId: Long, val tagId: Long)
+data class ImageTagCrossRef(
+    val imageId: Long,
+    val tagId: Long,
+)
 
 data class ImageEntityWithTags(
     @Embedded val image: ImageEntity,

@@ -5,8 +5,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -23,16 +23,18 @@ data class AppSettings(
     val onboardingDone: Boolean = false,
 )
 
-class SettingsRepository(private val dataStore: DataStore<Preferences>) {
-
-    val settings: Flow<AppSettings> = dataStore.data.map { prefs ->
-        AppSettings(
-            theme = prefs[KEY_THEME].toEnumOrNull<ThemeMode>() ?: ThemeMode.SYSTEM,
-            shareInMode = prefs[KEY_SHARE_IN_MODE].toEnumOrNull<ShareInMode>() ?: ShareInMode.QUICK,
-            previewExpanded = prefs[KEY_PREVIEW_EXPANDED] ?: false,
-            onboardingDone = prefs[KEY_ONBOARDING_DONE] ?: false,
-        )
-    }
+class SettingsRepository(
+    private val dataStore: DataStore<Preferences>,
+) {
+    val settings: Flow<AppSettings> =
+        dataStore.data.map { prefs ->
+            AppSettings(
+                theme = prefs[KEY_THEME].toEnumOrNull<ThemeMode>() ?: ThemeMode.SYSTEM,
+                shareInMode = prefs[KEY_SHARE_IN_MODE].toEnumOrNull<ShareInMode>() ?: ShareInMode.QUICK,
+                previewExpanded = prefs[KEY_PREVIEW_EXPANDED] ?: false,
+                onboardingDone = prefs[KEY_ONBOARDING_DONE] ?: false,
+            )
+        }
 
     suspend fun setTheme(theme: ThemeMode) {
         dataStore.edit { it[KEY_THEME] = theme.name }

@@ -28,16 +28,16 @@ import java.util.Locale
  * Finishes itself once resolved.
  */
 class ShareReceiveActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Typed getParcelableExtra needs API 33+ (minSdk is 31) — guard the older path.
-        val uri: Uri? = if (Build.VERSION.SDK_INT >= 33) {
-            intent?.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            intent?.getParcelableExtra(Intent.EXTRA_STREAM)
-        }
+        val uri: Uri? =
+            if (Build.VERSION.SDK_INT >= 33) {
+                intent?.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent?.getParcelableExtra(Intent.EXTRA_STREAM)
+            }
         if (uri == null) {
             finish()
             return
@@ -82,6 +82,5 @@ class ShareReceiveActivity : ComponentActivity() {
         }
     }
 
-    private fun dateName(): String =
-        SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).format(Date())
+    private fun dateName(): String = SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).format(Date())
 }

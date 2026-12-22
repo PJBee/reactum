@@ -10,5 +10,6 @@ import androidx.room.RoomDatabase
 )
 abstract class LibraryDatabase : RoomDatabase() {
     abstract fun imageDao(): ImageDao
+
     abstract fun tagDao(): TagDao
 }

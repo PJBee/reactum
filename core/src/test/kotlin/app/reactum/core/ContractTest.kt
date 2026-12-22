@@ -7,15 +7,16 @@ import kotlinx.coroutines.test.runTest
 private class FakeImageSource : ImageSource {
     override val sourceId: String = "fake"
 
-    private val metas = listOf(
-        ImageMeta(
-            refId = "1",
-            sourceId = sourceId,
-            name = "cat.png",
-            mimeType = "image/png",
-            tags = listOf("pets"),
-        ),
-    )
+    private val metas =
+        listOf(
+            ImageMeta(
+                refId = "1",
+                sourceId = sourceId,
+                name = "cat.png",
+                mimeType = "image/png",
+                tags = listOf("pets"),
+            ),
+        )
 
     override suspend fun query(q: SourceQuery): List<ImageMeta> = metas
 
@@ -23,35 +24,36 @@ private class FakeImageSource : ImageSource {
         metas.firstOrNull { it.refId == refId }?.let { ImagePayload(it.refId, it.mimeType) }
 }
 
-class ContractTest : StringSpec({
-    "query defaults to limit 200" {
-        SourceQuery().limit shouldBe 200
-    }
-
-    "fake source round-trips meta through query and resolve" {
-        val source = FakeImageSource()
-        runTest {
-            val metas = source.query(SourceQuery())
-            metas.size shouldBe 1
-            metas.first().name shouldBe "cat.png"
-            source.resolve("1") shouldBe ImagePayload("1", "image/png")
-            source.resolve("missing") shouldBe null
+class ContractTest :
+    StringSpec({
+        "query defaults to limit 200" {
+            SourceQuery().limit shouldBe 200
         }
-    }
 
-    "mimeAcceptsImages([image/png]) is Accepts" {
-        mimeAcceptsImages(listOf("image/png")) shouldBe FieldAcceptance.Accepts
-    }
+        "fake source round-trips meta through query and resolve" {
+            val source = FakeImageSource()
+            runTest {
+                val metas = source.query(SourceQuery())
+                metas.size shouldBe 1
+                metas.first().name shouldBe "cat.png"
+                source.resolve("1") shouldBe ImagePayload("1", "image/png")
+                source.resolve("missing") shouldBe null
+            }
+        }
 
-    "mimeAcceptsImages([image/*, text/plain]) is Accepts" {
-        mimeAcceptsImages(listOf("image/*", "text/plain")) shouldBe FieldAcceptance.Accepts
-    }
+        "mimeAcceptsImages([image/png]) is Accepts" {
+            mimeAcceptsImages(listOf("image/png")) shouldBe FieldAcceptance.Accepts
+        }
 
-    "mimeAcceptsImages([text/plain]) is Rejects" {
-        mimeAcceptsImages(listOf("text/plain")) shouldBe FieldAcceptance.Rejects
-    }
+        "mimeAcceptsImages([image/*, text/plain]) is Accepts" {
+            mimeAcceptsImages(listOf("image/*", "text/plain")) shouldBe FieldAcceptance.Accepts
+        }
 
-    "mimeAcceptsImages([]) is Unknown" {
-        mimeAcceptsImages(emptyList()) shouldBe FieldAcceptance.Unknown
-    }
-})
+        "mimeAcceptsImages([text/plain]) is Rejects" {
+            mimeAcceptsImages(listOf("text/plain")) shouldBe FieldAcceptance.Rejects
+        }
+
+        "mimeAcceptsImages([]) is Unknown" {
+            mimeAcceptsImages(emptyList()) shouldBe FieldAcceptance.Unknown
+        }
+    })

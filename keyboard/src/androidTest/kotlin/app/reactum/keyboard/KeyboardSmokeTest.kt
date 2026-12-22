@@ -16,21 +16,25 @@ import org.junit.runners.model.Statement
 
 /** Spec §6 automation: Disabled state shows the message and cells never fire insertion. */
 class KeyboardSmokeTest {
-
     // createComposeRule() resolves through the MAIN package and trips the intent/process
     // check; launch the debug-only host explicitly in the same process instead.
     internal class HostScenarioRule : TestRule {
         var scenario: androidx.test.core.app.ActivityScenario<TestHostActivity>? = null
 
-        override fun apply(base: Statement, description: Description): Statement =
+        override fun apply(
+            base: Statement,
+            description: Description,
+        ): Statement =
             object : Statement() {
                 override fun evaluate() {
-                    scenario = androidx.test.core.app.ActivityScenario.launch(
-                        Intent().setClassName(
-                            InstrumentationRegistry.getInstrumentation().targetContext.packageName,
-                            TestHostActivity::class.java.name,
-                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
+                    scenario =
+                        androidx.test.core.app.ActivityScenario.launch(
+                            Intent()
+                                .setClassName(
+                                    InstrumentationRegistry.getInstrumentation().targetContext.packageName,
+                                    TestHostActivity::class.java.name,
+                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
                     try {
                         base.evaluate()
                     } finally {
@@ -45,19 +49,21 @@ class KeyboardSmokeTest {
     internal val hostRule = HostScenarioRule()
 
     @get:Rule
-    internal val rule = AndroidComposeTestRule<HostScenarioRule, TestHostActivity>(hostRule) { r ->
-        var activity: TestHostActivity? = null
-        r.scenario!!.onActivity { activity = it }
-        checkNotNull(activity)
-    }
+    internal val rule =
+        AndroidComposeTestRule<HostScenarioRule, TestHostActivity>(hostRule) { r ->
+            var activity: TestHostActivity? = null
+            r.scenario!!.onActivity { activity = it }
+            checkNotNull(activity)
+        }
 
-    private val meta = ImageMeta(
-        refId = "1",
-        sourceId = "library",
-        name = "seed.png",
-        mimeType = "image/png",
-        tags = emptyList(),
-    )
+    private val meta =
+        ImageMeta(
+            refId = "1",
+            sourceId = "library",
+            name = "seed.png",
+            mimeType = "image/png",
+            tags = emptyList(),
+        )
 
     @Test
     fun disabledStateShowsMessageAndCellsDoNotFire() {
@@ -77,7 +83,9 @@ class KeyboardSmokeTest {
         }
         rule.onNode(hasTestTag("disabled-message")).assertExists()
         // Disabled state renders no cells at all — nothing can fire insertion.
-        org.junit.Assert.assertTrue(runCatching { rule.onNode(hasContentDescription("seed.png")).assertExists() }.isFailure)
+        org.junit.Assert.assertTrue(
+            runCatching { rule.onNode(hasContentDescription("seed.png")).assertExists() }.isFailure,
+        )
         assertEquals("disabled cells must not fire insertion", 0, taps)
     }
 

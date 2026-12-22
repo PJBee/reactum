@@ -7,15 +7,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import app.reactum.data.prefs.AppSettings
 import app.reactum.data.prefs.SettingsRepository
 import app.reactum.ui.nav.ReactumNav
 import app.reactum.ui.theme.ReactumTheme
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
-
     private val settingsRepository: SettingsRepository by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {

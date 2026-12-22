@@ -1,7 +1,6 @@
 package app.reactum.ui.preview
 
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -11,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,18 +25,22 @@ import app.reactum.R
  * Tap expands the preview panel (spec §9). Host sits above the navigation bar area.
  */
 @Composable
-fun HandleBar(onExpand: () -> Unit, modifier: Modifier = Modifier) {
+fun HandleBar(
+    onExpand: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     // Outer node carries "handle-bar"; the clickable Row carries "handle-bar-expand".
     // (A clickable node merges descendant semantics — tags must live on distinct nodes.)
     Box(modifier = modifier.semantics { testTag = "handle-bar" }) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                // Guide §8: 48dp hit target on the 28dp visual strip.
-                .minimumInteractiveComponentSize()
-                .height(28.dp)
-                .clickable(onClick = onExpand)
-                .semantics { testTag = "handle-bar-expand" },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    // Guide §8: 48dp hit target on the 28dp visual strip.
+                    .minimumInteractiveComponentSize()
+                    .height(28.dp)
+                    .clickable(onClick = onExpand)
+                    .semantics { testTag = "handle-bar-expand" },
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {

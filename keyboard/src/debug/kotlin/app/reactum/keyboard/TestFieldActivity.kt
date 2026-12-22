@@ -5,7 +5,6 @@ import android.text.InputType
 import android.widget.EditText
 import android.widget.LinearLayout
 
-
 /**
  * Debug harness for IME smoke (spec §12 exit): one focused EditText per mode.
  *   mode=text     → plain text field (clipboard fallback expected)
@@ -16,12 +15,13 @@ class TestFieldActivity : android.app.Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val mode = intent.getStringExtra("mode") ?: "text"
-        val field = EditText(this).apply {
-            if (mode == "password") {
-                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        val field =
+            EditText(this).apply {
+                if (mode == "password") {
+                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                }
+                hint = "field-$mode"
             }
-            hint = "field-$mode"
-        }
         setContentView(LinearLayout(this).apply { addView(field) })
         field.requestFocus()
         // Pre-attach requestFocus skips the IME show request; force it after window focus

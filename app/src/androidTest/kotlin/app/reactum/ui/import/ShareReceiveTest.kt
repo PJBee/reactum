@@ -3,24 +3,24 @@ package app.reactum.ui.import
 import android.content.Context
 import android.content.Intent
 import android.view.WindowInsetsController
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.core.content.FileProvider
+import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.reactum.UiTestFixtures
 import app.reactum.data.db.LibraryDatabase
 import app.reactum.data.prefs.SettingsRepository
-import app.reactum.ui.library.ImageEditorMode
-import app.reactum.ui.library.ImageEditorSheet
 import app.reactum.data.prefs.ShareInMode
 import app.reactum.data.prefs.ThemeMode
 import app.reactum.data.prefs.settingsDataStore
-import androidx.room.Room
+import app.reactum.ui.library.ImageEditorMode
+import app.reactum.ui.library.ImageEditorSheet
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -33,7 +33,6 @@ import java.util.Base64
 
 @RunWith(AndroidJUnit4::class)
 class ShareReceiveTest {
-
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 
     // Share-receive imports through the app's Koin graph → the app's real DB file.
@@ -47,19 +46,25 @@ class ShareReceiveTest {
     private val pngBytes: ByteArray
         get() = Base64.getDecoder().decode(UiTestFixtures.TEST_PNG_BASE64)
 
-    private fun shareIntent(): Intent = Intent(Intent.ACTION_SEND).apply {
-        // Explicit component: bare SEND would resolve to the system's default handler.
-        setClassName(context.packageName, "app.reactum.ui.import.ShareReceiveActivity")
-        type = "image/png"
-        val dir = File(context.cacheDir, "images").apply { mkdirs() }
-        val file = File(dir, "shared.png").apply { writeBytes(pngBytes) }
-        putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(context, UiTestFixtures.TEST_AUTHORITY, file))
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
+    private fun shareIntent(): Intent =
+        Intent(Intent.ACTION_SEND).apply {
+            // Explicit component: bare SEND would resolve to the system's default handler.
+            setClassName(context.packageName, "app.reactum.ui.import.ShareReceiveActivity")
+            type = "image/png"
+            val dir = File(context.cacheDir, "images").apply { mkdirs() }
+            val file = File(dir, "shared.png").apply { writeBytes(pngBytes) }
+            putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(context, UiTestFixtures.TEST_AUTHORITY, file))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
 
-    private fun clearLibrary() = runBlocking {
-        db.imageDao().observeAll().first().forEach { db.imageDao().deleteByIds(listOf(it.image.id)) }
-    }
+    private fun clearLibrary() =
+        runBlocking {
+            db
+                .imageDao()
+                .observeAll()
+                .first()
+                .forEach { db.imageDao().deleteByIds(listOf(it.image.id)) }
+        }
 
     @After
     fun restoreSettings() {
@@ -95,7 +100,14 @@ class ShareReceiveTest {
         }
         ActivityScenario.launch<ShareReceiveActivity>(shareIntent())
         Thread.sleep(500) // let any (incorrect) import land
-        val count = runBlocking { db.imageDao().observeAll().first().size }
+        val count =
+            runBlocking {
+                db
+                    .imageDao()
+                    .observeAll()
+                    .first()
+                    .size
+            }
         assertEquals(0, count)
         clearLibrary()
     }
@@ -167,5 +179,4 @@ class ShareReceiveTest {
         }
         return null
     }
-
 }

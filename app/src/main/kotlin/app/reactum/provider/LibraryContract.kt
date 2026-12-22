@@ -12,6 +12,9 @@ object LibraryContract {
 
     fun fileUri(id: Long): Uri = Uri.parse("$BASE_URI/$id/file")
 
+    /** Path-segment count of a file URI: `images/<id>/file`. */
+    const val FILE_URI_SEGMENTS = 3
+
     const val COL_ID = "_id"
     const val COL_NAME = "name"
     const val COL_MIME = "mime_type"

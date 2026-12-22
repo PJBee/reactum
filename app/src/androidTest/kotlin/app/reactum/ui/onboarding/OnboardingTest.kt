@@ -1,11 +1,13 @@
 package app.reactum.ui.onboarding
 
+import android.provider.Settings
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.reactum.MainActivity
 import app.reactum.data.prefs.SettingsRepository
 import app.reactum.ui.onboarding.OnboardingScreenHooks
@@ -17,17 +19,17 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import android.provider.Settings
 
 @RunWith(AndroidJUnit4::class)
 class OnboardingTest {
-
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
     private val repo: SettingsRepository
-        get() = org.koin.core.context.GlobalContext.get().get()
+        get() =
+            org.koin.core.context.GlobalContext
+                .get()
+                .get()
 
     // Onboarding IS the subject under test: flag management stays local (not the shared
     // process-once fixture). @After leaves the app ONBOARDED so later UI classes — whose

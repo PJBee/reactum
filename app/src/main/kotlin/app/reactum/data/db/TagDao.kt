@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TagDao {
-
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(tag: TagEntity): Long
 
@@ -20,7 +19,10 @@ interface TagDao {
     fun observeAll(): Flow<List<TagEntity>>
 
     @Query("UPDATE tags SET name = :name WHERE id = :id")
-    suspend fun rename(id: Long, name: String)
+    suspend fun rename(
+        id: Long,
+        name: String,
+    )
 
     @Query(
         "SELECT t.name FROM tags t " +

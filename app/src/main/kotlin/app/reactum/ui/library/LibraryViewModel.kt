@@ -4,9 +4,9 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.reactum.data.LibraryRepository
+import app.reactum.data.db.ImageEntityWithTags
 import app.reactum.data.import.ImageImporter
 import app.reactum.data.prefs.ShareInMode
-import app.reactum.data.db.ImageEntityWithTags
 import app.reactum.ui.REPLAY_CACHE_MS
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,13 +26,15 @@ data class LibraryUiState(
     val loading: Boolean = true,
 )
 
+@Suppress("TooManyFunctions") // one handler per UI event/state transition; splitting scatters state ownership
 class LibraryViewModel(
     private val repository: LibraryRepository,
     private val importer: ImageImporter,
 ) : ViewModel() {
-
     /** In-process preview source (design call 2): DAO-backed, no ContentProvider in v1. */
-    val previewSource = app.reactum.data.source.LocalLibrarySource(repository)
+    val previewSource =
+        app.reactum.data.source
+            .LocalLibrarySource(repository)
 
     private val queryFlow = MutableStateFlow("")
     private val activeTagFlow = MutableStateFlow<String?>(null)
@@ -41,7 +43,11 @@ class LibraryViewModel(
 
     // Full position-ASC list (for global reorder mapping when a filtered view is showing)
     private val fullImages: StateFlow<List<ImageEntityWithTags>> =
-        repository.observeLibrary().stateIn(viewModelScope, SharingStarted.WhileSubscribed(REPLAY_CACHE_MS), emptyList())
+        repository.observeLibrary().stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(REPLAY_CACHE_MS),
+            emptyList(),
+        )
 
     // v1: in-memory filter over the position-ASC stream (single global order, tag views reuse it — §5/§9)
     private val filteredImages: StateFlow<Pair<List<ImageEntityWithTags>, Pair<String, String?>>> =
@@ -59,22 +65,23 @@ class LibraryViewModel(
             emptyList<ImageEntityWithTags>() to ("" to null),
         )
 
-    val state: StateFlow<LibraryUiState> = combine(
-        filteredImages,
-        repository.observeTags(),
-        multiSelectFlow,
-        selectedIdsFlow,
-    ) { (images, queryTag), tags, multiSelect, selectedIds ->
-        LibraryUiState(
-            images = images,
-            tags = tags.map { it.name },
-            activeTag = queryTag.second,
-            query = queryTag.first,
-            multiSelect = multiSelect,
-            selectedIds = selectedIds,
-            loading = false,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(REPLAY_CACHE_MS), LibraryUiState())
+    val state: StateFlow<LibraryUiState> =
+        combine(
+            filteredImages,
+            repository.observeTags(),
+            multiSelectFlow,
+            selectedIdsFlow,
+        ) { (images, queryTag), tags, multiSelect, selectedIds ->
+            LibraryUiState(
+                images = images,
+                tags = tags.map { it.name },
+                activeTag = queryTag.second,
+                query = queryTag.first,
+                multiSelect = multiSelect,
+                selectedIds = selectedIds,
+                loading = false,
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(REPLAY_CACHE_MS), LibraryUiState())
 
     /** One-shot import feedback (imported/skipped counts) for the Snackbar (critique F3). */
     private val _importResult = MutableStateFlow<Pair<Int, Int>?>(null)
@@ -89,7 +96,10 @@ class LibraryViewModel(
     }
 
     /** Drag-drop in the grid: maps view indices onto the ONE global order and persists. */
-    fun onReordered(from: Int, to: Int) {
+    fun onReordered(
+        from: Int,
+        to: Int,
+    ) {
         val fullIds = fullImages.value.map { it.image.id }
         val displayIds = state.value.images.map { it.image.id }
         val newOrder = reorderedFullIds(from, to, fullIds, displayIds)
@@ -131,7 +141,11 @@ class LibraryViewModel(
     }
 
     /** Survives sheet dismissal: mutations run on viewModelScope, not the sheet's scope. */
-    fun saveEdit(id: Long, name: String, tags: List<String>) {
+    fun saveEdit(
+        id: Long,
+        name: String,
+        tags: List<String>,
+    ) {
         viewModelScope.launch {
             val current = repository.getById(id) ?: return@launch
             repository.rename(id, name.ifBlank { current.name })

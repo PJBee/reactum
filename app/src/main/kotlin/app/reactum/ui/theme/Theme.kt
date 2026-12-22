@@ -14,20 +14,25 @@ import app.reactum.data.prefs.ThemeMode
 
 /** Material You dynamic color; native at minSDK 31 (spec §10). */
 @Composable
-fun ReactumTheme(themeMode: ThemeMode, content: @Composable () -> Unit) {
-    val darkTheme = when (themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
+fun ReactumTheme(
+    themeMode: ThemeMode,
+    content: @Composable () -> Unit,
+) {
+    val darkTheme =
+        when (themeMode) {
+            ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            ThemeMode.LIGHT -> false
+            ThemeMode.DARK -> true
+        }
     val context = LocalContext.current
     val view = LocalView.current
     MaterialTheme(
-        colorScheme = if (darkTheme) {
-            dynamicDarkColorScheme(context)
-        } else {
-            dynamicLightColorScheme(context)
-        },
+        colorScheme =
+            if (darkTheme) {
+                dynamicDarkColorScheme(context)
+            } else {
+                dynamicLightColorScheme(context)
+            },
         // Explicit motion scheme per docs/ui-design.md: expressive (project direction).
         motionScheme = MotionScheme.expressive(),
         content = content,
@@ -37,8 +42,9 @@ fun ReactumTheme(themeMode: ThemeMode, content: @Composable () -> Unit) {
         // dark UI gets dark system bars (light glyphs), light UI the reverse.
         // Platform API suffices: minSdk 31 (API 30+).
         val controller = view.windowInsetsController ?: return@SideEffect
-        val lightBars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-            WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        val lightBars =
+            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         controller.setSystemBarsAppearance(if (darkTheme) 0 else lightBars, lightBars)
     }
 }

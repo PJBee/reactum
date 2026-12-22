@@ -24,44 +24,51 @@ import java.util.UUID
  */
 @RunWith(AndroidJUnit4::class)
 class SeedTest {
-
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
-    fun seedThreeImagesForProviderProbe() = runBlocking {
-        val koin = GlobalContext.get()
-        val repository = koin.get<LibraryRepository>()
-        val db = koin.get<LibraryDatabase>()
-        val run = UUID.randomUUID().toString().take(8)
-        // Self-hygiene: remove rows from earlier seed runs (e.g. file:// era) so the probe's
-        // first-row mime assertion sees only current-seed data.
-        val staleIds = db.imageDao().observeAll().first()
-            .filter { it.image.name.startsWith("seed-") }
-            .map { it.image.id }
-        if (staleIds.isNotEmpty()) db.imageDao().deleteByIds(staleIds)
-        // Distinct colors per tile: same-color 1x1 PNGs merge visually into one block in the
-        // keyboard grid, hiding per-cell rendering (count/squareness) from screenshots.
-        val seedPngs = listOf(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4EBX1HwAGhgKkfnv3SQAAAABJRU5ErkJggg==",
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGOI2pf3HwAFggKG44YuXwAAAABJRU5ErkJggg==",
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNI6fnwHwAGGALgyqMGSwAAAABJRU5ErkJggg==",
-        ).map { Base64.getDecoder().decode(it) }
-        val uris = (1..3).map { i ->
-            val name = "seed-$run-$i.png"
-            File(context.filesDir, "images").mkdirs()
-            File(context.filesDir, "images/$name").writeBytes(seedPngs[i - 1])
-            // content:// (FileProvider) not file://: contentResolver.getType maps extensions
-            // for content URIs; file URIs sniff to application/octet-stream (design note).
-            name to FileProvider.getUriForFile(
-                context,
-                UiTestFixtures.TEST_AUTHORITY,
-                File(context.filesDir, "images/$name"),
-            )
+    fun seedThreeImagesForProviderProbe() =
+        runBlocking {
+            val koin = GlobalContext.get()
+            val repository = koin.get<LibraryRepository>()
+            val db = koin.get<LibraryDatabase>()
+            val run = UUID.randomUUID().toString().take(8)
+            // Self-hygiene: remove rows from earlier seed runs (e.g. file:// era) so the probe's
+            // first-row mime assertion sees only current-seed data.
+            val staleIds =
+                db
+                    .imageDao()
+                    .observeAll()
+                    .first()
+                    .filter { it.image.name.startsWith("seed-") }
+                    .map { it.image.id }
+            if (staleIds.isNotEmpty()) db.imageDao().deleteByIds(staleIds)
+            // Distinct colors per tile: same-color 1x1 PNGs merge visually into one block in the
+            // keyboard grid, hiding per-cell rendering (count/squareness) from screenshots.
+            val seedPngs =
+                listOf(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4EBX1HwAGhgKkfnv3SQAAAABJRU5ErkJggg==",
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGOI2pf3HwAFggKG44YuXwAAAABJRU5ErkJggg==",
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNI6fnwHwAGGALgyqMGSwAAAABJRU5ErkJggg==",
+                ).map { Base64.getDecoder().decode(it) }
+            val uris =
+                (1..3).map { i ->
+                    val name = "seed-$run-$i.png"
+                    File(context.filesDir, "images").mkdirs()
+                    File(context.filesDir, "images/$name").writeBytes(seedPngs[i - 1])
+                    // content:// (FileProvider) not file://: contentResolver.getType maps extensions
+                    // for content URIs; file URIs sniff to application/octet-stream (design note).
+                    name to
+                        FileProvider.getUriForFile(
+                            context,
+                            UiTestFixtures.TEST_AUTHORITY,
+                            File(context.filesDir, "images/$name"),
+                        )
+                }
+            uris.forEach { (name, uri) ->
+                repository.import(listOf(uri)) { name }
+            }
+            val rows = db.imageDao().observeAll().first()
+            assertTrue("expected >= 3 seeded rows, got ${rows.size}", rows.size >= 3)
         }
-        uris.forEach { (name, uri) ->
-            repository.import(listOf(uri)) { name }
-        }
-        val rows = db.imageDao().observeAll().first()
-        assertTrue("expected >= 3 seeded rows, got ${rows.size}", rows.size >= 3)
-    }
 }

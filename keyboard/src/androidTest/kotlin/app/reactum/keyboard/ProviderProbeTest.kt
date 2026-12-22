@@ -17,15 +17,18 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ProviderProbeTest {
-
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
     fun keyboardHoldsSignaturePermissionAndQueriesLibrary() {
-        val cursor = context.contentResolver.query(
-            Uri.parse("content://com.reactum.library/images"),
-            null, null, null, null,
-        )
+        val cursor =
+            context.contentResolver.query(
+                Uri.parse("content://com.reactum.library/images"),
+                null,
+                null,
+                null,
+                null,
+            )
         // SecurityException here would mean the signature gate failed (design call 1).
         assertNotNull("provider query returned null cursor", cursor)
         cursor!!.use {

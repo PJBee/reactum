@@ -21,7 +21,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ReorderTest {
-
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
@@ -42,22 +41,28 @@ class ReorderTest {
     fun tearDown() = UiTestFixtures.restoreAppKoin()
 
     @Test
-    fun repositoryReorderRenumbersGapFreeAndPersists() = runBlocking {
-        val a = UiTestFixtures.seedImage(db, "a.png", 1)
-        val b = UiTestFixtures.seedImage(db, "b.png", 2)
-        val c = UiTestFixtures.seedImage(db, "c.png", 3)
+    fun repositoryReorderRenumbersGapFreeAndPersists() =
+        runBlocking {
+            val a = UiTestFixtures.seedImage(db, "a.png", 1)
+            val b = UiTestFixtures.seedImage(db, "b.png", 2)
+            val c = UiTestFixtures.seedImage(db, "c.png", 3)
 
-        // move c to front: [c, a, b]
-        repository.reorder(listOf(c, a, b))
+            // move c to front: [c, a, b]
+            repository.reorder(listOf(c, a, b))
 
-        assertEquals(1, db.imageDao().getById(c)!!.position)
-        assertEquals(2, db.imageDao().getById(a)!!.position)
-        assertEquals(3, db.imageDao().getById(b)!!.position)
+            assertEquals(1, db.imageDao().getById(c)!!.position)
+            assertEquals(2, db.imageDao().getById(a)!!.position)
+            assertEquals(3, db.imageDao().getById(b)!!.position)
 
-        // persists across a fresh observation of the DB
-        val order = db.imageDao().observeAll().first().map { it.image.name }
-        assertEquals(listOf("c.png", "a.png", "b.png"), order)
-    }
+            // persists across a fresh observation of the DB
+            val order =
+                db
+                    .imageDao()
+                    .observeAll()
+                    .first()
+                    .map { it.image.name }
+            assertEquals(listOf("c.png", "a.png", "b.png"), order)
+        }
 
     @Test
     fun dragHandleOnEveryCell() {
@@ -79,12 +84,13 @@ class ReorderTest {
     @Test
     fun reorderedFullIdsSplicesSubsetViewsIntoGlobalOrder() {
         // global order [1,2,3,4]; tag view shows [1,3]; drag view item 0 onto 1 → view [3,1]
-        val result = LibraryViewModel.reorderedFullIds(
-            from = 0,
-            to = 1,
-            fullIds = listOf(1L, 2L, 3L, 4L),
-            displayIds = listOf(1L, 3L),
-        )
+        val result =
+            LibraryViewModel.reorderedFullIds(
+                from = 0,
+                to = 1,
+                fullIds = listOf(1L, 2L, 3L, 4L),
+                displayIds = listOf(1L, 3L),
+            )
         assertEquals(listOf(3L, 1L, 2L, 4L), result)
     }
 }

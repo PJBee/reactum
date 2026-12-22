@@ -17,39 +17,41 @@ import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class SettingsRepositoryTest {
-
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private fun dataStore(name: String) = PreferenceDataStoreFactory.create(
-        scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
-    ) {
-        File(tmp.root, "$name.preferences_pb")
-    }
-
-    @Test
-    fun defaultSettingsAreSystemQuickCollapsed() = runTest {
-        val settings = SettingsRepository(dataStore("defaults")).settings.first()
-        assertEquals(AppSettings(), settings)
-        assertEquals(ThemeMode.SYSTEM, settings.theme)
-        assertEquals(ShareInMode.QUICK, settings.shareInMode)
-        assertEquals(false, settings.previewExpanded)
-    }
-
-    @Test
-    fun setThemePersistsAcrossRepositoryRecreation() = runTest {
-        val firstScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-        SettingsRepository(
-            PreferenceDataStoreFactory.create(scope = firstScope) { File(tmp.root, "persist.preferences_pb") },
-        ).apply {
-            setTheme(ThemeMode.DARK)
-            setShareInMode(ShareInMode.REVIEW)
-            setPreviewExpanded(true)
+    private fun dataStore(name: String) =
+        PreferenceDataStoreFactory.create(
+            scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
+        ) {
+            File(tmp.root, "$name.preferences_pb")
         }
-        firstScope.cancel() // DataStore singleton rule: cancel before recreating on the same file
-        val recreated = SettingsRepository(dataStore("persist")).settings.first()
-        assertEquals(ThemeMode.DARK, recreated.theme)
-        assertEquals(ShareInMode.REVIEW, recreated.shareInMode)
-        assertEquals(true, recreated.previewExpanded)
-    }
+
+    @Test
+    fun defaultSettingsAreSystemQuickCollapsed() =
+        runTest {
+            val settings = SettingsRepository(dataStore("defaults")).settings.first()
+            assertEquals(AppSettings(), settings)
+            assertEquals(ThemeMode.SYSTEM, settings.theme)
+            assertEquals(ShareInMode.QUICK, settings.shareInMode)
+            assertEquals(false, settings.previewExpanded)
+        }
+
+    @Test
+    fun setThemePersistsAcrossRepositoryRecreation() =
+        runTest {
+            val firstScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+            SettingsRepository(
+                PreferenceDataStoreFactory.create(scope = firstScope) { File(tmp.root, "persist.preferences_pb") },
+            ).apply {
+                setTheme(ThemeMode.DARK)
+                setShareInMode(ShareInMode.REVIEW)
+                setPreviewExpanded(true)
+            }
+            firstScope.cancel() // DataStore singleton rule: cancel before recreating on the same file
+            val recreated = SettingsRepository(dataStore("persist")).settings.first()
+            assertEquals(ThemeMode.DARK, recreated.theme)
+            assertEquals(ShareInMode.REVIEW, recreated.shareInMode)
+            assertEquals(true, recreated.previewExpanded)
+        }
 }

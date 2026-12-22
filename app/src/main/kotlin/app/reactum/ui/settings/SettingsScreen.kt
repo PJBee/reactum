@@ -64,16 +64,6 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
 
 /**
- * Test hooks: [intentSink] captures launched intents instead of starting activities;
- * [imeEnabledOverride] forces the IME-enabled state so tests are deterministic
- * (the device's real IME list is environment-dependent).
- */
-object SettingsScreenHooks {
-    var intentSink: ((Intent) -> Unit)? = null
-    var imeEnabledOverride: Boolean? = null
-}
-
-/**
  * Settings on the per-row card pattern measured from System Settings / Google Photos
  * (tmp/settings-row-spec.md): each row is its own rounded Surface card on the tinted
  * canvas, ~2dp canvas-colored gaps between cards, section labels OUTSIDE the cards on
@@ -84,19 +74,22 @@ object SettingsScreenHooks {
  */
 @Composable
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Suppress("LongMethod") // Compose surface: cohesive settings form by design
 fun SettingsScreen(onBack: () -> Unit) {
     val activity = checkNotNull(LocalActivity.current)
     val koin = activity.getKoin()
     val seedScope = rememberCoroutineScope()
-    val viewModel: SettingsViewModel = viewModel(
-        factory = object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                SettingsViewModel(koin.get()) {
-                    SettingsScreenHooks.imeEnabledOverride ?: activity.isReactumImeEnabled()
-                } as T
-        },
-    )
+    val viewModel: SettingsViewModel =
+        viewModel(
+            factory =
+                object : ViewModelProvider.Factory {
+                    @Suppress("UNCHECKED_CAST")
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                        SettingsViewModel(koin.get()) {
+                            SettingsScreenHooks.imeEnabledOverride ?: activity.isReactumImeEnabled()
+                        } as T
+                },
+        )
     val settings by viewModel.settings.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val keyboardEnabled = viewModel.keyboardEnabled()
@@ -120,12 +113,13 @@ fun SettingsScreen(onBack: () -> Unit) {
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(
-            modifier = Modifier
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .fillMaxWidth()
-                .semantics { testTag = "settings-screen" }
-                .padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .fillMaxWidth()
+                    .semantics { testTag = "settings-screen" }
+                    .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             SectionHeader(stringResource(R.string.settings_section_appearance))
@@ -140,27 +134,30 @@ fun SettingsScreen(onBack: () -> Unit) {
                     typography = MaterialTheme.typography,
                 ) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(
-                            ButtonGroupDefaults.ConnectedSpaceBetween,
-                        ),
+                        horizontalArrangement =
+                            Arrangement.spacedBy(
+                                ButtonGroupDefaults.ConnectedSpaceBetween,
+                            ),
                     ) {
                         ThemeMode.entries.forEachIndexed { index, mode ->
                             ToggleButton(
                                 checked = settings.theme == mode,
                                 onCheckedChange = { viewModel.setTheme(mode) },
-                                shapes = when (index) {
-                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                    ThemeMode.entries.lastIndex ->
-                                        ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                    else ->
-                                        ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                },
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .semantics {
-                                        testTag = "theme-${mode.name.lowercase()}"
-                                        role = Role.RadioButton
+                                shapes =
+                                    when (index) {
+                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                        ThemeMode.entries.lastIndex ->
+                                            ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                        else ->
+                                            ButtonGroupDefaults.connectedMiddleButtonShapes()
                                     },
+                                modifier =
+                                    Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .semantics {
+                                            testTag = "theme-${mode.name.lowercase()}"
+                                            role = Role.RadioButton
+                                        },
                             ) {
                                 Text(stringResource(mode.labelRes()))
                             }
@@ -193,9 +190,10 @@ fun SettingsScreen(onBack: () -> Unit) {
             // on the system's own IME row is privileged), so the row navigates to
             // input-method settings instead of faking a toggle.
             SettingsRow(
-                modifier = Modifier
-                    .padding(top = 20.dp)
-                    .semantics { testTag = "enable-keyboard" },
+                modifier =
+                    Modifier
+                        .padding(top = 20.dp)
+                        .semantics { testTag = "enable-keyboard" },
                 onClick = {
                     val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
                     val sink = SettingsScreenHooks.intentSink
@@ -204,16 +202,24 @@ fun SettingsScreen(onBack: () -> Unit) {
             ) {
                 RowText(
                     headline = stringResource(R.string.keyboard_title),
-                    supporting = stringResource(
-                        if (keyboardEnabled) R.string.onboarding_enabled
-                        else R.string.onboarding_disabled,
-                    ),
+                    supporting =
+                        stringResource(
+                            if (keyboardEnabled) {
+                                R.string.onboarding_enabled
+                            } else {
+                                R.string.onboarding_disabled
+                            },
+                        ),
                 )
                 RowTrailingValue(
-                    value = stringResource(
-                        if (keyboardEnabled) R.string.keyboard_status_enabled
-                        else R.string.keyboard_status_disabled,
-                    ),
+                    value =
+                        stringResource(
+                            if (keyboardEnabled) {
+                                R.string.keyboard_status_enabled
+                            } else {
+                                R.string.keyboard_status_disabled
+                            },
+                        ),
                 )
             }
 
@@ -225,17 +231,20 @@ fun SettingsScreen(onBack: () -> Unit) {
                     TextButton(
                         onClick = {
                             seedScope.launch {
-                                val count = DebugSeeder.seed(
-                                    activity, koin.get<LibraryRepository>()
-                                )
+                                val count =
+                                    DebugSeeder.seed(
+                                        activity,
+                                        koin.get<LibraryRepository>(),
+                                    )
                                 snackbarHostState.showSnackbar(
                                     activity.getString(R.string.seed_demo_result, count),
                                 )
                             }
                         },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .semantics { testTag = "seed-demo" },
+                        modifier =
+                            Modifier
+                                .minimumInteractiveComponentSize()
+                                .semantics { testTag = "seed-demo" },
                     ) {
                         Text(stringResource(R.string.seed_demo_action))
                     }
@@ -257,10 +266,11 @@ fun SettingsScreen(onBack: () -> Unit) {
                     SettingsRowContent {
                         RowText(headline = stringResource(R.string.app_name))
                         RowTrailingValue(
-                            value = stringResource(
-                                R.string.about_version,
-                                BuildConfig.VERSION_NAME,
-                            ),
+                            value =
+                                stringResource(
+                                    R.string.about_version,
+                                    BuildConfig.VERSION_NAME,
+                                ),
                             testTag = "about-version",
                             showChevron = false,
                             valueStyle = MaterialTheme.typography.bodySmall,
@@ -272,17 +282,19 @@ fun SettingsScreen(onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
                             textDecoration = TextDecoration.Underline,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .semantics { testTag = "about-github" }
-                                .clickable {
-                                    val intent = Intent(
-                                        Intent.ACTION_VIEW,
-                                        Uri.parse(githubUrl),
-                                    )
-                                    val sink = SettingsScreenHooks.intentSink
-                                    if (sink != null) sink(intent) else activity.startActivity(intent)
-                                },
+                            modifier =
+                                Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .semantics { testTag = "about-github" }
+                                    .clickable {
+                                        val intent =
+                                            Intent(
+                                                Intent.ACTION_VIEW,
+                                                Uri.parse(githubUrl),
+                                            )
+                                        val sink = SettingsScreenHooks.intentSink
+                                        if (sink != null) sink(intent) else activity.startActivity(intent)
+                                    },
                         )
                     }
                 }
@@ -301,17 +313,17 @@ fun SettingsScreen(onBack: () -> Unit) {
                     ShareInMode.entries.forEach { mode ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .minimumInteractiveComponentSize()
-                                .semantics(mergeDescendants = true) {
-                                    testTag = "share-${mode.name.lowercase()}"
-                                    role = Role.RadioButton
-                                }
-                                .clickable {
-                                    viewModel.setShareInMode(mode)
-                                    shareDialogOpen = false
-                                },
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .minimumInteractiveComponentSize()
+                                    .semantics(mergeDescendants = true) {
+                                        testTag = "share-${mode.name.lowercase()}"
+                                        role = Role.RadioButton
+                                    }.clickable {
+                                        viewModel.setShareInMode(mode)
+                                        shareDialogOpen = false
+                                    },
                         ) {
                             RadioButton(selected = settings.shareInMode == mode, onClick = null)
                             Text(stringResource(mode.labelRes()))
@@ -370,11 +382,12 @@ private fun SettingsRowContent(
     content: @Composable RowScope.() -> Unit,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 72.dp)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = 72.dp)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         content = content,
@@ -382,7 +395,10 @@ private fun SettingsRowContent(
 }
 
 @Composable
-private fun RowScope.RowText(headline: String, supporting: String? = null) {
+private fun RowScope.RowText(
+    headline: String,
+    supporting: String? = null,
+) {
     Column(modifier = Modifier.weight(1f)) {
         Text(headline, style = MaterialTheme.typography.bodyLarge)
         if (supporting != null) {
@@ -413,11 +429,12 @@ private fun RowScope.RowTrailingValue(
             value,
             style = valueStyle,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = if (testTag != null) {
-                Modifier.semantics { this.testTag = testTag }
-            } else {
-                Modifier
-            },
+            modifier =
+                if (testTag != null) {
+                    Modifier.semantics { this.testTag = testTag }
+                } else {
+                    Modifier
+                },
         )
     }
     if (showChevron) {
@@ -429,13 +446,15 @@ private fun RowScope.RowTrailingValue(
     }
 }
 
-private fun ThemeMode.labelRes(): Int = when (this) {
-    ThemeMode.SYSTEM -> R.string.theme_system
-    ThemeMode.LIGHT -> R.string.theme_light
-    ThemeMode.DARK -> R.string.theme_dark
-}
+private fun ThemeMode.labelRes(): Int =
+    when (this) {
+        ThemeMode.SYSTEM -> R.string.theme_system
+        ThemeMode.LIGHT -> R.string.theme_light
+        ThemeMode.DARK -> R.string.theme_dark
+    }
 
-private fun ShareInMode.labelRes(): Int = when (this) {
-    ShareInMode.QUICK -> R.string.share_quick
-    ShareInMode.REVIEW -> R.string.share_review
-}
+private fun ShareInMode.labelRes(): Int =
+    when (this) {
+        ShareInMode.QUICK -> R.string.share_quick
+        ShareInMode.REVIEW -> R.string.share_review
+    }

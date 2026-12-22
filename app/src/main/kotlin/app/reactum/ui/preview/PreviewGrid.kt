@@ -1,12 +1,10 @@
 package app.reactum.ui.preview
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -52,10 +50,11 @@ fun PreviewGrid(
         ) {
             items(images, key = { it.refId }) { image ->
                 Box(
-                    modifier = Modifier
-                        .aspectRatio(1f)
-                        .clickable(enabled = enabled) { onImageTap(image) }
-                        .semantics { contentDescription = image.name },
+                    modifier =
+                        Modifier
+                            .aspectRatio(1f)
+                            .clickable(enabled = enabled) { onImageTap(image) }
+                            .semantics { contentDescription = image.name },
                 ) {
                     AsyncImage(
                         model = LocalLibrarySource.fileUri(image.refId.toLong()),

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
@@ -46,6 +45,7 @@ import org.koin.android.ext.android.getKoin
 
 /** Tag manager (spec §6): inline rename + delete (cascade via Room FK) for every tag. */
 @Composable
+@Suppress("LongMethod") // Compose surface: tag list with inline rename/delete dialogs
 fun TagManagerScreen(onBack: () -> Unit) {
     val activity = checkNotNull(LocalActivity.current)
     val repository = remember { activity.getKoin().get<LibraryRepository>() }
@@ -102,10 +102,11 @@ fun TagManagerScreen(onBack: () -> Unit) {
         },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // Guide §2 grouped list: ONE rounded container, dividers between rows.
@@ -124,8 +125,11 @@ fun TagManagerScreen(onBack: () -> Unit) {
                                 },
                                 onDelete = {
                                     scope.launch {
-                                        val count = repository.observeLibrary().first()
-                                            .count { tag.name in it.tags }
+                                        val count =
+                                            repository
+                                                .observeLibrary()
+                                                .first()
+                                                .count { tag.name in it.tags }
                                         pendingDelete = tag to count
                                     }
                                 },
@@ -139,24 +143,30 @@ fun TagManagerScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun TagRow(tag: TagEntity, onRename: (String) -> Unit, onDelete: () -> Unit) {
+private fun TagRow(
+    tag: TagEntity,
+    onRename: (String) -> Unit,
+    onDelete: () -> Unit,
+) {
     var text by remember(tag.id) { mutableStateOf(tag.name) }
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            // Guide §2/§8: rows ≥72dp.
-            .heightIn(min = 72.dp)
-            .padding(horizontal = 16.dp)
-            .semantics { testTag = "tag-row-${tag.name}" },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                // Guide §2/§8: rows ≥72dp.
+                .heightIn(min = 72.dp)
+                .padding(horizontal = 16.dp)
+                .semantics { testTag = "tag-row-${tag.name}" },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
-            modifier = Modifier
-                .weight(1f)
-                .semantics { testTag = "tag-rename-${tag.name}" },
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .semantics { testTag = "tag-rename-${tag.name}" },
             singleLine = true,
         )
         TextButton(

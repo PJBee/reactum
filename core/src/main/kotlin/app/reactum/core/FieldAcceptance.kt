@@ -3,7 +3,9 @@ package app.reactum.core
 /** Whether a target field's declared `contentMimeTypes` accept images. */
 sealed interface FieldAcceptance {
     data object Accepts : FieldAcceptance
+
     data object Rejects : FieldAcceptance
+
     data object Unknown : FieldAcceptance
 }
 

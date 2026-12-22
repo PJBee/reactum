@@ -5,21 +5,24 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import app.reactum.data.db.ImageDao
 import app.reactum.data.db.ImageEntity
-import app.reactum.data.db.ImageTagCrossRef
 import app.reactum.data.db.ImageEntityWithTags
+import app.reactum.data.db.ImageTagCrossRef
 import app.reactum.data.db.TagDao
 import app.reactum.data.db.TagEntity
 import kotlinx.coroutines.flow.Flow
 
 /** Single owner of library data: DB rows + copied files move together. */
+@Suppress("TooManyFunctions") // cohesive data-layer facade: every library operation lives here by design
 class LibraryRepository(
     private val context: Context,
     private val storage: ImageStorage,
     private val imageDao: ImageDao,
     private val tagDao: TagDao,
 ) {
-
-    suspend fun import(uris: List<Uri>, nameFor: (Uri) -> String? = { null }): List<Long> {
+    suspend fun import(
+        uris: List<Uri>,
+        nameFor: (Uri) -> String? = { null },
+    ): List<Long> {
         var position = imageDao.maxPosition() ?: 0
         return uris.map { uri ->
             val stored = storage.copyIn(uri)
@@ -42,19 +45,26 @@ class LibraryRepository(
         }
     }
 
-    suspend fun rename(id: Long, name: String) {
+    suspend fun rename(
+        id: Long,
+        name: String,
+    ) {
         imageDao.getById(id)?.let {
             imageDao.update(it.copy(name = name, updatedAt = System.currentTimeMillis()))
         }
     }
 
     /** Replaces the image's tag set; missing tags are created on the fly. */
-    suspend fun setTags(id: Long, tags: List<String>) {
+    suspend fun setTags(
+        id: Long,
+        tags: List<String>,
+    ) {
         imageDao.clearJunctions(id)
         tags.distinct().forEach { name ->
-            val tagId = tagDao.insert(TagEntity(name = name)).takeIf { it != INSERT_IGNORED }
-                ?: tagDao.getByName(name)?.id
-                ?: return@forEach
+            val tagId =
+                tagDao.insert(TagEntity(name = name)).takeIf { it != INSERT_IGNORED }
+                    ?: tagDao.getByName(name)?.id
+                    ?: return@forEach
             imageDao.insertJunction(ImageTagCrossRef(imageId = id, tagId = tagId))
         }
     }
@@ -77,7 +87,10 @@ class LibraryRepository(
 
     fun observeTags(): Flow<List<TagEntity>> = tagDao.observeAll()
 
-    suspend fun renameTag(id: Long, name: String) = tagDao.rename(id, name)
+    suspend fun renameTag(
+        id: Long,
+        name: String,
+    ) = tagDao.rename(id, name)
 
     suspend fun deleteTag(id: Long) = tagDao.delete(id)
 
@@ -85,16 +98,17 @@ class LibraryRepository(
 
     suspend fun tagsForImage(id: Long): Flow<List<String>> = tagDao.tagsForImage(id)
 
-    private fun displayName(uri: Uri): String? = context.contentResolver
-        .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-        ?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (index >= 0) cursor.getString(index) else null
-            } else {
-                null
+    private fun displayName(uri: Uri): String? =
+        context.contentResolver
+            .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (index >= 0) cursor.getString(index) else null
+                } else {
+                    null
+                }
             }
-        }
 
     private companion object {
         const val INSERT_IGNORED = -1L

@@ -16,7 +16,6 @@ class GridCache(
     private val scope: CoroutineScope,
     private val onEvict: () -> Unit = {},
 ) {
-
     companion object {
         const val EVICT_DELAY_MS = 5_000L
     }
@@ -39,10 +38,11 @@ class GridCache(
     /** Schedule eviction [EVICT_DELAY_MS] after hide; a [show] before then cancels it. */
     fun hide() {
         evictionJob?.cancel()
-        evictionJob = scope.launch {
-            delay(EVICT_DELAY_MS)
-            evict()
-        }
+        evictionJob =
+            scope.launch {
+                delay(EVICT_DELAY_MS)
+                evict()
+            }
     }
 
     private fun evict() {

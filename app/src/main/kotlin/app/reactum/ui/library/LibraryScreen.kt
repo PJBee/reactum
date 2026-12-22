@@ -4,12 +4,11 @@ import android.content.Intent
 import android.os.Build
 import android.provider.MediaStore
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,15 +83,21 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 
 @Composable
-private fun SelectionToolbar(count: Int, onDelete: () -> Unit, onExit: () -> Unit) {
+private fun SelectionToolbar(
+    count: Int,
+    onDelete: () -> Unit,
+    onExit: () -> Unit,
+) {
     val resources = LocalContext.current.resources
-    val countText = remember(count) {
-        resources.getQuantityString(R.plurals.selected_count, count, count)
-    }
+    val countText =
+        remember(count) {
+            resources.getQuantityString(R.plurals.selected_count, count, count)
+        }
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -123,17 +128,23 @@ object LibraryScreenHooks {
 
 /** Library management screen: grid (position ASC), search, tag filter, Import FAB, empty state. */
 @Composable
-fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
+@Suppress("LongMethod") // Compose surface: grid + filter + selection in one cohesive screen
+fun LibraryScreen(
+    onOpenSettings: () -> Unit,
+    onOpenTags: () -> Unit,
+) {
     val context = LocalContext.current
     val activity = checkNotNull(LocalActivity.current)
     val koin = activity.getKoin()
-    val viewModel: LibraryViewModel = viewModel(
-        factory = object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                LibraryViewModel(koin.get(), koin.get()) as T
-        },
-    )
+    val viewModel: LibraryViewModel =
+        viewModel(
+            factory =
+                object : ViewModelProvider.Factory {
+                    @Suppress("UNCHECKED_CAST")
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                        LibraryViewModel(koin.get(), koin.get()) as T
+                },
+        )
     val state by viewModel.state.collectAsState()
     val editingId by viewModel.editingId.collectAsState()
     val settingsRepository = remember { koin.get<SettingsRepository>() }
@@ -143,9 +154,10 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
     val expandPreview: () -> Unit = { scope.launch { settingsRepository.setPreviewExpanded(true) } }
     val collapsePreview: () -> Unit = { scope.launch { settingsRepository.setPreviewExpanded(false) } }
     BackHandler(enabled = previewExpanded) { collapsePreview() }
-    val pickLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenMultipleDocuments(),
-    ) { uris -> viewModel.onPicked(uris) }
+    val pickLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.OpenMultipleDocuments(),
+        ) { uris -> viewModel.onPicked(uris) }
     val snackbarHostState = remember { SnackbarHostState() }
     val importResult by viewModel.importResult.collectAsState()
     var pendingDelete by remember { mutableStateOf(false) }
@@ -215,14 +227,16 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
         },
     ) { padding ->
         Box(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize(),
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .fillMaxSize(),
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(bottom = 28.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(bottom = 28.dp),
             ) {
                 SearchField(
                     query = state.query,
@@ -309,7 +323,10 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
 }
 
 @Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+private fun SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
     var text by rememberSaveable { mutableStateOf(query) }
     LaunchedEffect(text) {
         delay(SEARCH_DEBOUNCE_MS)
@@ -318,10 +335,11 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
     OutlinedTextField(
         value = text,
         onValueChange = { text = it },
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp)
-            .semantics { testTag = "search-field" },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp)
+                .semantics { testTag = "search-field" },
         label = { Text(stringResource(R.string.search_hint)) },
         singleLine = true,
         trailingIcon = {
@@ -338,6 +356,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
 }
 
 @Composable
+@Suppress("LongMethod") // Compose grid: single scrollable surface
 private fun LibraryGrid(
     images: List<ImageEntityWithTags>,
     selectedIds: Set<Long>,
@@ -346,9 +365,10 @@ private fun LibraryGrid(
     onReorder: (Int, Int) -> Unit,
 ) {
     val gridState = rememberLazyGridState()
-    val reorderState = rememberReorderableLazyGridState(gridState) { from, to ->
-        onReorder(from.index, to.index)
-    }
+    val reorderState =
+        rememberReorderableLazyGridState(gridState) { from, to ->
+            onReorder(from.index, to.index)
+        }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 96.dp),
         contentPadding = PaddingValues(8.dp),
@@ -364,46 +384,49 @@ private fun LibraryGrid(
                     AsyncImage(
                         model = LocalLibrarySource.fileUri(row.image.id),
                         contentDescription = null,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(2.dp)
-                            .combinedClickable(
-                                onClick = { onImageTap(row.image.id) },
-                                onLongClick = { onImageLongPress(row.image.id) },
-                            )
-                            .semantics {
-                                testTag = "image-cell"
-                                contentDescription = row.image.name
-                            },
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(2.dp)
+                                .combinedClickable(
+                                    onClick = { onImageTap(row.image.id) },
+                                    onLongClick = { onImageLongPress(row.image.id) },
+                                ).semantics {
+                                    testTag = "image-cell"
+                                    contentDescription = row.image.name
+                                },
                     )
                     Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .height(20.dp)
-                            .draggableHandle()
-                            .semantics { testTag = "drag-handle" },
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(20.dp)
+                                .draggableHandle()
+                                .semantics { testTag = "drag-handle" },
                     )
                     // Guide §5: selection carries a non-color signal — a check badge per cell.
                     if (row.image.id in selectedIds) {
                         val selectedLabel = stringResource(R.string.cell_selected)
                         Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(6.dp)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape)
-                                .semantics {
-                                    testTag = "cell-selected"
-                                    contentDescription = selectedLabel
-                                },
+                            modifier =
+                                Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(6.dp)
+                                    .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                    .semantics {
+                                        testTag = "cell-selected"
+                                        contentDescription = selectedLabel
+                                    },
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Check,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier
-                                    .padding(4.dp)
-                                    .size(16.dp),
+                                modifier =
+                                    Modifier
+                                        .padding(4.dp)
+                                        .size(16.dp),
                             )
                         }
                     }
@@ -450,18 +473,19 @@ private const val IMAGE_MIME = "image/*"
 
 private fun launchPickImages(context: android.content.Context) {
     // ACTION_PICK_IMAGES needs API 33+ (minSdk is 31) — older devices fall back to the document picker.
-    val intent = if (Build.VERSION.SDK_INT >= 33) {
-        Intent(MediaStore.ACTION_PICK_IMAGES).apply {
-            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(IMAGE_MIME))
-            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+    val intent =
+        if (Build.VERSION.SDK_INT >= 33) {
+            Intent(MediaStore.ACTION_PICK_IMAGES).apply {
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(IMAGE_MIME))
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            }
+        } else {
+            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                setType(IMAGE_MIME)
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            }
         }
-    } else {
-        Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            setType(IMAGE_MIME)
-            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-        }
-    }
     val sink = LibraryScreenHooks.intentSink
     if (sink != null) sink(intent) else context.startActivity(intent)
 }

@@ -20,14 +20,15 @@ import java.io.File
  * Built lazily per process from the app's real DB file; providers are created before
  * Application.onCreate, so Koin is deliberately not used here.
  */
+@Suppress("TooManyFunctions") // platform-mandated ContentProvider overrides
 class LibraryProvider : ContentProvider() {
-
     private val database: LibraryDatabase by lazy {
-        Room.databaseBuilder(
-            checkNotNull(context).applicationContext,
-            LibraryDatabase::class.java,
-            "reactum.db",
-        ).build()
+        Room
+            .databaseBuilder(
+                checkNotNull(context).applicationContext,
+                LibraryDatabase::class.java,
+                "reactum.db",
+            ).build()
     }
 
     override fun onCreate(): Boolean = true
@@ -42,31 +43,31 @@ class LibraryProvider : ContentProvider() {
         val segments = uri.pathSegments ?: return null
         return when {
             segments.size == 1 && segments[0] == "images" -> queryAll(limitOf(selection, selectionArgs))
-            segments.size == 2 && segments[0] == "images" -> {
-                val id = segments[1].toLongOrNull() ?: return null
-                querySingle(id)
-            }
+            segments.size == 2 && segments[0] == "images" ->
+                segments[1].toLongOrNull()?.let { querySingle(it) }
             else -> null
         }
     }
 
-    private fun limitOf(selection: String?, args: Array<out String>?): Int? =
-        if (selection == "limit" && args != null && args.isNotEmpty()) args[0].toIntOrNull() else null
+    private fun limitOf(
+        selection: String?,
+        args: Array<out String>?,
+    ): Int? = if (selection == "limit" && args != null && args.isNotEmpty()) args[0].toIntOrNull() else null
 
     /** Chunked (batched) read: pages of [LibraryContract.CHUNK], honoring an optional limit. */
     private fun queryAll(limit: Int?): Cursor {
         val cursor = MatrixCursor(contractColumns())
         var offset = 0
-        while (true) {
-            val remaining = limit?.let { it - cursor.count } ?: Int.MAX_VALUE
-            if (remaining <= 0) break
-            val page = runBlocking {
-                database.imageDao().page(limit = minOf(LibraryContract.CHUNK, remaining), offset = offset)
-            }
-            if (page.isEmpty()) break
+        while (limit == null || offset < limit) {
+            val remaining = limit?.let { it - offset } ?: Int.MAX_VALUE
+            val pageSize = minOf(LibraryContract.CHUNK, remaining)
+            val page =
+                runBlocking {
+                    database.imageDao().page(limit = pageSize, offset = offset)
+                }
             page.forEach { row -> cursor.addRow(row.toCursorRow()) }
             offset += page.size
-            if (page.size < minOf(LibraryContract.CHUNK, remaining)) break
+            if (page.size < pageSize) break
         }
         return cursor
     }
@@ -79,31 +80,42 @@ class LibraryProvider : ContentProvider() {
         return cursor
     }
 
-    private fun contractColumns() = arrayOf(
-        LibraryContract.COL_ID,
-        LibraryContract.COL_NAME,
-        LibraryContract.COL_MIME,
-        LibraryContract.COL_TAGS,
-        LibraryContract.COL_POSITION,
-        LibraryContract.COL_WIDTH,
-        LibraryContract.COL_HEIGHT,
-    )
+    private fun contractColumns() =
+        arrayOf(
+            LibraryContract.COL_ID,
+            LibraryContract.COL_NAME,
+            LibraryContract.COL_MIME,
+            LibraryContract.COL_TAGS,
+            LibraryContract.COL_POSITION,
+            LibraryContract.COL_WIDTH,
+            LibraryContract.COL_HEIGHT,
+        )
 
     private fun ImageEntityWithTags.toCursorRow(): Array<Any?> = cursorRow(image, tags)
 
-    private fun cursorRow(image: ImageEntity, tags: List<String>): Array<Any?> = arrayOf(
-        image.id,
-        image.name,
-        image.mimeType,
-        tags.joinToString("\u001F"),
-        image.position,
-        image.widthPx,
-        image.heightPx,
-    )
+    private fun cursorRow(
+        image: ImageEntity,
+        tags: List<String>,
+    ): Array<Any?> =
+        arrayOf(
+            image.id,
+            image.name,
+            image.mimeType,
+            tags.joinToString("\u001F"),
+            image.position,
+            image.widthPx,
+            image.heightPx,
+        )
 
-    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
+    @Suppress("ReturnCount") // guard-clause validation is the idiomatic shape for provider entry points
+    override fun openFile(
+        uri: Uri,
+        mode: String,
+    ): ParcelFileDescriptor? {
         val segments = uri.pathSegments ?: return null
-        if (segments.size != 3 || segments[0] != "images" || segments[2] != "file") return null
+        if (segments.size != LibraryContract.FILE_URI_SEGMENTS || segments[0] != "images" || segments[2] != "file") {
+            return null
+        }
         val id = segments[1].toLongOrNull() ?: return null
         val row = runBlocking { database.imageDao().getById(id) } ?: return null
         val file = File(checkNotNull(context).filesDir, row.relPath)
@@ -116,21 +128,28 @@ class LibraryProvider : ContentProvider() {
         return when {
             segments.size == 1 -> "vnd.android.cursor.dir/vnd.reactum.images"
             segments.size == 2 -> "vnd.android.cursor.item/vnd.reactum.image"
-            segments.size == 3 && segments[2] == "file" -> {
-                val id = segments[1].toLongOrNull() ?: return null
-                runBlocking { database.imageDao().getById(id)?.mimeType }
-            }
+            segments.size == LibraryContract.FILE_URI_SEGMENTS && segments[2] == "file" ->
+                segments[1].toLongOrNull()?.let { id -> runBlocking { database.imageDao().getById(id)?.mimeType } }
             else -> null
         }
     }
 
     // Read-only in v1: mutators are unsupported.
-    override fun insert(uri: Uri, values: ContentValues?): Uri? =
-        throw UnsupportedOperationException("library provider is read-only in v1")
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri? = throw UnsupportedOperationException("library provider is read-only in v1")
 
-    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int =
-        throw UnsupportedOperationException("library provider is read-only in v1")
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = throw UnsupportedOperationException("library provider is read-only in v1")
 
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int =
-        throw UnsupportedOperationException("library provider is read-only in v1")
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = throw UnsupportedOperationException("library provider is read-only in v1")
 }

@@ -1,11 +1,11 @@
 package app.reactum.ui.library
 
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.reactum.MainActivity
 import app.reactum.UiTestFixtures
 import app.reactum.data.prefs.SettingsRepository
@@ -15,12 +15,10 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.koin.core.context.GlobalContext
 
 @RunWith(AndroidJUnit4::class)
 class LibraryRecreateTest {
-
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 

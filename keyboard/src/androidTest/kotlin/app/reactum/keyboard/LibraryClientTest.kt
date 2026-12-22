@@ -3,7 +3,6 @@ package app.reactum.keyboard
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import app.reactum.core.ImageMeta
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -13,28 +12,30 @@ import org.junit.runner.RunWith
 /** Instrumented against the seeded provider (run SeedTest first). */
 @RunWith(AndroidJUnit4::class)
 class LibraryClientTest {
-
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
-    fun queryReturnsMetasInPositionOrder() = runBlocking {
-        val metas = LibraryClient(context).query(tag = null)
-        assertTrue("expected seeded rows", metas.size >= 3)
-        val seedNames = metas.filter { it.name.startsWith("seed-") }.map { it.name }
-        assertEquals(seedNames.sorted(), seedNames) // provider returns position ASC; seeds were position-ordered
-    }
+    fun queryReturnsMetasInPositionOrder() =
+        runBlocking {
+            val metas = LibraryClient(context).query(tag = null)
+            assertTrue("expected seeded rows", metas.size >= 3)
+            val seedNames = metas.filter { it.name.startsWith("seed-") }.map { it.name }
+            assertEquals(seedNames.sorted(), seedNames) // provider returns position ASC; seeds were position-ordered
+        }
 
     @Test
-    fun queryWithTagFilters() = runBlocking {
-        val metas = LibraryClient(context).query(tag = "nonexistent-tag-xyz")
-        assertTrue(metas.isEmpty())
-    }
+    fun queryWithTagFilters() =
+        runBlocking {
+            val metas = LibraryClient(context).query(tag = "nonexistent-tag-xyz")
+            assertTrue(metas.isEmpty())
+        }
 
     @Test
-    fun limitIsHonored() = runBlocking {
-        val metas = LibraryClient(context).query(tag = null, limit = 2)
-        assertTrue("expected <= 2, got ${metas.size}", metas.size <= 2)
-    }
+    fun limitIsHonored() =
+        runBlocking {
+            val metas = LibraryClient(context).query(tag = null, limit = 2)
+            assertTrue("expected <= 2, got ${metas.size}", metas.size <= 2)
+        }
 
     @Test
     fun fileUriMapsStringOnly() {

@@ -1,17 +1,17 @@
 package app.reactum.ui.library
 
 import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.longClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.reactum.MainActivity
@@ -29,7 +29,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class LibraryScreenTest {
-
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
@@ -56,7 +55,9 @@ class LibraryScreenTest {
 
     /** Cell names in tree (== grid display) order, via semantics content descriptions. */
     private fun cellNames(): List<String> =
-        rule.onAllNodes(hasTestTag("image-cell")).fetchSemanticsNodes()
+        rule
+            .onAllNodes(hasTestTag("image-cell"))
+            .fetchSemanticsNodes()
             .map { it.config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription]?.first().orEmpty() }
 
     @Test
@@ -196,9 +197,16 @@ class LibraryScreenTest {
     @Test
     fun searchFieldSitsBelowTopAppBar() {
         rule.waitForIdle()
-        val searchTop = rule.onNodeWithTag("search-field").fetchSemanticsNode().boundsInRoot.top
-        val titleBottom = rule.onNodeWithText(rule.activity.getString(app.reactum.R.string.app_name))
-            .fetchSemanticsNode().boundsInRoot.bottom
+        val searchTop =
+            rule
+                .onNodeWithTag("search-field")
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        val titleBottom =
+            rule
+                .onNodeWithText(rule.activity.getString(app.reactum.R.string.app_name))
+                .fetchSemanticsNode()
+                .boundsInRoot.bottom
         assertTrue(
             "search field top ($searchTop) must be at or below the app bar title bottom ($titleBottom)",
             searchTop >= titleBottom,
