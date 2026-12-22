@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -139,90 +138,90 @@ fun ImageEditorSheet(
                     },
                 ) { isEditing ->
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Name slot: fixed 64dp (measured OutlinedTextField height) in BOTH modes so the
-                // morph keeps the rhythm — info shows the name text in the same slot.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(64.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    if (isEditing) {
-                        OutlinedTextField(
-                            value = name,
-                            onValueChange = { name = it },
+                        // Name slot: fixed 64dp (measured OutlinedTextField height) in BOTH modes so the
+                        // morph keeps the rhythm — info shows the name text in the same slot.
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .semantics { testTag = "edit-name" },
-                            label = { Text(stringResource(R.string.edit_name_label)) },
-                            singleLine = true,
-                        )
-                    } else {
-                        // Anchored read-only name: label above the value, same 64dp slot.
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = stringResource(R.string.edit_name_label),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = initialName,
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
+                                .height(64.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            if (isEditing) {
+                                OutlinedTextField(
+                                    value = name,
+                                    onValueChange = { name = it },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .semantics { testTag = "edit-name" },
+                                    label = { Text(stringResource(R.string.edit_name_label)) },
+                                    singleLine = true,
+                                )
+                            } else {
+                                // Anchored read-only name: label above the value, same 64dp slot.
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.edit_name_label),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = initialName,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                    )
+                                }
+                            }
                         }
-                    }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    tags.forEach { tag ->
-                        FilterChip(
-                            selected = tag in selected.value,
-                            onClick = {
-                                if (!isEditing) return@FilterChip
-                                val next = selected.value.toMutableSet()
-                                if (!next.add(tag)) next.remove(tag)
-                                selected.value = next
-                            },
-                            enabled = isEditing,
-                            label = { Text(tag) },
-                            modifier = Modifier.semantics { testTag = "edit-tag-chip-$tag" },
-                        )
-                    }
-                }
-                if (isEditing) {
-                    OutlinedTextField(
-                        value = newTag,
-                        onValueChange = { newTag = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { testTag = "edit-new-tag" },
-                        label = { Text(stringResource(R.string.edit_new_tag_label)) },
-                        singleLine = true,
-                        trailingIcon = {
-                            IconButton(
-                                enabled = newTag.isNotBlank(),
-                                onClick = {
-                                    val added = newTag.trim()
-                                    if (added.isNotEmpty()) {
-                                        tags = tags + added
-                                        selected.value = selected.value.toMutableSet().apply { add(added) }
-                                        newTag = ""
-                                    }
-                                },
-                                modifier = Modifier.semantics { testTag = "add-tag" },
-                            ) {
-                                Icon(
-                                    Icons.Filled.Add,
-                                    contentDescription = stringResource(R.string.add_tag),
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            tags.forEach { tag ->
+                                FilterChip(
+                                    selected = tag in selected.value,
+                                    onClick = {
+                                        if (!isEditing) return@FilterChip
+                                        val next = selected.value.toMutableSet()
+                                        if (!next.add(tag)) next.remove(tag)
+                                        selected.value = next
+                                    },
+                                    enabled = isEditing,
+                                    label = { Text(tag) },
+                                    modifier = Modifier.semantics { testTag = "edit-tag-chip-$tag" },
                                 )
                             }
-                        },
-                    )
-                }
+                        }
+                        if (isEditing) {
+                            OutlinedTextField(
+                                value = newTag,
+                                onValueChange = { newTag = it },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics { testTag = "edit-new-tag" },
+                                label = { Text(stringResource(R.string.edit_new_tag_label)) },
+                                singleLine = true,
+                                trailingIcon = {
+                                    IconButton(
+                                        enabled = newTag.isNotBlank(),
+                                        onClick = {
+                                            val added = newTag.trim()
+                                            if (added.isNotEmpty()) {
+                                                tags = tags + added
+                                                selected.value = selected.value.toMutableSet().apply { add(added) }
+                                                newTag = ""
+                                            }
+                                        },
+                                        modifier = Modifier.semantics { testTag = "add-tag" },
+                                    ) {
+                                        Icon(
+                                            Icons.Filled.Add,
+                                            contentDescription = stringResource(R.string.add_tag),
+                                        )
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -237,67 +236,67 @@ fun ImageEditorSheet(
                     )
                 },
             ) { isEditing ->
-            if (isEditing) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Button(
-                        onClick = {
-                            onConfirm(
-                                name.trim(),
-                                (selected.value + newTag.trim()).filter(String::isNotEmpty),
-                            )
-                        },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .semantics { testTag = "edit-confirm" },
+                if (isEditing) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(
-                            stringResource(
-                                if (mode == ImageEditorMode.CREATE) R.string.import_confirm
-                                else R.string.edit_confirm,
-                            ),
-                        )
-                    }
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .semantics { testTag = "edit-cancel" },
-                    ) {
-                        Text(stringResource(android.R.string.cancel))
-                    }
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Button(
-                        onClick = { editing = true },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .semantics { testTag = "info-edit" },
-                    ) {
-                        Text(stringResource(R.string.edit_action))
-                    }
-                    if (onDelete != null) {
-                        TextButton(
-                            onClick = { confirmDelete = true },
-                            colors = ButtonDefaults.textButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error,
-                            ),
+                        Button(
+                            onClick = {
+                                onConfirm(
+                                    name.trim(),
+                                    (selected.value + newTag.trim()).filter(String::isNotEmpty),
+                                )
+                            },
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
-                                .semantics { testTag = "info-delete" },
+                                .semantics { testTag = "edit-confirm" },
                         ) {
-                            Text(stringResource(R.string.edit_delete))
+                            Text(
+                                stringResource(
+                                    if (mode == ImageEditorMode.CREATE) R.string.import_confirm
+                                    else R.string.edit_confirm,
+                                ),
+                            )
+                        }
+                        TextButton(
+                            onClick = onDismiss,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .semantics { testTag = "edit-cancel" },
+                        ) {
+                            Text(stringResource(android.R.string.cancel))
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Button(
+                            onClick = { editing = true },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .semantics { testTag = "info-edit" },
+                        ) {
+                            Text(stringResource(R.string.edit_action))
+                        }
+                        if (onDelete != null) {
+                            TextButton(
+                                onClick = { confirmDelete = true },
+                                colors = ButtonDefaults.textButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.error,
+                                ),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .semantics { testTag = "info-delete" },
+                            ) {
+                                Text(stringResource(R.string.edit_delete))
+                            }
                         }
                     }
                 }
-            }
             }
         }
     }
