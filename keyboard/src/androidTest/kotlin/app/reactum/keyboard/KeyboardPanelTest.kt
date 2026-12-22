@@ -187,16 +187,16 @@ class KeyboardPanelTest {
         assertEquals(1, opened)
     }
 
-    /** Bar geometry: open-app right edge .. backspace left edge. */
+    /** Bar geometry: span between the edge buttons (left button's right .. right button's left). */
     private fun barBounds(): Pair<Float, Float> {
         val left =
             rule
-                .onNode(hasTestTag("action-open-app"))
+                .onNode(hasTestTag("action-backspace"))
                 .fetchSemanticsNode()
                 .boundsInRoot.right
         val right =
             rule
-                .onNode(hasTestTag("action-backspace"))
+                .onNode(hasTestTag("action-open-app"))
                 .fetchSemanticsNode()
                 .boundsInRoot.left
         return left to right

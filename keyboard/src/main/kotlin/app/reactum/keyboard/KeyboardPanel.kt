@@ -155,7 +155,7 @@ fun KeyboardPanel(
                         }
                     }
                 }
-                // Single bottom row: open-app left, tag chips center, backspace right.
+                // Single bottom row: backspace left, tag chips center, open-app right.
                 Row(
                     modifier =
                         Modifier
@@ -164,12 +164,12 @@ fun KeyboardPanel(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(
-                        onClick = onOpenApp,
-                        modifier = Modifier.semantics { testTag = "action-open-app" },
+                        onClick = onBackspace,
+                        modifier = Modifier.semantics { testTag = "action-backspace" },
                     ) {
                         Icon(
-                            Icons.Filled.ExitToApp,
-                            contentDescription = stringResource(R.string.open_app),
+                            Icons.AutoMirrored.Filled.Backspace,
+                            contentDescription = stringResource(R.string.action_backspace),
                         )
                     }
                     // Centered when the chips fit; the scrollable Row fills and starts left on overflow.
@@ -180,12 +180,12 @@ fun KeyboardPanel(
                         KeyboardTagChips(tags = tags, activeTag = activeTag, onTagSelected = onTagSelected)
                     }
                     IconButton(
-                        onClick = onBackspace,
-                        modifier = Modifier.semantics { testTag = "action-backspace" },
+                        onClick = onOpenApp,
+                        modifier = Modifier.semantics { testTag = "action-open-app" },
                     ) {
                         Icon(
-                            Icons.AutoMirrored.Filled.Backspace,
-                            contentDescription = stringResource(R.string.action_backspace),
+                            Icons.Filled.ExitToApp,
+                            contentDescription = stringResource(R.string.open_app),
                         )
                     }
                 }
