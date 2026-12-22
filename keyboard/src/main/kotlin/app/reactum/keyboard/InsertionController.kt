@@ -38,11 +38,6 @@ class InsertionController(private val clipboard: ClipboardBridge) {
 
     constructor(context: Context) : this(AndroidClipboard(context))
 
-    companion object {
-        const val FALLBACK_PROMPT = "Image copied — long-press the field and tap Paste."
-        const val REJECTED_MESSAGE = "This field doesn't accept images."
-    }
-
     suspend fun commit(
         ic: InputConnection,
         editorInfo: EditorInfo,
