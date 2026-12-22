@@ -10,7 +10,7 @@
 - [x] Code review: delete dead FALLBACK_PROMPT/REJECTED_MESSAGE constants in InsertionController.kt
 - [x] Code review: delete never-instantiated KeyboardLibrarySource adapter in LibraryClient.kt
 - [x] Code review: delete picker-ui duplicates TagChipRow.kt/SkeletonGrid.kt in app/ui/components — N/A: picker-ui was dissolved in the rewrite; the app-local copies are now the only source, nothing to dedupe
-- [ ] Code review: remove 5 dead string entries from app strings.xml
+- [x] Code review: remove 5 dead string entries from app strings.xml — 4 removed; `about_title` is referenced by the rewritten SettingsScreen, so it stays
 - [ ] Code review: fix misplaced KDoc in ImageGrid.kt and PreviewPanel.kt
 - [ ] Code review: unify test seed/navigation duplication into UiTestFixtures (RepositoryTest, DaoTest, LibraryScreenTest, etc.)
 - [ ] Code review: sweep fully-qualified inline references to imports across TagManagerScreen, SettingsScreenTest, ServiceSmokeTest, etc.

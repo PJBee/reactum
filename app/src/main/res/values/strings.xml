@@ -3,8 +3,6 @@
     <string name="app_name">Reactum</string>
     <string name="action_settings">Settings</string>
     <string name="action_back">Back</string>
-    <string name="library_placeholder">Library</string>
-    <string name="settings_placeholder">Settings screen</string>
     <string name="import_fab">Import</string>
     <string name="search_hint">Search</string>
     <string name="enable_keyboard">Enable Reactum keyboard</string>
@@ -14,8 +12,6 @@
     <string name="developer_title">Developer</string>
     <string name="about_title">About</string>
     <string name="import_images">Import images</string>
-    <string name="import_name_label">Name</string>
-    <string name="import_new_tag_label">New tag</string>
     <string name="import_confirm">Import</string>
     <string name="manage_tags">Manage tags</string>
     <string name="edit_name_label">Name</string>
