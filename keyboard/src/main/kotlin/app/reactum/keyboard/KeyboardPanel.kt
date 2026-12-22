@@ -72,8 +72,10 @@ fun KeyboardPanel(
             dynamicLightColorScheme(context)
         },
     ) {
+        // One tonal step above the app canvas (surfaceContainerLow) so the IME
+        // reads as its own surface (guide §2/§5 tonal roles); no card/border.
         Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.navigationBars),
