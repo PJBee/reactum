@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.reactum.data.source.LocalLibrarySource
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /** Collapsed extreme of the sheet: the handle strip height (dp). */
 internal const val HANDLE_STRIP_DP = 28f

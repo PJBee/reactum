@@ -213,6 +213,71 @@ class PreviewPanelTest {
         rule.onNode(hasTestTag("handle-bar")).assertExists()
     }
 
+    /**
+     * Drag travel maps 1:1 to sheet progress (272dp range: strip 28dp → panel 300dp, minus
+     * the gesture slop), so the settle boundary sits near half the travel: a release below
+     * it collapses and above it expands. The compose test harness settles the settle-spring
+     * on every semantics read, so mid-drag bounds cannot be sampled; true mid-drag
+     * following is verified on device (tmp/drawer-preview mid-drag screenshots).
+     */
+    @Test
+    fun dragTravelMapsOneToOneToSheetProgress() {
+        collapseIfOpen()
+        dragAndSettle(-dragPx(140))
+        awaitGone(hasTestTag("preview-panel"))
+        dragAndSettle(-dragPx(150))
+        rule.onNode(hasTestTag("preview-panel")).assertExists()
+    }
+
+    /** Drag the handle [dp] px-travel and let the settle spring finish. */
+    private fun dragAndSettle(dp: Float) {
+        rule.onNode(hasTestTag("handle-bar-expand")).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, dp))
+            up()
+        }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+    }
+
+    /** Slow release past half: the sheet snaps to the expanded panel at full height. */
+    @Test
+    fun slowReleasePastHalfSnapsExpanded() {
+        collapseIfOpen()
+        UiTestFixtures.seedImage(db, "tagged.png", 1, tags = listOf("Meme"))
+        rule.onNode(hasTestTag("handle-bar-expand")).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, -dragPx(170)))
+            up()
+        }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        val panel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
+        assertTrue(abs(panel.height - dragPx(300)) <= 2f)
+        // Shared :keyboard-ui panel: the tag chip row renders inside the opened sheet
+        // (the library filter bar repeats the tag, so pick the chip inside the panel bounds).
+        val chips = rule.onAllNodes(hasTestTag("tag-chip-Meme")).fetchSemanticsNodes()
+        val chipInPanel =
+            chips.any { it.boundsInRoot.top >= panel.top && it.boundsInRoot.bottom <= panel.bottom }
+        assertTrue(chipInPanel)
+    }
+
+    /** Slow release below half from expanded: the sheet snaps back to the collapsed strip. */
+    @Test
+    fun slowReleaseBelowHalfSnapsCollapsed() {
+        collapseIfOpen()
+        expandViaTap()
+        rule.onNode(hasTestTag("handle-bar-expand")).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, dragPx(170)))
+            up()
+        }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        awaitGone(hasTestTag("preview-panel"))
+        rule.onNode(hasTestTag("handle-bar")).assertExists()
+    }
+
     /** Tap toggles as fallback: a second tap collapses the expanded panel. */
     @Test
     fun tapTogglesPanelCollapsedWhenExpanded() {
