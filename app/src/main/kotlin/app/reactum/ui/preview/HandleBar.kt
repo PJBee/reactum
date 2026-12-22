@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,11 +41,11 @@ private const val PILL_FOLLOW_DP = 12f
 private const val DRAG_COMMIT_DP = 24f
 
 /**
- * Persistent preview handle: M3 sheet pill (32x4dp, onSurfaceVariant). Drag up expands the
- * preview panel, drag down collapses, tap toggles as fallback (guide §8: 48dp hit target on
- * the 28dp strip). The pill follows the finger while dragging and snaps back with a damped
- * spring — MotionScheme.standard, no overshoot (guide §3). Host sits above the navigation
- * bar area.
+ * Persistent preview handle: M3 sheet pill (32x4dp, onSurfaceVariant) centered in the row,
+ * with the "Preview keyboard" label at the start edge. Drag up expands the preview panel,
+ * drag down collapses, tap toggles as fallback (guide §8: 48dp hit target on the 28dp strip).
+ * The pill follows the finger while dragging and snaps back with a damped spring —
+ * MotionScheme.standard, no overshoot (guide §3). Host sits above the navigation bar area.
  */
 @Composable
 @Suppress("LongMethod") // Drag handle: gesture detection + spring snap-back in one surface
@@ -112,6 +113,13 @@ fun HandleBar(
                     },
             contentAlignment = Alignment.Center,
         ) {
+            // Label at the row's start edge; the pill stays centered in the row.
+            Text(
+                text = handleLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterStart),
+            )
             Box(
                 modifier =
                     Modifier
