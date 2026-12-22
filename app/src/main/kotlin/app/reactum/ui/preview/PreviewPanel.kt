@@ -31,9 +31,9 @@ import app.reactum.core.SourceQuery
 import app.reactum.data.source.LocalLibrarySource
 import app.reactum.ui.components.TagChipRow
 
-/** Keyboard-height preview surface: app-local grid over [LocalLibrarySource] (guide §7 disabled overlay). */
 private const val PANEL_HEIGHT_DP = 300
 
+/** Keyboard-height preview surface: app-local grid over [LocalLibrarySource] (guide §7 disabled overlay). */
 @Composable
 fun PreviewPanel(
     source: LocalLibrarySource,
