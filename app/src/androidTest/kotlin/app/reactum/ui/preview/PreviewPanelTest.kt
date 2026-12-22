@@ -29,6 +29,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 class PreviewPanelTest {
@@ -182,13 +183,13 @@ class PreviewPanelTest {
         rule.onNode(hasTestTag("preview-panel")).assertExists()
     }
 
-    /** Drag the handle up: the panel expands (drag mechanics, spec §9). */
+    /** Drag the handle up past half: the panel expands (drag mechanics, spec §9). */
     @Test
     fun dragUpExpandsPanel() {
         collapseIfOpen()
         rule.onNode(hasTestTag("handle-bar-expand")).performTouchInput {
             down(center)
-            moveBy(Offset(0f, -dragPx(40)))
+            moveBy(Offset(0f, -dragPx(200)))
             up()
         }
         rule.mainClock.advanceTimeBy(1_000)
@@ -203,7 +204,7 @@ class PreviewPanelTest {
         expandViaTap()
         rule.onNode(hasTestTag("handle-bar-expand")).performTouchInput {
             down(center)
-            moveBy(Offset(0f, dragPx(40)))
+            moveBy(Offset(0f, dragPx(200)))
             up()
         }
         rule.mainClock.advanceTimeBy(1_000)
