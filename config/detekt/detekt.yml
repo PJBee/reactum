@@ -1,0 +1,12 @@
+# Composable functions are PascalCase by Compose convention; detekt's default
+# `[a-z][a-zA-Z0-9]*` pattern rejects them.
+naming:
+  FunctionNaming:
+    functionPattern: '[a-zA-Z][a-zA-Z0-9]*'
+
+# Compose screens legitimately take many parameters; raise the function
+# threshold and skip parameters that already have defaults.
+complexity:
+  LongParameterList:
+    allowedFunctionParameters: 12
+    ignoreDefaultParameters: true

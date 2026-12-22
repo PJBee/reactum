@@ -35,7 +35,7 @@
 - **Commit after every task:** once a task (feature, fix, refactor, investigation with a result) is complete and verified, commit it immediately — don't batch unrelated work or leave verified changes uncommitted across tasks.
 
 ## Build & Test
-- Full build: `./gradlew build` (green required at every task boundary).
+- Full build: `./gradlew build` (green required at every task boundary). ktlint + detekt gate the build (violations fail it); fix formatting with `./gradlew ktlintFormat`, then re-check with `./gradlew detekt ktlintCheck`.
 - Pure-JVM unit tests (`:core`): `./gradlew :core:test`.
 - Instrumented tests (emulator required). `:app` runs as TWO split invocations for fast iteration (UI/Compose vs data+provider; full suite still available for task boundaries):
   - Data + provider: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.reactum.data.SeedTest,app.reactum.data.DebugSeederTest,app.reactum.data.RepositoryTest,app.reactum.data.db.DaoTest,app.reactum.data.import.ImageImporterTest,app.reactum.data.prefs.SettingsRepositoryTest,app.reactum.data.source.LocalLibrarySourceTest,app.reactum.provider.ProviderContractTest`
