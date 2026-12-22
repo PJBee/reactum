@@ -1,5 +1,6 @@
 package app.reactum.ui.library
 
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.MediaStore
@@ -131,11 +132,16 @@ private fun SelectionToolbar(
 }
 
 /** Test hooks: [intentSink] captures launched intents; [imeEnabledOverride] forces the
- * IME-enabled state so banner tests are deterministic (mirrors SettingsScreenHooks). */
+ * IME-enabled state so banner tests are deterministic (mirrors SettingsScreenHooks);
+ * [imeStatusPollTicks] counts live-status poll ticks so tests can assert the poll
+ * only spins while the banner is shown. */
 object LibraryScreenHooks {
     @Volatile
     var intentSink: ((Intent) -> Unit)? = null
     var imeEnabledOverride by mutableStateOf<Boolean?>(null)
+
+    @Volatile
+    var imeStatusPollTicks: Int = 0
 }
 
 /**
@@ -150,7 +156,7 @@ fun LibraryScreen(
 ) {
     val context = LocalContext.current
     val activity = checkNotNull(LocalActivity.current)
-    val imeEnabled = LibraryScreenHooks.imeEnabledOverride ?: context.isReactumImeEnabled()
+    val imeEnabled = liveImeEnabled(context)
     val koin = activity.getKoin()
     val viewModel: LibraryViewModel =
         viewModel(
@@ -513,6 +519,36 @@ private fun EmptyState(onImport: () -> Unit) {
 }
 
 internal const val SEARCH_DEBOUNCE_MS = 300L
+
+/** Cadence of the live IME-status poll behind the enable-keyboard banner. */
+internal const val IME_STATUS_POLL_INTERVAL_MS = 500L
+
+private fun readImeStatus(context: Context): Boolean =
+    LibraryScreenHooks.imeEnabledOverride ?: context.isReactumImeEnabled()
+
+/**
+ * Live IME status for the enable-keyboard banner. Enabling an IME is a privileged system
+ * action with no observable signal back into the app, so while the banner is shown the
+ * status source is polled (the override hook wins when set, for deterministic tests).
+ * The poll stops as soon as the status flips to enabled — a hidden banner never spins it.
+ */
+@Composable
+private fun liveImeEnabled(context: Context): Boolean {
+    val override = LibraryScreenHooks.imeEnabledOverride
+    var enabled by remember(override) { mutableStateOf(override ?: context.isReactumImeEnabled()) }
+    LaunchedEffect(enabled) {
+        if (enabled) return@LaunchedEffect
+        while (true) {
+            delay(IME_STATUS_POLL_INTERVAL_MS)
+            LibraryScreenHooks.imeStatusPollTicks++
+            if (readImeStatus(context)) {
+                enabled = true
+                break
+            }
+        }
+    }
+    return enabled
+}
 
 private const val IMAGE_MIME = "image/*"
 

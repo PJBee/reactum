@@ -44,6 +44,7 @@ class LibraryScreenTest {
         // Fresh DB state per test: isolated FILE db (see UiTestFixtures.useIsolatedDb).
         db = UiTestFixtures.useIsolatedDb(allowMainThreadQueries = true)
         LibraryScreenHooks.intentSink = { capturedIntent = it }
+        LibraryScreenHooks.imeStatusPollTicks = 0
         // Banner is orthogonal to these tests; pin IME-enabled so the device's real
         // IME state can't add a banner node (banner tests flip the override themselves).
         LibraryScreenHooks.imeEnabledOverride = true
@@ -140,6 +141,40 @@ class LibraryScreenTest {
         LibraryScreenHooks.imeEnabledOverride = true
         rule.waitForIdle()
         rule.onNodeWithTag("enable-keyboard-banner").assertDoesNotExist()
+    }
+
+    /**
+     * Live status (user-reported bug): the banner must disappear when the status source
+     * flips to enabled WITHOUT the test forcing a recomposition — the in-app poll is the
+     * trigger, so disappearance is asserted only after the poll interval has elapsed.
+     */
+    @Test
+    fun bannerDisappearsWhenStatusSourceFlipsToEnabled() {
+        LibraryScreenHooks.imeEnabledOverride = false
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("enable-keyboard-banner")).assertIsDisplayed()
+        LibraryScreenHooks.imeEnabledOverride = true
+        Thread.sleep(IME_STATUS_POLL_INTERVAL_MS + 300)
+        rule.waitForIdle()
+        rule.onNodeWithTag("enable-keyboard-banner").assertDoesNotExist()
+    }
+
+    /** The status poll spins only while the banner is shown: hidden (enabled) → no ticks,
+     * shown → ticks advance. */
+    @Test
+    fun statusPollRunsOnlyWhileBannerShown() {
+        LibraryScreenHooks.imeEnabledOverride = true
+        rule.waitForIdle()
+        val hiddenTicks = LibraryScreenHooks.imeStatusPollTicks
+        Thread.sleep(IME_STATUS_POLL_INTERVAL_MS * 3)
+        rule.waitForIdle()
+        assertEquals(hiddenTicks, LibraryScreenHooks.imeStatusPollTicks)
+        LibraryScreenHooks.imeEnabledOverride = false
+        rule.waitForIdle()
+        val shownTicks = LibraryScreenHooks.imeStatusPollTicks
+        Thread.sleep(IME_STATUS_POLL_INTERVAL_MS * 3)
+        rule.waitForIdle()
+        assertTrue(shownTicks < LibraryScreenHooks.imeStatusPollTicks)
     }
 
     /** Single tap opens the unified info sheet (Task 2.6); long-press stays multi-select. */
