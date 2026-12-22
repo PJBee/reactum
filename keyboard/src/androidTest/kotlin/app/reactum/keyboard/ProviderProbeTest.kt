@@ -40,8 +40,19 @@ class ProviderProbeTest {
                     col in it.columnNames,
                 )
             }
-            it.moveToFirst()
-            assertEquals("image/png", it.getString(it.getColumnIndexOrThrow("mime_type")))
+            // Order-independent membership: SeedTest leaves >=3 png rows named
+            // seed-<run>-<n>.png; other persisted rows (e.g. DebugSeeder's Chang gif) may
+            // sort first, so row order is not the contract — seeded rows are.
+            val nameIdx = it.getColumnIndexOrThrow("name")
+            val mimeIdx = it.getColumnIndexOrThrow("mime_type")
+            var seededPngs = 0
+            while (it.moveToNext()) {
+                if (it.getString(nameIdx).startsWith("seed-")) {
+                    assertEquals("seeded row must be a png", "image/png", it.getString(mimeIdx))
+                    seededPngs++
+                }
+            }
+            assertTrue("expected >= 3 seeded png rows, got $seededPngs", seededPngs >= 3)
         }
     }
 }
