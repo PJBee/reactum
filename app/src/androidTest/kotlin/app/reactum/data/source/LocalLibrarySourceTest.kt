@@ -1,12 +1,10 @@
 package app.reactum.data.source
 
-import android.content.ContentValues
-import android.graphics.Bitmap
 import android.net.Uri
-import android.provider.MediaStore
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.reactum.UiTestFixtures
 import app.reactum.core.ImageMeta
 import app.reactum.core.SourceQuery
 import app.reactum.data.ImageStorage
@@ -43,23 +41,8 @@ class LocalLibrarySourceTest {
         db.close()
     }
 
-    private fun seedMediaStore(name: String): Uri {
-        val bitmap = Bitmap.createBitmap(2, 3, Bitmap.Config.ARGB_8888)
-        val bytes = java.io.ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, name)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.IS_PENDING, 1)
-        }
-        val uri = context.contentResolver
-            .insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
-        context.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
-        values.clear()
-        values.put(MediaStore.Images.Media.IS_PENDING, 0)
-        context.contentResolver.update(uri, values, null, null)
-        seededUris += uri
-        return uri
-    }
+    private fun seedMediaStore(name: String): Uri =
+        UiTestFixtures.seedMediaStore(context, name).also { seededUris += it }
 
     @Test
     fun queryMapsEntityToMetaWithLocalSourceId() = runBlocking {

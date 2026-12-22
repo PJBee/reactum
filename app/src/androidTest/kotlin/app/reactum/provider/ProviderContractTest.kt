@@ -5,10 +5,8 @@ import android.database.Cursor
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import app.reactum.data.db.ImageEntity
-import app.reactum.data.db.ImageTagCrossRef
+import app.reactum.UiTestFixtures
 import app.reactum.data.db.LibraryDatabase
-import app.reactum.data.db.TagEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -36,28 +34,11 @@ class ProviderContractTest {
         db.imageDao().observeAll().first().map { it.image.id }
     }
 
-    private fun seed(name: String, position: Int, tags: List<String> = emptyList()): Long = runBlocking {
-        val id = db.imageDao().insert(
-            ImageEntity(
-                name = name,
-                relPath = "images/$name",
-                mimeType = "image/png",
-                widthPx = 1,
-                heightPx = 2,
-                sizeBytes = 3L,
-                position = position,
-                createdAt = 0L,
-                updatedAt = 0L,
-            ),
-        )
+    private fun seed(name: String, position: Int, tags: List<String> = emptyList()): Long {
+        val id = UiTestFixtures.seedImage(db, name, position, tags, widthPx = 1, heightPx = 2, sizeBytes = 3L)
         java.io.File(context.filesDir, "images").mkdirs()
         java.io.File(context.filesDir, "images/$name").writeBytes(byteArrayOf(9, 8, 7))
-        tags.forEach { tag ->
-            val tagId = db.tagDao().insert(TagEntity(name = tag)).takeIf { it != -1L }
-                ?: db.tagDao().getByName(tag)!!.id
-            db.imageDao().insertJunction(ImageTagCrossRef(id, tagId))
-        }
-        id
+        return id
     }
 
     @Test

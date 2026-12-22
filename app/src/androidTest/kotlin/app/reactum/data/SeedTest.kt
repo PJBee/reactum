@@ -1,8 +1,10 @@
 package app.reactum.data
 
 import android.content.Context
+import androidx.core.content.FileProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.reactum.UiTestFixtures
 import app.reactum.data.db.LibraryDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -11,6 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 import java.io.File
+import java.util.Base64
 import java.util.UUID
 
 /**
@@ -42,16 +45,16 @@ class SeedTest {
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4EBX1HwAGhgKkfnv3SQAAAABJRU5ErkJggg==",
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGOI2pf3HwAFggKG44YuXwAAAABJRU5ErkJggg==",
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNI6fnwHwAGGALgyqMGSwAAAABJRU5ErkJggg==",
-        ).map { java.util.Base64.getDecoder().decode(it) }
+        ).map { Base64.getDecoder().decode(it) }
         val uris = (1..3).map { i ->
             val name = "seed-$run-$i.png"
             File(context.filesDir, "images").mkdirs()
             File(context.filesDir, "images/$name").writeBytes(seedPngs[i - 1])
             // content:// (FileProvider) not file://: contentResolver.getType maps extensions
             // for content URIs; file URIs sniff to application/octet-stream (design note).
-            name to androidx.core.content.FileProvider.getUriForFile(
+            name to FileProvider.getUriForFile(
                 context,
-                "app.reactum.filesystem",
+                UiTestFixtures.TEST_AUTHORITY,
                 File(context.filesDir, "images/$name"),
             )
         }

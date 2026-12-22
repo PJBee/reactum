@@ -146,9 +146,7 @@ class LibraryScreenTest {
         rule.onAllNodes(hasTestTag("image-cell"))[1].performClick()
         // Real AlertDialog (guide §2): confirm reached via its "confirm-delete" testTag.
         rule.onNode(hasTestTag("bulk-delete")).performClick()
-        rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodes(hasTestTag("confirm-delete")).fetchSemanticsNodes().isNotEmpty()
-        }
+        UiTestFixtures.awaitDeleteDialog(rule)
         rule.onNode(hasTestTag("confirm-delete")).performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(pollRowsEmpty(a))
         assertTrue(pollRowsEmpty(b))
@@ -167,9 +165,7 @@ class LibraryScreenTest {
         rule.onAllNodes(hasTestTag("image-cell"))[0].performTouchInput { longClick(center) }
         rule.waitForIdle()
         rule.onNode(hasTestTag("bulk-delete")).performClick()
-        rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodes(hasTestTag("confirm-delete")).fetchSemanticsNodes().isNotEmpty()
-        }
+        UiTestFixtures.awaitDeleteDialog(rule)
         rule.onNodeWithText("Cancel").performClick()
         rule.waitForIdle()
         rule.onNode(hasTestTag("selection-count")).assertIsDisplayed()
@@ -182,9 +178,7 @@ class LibraryScreenTest {
         rule.onAllNodes(hasTestTag("image-cell"))[0].performTouchInput { longClick(center) }
         rule.waitForIdle()
         rule.onNode(hasTestTag("bulk-delete")).performClick()
-        rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodes(hasTestTag("confirm-delete")).fetchSemanticsNodes().isNotEmpty()
-        }
+        UiTestFixtures.awaitDeleteDialog(rule)
         rule.onNode(hasTestTag("confirm-delete")).performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(pollRowsEmpty(a))
         rule.waitForIdle()

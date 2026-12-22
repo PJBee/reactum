@@ -1,12 +1,10 @@
 package app.reactum.data
 
-import android.content.ContentValues
-import android.graphics.Bitmap
 import android.net.Uri
-import android.provider.MediaStore
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.reactum.UiTestFixtures
 import app.reactum.data.db.ImageDao
 import app.reactum.data.db.LibraryDatabase
 import app.reactum.data.db.TagDao
@@ -45,24 +43,9 @@ class RepositoryTest {
         db.close()
     }
 
-    /** Seeds a real 2x3 PNG into MediaStore (no permissions needed on API 29+) and returns its content URI. */
-    private fun seedMediaStore(name: String = "seed.png"): Uri {
-        val bitmap = Bitmap.createBitmap(2, 3, Bitmap.Config.ARGB_8888)
-        val bytes = bitmap.compressToPng()
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, name)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.IS_PENDING, 1)
-        }
-        val uri = context.contentResolver
-            .insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
-        context.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
-        values.clear()
-        values.put(MediaStore.Images.Media.IS_PENDING, 0)
-        context.contentResolver.update(uri, values, null, null)
-        seededUris += uri
-        return uri
-    }
+    /** Seeds a real 2x3 PNG into MediaStore and tracks it for cleanup. */
+    private fun seedMediaStore(name: String = "seed.png"): Uri =
+        UiTestFixtures.seedMediaStore(context, name).also { seededUris += it }
 
     @Test
     fun importCopiesBytesAndInsertsRowAfterMaxPosition() = runBlocking {
@@ -117,6 +100,3 @@ class RepositoryTest {
         assertEquals(listOf("funny", "pets"), db.tagDao().tagsForImage(id).first())
     }
 }
-
-private fun Bitmap.compressToPng(): ByteArray =
-    java.io.ByteArrayOutputStream().also { compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()

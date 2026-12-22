@@ -12,6 +12,7 @@ import androidx.core.content.FileProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.reactum.UiTestFixtures
 import app.reactum.data.db.LibraryDatabase
 import app.reactum.data.prefs.SettingsRepository
 import app.reactum.ui.library.ImageEditorMode
@@ -44,7 +45,7 @@ class ShareReceiveTest {
     val composeRule = createComposeRule()
 
     private val pngBytes: ByteArray
-        get() = Base64.getDecoder().decode(PNG_BASE64)
+        get() = Base64.getDecoder().decode(UiTestFixtures.TEST_PNG_BASE64)
 
     private fun shareIntent(): Intent = Intent(Intent.ACTION_SEND).apply {
         // Explicit component: bare SEND would resolve to the system's default handler.
@@ -52,7 +53,7 @@ class ShareReceiveTest {
         type = "image/png"
         val dir = File(context.cacheDir, "images").apply { mkdirs() }
         val file = File(dir, "shared.png").apply { writeBytes(pngBytes) }
-        putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(context, TEST_AUTHORITY, file))
+        putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(context, UiTestFixtures.TEST_AUTHORITY, file))
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
@@ -167,9 +168,4 @@ class ShareReceiveTest {
         return null
     }
 
-    private companion object {
-        const val TEST_AUTHORITY = "app.reactum.filesystem"
-        const val PNG_BASE64 =
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
-    }
 }

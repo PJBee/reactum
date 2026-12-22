@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.reactum.UiTestFixtures
 import app.reactum.data.ImageStorage
 import app.reactum.data.LibraryRepository
 import app.reactum.data.db.LibraryDatabase
@@ -29,7 +30,7 @@ class ImageImporterTest {
     private lateinit var importer: ImageImporter
 
     private val pngBytes: ByteArray
-        get() = Base64.getDecoder().decode(PNG_BASE64)
+        get() = Base64.getDecoder().decode(UiTestFixtures.TEST_PNG_BASE64)
 
     @Before
     fun setUp() {
@@ -46,7 +47,7 @@ class ImageImporterTest {
     private fun tempImageUri(name: String = "photo.png"): android.net.Uri {
         val dir = File(context.cacheDir, "images").apply { mkdirs() }
         val file = File(dir, name).apply { writeBytes(pngBytes) }
-        return FileProvider.getUriForFile(context, TEST_AUTHORITY, file)
+        return FileProvider.getUriForFile(context, UiTestFixtures.TEST_AUTHORITY, file)
     }
 
     @Test
@@ -90,11 +91,5 @@ class ImageImporterTest {
         assertEquals(positions.sorted(), positions)
         assertEquals(3, positions.size)
         assertEquals(positions.first() + 2, positions.last())
-    }
-
-    private companion object {
-        const val TEST_AUTHORITY = "app.reactum.filesystem"
-        const val PNG_BASE64 =
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
     }
 }

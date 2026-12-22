@@ -3,6 +3,7 @@ package app.reactum.data.db
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.reactum.UiTestFixtures
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -34,31 +35,8 @@ class DaoTest {
         db.close()
     }
 
-    private suspend fun insertImage(name: String, position: Int, vararg tags: String): Long {
-        val id = imageDao.insert(
-            ImageEntity(
-                name = name,
-                relPath = "images/$name",
-                mimeType = "image/png",
-                widthPx = null,
-                heightPx = null,
-                sizeBytes = 1L,
-                position = position,
-                createdAt = 0L,
-                updatedAt = 0L,
-            ),
-        )
-        tags.forEach { tag ->
-            // insert is IGNORE-on-conflict: -1 means the tag already exists
-            val tagId = tagDao.insert(TagEntity(name = tag)).takeIf { it != -1L }
-                ?: tagDao.getByName(tag)!!.id
-            db.openHelper.writableDatabase.execSQL(
-                "INSERT INTO image_tags (imageId, tagId) VALUES (?, ?)",
-                arrayOf(id, tagId),
-            )
-        }
-        return id
-    }
+    private fun insertImage(name: String, position: Int, vararg tags: String): Long =
+        UiTestFixtures.seedImage(db, name, position, tags.toList())
 
     private fun junctionCount(): Int =
         db.openHelper.writableDatabase
