@@ -5,7 +5,7 @@
         android:name="com.reactum.permission.ACCESS_LIBRARY"
         android:protectionLevel="signature" />
 
-    <!-- Package visibility: the onboarding IME-enabled check must see the keyboard package. -->
+    <!-- Package visibility: the IME-enabled check (library banner + settings row) must see the keyboard package. -->
     <queries>
         <package android:name="app.reactum.keyboard" />
     </queries>

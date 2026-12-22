@@ -2,7 +2,6 @@ package app.reactum.ui.settings
 
 import android.content.Intent
 import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,7 +59,8 @@ import app.reactum.data.prefs.GRID_COLUMN_OPTIONS
 import app.reactum.data.prefs.ShareInMode
 import app.reactum.data.prefs.ThemeMode
 import app.reactum.data.seed.DebugSeeder
-import app.reactum.ui.onboarding.isReactumImeEnabled
+import app.reactum.ui.ime.isReactumImeEnabled
+import app.reactum.ui.ime.keyboardSettingsIntent
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
 
@@ -238,7 +238,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                         .padding(top = 20.dp)
                         .semantics { testTag = "enable-keyboard" },
                 onClick = {
-                    val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
+                    val intent = keyboardSettingsIntent()
                     val sink = SettingsScreenHooks.intentSink
                     if (sink != null) sink(intent) else activity.startActivity(intent)
                 },

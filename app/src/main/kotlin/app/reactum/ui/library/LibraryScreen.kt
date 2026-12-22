@@ -3,7 +3,6 @@ package app.reactum.ui.library
 import android.content.Intent
 import android.os.Build
 import android.provider.MediaStore
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -82,6 +81,8 @@ import app.reactum.data.prefs.SettingsRepository
 import app.reactum.data.source.LocalLibrarySource
 import app.reactum.ui.components.SkeletonGrid
 import app.reactum.ui.components.TagChipRow
+import app.reactum.ui.ime.isReactumImeEnabled
+import app.reactum.ui.ime.keyboardSettingsIntent
 import app.reactum.ui.preview.HandleBar
 import app.reactum.ui.preview.PreviewPanel
 import coil.compose.AsyncImage
@@ -129,10 +130,12 @@ private fun SelectionToolbar(
     }
 }
 
-/** Test hook: captures launched intents instead of starting activities (set by instrumentation tests). */
+/** Test hooks: [intentSink] captures launched intents; [imeEnabledOverride] forces the
+ * IME-enabled state so banner tests are deterministic (mirrors SettingsScreenHooks). */
 object LibraryScreenHooks {
     @Volatile
     var intentSink: ((Intent) -> Unit)? = null
+    var imeEnabledOverride by mutableStateOf<Boolean?>(null)
 }
 
 /**
@@ -147,6 +150,7 @@ fun LibraryScreen(
 ) {
     val context = LocalContext.current
     val activity = checkNotNull(LocalActivity.current)
+    val imeEnabled = LibraryScreenHooks.imeEnabledOverride ?: context.isReactumImeEnabled()
     val koin = activity.getKoin()
     val viewModel: LibraryViewModel =
         viewModel(
@@ -250,6 +254,17 @@ fun LibraryScreen(
                         .fillMaxSize()
                         .padding(bottom = 28.dp),
             ) {
+                // Inline first-run prompt: persists while the IME is disabled, gone once enabled.
+                if (!imeEnabled) {
+                    EnableKeyboardBanner(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        onEnableClick = {
+                            val intent = keyboardSettingsIntent()
+                            val sink = LibraryScreenHooks.intentSink
+                            if (sink != null) sink(intent) else context.startActivity(intent)
+                        },
+                    )
+                }
                 SearchField(
                     query = state.query,
                     onQueryChange = viewModel::onSearch,
@@ -481,7 +496,7 @@ private fun EmptyState(onImport: () -> Unit) {
         )
         Button(
             onClick = {
-                val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
+                val intent = keyboardSettingsIntent()
                 val sink = LibraryScreenHooks.intentSink
                 if (sink != null) sink(intent) else context.startActivity(intent)
             },

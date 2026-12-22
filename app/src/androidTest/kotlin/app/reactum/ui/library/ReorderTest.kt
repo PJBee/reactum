@@ -34,7 +34,7 @@ class ReorderTest {
         // Fresh DB state per test: isolated FILE db (see UiTestFixtures.useIsolatedDb).
         db = UiTestFixtures.useIsolatedDb()
         repository = LibraryRepository(context, ImageStorage(context), db.imageDao(), db.tagDao())
-        rule.activityRule.scenario.recreate()
+        UiTestFixtures.recreateForTestKoin(rule)
     }
 
     @After

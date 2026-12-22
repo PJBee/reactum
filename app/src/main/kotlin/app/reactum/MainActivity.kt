@@ -6,12 +6,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import app.reactum.data.prefs.AppSettings
 import app.reactum.data.prefs.SettingsRepository
 import app.reactum.ui.nav.ReactumNav
 import app.reactum.ui.theme.ReactumTheme
-import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
@@ -22,14 +20,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val settings by settingsRepository.settings.collectAsState(initial = AppSettings())
-            val scope = rememberCoroutineScope()
             ReactumTheme(settings.theme) {
-                ReactumNav(
-                    onboardingDone = settings.onboardingDone,
-                    onOnboardingFinished = {
-                        scope.launch { settingsRepository.setOnboardingDone(true) }
-                    },
-                )
+                ReactumNav()
             }
         }
     }

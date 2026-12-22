@@ -18,6 +18,7 @@
 - Phase order: **1 Library+nav → 2 onboarding/import/preview/tags/edit-sheet → 3 settings → 4 keyboard**. Gate: per-phase screenshots to the user for approval before the next phase.
 - Settings (Phase 3) is rebuilt **from scratch** — the current implementation is NOT a reference to preserve; only its behavior contracts are (testTags, persistence semantics, dialog-flow intent, IME state handling, debug seeder, About link). Design every aspect fresh against the guide.
 - Share-receive QUICK mode keeps silent-finish (platform convention: the share target closes); the REVIEW dialog is the confirmation surface. Decided — not a gap.
+- Onboarding screen DELETED (decision 2026-12-22, user + convention): first run opens the LibraryScreen directly; no `onboardingDone` flag remains. While the Reactum IME is disabled, the library shows an inline tonal banner (`enable-keyboard-banner`, CTA `enable-keyboard-cta` → system input-method settings, same intent/source as the settings keyboard row); it persists while disabled and disappears once enabled. Empty-library hero unchanged. Task 2.1 below is superseded; its intent coverage migrated into `LibraryScreenTest`.
 
 ## Global constraints
 
@@ -97,7 +98,7 @@ Tests rewritten per screen, same commit as the screen (UI split classes in AGENT
 
 ---
 
-### Task 2.1: Onboarding rewrite (Phase 2)
+### Task 2.1: Onboarding rewrite (Phase 2) — SUPERSEDED 2026-12-22 (screen deleted; see settled decision above; coverage lives in `LibraryScreenTest`)
 
 **Files:** Rewrite `app/src/main/kotlin/app/reactum/ui/onboarding/OnboardingScreen.kt`; test `app/src/androidTest/…/ui/onboarding/OnboardingTest.kt` (same commit). Strings: `app/src/main/res/values/strings.xml`.
 

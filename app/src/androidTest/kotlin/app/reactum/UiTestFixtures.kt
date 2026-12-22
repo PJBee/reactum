@@ -17,13 +17,11 @@ import app.reactum.data.db.ImageEntity
 import app.reactum.data.db.ImageTagCrossRef
 import app.reactum.data.db.LibraryDatabase
 import app.reactum.data.db.TagEntity
-import app.reactum.data.prefs.SettingsRepository
 import app.reactum.data.seed.DebugSeeder
 import app.reactum.di.dbModule
 import app.reactum.di.repoModule
 import app.reactum.di.vmModule
 import app.reactum.ui.library.LibraryScreenHooks
-import app.reactum.ui.onboarding.OnboardingScreenHooks
 import app.reactum.ui.settings.SettingsScreenHooks
 import kotlinx.coroutines.runBlocking
 import org.koin.android.ext.koin.androidContext
@@ -38,7 +36,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * Shared fixtures for the instrumentation suite: process-once initialization ([ensureReady])
  * plus isolated-DB, seeding, MediaStore, and navigation helpers. Classes that genuinely
- * need per-test isolation (OnboardingTest, ShareReceiveTest) keep that setup local.
+ * need per-test isolation (ShareReceiveTest) keep that setup local.
  */
 object UiTestFixtures {
     /** App-under-test context (target process of the instrumentation). */
@@ -54,27 +52,25 @@ object UiTestFixtures {
     private val initialized = AtomicBoolean(false)
 
     /**
-     * Process-once initialization: skip onboarding, seed the demo library into the app's
-     * real DB (idempotent seeder), and clear production test hooks. Every UI class calls
-     * this from its @Before; only the first call in the process does any work.
-     * OnboardingTest must leave the flag set for later classes (its @After restores it).
+     * Process-once initialization: seed the demo library into the app's real DB
+     * (idempotent seeder) and clear production test hooks. Every UI class calls this
+     * from its @Before; only the first call in the process does any work.
      */
     fun ensureReady() {
         if (!initialized.compareAndSet(false, true)) return
         runBlocking {
             val koin = GlobalContext.get()
-            koin.get<SettingsRepository>().setOnboardingDone(true)
             DebugSeeder.seed(context, koin.get<LibraryRepository>())
         }
         resetHooks()
     }
 
-    /** Clears the intent sinks and IME override installed by screen tests. */
+    /** Clears the intent sinks and IME overrides installed by screen tests. */
     fun resetHooks() {
         LibraryScreenHooks.intentSink = null
+        LibraryScreenHooks.imeEnabledOverride = null
         SettingsScreenHooks.intentSink = null
         SettingsScreenHooks.imeEnabledOverride = null
-        OnboardingScreenHooks.imeEnabledOverride = null
     }
 
     /**
@@ -109,6 +105,18 @@ object UiTestFixtures {
             )
         }
         return db
+    }
+
+    /**
+     * Relaunches the activity after [useIsolatedDb]. A plain `recreate()` is NOT enough:
+     * the rule launches the activity before @Before, so the first composition already
+     * created ViewModels bound to the app Koin, and ViewModel retention carries them
+     * across the relaunch. [androidx.lifecycle.ViewModelStore.clear] drops them so the
+     * recreated activity rebinds to the isolated Koin.
+     */
+    fun recreateForTestKoin(rule: AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>) {
+        rule.activityRule.scenario.onActivity { it.viewModelStore.clear() }
+        rule.activityRule.scenario.recreate()
     }
 
     /** Restores the app's real Koin graph (dbModule + repoModule + vmModule). */

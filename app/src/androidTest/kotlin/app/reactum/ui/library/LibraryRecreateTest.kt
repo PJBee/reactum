@@ -27,7 +27,7 @@ class LibraryRecreateTest {
 
     @Test
     fun searchStateSurvivesRecreation() {
-        // Wait for the onboarding→library switch triggered by @Before before typing.
+        // Wait for the library screen (seeded by @Before) before typing.
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodes(hasTestTag("search-field")).fetchSemanticsNodes().isNotEmpty()
         }

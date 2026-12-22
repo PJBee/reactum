@@ -28,7 +28,6 @@ data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val shareInMode: ShareInMode = ShareInMode.QUICK,
     val previewExpanded: Boolean = false,
-    val onboardingDone: Boolean = false,
     val gridColumns: Int = DEFAULT_GRID_COLUMNS,
 )
 
@@ -41,7 +40,6 @@ class SettingsRepository(
                 theme = prefs[KEY_THEME].toEnumOrNull<ThemeMode>() ?: ThemeMode.SYSTEM,
                 shareInMode = prefs[KEY_SHARE_IN_MODE].toEnumOrNull<ShareInMode>() ?: ShareInMode.QUICK,
                 previewExpanded = prefs[KEY_PREVIEW_EXPANDED] ?: false,
-                onboardingDone = prefs[KEY_ONBOARDING_DONE] ?: false,
                 gridColumns = prefs[KEY_GRID_COLUMNS]?.takeIf { it in GRID_COLUMN_OPTIONS } ?: DEFAULT_GRID_COLUMNS,
             )
         }
@@ -61,10 +59,6 @@ class SettingsRepository(
         dataStore.edit { it[KEY_PREVIEW_EXPANDED] = expanded }
     }
 
-    suspend fun setOnboardingDone(done: Boolean) {
-        dataStore.edit { it[KEY_ONBOARDING_DONE] = done }
-    }
-
     suspend fun setGridColumns(columns: Int) {
         val bounded = columns.coerceIn(GRID_COLUMN_OPTIONS.first(), GRID_COLUMN_OPTIONS.last())
         dataStore.edit { it[KEY_GRID_COLUMNS] = bounded }
@@ -74,7 +68,6 @@ class SettingsRepository(
         val KEY_THEME = stringPreferencesKey("theme")
         val KEY_SHARE_IN_MODE = stringPreferencesKey("shareInMode")
         val KEY_PREVIEW_EXPANDED = booleanPreferencesKey("previewExpanded")
-        val KEY_ONBOARDING_DONE = booleanPreferencesKey("onboardingDone")
         val KEY_GRID_COLUMNS = intPreferencesKey("gridColumns")
     }
 }

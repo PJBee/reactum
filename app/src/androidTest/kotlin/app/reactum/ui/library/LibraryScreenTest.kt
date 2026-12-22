@@ -1,6 +1,7 @@
 package app.reactum.ui.library
 
 import android.content.Intent
+import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
@@ -43,14 +44,18 @@ class LibraryScreenTest {
         // Fresh DB state per test: isolated FILE db (see UiTestFixtures.useIsolatedDb).
         db = UiTestFixtures.useIsolatedDb(allowMainThreadQueries = true)
         LibraryScreenHooks.intentSink = { capturedIntent = it }
+        // Banner is orthogonal to these tests; pin IME-enabled so the device's real
+        // IME state can't add a banner node (banner tests flip the override themselves).
+        LibraryScreenHooks.imeEnabledOverride = true
         // The compose rule launches the activity BEFORE @Before methods run, so it resolved
-        // the app Koin; recreate it now that the test Koin (isolated DB) is in place.
-        rule.activityRule.scenario.recreate()
+        // the app Koin; relaunch (dropping retained VMs) now that the test Koin is in place.
+        UiTestFixtures.recreateForTestKoin(rule)
     }
 
     @After
     fun tearDown() {
         LibraryScreenHooks.intentSink = null
+        LibraryScreenHooks.imeEnabledOverride = null
         UiTestFixtures.restoreAppKoin()
     }
 
@@ -97,6 +102,44 @@ class LibraryScreenTest {
         rule.onNodeWithText(rule.activity.getString(app.reactum.R.string.empty_library_hero)).assertIsDisplayed()
         rule.onNodeWithText("Enable Reactum keyboard").assertIsDisplayed()
         rule.onNodeWithText("Import images").assertIsDisplayed()
+    }
+
+    /** Migrated from OnboardingTest: disabled IME → inline banner with CTA on the library. */
+    @Test
+    fun disabledImeShowsEnableBannerWithCta() {
+        LibraryScreenHooks.imeEnabledOverride = false
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("enable-keyboard-banner")).assertIsDisplayed()
+        rule.onNode(hasTestTag("enable-keyboard-cta")).assertIsDisplayed()
+    }
+
+    /** Migrated from OnboardingTest: the banner CTA opens system input-method settings. */
+    @Test
+    fun bannerCtaFiresInputMethodSettingsIntent() {
+        LibraryScreenHooks.imeEnabledOverride = false
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("enable-keyboard-cta")).performClick()
+        rule.waitForIdle()
+        assertEquals(Settings.ACTION_INPUT_METHOD_SETTINGS, capturedIntent?.action)
+    }
+
+    /** Banner tracks live IME status: enabling the keyboard makes it disappear. */
+    @Test
+    fun bannerDisappearsWhenImeEnabled() {
+        LibraryScreenHooks.imeEnabledOverride = false
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("enable-keyboard-banner")).assertIsDisplayed()
+        LibraryScreenHooks.imeEnabledOverride = true
+        rule.waitForIdle()
+        rule.onNodeWithTag("enable-keyboard-banner").assertDoesNotExist()
+    }
+
+    /** Migrated from OnboardingTest: enabled IME → no banner on first run. */
+    @Test
+    fun enabledImeShowsNoBanner() {
+        LibraryScreenHooks.imeEnabledOverride = true
+        rule.waitForIdle()
+        rule.onNodeWithTag("enable-keyboard-banner").assertDoesNotExist()
     }
 
     /** Single tap opens the unified info sheet (Task 2.6); long-press stays multi-select. */

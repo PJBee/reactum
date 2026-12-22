@@ -36,7 +36,7 @@ class TagManagerTest {
         UiTestFixtures.ensureReady()
         // Fresh DB state per test: isolated FILE db (see UiTestFixtures.useIsolatedDb).
         db = UiTestFixtures.useIsolatedDb()
-        rule.activityRule.scenario.recreate()
+        UiTestFixtures.recreateForTestKoin(rule)
     }
 
     @After
