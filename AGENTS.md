@@ -3,7 +3,7 @@
 ## Project Overview
 - Reactum: Android keyboard (IME) whose keys are a scrollable grid of user-curated images; picking an image inserts it into the target app (Commit Content when the field accepts images, clipboard+prompt fallback).
 - Companion app manages the library: import (photo picker / share-in), naming, flat tags, drag-reorder, search/filter; images copied into app-private storage + Room metadata DB, exposed over a signature-permission-guarded ContentProvider.
-- Modules (single Gradle repo): `:core` (pure JVM — ImageSource plug-in contract + models, no `android.*`), `:keyboard` (IME, own expressive grid surface), `:app` (companion, own library grid). Details: `planning/implementation-plan.md`.
+- Modules (single Gradle repo): `:core` (pure JVM — ImageSource plug-in contract + models, no `android.*`), `:keyboard-ui` (shared keyboard surface composable — grid + tag chips + action row; consumed by both `:keyboard` and `:app`'s preview), `:keyboard` (IME), `:app` (companion, own library grid). Details: `planning/implementation-plan.md`.
 
 ## Superpowers skills (REQUIRED — always use them)
 - Before ANY response or action — including questions — check `.omp/skills/` for a matching skill and invoke it; if it might apply (≥1% chance), you MUST use it. Never skip this step, never rely on memory of a skill instead of reading it.

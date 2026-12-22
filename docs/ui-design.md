@@ -83,6 +83,6 @@ Feedback hierarchy (skill): inline state < component state < transient message <
 | Share-mode radio dialog (select-to-apply-and-close) | same |
 | Dynamic color + `MotionScheme.expressive()` theme | `app/src/main/kotlin/app/reactum/ui/theme/Theme.kt` |
 | Import `ExtendedFloatingActionButton`, search field, bulk-delete confirm | `app/src/main/kotlin/app/reactum/ui/library/LibraryScreen.kt` |
-| Tag `FilterChip` row | `picker-ui/src/main/kotlin/app/reactum/pickerui/TagChipRow.kt` |
+| Tag `FilterChip` row | `keyboard-ui/src/main/kotlin/app/reactum/keyboardui/KeyboardPanel.kt` (panel chips) + `app/src/main/kotlin/app/reactum/ui/components/TagChipRow.kt` (library filter bar) |
 | Edit `ModalBottomSheet` + destructive `AlertDialog` confirm | `app/src/main/kotlin/app/reactum/ui/library/EditSheet.kt` |
 | Disabled-state CTA + status footnote | `app/src/main/kotlin/app/reactum/ui/onboarding/OnboardingScreen.kt` |
