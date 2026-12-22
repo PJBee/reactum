@@ -5,9 +5,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,15 +39,6 @@ private const val PILL_FOLLOW_DP = 12f
 /** Vertical drag distance that commits an expand/collapse (dp). */
 private const val DRAG_COMMIT_DP = 24f
 
-/** Visual variants of the preview handle; the user picks after comparing screenshots. */
-enum class HandleVariant {
-    /** A: pure M3 sheet pill, no label. */
-    Pill,
-
-    /** B: pill + "Preview keyboard" label beside it. */
-    PillWithLabel,
-}
-
 /**
  * Persistent preview handle: M3 sheet pill (32x4dp, onSurfaceVariant). Drag up expands the
  * preview panel, drag down collapses, tap toggles as fallback (guide §8: 48dp hit target on
@@ -59,11 +47,10 @@ enum class HandleVariant {
  * bar area.
  */
 @Composable
-@Suppress("LongMethod") // Drag handle: gesture detection + two visual variants in one surface
+@Suppress("LongMethod") // Drag handle: gesture detection + spring snap-back in one surface
 fun HandleBar(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
-    variant: HandleVariant = HandleVariant.Pill,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -125,26 +112,14 @@ fun HandleBar(
                     },
             contentAlignment = Alignment.Center,
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.offset(y = pillOffset.dp),
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(32.dp, 4.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.onSurfaceVariant),
-                )
-                if (variant == HandleVariant.PillWithLabel) {
-                    Text(
-                        text = stringResource(R.string.preview_keyboard),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            Box(
+                modifier =
+                    Modifier
+                        .offset(y = pillOffset.dp)
+                        .size(32.dp, 4.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant),
+            )
         }
     }
 }
