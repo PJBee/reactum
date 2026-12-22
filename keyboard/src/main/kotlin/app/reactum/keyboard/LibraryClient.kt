@@ -3,8 +3,6 @@ package app.reactum.keyboard
 import android.content.Context
 import android.net.Uri
 import app.reactum.core.ImageMeta
-import app.reactum.core.ImageSource
-import app.reactum.core.SourceQuery
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -46,12 +44,4 @@ class LibraryClient(private val context: Context) : ImageLibrary {
             metas
         }
     }
-}
-
-/** Adapter so [ImageSource]-shaped consumers can use the keyboard client (core contract, spec §2). */
-class KeyboardLibrarySource(private val client: LibraryClient) : ImageSource {
-    override val sourceId: String = "library"
-    override suspend fun query(q: SourceQuery): List<ImageMeta> =
-        client.query(tag = q.tags.firstOrNull(), limit = q.limit)
-    override suspend fun resolve(refId: String) = app.reactum.core.ImagePayload(refId, "image/*")
 }
