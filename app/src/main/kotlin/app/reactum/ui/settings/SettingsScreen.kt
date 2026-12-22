@@ -56,6 +56,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.reactum.BuildConfig
 import app.reactum.R
 import app.reactum.data.LibraryRepository
+import app.reactum.data.prefs.GRID_COLUMN_OPTIONS
 import app.reactum.data.prefs.ShareInMode
 import app.reactum.data.prefs.ThemeMode
 import app.reactum.data.seed.DebugSeeder
@@ -160,6 +161,48 @@ fun SettingsScreen(onBack: () -> Unit) {
                                         },
                             ) {
                                 Text(stringResource(mode.labelRes()))
+                            }
+                        }
+                    }
+                }
+            }
+            SettingsRow {
+                RowText(headline = stringResource(R.string.grid_columns_title))
+                // §1: connected ToggleButton group for the fixed column counts (feature A);
+                // same damped standard() motion as the theme row (§3).
+                MaterialTheme(
+                    colorScheme = MaterialTheme.colorScheme,
+                    motionScheme = MotionScheme.standard(),
+                    shapes = MaterialTheme.shapes,
+                    typography = MaterialTheme.typography,
+                ) {
+                    Row(
+                        horizontalArrangement =
+                            Arrangement.spacedBy(
+                                ButtonGroupDefaults.ConnectedSpaceBetween,
+                            ),
+                    ) {
+                        GRID_COLUMN_OPTIONS.forEachIndexed { index, columns ->
+                            ToggleButton(
+                                checked = settings.gridColumns == columns,
+                                onCheckedChange = { viewModel.setGridColumns(columns) },
+                                shapes =
+                                    when (index) {
+                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                        GRID_COLUMN_OPTIONS.lastIndex ->
+                                            ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                        else ->
+                                            ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                    },
+                                modifier =
+                                    Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .semantics {
+                                            testTag = "grid-columns-$columns"
+                                            role = Role.RadioButton
+                                        },
+                            ) {
+                                Text(columns.toString())
                             }
                         }
                     }

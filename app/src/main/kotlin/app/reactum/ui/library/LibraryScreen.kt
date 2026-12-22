@@ -126,7 +126,10 @@ object LibraryScreenHooks {
     var intentSink: ((Intent) -> Unit)? = null
 }
 
-/** Library management screen: grid (position ASC), search, tag filter, Import FAB, empty state. */
+/**
+ * Library management screen: grid (position ASC, fixed user column count), search, tag
+ * filter, Import FAB, empty state.
+ */
 @Composable
 @Suppress("LongMethod") // Compose surface: grid + filter + selection in one cohesive screen
 fun LibraryScreen(
@@ -275,6 +278,7 @@ fun LibraryScreen(
                     LibraryGrid(
                         images = state.images,
                         selectedIds = state.selectedIds,
+                        columns = settings.gridColumns,
                         onImageTap = viewModel::onImageTap,
                         onImageLongPress = viewModel::onImageLongPress,
                         onReorder = viewModel::onReordered,
@@ -360,6 +364,7 @@ private fun SearchField(
 private fun LibraryGrid(
     images: List<ImageEntityWithTags>,
     selectedIds: Set<Long>,
+    columns: Int,
     onImageTap: (Long) -> Unit,
     onImageLongPress: (Long) -> Unit,
     onReorder: (Int, Int) -> Unit,
@@ -370,7 +375,8 @@ private fun LibraryGrid(
             onReorder(from.index, to.index)
         }
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 96.dp),
+        // Fixed user column count (feature A) — the same value the IME grid renders.
+        columns = GridCells.Fixed(columns),
         contentPadding = PaddingValues(8.dp),
         state = gridState,
         modifier = Modifier.fillMaxWidth(),

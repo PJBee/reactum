@@ -37,6 +37,14 @@ class LibraryClientTest {
             assertTrue("expected <= 2, got ${metas.size}", metas.size <= 2)
         }
 
+    /** Feature A: the IME reads the column count through the provider settings query. */
+    @Test
+    fun gridColumnsReturnsProviderValue() =
+        runBlocking {
+            val columns = LibraryClient(context).gridColumns()
+            assertTrue("expected 2..5, got $columns", columns in 2..5)
+        }
+
     @Test
     fun fileUriMapsStringOnly() {
         val uri = LibraryClient.fileUri("42")

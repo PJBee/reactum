@@ -24,6 +24,8 @@ class GridCacheTest {
             queries++
             return metas
         }
+
+        override suspend fun gridColumns(): Int = LibraryClient.DEFAULT_GRID_COLUMNS
     }
 
     private fun meta(

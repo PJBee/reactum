@@ -37,6 +37,7 @@ private const val PACKAGE_NAME = "app.reactum"
  */
 class ReactumKeyboardService : InputMethodService() {
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private lateinit var libraryClient: LibraryClient
     private lateinit var gridCache: GridCache
     private lateinit var insertion: InsertionController
 
@@ -52,12 +53,17 @@ class ReactumKeyboardService : InputMethodService() {
     var loading by mutableStateOf(true)
         private set
 
+    /** User column count (feature A), refreshed from the provider on each input-view start. */
+    var gridColumns by mutableStateOf(LibraryClient.DEFAULT_GRID_COLUMNS)
+        private set
+
     override fun onCreateInputView(): View {
         // Compose's recomposer walk starts at the IMS panel root; tag the window tree
         // before the input view attaches so the walk finds an owner.
         tagWindowTreeOwners()
+        libraryClient = LibraryClient(this)
         gridCache =
-            GridCache(LibraryClient(this), serviceScope) {
+            GridCache(libraryClient, serviceScope) {
                 Coil.imageLoader(this).memoryCache?.clear()
             }
         insertion = InsertionController(this)
@@ -144,9 +150,11 @@ class ReactumKeyboardService : InputMethodService() {
         editorInfo = info
         fieldState = fieldState(info?.contentMimeTypes?.toList().orEmpty(), info?.inputType ?: 0)
         serviceScope.launch {
+            val columns = libraryClient.gridColumns()
             val metas = gridCache.show()
             images = metas
             tags = metas.flatMapTo(mutableSetOf()) { it.tags }.sorted()
+            gridColumns = columns
             loading = false
         }
     }
@@ -167,6 +175,7 @@ class ReactumKeyboardService : InputMethodService() {
             activeTag = activeTag,
             fieldState = fieldState,
             loading = service.loading,
+            gridColumns = service.gridColumns,
             onTagSelected = { tag ->
                 activeTag = tag
                 scope.launch {

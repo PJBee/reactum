@@ -35,6 +35,18 @@ class SettingsRepositoryTest {
             assertEquals(ThemeMode.SYSTEM, settings.theme)
             assertEquals(ShareInMode.QUICK, settings.shareInMode)
             assertEquals(false, settings.previewExpanded)
+            assertEquals(DEFAULT_GRID_COLUMNS, settings.gridColumns)
+        }
+
+    /** Feature A: out-of-range writes are coerced into the selectable set. */
+    @Test
+    fun gridColumnsCoercedIntoValidRange() =
+        runTest {
+            val repository = SettingsRepository(dataStore("coerce"))
+            repository.setGridColumns(9)
+            assertEquals(GRID_COLUMN_OPTIONS.last(), repository.settings.first().gridColumns)
+            repository.setGridColumns(0)
+            assertEquals(GRID_COLUMN_OPTIONS.first(), repository.settings.first().gridColumns)
         }
 
     @Test
@@ -47,11 +59,13 @@ class SettingsRepositoryTest {
                 setTheme(ThemeMode.DARK)
                 setShareInMode(ShareInMode.REVIEW)
                 setPreviewExpanded(true)
+                setGridColumns(3)
             }
             firstScope.cancel() // DataStore singleton rule: cancel before recreating on the same file
             val recreated = SettingsRepository(dataStore("persist")).settings.first()
             assertEquals(ThemeMode.DARK, recreated.theme)
             assertEquals(ShareInMode.REVIEW, recreated.shareInMode)
             assertEquals(true, recreated.previewExpanded)
+            assertEquals(3, recreated.gridColumns)
         }
 }

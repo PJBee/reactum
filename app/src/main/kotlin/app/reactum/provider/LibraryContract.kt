@@ -8,6 +8,9 @@ object LibraryContract {
 
     val BASE_URI: Uri = Uri.parse("content://$AUTHORITY/images")
 
+    /** Single-row settings query (feature A): user preferences the IME is allowed to read. */
+    val SETTINGS_URI: Uri = Uri.parse("content://$AUTHORITY/settings")
+
     fun imageUri(id: Long): Uri = Uri.parse("$BASE_URI/$id")
 
     fun fileUri(id: Long): Uri = Uri.parse("$BASE_URI/$id/file")
@@ -16,6 +19,7 @@ object LibraryContract {
     const val FILE_URI_SEGMENTS = 3
 
     const val COL_ID = "_id"
+    const val COL_GRID_COLUMNS = "grid_columns"
     const val COL_NAME = "name"
     const val COL_MIME = "mime_type"
     const val COL_TAGS = "tags"

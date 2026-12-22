@@ -26,4 +26,6 @@ class SettingsViewModel(
     fun setTheme(theme: ThemeMode) = viewModelScope.launch { repository.setTheme(theme) }
 
     fun setShareInMode(mode: ShareInMode) = viewModelScope.launch { repository.setShareInMode(mode) }
+
+    fun setGridColumns(columns: Int) = viewModelScope.launch { repository.setGridColumns(columns) }
 }

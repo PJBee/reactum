@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import app.reactum.core.ImageMeta
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestRule
@@ -75,6 +76,7 @@ class KeyboardPanelTest {
                 images = listOf(meta("1", "a.png", listOf("pets")), meta("2", "b.png", listOf("memes"))),
                 tags = listOf("pets", "memes"),
                 activeTag = null,
+                gridColumns = 4,
                 fieldState = FieldState.AcceptsImages,
                 loading = false,
                 onTagSelected = { selected = it },
@@ -98,6 +100,7 @@ class KeyboardPanelTest {
                 images = images,
                 tags = emptyList(),
                 activeTag = null,
+                gridColumns = 4,
                 fieldState = FieldState.AcceptsImages,
                 loading = false,
                 onTagSelected = {},
@@ -110,6 +113,36 @@ class KeyboardPanelTest {
         assertEquals(listOf("b.png"), tapped)
     }
 
+    /** Feature A: the IME grid honors the shared column-count setting (fixed columns). */
+    @Test
+    fun gridColumnsControlsCellsPerRow() {
+        val images = (1..6).map { meta("$it", "img$it.png") }
+        rule.setContent {
+            KeyboardPanel(
+                images = images,
+                tags = emptyList(),
+                activeTag = null,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                gridColumns = 3,
+                onTagSelected = {},
+                onImageTap = {},
+                onBackspace = {},
+                onOpenApp = {},
+            )
+        }
+        val tops =
+            images.map {
+                rule
+                    .onNode(hasContentDescription(it.name))
+                    .fetchSemanticsNode()
+                    .boundsInRoot.top
+            }
+        // First row holds exactly 3 cells; the 4th cell starts the next row.
+        assertEquals(3, tops.count { it == tops.first() })
+        assertNotEquals(tops.first(), tops[3])
+    }
+
     @Test
     fun disabledStateShowsMessageAndNoCells() {
         rule.setContent {
@@ -117,6 +150,7 @@ class KeyboardPanelTest {
                 images = listOf(meta("1", "a.png")),
                 tags = emptyList(),
                 activeTag = null,
+                gridColumns = 4,
                 fieldState = FieldState.Disabled,
                 loading = false,
                 onTagSelected = {},
@@ -139,6 +173,7 @@ class KeyboardPanelTest {
                 images = emptyList(),
                 tags = emptyList(),
                 activeTag = null,
+                gridColumns = 4,
                 fieldState = FieldState.AcceptsImages,
                 loading = false,
                 onTagSelected = {},
@@ -175,6 +210,7 @@ class KeyboardPanelTest {
                 images = listOf(meta("1", "a.png")),
                 tags = listOf("a"),
                 activeTag = null,
+                gridColumns = 4,
                 fieldState = FieldState.AcceptsImages,
                 loading = false,
                 onTagSelected = {},
@@ -199,6 +235,7 @@ class KeyboardPanelTest {
                 images = listOf(meta("1", "a.png")),
                 tags = (1..40).map { "tag$it" },
                 activeTag = null,
+                gridColumns = 4,
                 fieldState = FieldState.AcceptsImages,
                 loading = false,
                 onTagSelected = {},
@@ -230,6 +267,7 @@ class KeyboardPanelTest {
                 images = listOf(meta("1", "a.png")),
                 tags = emptyList(),
                 activeTag = null,
+                gridColumns = 4,
                 fieldState = FieldState.AcceptsImages,
                 loading = true,
                 onTagSelected = {},

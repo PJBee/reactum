@@ -17,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.reactum.MainActivity
 import app.reactum.UiTestFixtures
 import app.reactum.data.db.LibraryDatabase
+import app.reactum.data.prefs.SettingsRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -191,6 +192,35 @@ class LibraryScreenTest {
         UiTestFixtures.seedImage(db, "a.png")
         rule.onNodeWithText("Import").performClick()
         assertEquals(android.provider.MediaStore.ACTION_PICK_IMAGES, capturedIntent?.action)
+    }
+
+    /** Feature A: the library grid renders the shared column-count setting (fixed columns). */
+    @Test
+    fun gridColumnsSettingControlsCellsPerRow() {
+        val repository =
+            org.koin.core.context.GlobalContext
+                .get()
+                .get<SettingsRepository>()
+        repeat(6) { i -> UiTestFixtures.seedImage(db, "img$i.png", i + 1) }
+        runBlocking { repository.setGridColumns(3) }
+        rule.activityRule.scenario.recreate()
+        // Wait for the settings flow to land, then check the first row holds exactly 3 cells.
+        rule.waitUntil(timeoutMillis = 5_000) {
+            val tops =
+                rule
+                    .onAllNodes(hasTestTag("image-cell"))
+                    .fetchSemanticsNodes()
+                    .map { it.boundsInRoot.top }
+            tops.isNotEmpty() && tops.count { it == tops.first() } == 3
+        }
+        val tops =
+            rule
+                .onAllNodes(hasTestTag("image-cell"))
+                .fetchSemanticsNodes()
+                .map { it.boundsInRoot.top }
+        assertEquals(3, tops.count { it == tops.first() })
+        // Restore the default so later classes see a clean store.
+        runBlocking { repository.setGridColumns(4) }
     }
 
     /** Inset regression: the first content row must clear the top app bar (status-bar insets). */

@@ -12,6 +12,9 @@ interface ImageLibrary {
         tag: String?,
         limit: Int = 200,
     ): List<ImageMeta>
+
+    /** User grid column count via the provider settings query; never the app's private DataStore. */
+    suspend fun gridColumns(): Int
 }
 
 class LibraryClient(
@@ -20,9 +23,33 @@ class LibraryClient(
     companion object {
         const val BASE = "content://com.reactum.library/images"
 
+        /** Settings query path (feature A): mirrors LibraryContract.SETTINGS_URI. */
+        private const val SETTINGS = "content://com.reactum.library/settings"
+
+        /** Mirrors LibraryContract.COL_GRID_COLUMNS. */
+        private const val COL_GRID_COLUMNS = "grid_columns"
+
+        /** Fallback when the provider is unreachable or returns no row. */
+        const val DEFAULT_GRID_COLUMNS = 4
+
         /** String mapping only (spec §8): no provider round-trip to build the file URI. */
         fun fileUri(refId: String): Uri = Uri.parse("$BASE/$refId/file")
     }
+
+    override suspend fun gridColumns(): Int =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val cursor = context.contentResolver.query(Uri.parse(SETTINGS), null, null, null, null)
+                cursor
+                    ?.use {
+                        if (it.moveToFirst()) {
+                            it.getInt(it.getColumnIndexOrThrow(COL_GRID_COLUMNS))
+                        } else {
+                            DEFAULT_GRID_COLUMNS
+                        }
+                    } ?: DEFAULT_GRID_COLUMNS
+            }.getOrDefault(DEFAULT_GRID_COLUMNS)
+        }
 
     override suspend fun query(
         tag: String?,

@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.reactum.UiTestFixtures
 import app.reactum.data.db.LibraryDatabase
+import app.reactum.data.prefs.SettingsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -97,6 +98,29 @@ class ProviderContractTest {
             assertArrayEquals(byteArrayOf(9, 8, 7), bytes)
         }
         assertEquals("image/png", context.contentResolver.getType(LibraryContract.fileUri(id)))
+    }
+
+    /** Feature A: the settings query exposes the stored grid column count to the IME. */
+    @Test
+    fun settingsQueryReflectsStoredGridColumns() {
+        val repository =
+            org.koin.core.context.GlobalContext
+                .get()
+                .get<SettingsRepository>()
+
+        fun queryColumns(): Int =
+            checkNotNull(
+                context.contentResolver.query(LibraryContract.SETTINGS_URI, null, null, null, null),
+            ).use { cursor ->
+                assertEquals(1, cursor.count)
+                cursor.moveToFirst()
+                cursor.getInt(cursor.getColumnIndexOrThrow(LibraryContract.COL_GRID_COLUMNS))
+            }
+
+        runBlocking { repository.setGridColumns(3) }
+        assertEquals(3, queryColumns())
+        runBlocking { repository.setGridColumns(4) }
+        assertEquals(4, queryColumns())
     }
 
     @Test

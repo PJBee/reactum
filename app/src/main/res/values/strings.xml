@@ -26,6 +26,7 @@
     <string name="selection_exit">Exit selection</string>
     <string name="selection_delete">Delete selected</string>
     <string name="theme_title">Theme</string>
+    <string name="grid_columns_title">Grid columns</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>

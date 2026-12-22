@@ -47,16 +47,14 @@ import androidx.compose.ui.unit.dp
 import app.reactum.core.ImageMeta
 import coil.compose.AsyncImage
 
-/** Adaptive grid cell minimum size, shared by the IME grid and its skeleton. */
-private const val GRID_CELL_MIN_DP = 72
-
 /** Tonal cells in the loading skeleton. */
 private const val SKELETON_CELL_COUNT = 12
 
 /**
  * Expressive IME surface (guide docs/ui-design.md): tinted container, chip row for tag
- * filtering (§1), adaptive key-tap grid with built-in ripple press feedback (§3),
- * persistent disabled/empty messaging (§7), 48dp action targets (§8).
+ * filtering (§1), fixed-column key-tap grid with built-in ripple press feedback (§3),
+ * persistent disabled/empty messaging (§7), 48dp action targets (§8). Column count is
+ * the user setting shared with the companion app's library grid (feature A).
  */
 @Composable
 @Suppress("LongMethod") // Compose surface: chips + grid + actions in one cohesive IME panel
@@ -66,6 +64,7 @@ fun KeyboardPanel(
     activeTag: String?,
     fieldState: FieldState,
     loading: Boolean,
+    gridColumns: Int,
     onTagSelected: (String?) -> Unit,
     onImageTap: (ImageMeta) -> Unit,
     onBackspace: () -> Unit,
@@ -140,11 +139,15 @@ fun KeyboardPanel(
                     }
                     else -> {
                         if (loading) {
-                            KeyboardSkeleton(modifier = Modifier.heightIn(max = KEY_GRID_MAX_HEIGHT))
+                            KeyboardSkeleton(
+                                gridColumns = gridColumns,
+                                modifier = Modifier.heightIn(max = KEY_GRID_MAX_HEIGHT),
+                            )
                         } else {
                             KeyboardGrid(
                                 images = images,
                                 onImageTap = onImageTap,
+                                gridColumns = gridColumns,
                                 modifier = Modifier.heightIn(max = KEY_GRID_MAX_HEIGHT),
                             )
                         }
@@ -228,15 +231,19 @@ private fun KeyboardTagChips(
     }
 }
 
-/** Key-tap grid: list order IS display order; built-in ripple is the press feedback (§3). */
+/**
+ * Key-tap grid: list order IS display order; fixed [gridColumns] columns (user setting,
+ * shared with the library screen); built-in ripple is the press feedback (§3).
+ */
 @Composable
 private fun KeyboardGrid(
     images: List<ImageMeta>,
     onImageTap: (ImageMeta) -> Unit,
+    gridColumns: Int,
     modifier: Modifier = Modifier,
 ) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = GRID_CELL_MIN_DP.dp),
+        columns = GridCells.Fixed(gridColumns),
         modifier = modifier.fillMaxWidth(),
         // Small breathing room between tiles; tiles stay square.
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -265,11 +272,14 @@ private fun KeyboardGrid(
     }
 }
 
-/** Loading placeholder: 12 tonal cells (no network, provider-free skeleton path). */
+/** Loading placeholder: 12 tonal cells in the same fixed columns (no network, provider-free path). */
 @Composable
-private fun KeyboardSkeleton(modifier: Modifier = Modifier) {
+private fun KeyboardSkeleton(
+    gridColumns: Int,
+    modifier: Modifier = Modifier,
+) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = GRID_CELL_MIN_DP.dp),
+        columns = GridCells.Fixed(gridColumns),
         modifier =
             modifier
                 .fillMaxWidth()

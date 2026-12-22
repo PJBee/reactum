@@ -10,6 +10,8 @@ import androidx.room.Room
 import app.reactum.data.db.ImageEntity
 import app.reactum.data.db.ImageEntityWithTags
 import app.reactum.data.db.LibraryDatabase
+import app.reactum.data.prefs.SettingsRepository
+import app.reactum.data.prefs.settingsDataStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -43,6 +45,7 @@ class LibraryProvider : ContentProvider() {
         val segments = uri.pathSegments ?: return null
         return when {
             segments.size == 1 && segments[0] == "images" -> queryAll(limitOf(selection, selectionArgs))
+            segments.size == 1 && segments[0] == "settings" -> querySettings()
             segments.size == 2 && segments[0] == "images" ->
                 segments[1].toLongOrNull()?.let { querySingle(it) }
             else -> null
@@ -70,6 +73,19 @@ class LibraryProvider : ContentProvider() {
             if (page.size < pageSize) break
         }
         return cursor
+    }
+
+    /**
+     * Settings query (feature A): one row exposing the user preferences the IME may read
+     * (grid column count). Same-process DataStore via the shared delegate — no Koin here,
+     * matching the provider's construction policy.
+     */
+    private fun querySettings(): Cursor {
+        val repository = SettingsRepository(checkNotNull(context).settingsDataStore)
+        val columns = runBlocking { repository.gridColumns() }
+        return MatrixCursor(arrayOf(LibraryContract.COL_GRID_COLUMNS)).apply {
+            addRow(arrayOf(columns))
+        }
     }
 
     private fun querySingle(id: Long): Cursor? {

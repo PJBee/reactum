@@ -2,12 +2,14 @@ package app.reactum.ui.settings
 
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.reactum.MainActivity
 import app.reactum.UiTestFixtures
@@ -90,6 +92,30 @@ class SettingsScreenTest {
         assertEquals(ShareInMode.QUICK, pollShare())
     }
 
+    /** Feature A: the grid-columns row selects an option and persists it to DataStore. */
+    @Test
+    fun gridColumnsRowSelectsAndPersists() {
+        UiTestFixtures.openSettings(rule)
+        // Full option set visible (guide §1: connected ToggleButton group, 2–5 columns).
+        listOf(2, 3, 4, 5).forEach { columns ->
+            rule.onNode(hasTestTag("grid-columns-$columns")).assertExists()
+        }
+        rule.onNode(hasTestTag("grid-columns-3")).performClick()
+        rule.waitForIdle()
+        assertEquals(3, pollGridColumns(3))
+        // Connected ToggleButton group reports selection via ToggleableState.
+        val toggle =
+            rule
+                .onNode(hasTestTag("grid-columns-3"))
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.ToggleableState]
+        assertEquals(ToggleableState.On, toggle)
+        // Restore the default so later classes see a clean store.
+        rule.onNode(hasTestTag("grid-columns-4")).performClick()
+        rule.waitForIdle()
+        assertEquals(4, pollGridColumns(4))
+    }
+
     @Test
     fun enableKeyboardRowFiresInputMethodSettings() {
         var action: String? = null
@@ -106,7 +132,13 @@ class SettingsScreenTest {
         SettingsScreenHooks.intentSink = { data = it.data }
         UiTestFixtures.openSettings(rule)
         rule.onNode(hasTestTag("about-version")).assertExists()
-        rule.onNode(hasTestTag("about-github")).performClick()
+        // The link sits at the bottom of the scrollable column; performClick injects a
+        // touch at the node's layout position, which no-ops when the node reports no
+        // laid-out bounds. Invoke the registered click action instead (same pattern as
+        // the bulk-delete confirm): the intent contract is what this test pins.
+        rule
+            .onNode(hasTestTag("about-github"))
+            .performSemanticsAction(SemanticsActions.OnClick)
         assertEquals("https://github.com/PJBee/reactum", data?.toString())
     }
 
@@ -132,6 +164,16 @@ class SettingsScreenTest {
             Thread.sleep(100)
         }
         return runBlocking { settingsRepository.settings.first().theme }
+    }
+
+    private fun pollGridColumns(expected: Int): Int {
+        repeat(50) {
+            val value = runBlocking { settingsRepository.settings.first().gridColumns }
+            if (value == expected) return value
+            rule.waitForIdle()
+            Thread.sleep(100)
+        }
+        return runBlocking { settingsRepository.settings.first().gridColumns }
     }
 
     private fun pollShare(): ShareInMode {
