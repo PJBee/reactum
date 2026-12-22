@@ -2,6 +2,7 @@ package app.reactum.ui.import
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -30,7 +31,13 @@ class ShareReceiveActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val uri: Uri? = intent?.getParcelableExtra(Intent.EXTRA_STREAM)
+        // Typed getParcelableExtra needs API 33+ (minSdk is 31) — guard the older path.
+        val uri: Uri? = if (Build.VERSION.SDK_INT >= 33) {
+            intent?.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent?.getParcelableExtra(Intent.EXTRA_STREAM)
+        }
         if (uri == null) {
             finish()
             return

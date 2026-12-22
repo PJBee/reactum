@@ -52,16 +52,16 @@ fun TagManagerScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val tags by repository.observeTags().collectAsState(initial = emptyList())
     var pendingDelete by remember { mutableStateOf<Pair<TagEntity, Int>?>(null) }
-    if (pendingDelete != null) {
+    val pending = pendingDelete
+    if (pending != null) {
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
             confirmButton = {
                 TextButton(
                     modifier = Modifier.semantics { testTag = "confirm-delete" },
                     onClick = {
-                        val tag = pendingDelete!!.first
                         pendingDelete = null
-                        scope.launch { repository.deleteTag(tag.id) }
+                        scope.launch { repository.deleteTag(pending.first.id) }
                     },
                 ) { Text(stringResource(R.string.action_delete)) }
             },
@@ -75,9 +75,9 @@ fun TagManagerScreen(onBack: () -> Unit) {
                     LocalContext.current.resources
                         .getQuantityString(
                             R.plurals.delete_confirm_tag,
-                            pendingDelete!!.second,
-                            pendingDelete!!.first.name,
-                            pendingDelete!!.second,
+                            pending.second,
+                            pending.first.name,
+                            pending.second,
                         ),
                 )
             },

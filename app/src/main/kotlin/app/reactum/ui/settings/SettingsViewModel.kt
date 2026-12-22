@@ -6,6 +6,7 @@ import app.reactum.data.prefs.AppSettings
 import app.reactum.data.prefs.SettingsRepository
 import app.reactum.data.prefs.ShareInMode
 import app.reactum.data.prefs.ThemeMode
+import app.reactum.ui.REPLAY_CACHE_MS
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -16,7 +17,7 @@ class SettingsViewModel(
     private val imeEnabled: () -> Boolean,
 ) : ViewModel() {
     val settings: StateFlow<AppSettings> = repository.settings
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(REPLAY_CACHE_MS), AppSettings())
 
     /** Whether Reactum is among the enabled input methods (settings-critique F4). */
     fun keyboardEnabled(): Boolean = imeEnabled()

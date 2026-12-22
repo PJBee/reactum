@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.reactum.core.ImageMeta
 import app.reactum.data.source.LocalLibrarySource
+import app.reactum.ui.GRID_CELL_MIN_DP
 import app.reactum.ui.components.SkeletonGrid
 import coil.compose.AsyncImage
 
@@ -46,7 +47,7 @@ fun PreviewGrid(
     }
     Box(modifier.fillMaxWidth()) {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 72.dp),
+            columns = GridCells.Adaptive(minSize = GRID_CELL_MIN_DP.dp),
             modifier = if (enabled) Modifier else Modifier.alpha(DISABLED_ALPHA),
         ) {
             items(images, key = { it.refId }) { image ->

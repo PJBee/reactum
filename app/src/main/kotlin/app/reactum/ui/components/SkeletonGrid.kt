@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.reactum.ui.GRID_CELL_MIN_DP
 
 private const val SKELETON_CELLS = 12
 
@@ -18,7 +19,7 @@ private const val SKELETON_CELLS = 12
 @Composable
 fun SkeletonGrid(modifier: Modifier = Modifier) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 72.dp),
+        columns = GridCells.Adaptive(minSize = GRID_CELL_MIN_DP.dp),
         modifier = modifier.fillMaxWidth(),
     ) {
         items(SKELETON_CELLS) {

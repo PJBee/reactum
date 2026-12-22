@@ -47,6 +47,9 @@ import androidx.compose.ui.unit.dp
 import app.reactum.core.ImageMeta
 import coil.compose.AsyncImage
 
+/** Adaptive grid cell minimum size, shared by the IME grid and its skeleton. */
+private const val GRID_CELL_MIN_DP = 72
+
 /**
  * Expressive IME surface (guide docs/ui-design.md): tinted container, chip row for tag
  * filtering (§1), adaptive key-tap grid with built-in ripple press feedback (§3),
@@ -218,7 +221,7 @@ private fun KeyboardGrid(
     modifier: Modifier = Modifier,
 ) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 72.dp),
+        columns = GridCells.Adaptive(minSize = GRID_CELL_MIN_DP.dp),
         modifier = modifier.fillMaxWidth(),
         // Small breathing room between tiles; tiles stay square.
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -250,7 +253,7 @@ private fun KeyboardGrid(
 @Composable
 private fun KeyboardSkeleton(modifier: Modifier = Modifier) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 72.dp),
+        columns = GridCells.Adaptive(minSize = GRID_CELL_MIN_DP.dp),
         modifier = modifier
             .fillMaxWidth()
             .semantics { testTag = "grid-skeleton" },

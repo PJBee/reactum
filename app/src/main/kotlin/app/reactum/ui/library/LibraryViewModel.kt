@@ -7,6 +7,7 @@ import app.reactum.data.LibraryRepository
 import app.reactum.data.import.ImageImporter
 import app.reactum.data.prefs.ShareInMode
 import app.reactum.data.db.ImageEntityWithTags
+import app.reactum.ui.REPLAY_CACHE_MS
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -40,7 +41,7 @@ class LibraryViewModel(
 
     // Full position-ASC list (for global reorder mapping when a filtered view is showing)
     private val fullImages: StateFlow<List<ImageEntityWithTags>> =
-        repository.observeLibrary().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        repository.observeLibrary().stateIn(viewModelScope, SharingStarted.WhileSubscribed(REPLAY_CACHE_MS), emptyList())
 
     // v1: in-memory filter over the position-ASC stream (single global order, tag views reuse it — §5/§9)
     private val filteredImages: StateFlow<Pair<List<ImageEntityWithTags>, Pair<String, String?>>> =
@@ -54,7 +55,7 @@ class LibraryViewModel(
             images to (query to tag)
         }.stateIn(
             viewModelScope,
-            SharingStarted.WhileSubscribed(5_000),
+            SharingStarted.WhileSubscribed(REPLAY_CACHE_MS),
             emptyList<ImageEntityWithTags>() to ("" to null),
         )
 
@@ -73,7 +74,7 @@ class LibraryViewModel(
             selectedIds = selectedIds,
             loading = false,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(REPLAY_CACHE_MS), LibraryUiState())
 
     /** One-shot import feedback (imported/skipped counts) for the Snackbar (critique F3). */
     private val _importResult = MutableStateFlow<Pair<Int, Int>?>(null)

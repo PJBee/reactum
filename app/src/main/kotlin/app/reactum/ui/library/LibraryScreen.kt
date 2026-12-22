@@ -205,7 +205,7 @@ fun LibraryScreen(onOpenSettings: () -> Unit, onOpenTags: () -> Unit) {
                     if (LibraryScreenHooks.intentSink != null) {
                         launchPickImages(context)
                     } else {
-                        pickLauncher.launch(arrayOf("image/*"))
+                        pickLauncher.launch(arrayOf(IMAGE_MIME))
                     }
                 },
             ) {
@@ -446,17 +446,19 @@ private fun EmptyState(onImport: () -> Unit) {
 
 internal const val SEARCH_DEBOUNCE_MS = 300L
 
+private const val IMAGE_MIME = "image/*"
+
 private fun launchPickImages(context: android.content.Context) {
     // ACTION_PICK_IMAGES needs API 33+ (minSdk is 31) — older devices fall back to the document picker.
     val intent = if (Build.VERSION.SDK_INT >= 33) {
         Intent(MediaStore.ACTION_PICK_IMAGES).apply {
-            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*"))
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(IMAGE_MIME))
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }
     } else {
         Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            setType("image/*")
+            setType(IMAGE_MIME)
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }
     }
