@@ -294,7 +294,7 @@ fun LibraryScreen(
                 if (state.loading && state.images.isEmpty()) {
                     SkeletonGrid()
                 } else if (state.images.isEmpty()) {
-                    EmptyState(onImport = { launchPickImages(context) })
+                    EmptyState(onImport = { launchPickImages(context) }, imeEnabled = imeEnabled)
                 } else {
                     LibraryGrid(
                         images = state.images,
@@ -464,7 +464,10 @@ private fun LibraryGrid(
 }
 
 @Composable
-private fun EmptyState(onImport: () -> Unit) {
+private fun EmptyState(
+    onImport: () -> Unit,
+    imeEnabled: Boolean,
+) {
     val context = LocalContext.current
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -482,6 +485,9 @@ private fun EmptyState(onImport: () -> Unit) {
                 val sink = LibraryScreenHooks.intentSink
                 if (sink != null) sink(intent) else context.startActivity(intent)
             },
+            // Already-enabled convention (SettingsScreen keyboard row): the CTA is disabled
+            // once the IME is enabled, mirroring the banner's disappearance.
+            enabled = !imeEnabled,
         ) {
             Text(stringResource(R.string.enable_keyboard))
         }

@@ -4,7 +4,10 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -103,6 +106,24 @@ class LibraryScreenTest {
         rule.onNodeWithText(rule.activity.getString(app.reactum.R.string.empty_library_hero)).assertIsDisplayed()
         rule.onNodeWithText("Enable Reactum keyboard").assertIsDisplayed()
         rule.onNodeWithText("Import images").assertIsDisplayed()
+    }
+
+    /** User-reported bug: the empty-state enable button must respect live IME status —
+     * disabled while the IME is already enabled (SettingsScreen keyboard-row convention),
+     * enabled while it is not. */
+    @Test
+    fun emptyStateEnableButtonDisabledWhenImeEnabled() {
+        LibraryScreenHooks.imeEnabledOverride = true
+        rule.waitForIdle()
+        rule.onNodeWithText("Enable Reactum keyboard").assertIsDisplayed().assertIsNotEnabled()
+        LibraryScreenHooks.imeEnabledOverride = false
+        rule.waitForIdle()
+        // The disabled IME also shows the banner (same CTA text); the empty-state button is
+        // the matching node without the banner CTA testTag.
+        rule
+            .onNode(
+                hasText("Enable Reactum keyboard").and(hasTestTag("enable-keyboard-cta").not()),
+            ).assertIsEnabled()
     }
 
     /** Migrated from OnboardingTest: disabled IME → inline banner with CTA on the library. */
