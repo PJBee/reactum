@@ -3,6 +3,11 @@ package app.pjb.reactum.ui.settings
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +40,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +58,7 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -65,6 +71,7 @@ import app.pjb.reactum.data.prefs.ThemeMode
 import app.pjb.reactum.data.seed.DebugSeeder
 import app.pjb.reactum.ui.ime.isReactumImeEnabled
 import app.pjb.reactum.ui.ime.keyboardSettingsIntent
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
 import java.text.NumberFormat
@@ -76,8 +83,9 @@ import java.text.NumberFormat
  * the canvas between groups — separation reads as shape/edge, not hairlines. Cards in a
  * connected group square their gap-facing corners ([SettingsCardCorner]) so the group
  * reads as one rounded rectangle split by the hairline gaps. Connected ToggleButton
- * theme group with local standard() motion (§1/§3), radio dialog for the single-choice
- * import mode (§1), persistent inline IME state (§7), snackbar seed feedback (§7).
+ * theme group with local standard() motion (§1/§3), fade/scale import-mode dialog for
+ * the single-choice import setting (§1; experimental morph fallback — see
+ * [ShareModeDialog]), persistent inline IME state (§7), snackbar seed feedback (§7).
  * TestTags and persistence semantics are the carry-over contract.
  */
 @Composable
@@ -102,6 +110,18 @@ fun SettingsScreen(onBack: () -> Unit) {
     val snackbarHostState = remember { SnackbarHostState() }
     val keyboardEnabled = viewModel.keyboardEnabled()
     var shareDialogOpen by remember { mutableStateOf(false) }
+    // The dialog WINDOW stays alive while the exit animation plays, so dismissal
+    // morphs back instead of popping out; dropped once the exit completes.
+    var shareDialogHosted by remember { mutableStateOf(false) }
+    LaunchedEffect(shareDialogOpen) {
+        if (shareDialogOpen) shareDialogHosted = true
+    }
+    LaunchedEffect(shareDialogHosted, shareDialogOpen) {
+        if (shareDialogHosted && !shareDialogOpen) {
+            delay(SHARE_DIALOG_EXIT_MS)
+            shareDialogHosted = false
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -254,7 +274,8 @@ fun SettingsScreen(onBack: () -> Unit) {
 
             SectionHeader(stringResource(R.string.settings_section_import))
             // One tap target per row (spec tmp/settings-row-spec.md): the whole row
-            // opens the radio dialog; value + chevron sit inside its centered box.
+            // opens the import-mode dialog; value + chevron sit inside its centered
+            // box.
             SettingsRow(
                 modifier = Modifier.semantics { testTag = "share-row" },
                 onClick = { shareDialogOpen = true },
@@ -368,14 +389,64 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
     }
 
-    if (shareDialogOpen) {
-        // §1: single-choice radio dialog — select-to-apply-and-close, no confirm button.
-        AlertDialog(
-            onDismissRequest = { shareDialogOpen = false },
-            confirmButton = {},
-            title = { Text(stringResource(R.string.share_title)) },
-            text = {
-                Column {
+    if (shareDialogHosted) {
+        ShareModeDialog(
+            open = shareDialogOpen,
+            selectedMode = settings.shareInMode,
+            onSelect = { mode ->
+                viewModel.setShareInMode(mode)
+                shareDialogOpen = false
+            },
+            onDismiss = { shareDialogOpen = false },
+        )
+    }
+}
+
+/**
+ * Import-mode selection dialog: tapping the "Import from other apps" row morphs it
+ * into this dialog-like container showing BOTH modes as selectable rows (title +
+ * description + radio indication); select-to-apply-and-close, back/outside tap
+ * dismisses.
+ *
+ * EXPERIMENTAL NOTE (user-approved opt-in): the task called for the Compose morph
+ * API (`Modifier.morph` / `Morph`); it does NOT exist in the resolved compose
+ * stack — verified against the Gradle-cache artifacts of compose-bom 2026.12.00
+ * (animation/animation-core/ui/foundation 1.13.1, material3 1.5.0): zero Morph
+ * APIs anywhere (only `foundation.shape.Morph` polygon-shape helpers). This is
+ * therefore the sanctioned fallback: a clean fade + scale transition built from
+ * MotionScheme specs (§3, no hand-rolled tweens), with the window kept alive
+ * through the exit animation so dismissal morphs back too.
+ */
+@Composable
+private fun ShareModeDialog(
+    open: Boolean,
+    selectedMode: ShareInMode,
+    onSelect: (ShareInMode) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        AnimatedVisibility(
+            visible = open,
+            enter =
+                fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                    scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec()),
+            exit =
+                fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                    scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec()),
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = MaterialTheme.shapes.extraLarge,
+                modifier = Modifier.semantics { testTag = "share-dialog" },
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.share_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
                     ShareInMode.entries.forEach { mode ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -386,18 +457,25 @@ fun SettingsScreen(onBack: () -> Unit) {
                                     .semantics(mergeDescendants = true) {
                                         testTag = "share-${mode.name.lowercase()}"
                                         role = Role.RadioButton
-                                    }.clickable {
-                                        viewModel.setShareInMode(mode)
-                                        shareDialogOpen = false
-                                    },
+                                    }.clickable { onSelect(mode) },
                         ) {
-                            RadioButton(selected = settings.shareInMode == mode, onClick = null)
-                            Text(stringResource(mode.labelRes()))
+                            RadioButton(selected = selectedMode == mode, onClick = null)
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = stringResource(mode.labelRes()),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                                Text(
+                                    text = stringResource(mode.descriptionRes()),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
-            },
-        )
+            }
+        }
     }
 }
 
@@ -581,3 +659,12 @@ private fun ShareInMode.labelRes(): Int =
         ShareInMode.QUICK -> R.string.share_quick
         ShareInMode.REVIEW -> R.string.share_review
     }
+
+private fun ShareInMode.descriptionRes(): Int =
+    when (this) {
+        ShareInMode.QUICK -> R.string.share_quick_supporting
+        ShareInMode.REVIEW -> R.string.share_review_supporting
+    }
+
+/** Exit-animation settle time before the dialog window is dropped (ms). */
+private const val SHARE_DIALOG_EXIT_MS = 450L

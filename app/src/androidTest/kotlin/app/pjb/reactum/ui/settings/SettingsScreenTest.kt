@@ -141,11 +141,21 @@ class SettingsScreenTest {
         rule.onNode(hasTestTag("share-indicator"), useUnmergedTree = true).assertExists()
         rule.onNode(hasTestTag("share-row")).performClick()
         rule.waitForIdle()
+        // The morphed dialog container shows BOTH modes: title + description each.
+        rule.onNode(hasTestTag("share-dialog")).assertExists()
+        rule.onNodeWithText("Quick").assertExists()
         rule.onNodeWithText("Edit").assertExists()
+        rule
+            .onNodeWithText(UiTestFixtures.context.getString(R.string.share_quick_supporting))
+            .assertExists()
+        rule
+            .onNodeWithText(UiTestFixtures.context.getString(R.string.share_review_supporting))
+            .assertExists()
         rule.onNode(hasTestTag("share-review")).performClick()
         rule.waitForIdle()
         assertEquals(ShareInMode.REVIEW, pollShare())
-        // Select-to-apply-and-close: dialog gone, indicator moved.
+        // Select-to-apply-and-close: dialog container and window gone, indicator moved.
+        rule.onNode(hasTestTag("share-dialog")).assertDoesNotExist()
         rule.onNode(hasTestTag("share-review")).assertDoesNotExist()
         rule.onNode(hasTestTag("share-indicator"), useUnmergedTree = true).assertExists()
         rule.onNode(hasTestTag("share-row")).performClick()

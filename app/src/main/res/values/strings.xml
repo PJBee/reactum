@@ -34,6 +34,8 @@
     <string name="share_quick">Quick</string>
     <string name="share_review">Edit</string>
     <string name="share_supporting">Choose how shared images are imported</string>
+    <string name="share_quick_supporting">Import shared images right away with an automatic name</string>
+    <string name="share_review_supporting">Open the editor first so you can name and tag before importing</string>
     <string name="about_version">Version %1$s</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_library">Library</string>
