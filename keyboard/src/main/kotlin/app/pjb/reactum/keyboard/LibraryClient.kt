@@ -2,6 +2,7 @@ package app.pjb.reactum.keyboard
 
 import android.content.Context
 import android.net.Uri
+import app.pjb.reactum.core.DEFAULT_QUERY_LIMIT
 import app.pjb.reactum.core.ImageMeta
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -10,7 +11,7 @@ import kotlinx.coroutines.withContext
 interface ImageLibrary {
     suspend fun query(
         tag: String?,
-        limit: Int = 200,
+        limit: Int = DEFAULT_QUERY_LIMIT,
     ): List<ImageMeta>
 
     /** User grid column count via the provider settings query; never the app's private DataStore. */
