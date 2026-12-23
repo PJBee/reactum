@@ -110,7 +110,7 @@ private fun FoldingChevron(
                 .fillMaxSize(),
     ) {
         val arm = CHEVRON_ARM_DP.dp.toPx()
-        val angle = Math.toRadians((45f * (1f - 2f * progress.coerceIn(0f, 1f))).toDouble()).toFloat()
+        val angle = Math.PI.toFloat() / 4f * (1f - 2f * progress.coerceIn(0f, 1f))
         val apexDy = arm * sin(angle)
         val centerX = size.width / 2f
         val centerY = size.height / 2f
