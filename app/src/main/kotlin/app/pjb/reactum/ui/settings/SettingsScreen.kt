@@ -344,17 +344,19 @@ fun SettingsScreen(onBack: () -> Unit) {
                     // gaps are measured ink-to-edge, not padding-to-edge. The GitHub
                     // link's minimumInteractiveComponentSize() inflates the row above to
                     // 48dp with its text centered inside, so CenterVertically leaves
-                    // (48−24)/2 = 12dp of slack above the bodyLarge line box, plus ~3dp
-                    // of line-box inset above the ink (Compose puts extra line-height
-                    // below the baseline). A symmetric 16dp would therefore read ~14dp
-                    // larger at the top (16+12+3 = 31dp) than at the bottom (16+1 = 17dp,
-                    // one bodySmall inset). Top padding is reduced by exactly that slack
-                    // so both ink gaps are 17dp at the default font scale.
+                    // (48−24)/2 = 12dp of slack above the bodyLarge line box, plus ~6dp
+                    // of line-box inset above the "Reactum" ink (Compose puts extra
+                    // line-height below the baseline). Measured on emulator-5554
+                    // (480dpi, font scale 1.0): top gap = top padding + 54px, bottom gap
+                    // = bottom padding + 5px (the bodySmall version ink sits ~1.7dp above
+                    // its line-box bottom). Zero top padding equalizes the ink gaps at
+                    // 54px vs 53px (Δ1px, within the 2px tolerance) at the default font
+                    // scale; the 48dp link touch target is kept (a11y floor).
                     modifier =
                         Modifier.padding(
                             start = 16.dp,
                             end = 16.dp,
-                            top = 2.dp,
+                            top = 0.dp,
                             bottom = 16.dp,
                         ),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
