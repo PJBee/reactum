@@ -113,9 +113,9 @@ class SettingsScreenTest {
                 .config[SemanticsProperties.ToggleableState]
         assertEquals(ToggleableState.On, toggle)
         // Restore the default so later classes see a clean store.
-        rule.onNode(hasTestTag("grid-columns-4")).performClick()
+        rule.onNode(hasTestTag("grid-columns-3")).performClick()
         rule.waitForIdle()
-        assertEquals(4, pollGridColumns(4))
+        assertEquals(3, pollGridColumns(3))
     }
 
     @Test

@@ -22,7 +22,7 @@ enum class ShareInMode { QUICK, REVIEW }
 val GRID_COLUMN_OPTIONS = listOf(2, 3, 4, 5)
 
 /** Column count used when nothing is stored yet (fresh install). */
-const val DEFAULT_GRID_COLUMNS = 4
+const val DEFAULT_GRID_COLUMNS = 3
 
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,

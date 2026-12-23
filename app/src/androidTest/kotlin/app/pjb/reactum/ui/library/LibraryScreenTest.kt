@@ -325,7 +325,7 @@ class LibraryScreenTest {
                 .map { it.boundsInRoot.top }
         assertEquals(3, tops.count { it == tops.first() })
         // Restore the default so later classes see a clean store.
-        runBlocking { repository.setGridColumns(4) }
+        runBlocking { repository.setGridColumns(3) }
     }
 
     /** Inset regression: the first content row must clear the top app bar (status-bar insets). */
