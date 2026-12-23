@@ -374,6 +374,7 @@ private fun KeyboardGrid(
                 AsyncImage(
                     model = imageUri(image),
                     contentDescription = null,
+                    imageLoader = ReactumImageLoader.get(LocalContext.current),
                     contentScale = ContentScale.Crop,
                     // Feature B: rounded image corners, same token as the library grid.
                     modifier =

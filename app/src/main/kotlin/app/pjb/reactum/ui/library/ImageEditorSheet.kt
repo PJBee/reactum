@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.R
 import app.pjb.reactum.data.UnifiedTag
+import app.pjb.reactum.keyboardui.ReactumImageLoader
 import coil.compose.AsyncImage
 
 /**
@@ -128,6 +130,7 @@ fun ImageEditorSheet(
                 AsyncImage(
                     model = previewUri,
                     contentDescription = initialName.ifBlank { null },
+                    imageLoader = ReactumImageLoader.get(LocalContext.current),
                     contentScale = ContentScale.Fit,
                     modifier =
                         Modifier

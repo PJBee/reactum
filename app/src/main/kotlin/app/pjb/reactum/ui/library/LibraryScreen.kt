@@ -77,6 +77,7 @@ import app.pjb.reactum.data.db.ImageEntityWithTags
 import app.pjb.reactum.data.prefs.AppSettings
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.source.LocalLibrarySource
+import app.pjb.reactum.keyboardui.ReactumImageLoader
 import app.pjb.reactum.ui.components.SkeletonGrid
 import app.pjb.reactum.ui.components.TagChipRow
 import app.pjb.reactum.ui.ime.isReactumImeEnabled
@@ -424,6 +425,7 @@ private fun LibraryGrid(
                     AsyncImage(
                         model = LocalLibrarySource.fileUri(row.image.id),
                         contentDescription = null,
+                        imageLoader = ReactumImageLoader.get(LocalContext.current),
                         // Crop, not Coil's Fit default: Fit letterboxes non-square images
                         // inside the square tile, leaving their corners away from the clip's
                         // rounded corners. Crop fills the tile so every image is clipped
