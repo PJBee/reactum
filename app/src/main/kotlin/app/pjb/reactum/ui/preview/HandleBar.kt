@@ -110,14 +110,17 @@ private fun FoldingChevron(
                 .fillMaxSize(),
     ) {
         val arm = CHEVRON_ARM_DP.dp.toPx()
+        // π/4 rad = 45°: the KeyboardArrow segment angle at the fold extremes; (1 − 2p) swings
+        // it from up (+45°) through flat (0°) to down (−45°).
         val angle = Math.PI.toFloat() / 4f * (1f - 2f * progress.coerceIn(0f, 1f))
+        // sin projection: vertical offset of the apex from the endpoints' line (arm length fixed).
         val apexDy = arm * sin(angle)
         val centerX = size.width / 2f
         val centerY = size.height / 2f
         val path =
             Path().apply {
-                // Hinge fold: constant arm length pivoting at the apex (apexDy/2 split keeps the
-                // glyph bbox vertically centered); endpoints sweep outward as the fold opens.
+                // cos projection: endpoint horizontal half-span, sweeping outward as the fold
+                // opens; apexDy/2 straddle keeps the glyph bbox vertically centered.
                 moveTo(centerX - arm * cos(angle), centerY + apexDy / 2f)
                 lineTo(centerX, centerY - apexDy / 2f)
                 lineTo(centerX + arm * cos(angle), centerY + apexDy / 2f)
