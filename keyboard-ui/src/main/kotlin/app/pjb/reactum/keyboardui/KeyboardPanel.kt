@@ -9,14 +9,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -101,14 +98,17 @@ fun KeyboardPanel(
     ) {
         // One tonal step above the app canvas (surfaceContainerLow) so the panel
         // reads as its own surface (guide §2/§5 tonal roles); no card/border.
+        // No navigation-bar inset on the Surface: both hosts already place it above the
+        // system bar (the app sheet anchors above the nav area, the IME window never
+        // extends under it), so padding the window-level inset would strand a dead band
+        // between the chips bar and the sheet's bottom edge.
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier =
                 modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars),
+                    .fillMaxWidth(),
         ) {
-            // Subtle margin around panel content; nav-bar inset stays on the Surface.
+            // Subtle margin around panel content.
             Column(
                 modifier =
                     Modifier

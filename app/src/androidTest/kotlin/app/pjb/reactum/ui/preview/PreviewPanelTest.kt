@@ -234,6 +234,36 @@ class PreviewPanelTest {
         rule.onNodeWithText("Preview only — open the keyboard to pick").assertDoesNotExist()
     }
 
+    /** The chips bar ends flush at the panel's bottom edge (only the 8dp content margin
+     *  below): the drawer never leaves a dead band between the last row and the sheet's
+     *  bottom — a window-level nav-bar inset padded inside an already-excluded host would
+     *  strand exactly such a band above the system bar. */
+    @Test
+    fun chipsBarFlushAtPanelBottom() {
+        collapseIfOpen()
+        UiTestFixtures.seedImage(db, "alpha.png", 1)
+        rule.waitForIdle()
+        expandViaTap()
+        val panel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
+        val deadline = System.currentTimeMillis() + 3_000
+        var chipBottom = -1f
+        while (chipBottom < 0f && System.currentTimeMillis() < deadline) {
+            chipBottom =
+                rule
+                    .onAllNodes(hasTestTag("tag-chip-row"))
+                    .fetchSemanticsNodes()
+                    .firstOrNull()
+                    ?.boundsInRoot
+                    ?.bottom ?: -1f
+            if (chipBottom < 0f) Thread.sleep(50)
+        }
+        assertTrue("chips bar never appeared", chipBottom >= 0f)
+        assertTrue(
+            "chips bar not flush at panel bottom: chip.bottom=$chipBottom panel.bottom=${panel.bottom}",
+            panel.bottom - chipBottom <= dragPx(10) + 2f,
+        )
+    }
+
     @Test
     fun backCollapsesPanelBeforeExitingScreen() {
         collapseIfOpen()
