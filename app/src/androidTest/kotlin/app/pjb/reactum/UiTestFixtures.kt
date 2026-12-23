@@ -49,7 +49,8 @@ object UiTestFixtures {
     const val TEST_PNG_BASE64 =
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 
-    /** 2x2 two-frame animated GIF (Base64) for animation-detection tests. */
+    /** 2x2 two-frame animated GIF (Base64) for animation-DETECTION tests only (decode/isAnimated);
+     * visual fixtures use real assets — see SeedTest's seed_images/perry.gif. */
     const val TEST_GIF_ANIMATED_BASE64 =
         "R0lGODlhAgACAPAAAP8AAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAAAAAACwAAAAAAgACAAACAoRRACH5BAAAAAAALAAAAAACAAIAgACAAAAAAAIChFEAOw=="
 
