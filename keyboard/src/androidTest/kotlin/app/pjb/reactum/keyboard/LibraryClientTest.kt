@@ -9,19 +9,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Instrumented against the seeded provider (run SeedTest first). */
+/**
+ * Instrumented against the app's library provider. The library is empty by default (seeding is
+ * opt-in via the Settings "Seed demo images" switch) and this module cannot write the app's DB,
+ * so these tests assert client contracts that hold on an empty library; row-level fixtures and
+ * position-order / smart-tag data assertions live in :app's ProviderContractTest and
+ * LocalLibrarySourceTest.
+ */
 @RunWith(AndroidJUnit4::class)
 class LibraryClientTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-
-    @Test
-    fun queryReturnsMetasInPositionOrder() =
-        runBlocking {
-            val metas = LibraryClient(context).query(tag = null)
-            assertTrue("expected seeded rows", metas.size >= 3)
-            val seedNames = metas.filter { it.name.startsWith("seed-") }.map { it.name }
-            assertEquals(seedNames.sorted(), seedNames) // provider returns position ASC; seeds were position-ordered
-        }
 
     @Test
     fun queryWithTagFilters() =
@@ -46,26 +43,16 @@ class LibraryClientTest {
         }
 
     /**
-     * Smart tags (design decision 8): the provider attaches criteria names to rows in
-     * smart_tags; the keyboard filters by the union of manual + smart tags with zero
-     * criteria logic. Requires the SeedTest animated GIF row.
+     * Smart-tag contract (design decision 8): the GIF filter matches animated rows only. Stated as
+     * an invariant so it is meaningful whenever the library is seeded and vacuously true on an
+     * empty one — no static PNG may ever leak into a GIF query.
      */
     @Test
     fun smartTagGifFiltersToAnimatedRows() =
         runBlocking {
-            val library = LibraryClient(context)
-            val all = library.query(tag = null)
-            assertTrue(
-                "expected the seeded animated GIF among metas",
-                all.any { it.name.startsWith("seed-") && "GIF" in it.smartTags },
-            )
-            val filtered = library.query(tag = "GIF")
-            assertTrue("expected GIF matches", filtered.isNotEmpty())
-            assertTrue(filtered.all { "GIF" in it.smartTags })
-            assertTrue(
-                "static seeded rows must not match GIF",
-                filtered.none { it.name.startsWith("seed-") && it.mimeType == "image/png" },
-            )
+            val filtered = LibraryClient(context).query(tag = "GIF")
+            assertTrue("every GIF match must carry the GIF smart tag", filtered.all { "GIF" in it.smartTags })
+            assertTrue("no static PNG may match the GIF smart tag", filtered.none { it.mimeType == "image/png" })
         }
 
     @Test
