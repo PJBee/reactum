@@ -48,7 +48,9 @@ private const val SNAP_THRESHOLD = 0.5f
  * sheet keeps the previous surface relationship: it overlays the library grid, is anchored
  * above the navigation area, and the handle sits in a dedicated strip at the drawer's top edge
  * (rising as the drawer opens), with the preview panel below it. Committed state changes from
- * outside the drag (tap, back press, recreation) animate the progress.
+ * outside the drag (tap, back press, recreation) animate the progress. [onDraggingChange]
+ * reports the drag state so the host can gate its outside-tap dismiss layer on the drawer
+ * being open or mid-drag.
  */
 @Composable
 fun PreviewSheet(
@@ -57,6 +59,7 @@ fun PreviewSheet(
     gridColumns: Int,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
+    onDraggingChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -75,6 +78,8 @@ fun PreviewSheet(
             progress.animateTo(if (expanded) 1f else 0f, sheetSpring)
         }
     }
+    // Drag-state reporting for the host's dismiss layer (gate: open or mid-drag).
+    LaunchedEffect(dragging.value) { onDraggingChange(dragging.value) }
 
     Box(
         modifier =

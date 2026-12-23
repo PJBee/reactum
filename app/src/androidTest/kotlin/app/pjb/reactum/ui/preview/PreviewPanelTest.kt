@@ -309,6 +309,21 @@ class PreviewPanelTest {
         rule.onNode(hasTestTag("handle-bar")).assertExists()
     }
 
+    /** Tapping outside the drawer collapses it through the committed path (no scrim;
+     *  the dismiss layer is gone once collapsed, so the grid is tappable again). */
+    @Test
+    fun tapOutsideDrawerCollapsesIt() {
+        collapseIfOpen()
+        expandViaTap()
+        rule.onNode(hasTestTag("preview-panel")).assertExists()
+        rule.onNode(hasTestTag("preview-dismiss-layer")).performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        awaitGone(hasTestTag("preview-panel"))
+        rule.onNode(hasTestTag("handle-bar")).assertExists()
+        rule.onNode(hasTestTag("preview-dismiss-layer")).assertDoesNotExist()
+    }
+
     /** Chips are interactive in the preview: selecting "Meme" filters the grid locally.
      *  Seeds through the real DB file (the proven tapExpandsPanel pattern) so the assertions do
      *  not depend on the once-per-process demo seeding reaching the preview's DB under split runs. */

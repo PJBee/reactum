@@ -9,7 +9,9 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -167,6 +169,7 @@ fun LibraryScreen(
     val expandPreview: () -> Unit = { scope.launch { settingsRepository.setPreviewExpanded(true) } }
     val collapsePreview: () -> Unit = { scope.launch { settingsRepository.setPreviewExpanded(false) } }
     BackHandler(enabled = previewExpanded) { collapsePreview() }
+    var previewDragging by remember { mutableStateOf(false) }
     val pickLauncher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.OpenMultipleDocuments(),
@@ -306,6 +309,12 @@ fun LibraryScreen(
                     )
                 }
             }
+            // Invisible dismiss layer: taps outside the drawer collapse it through the
+            // committed path (same spring as handle tap).
+            PreviewDismissLayer(
+                active = previewExpanded || previewDragging,
+                onDismiss = collapsePreview,
+            )
             // Preview drawer: drag-driven continuous progress between the collapsed bar and
             // the expanded panel (guide §3: MotionScheme.standard, no overshoot).
             PreviewSheet(
@@ -314,6 +323,7 @@ fun LibraryScreen(
                 gridColumns = settings.gridColumns,
                 expanded = previewExpanded,
                 onExpandedChange = { expanded -> if (expanded) expandPreview() else collapsePreview() },
+                onDraggingChange = { previewDragging = it },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
@@ -530,6 +540,30 @@ private fun liveImeEnabled(context: Context): Boolean {
         }
     }
     return enabled
+}
+
+/**
+ * Invisible dismiss layer for the preview drawer: a tap anywhere outside the sheet
+ * collapses it through the committed path (no scrim — the grid stays visible). Gated on
+ * the drawer being open or mid-drag so the library grid stays fully tappable when
+ * collapsed.
+ */
+@Composable
+private fun PreviewDismissLayer(
+    active: Boolean,
+    onDismiss: () -> Unit,
+) {
+    if (!active) return
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .semantics { testTag = "preview-dismiss-layer" }
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) { onDismiss() },
+    )
 }
 
 private const val IMAGE_MIME = "image/*"
