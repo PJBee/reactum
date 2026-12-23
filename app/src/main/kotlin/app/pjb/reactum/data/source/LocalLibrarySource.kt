@@ -17,16 +17,23 @@ class LocalLibrarySource(
 
     override suspend fun query(q: SourceQuery): List<ImageMeta> {
         val nameContains = q.nameContains
-        val rows =
-            if (nameContains != null) {
-                repository.search(nameContains).first()
-            } else {
-                repository.observeLibrary().first()
-            }
-        // v1: tags AND semantics collapse to the single active tag (multi-tag deferred → IDEAS.md)
+        // v1: tags AND semantics collapse to the single active tag (multi-tag deferred → IDEAS.md).
+        // Membership routes through the repository: smart names hit the criteria query (GIF →
+        // animated), manual names the junction query — criteria are never re-implemented here.
         val activeTag = q.tags.firstOrNull()
-        val filtered = if (activeTag != null) rows.filter { activeTag in it.tags } else rows
-        return filtered.take(q.limit).map { it.toMeta() }
+        val rows =
+            when {
+                activeTag != null -> repository.byTag(activeTag).first()
+                nameContains != null -> repository.search(nameContains).first()
+                else -> repository.observeLibrary().first()
+            }
+        val matched =
+            if (activeTag != null && nameContains != null) {
+                rows.filter { it.image.name.contains(nameContains, ignoreCase = true) }
+            } else {
+                rows
+            }
+        return matched.take(q.limit).map { it.toMeta() }
     }
 
     override suspend fun resolve(refId: String): ImagePayload? =

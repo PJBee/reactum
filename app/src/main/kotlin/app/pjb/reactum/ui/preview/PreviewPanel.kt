@@ -18,7 +18,7 @@ import app.pjb.reactum.keyboardui.KeyboardPanel
 /**
  * Keyboard-height preview of the real IME surface (shared :keyboard-ui panel, action row
  * hidden): live library images from [LocalLibrarySource], tag chips filter the grid
- * locally, tile taps are no-ops (the grid renders unobstructed — no preview-only
+ * through the source query, tile taps are no-ops (the grid renders unobstructed — no preview-only
  * overlay). Height comes from the host [PreviewSheet]; the panel has no header row.
  */
 @Composable
@@ -28,18 +28,16 @@ fun PreviewPanel(
     gridColumns: Int,
     modifier: Modifier = Modifier,
 ) {
-    val images by produceState(initialValue = emptyList(), source) {
-        value = source.query(SourceQuery())
+    var activeTag by remember { mutableStateOf<String?>(null) }
+    // Tag filtering routes through the source (repository.byTag): smart names hit the criteria
+    // query (GIF → animated), manual names the junction query — never filtered in-memory here.
+    val images by produceState(initialValue = emptyList(), source, activeTag) {
+        value = source.query(SourceQuery(tags = activeTag?.let { listOf(it) } ?: emptyList()))
     }
     var loaded by remember { mutableStateOf(false) }
     LaunchedEffect(images) { loaded = true }
-    var activeTag by remember { mutableStateOf<String?>(null) }
-    val filtered =
-        remember(images, activeTag) {
-            if (activeTag == null) images else images.filter { activeTag in it.tags }
-        }
     KeyboardPanel(
-        images = filtered,
+        images = images,
         tags = tags,
         activeTag = activeTag,
         gridColumns = gridColumns,

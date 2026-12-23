@@ -9,6 +9,8 @@ import app.pjb.reactum.core.SourceQuery
 import app.pjb.reactum.data.ImageStorage
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.db.LibraryDatabase
+import app.pjb.reactum.data.db.SmartTagEntity
+import app.pjb.reactum.data.db.SmartTagPredicate
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -77,5 +79,36 @@ class LocalLibrarySourceTest {
             val uris = List(3) { seedMediaStore("seed-$it.png") }
             repository.import(uris)
             assertEquals(2, source.query(SourceQuery(limit = 2)).size)
+        }
+
+    /** Smart-tag filtering routes through the criteria query: GIF matches animated rows only,
+     *  never static ones; manual-tag filtering is unchanged (junction rows). */
+    @Test
+    fun smartTagFilterMatchesAnimatedRowsOnly() =
+        runBlocking {
+            // A fresh in-memory DB has no smart_tags rows (LibraryStartup seeds them in production);
+            // insert the built-in GIF smart tag so byTag routes the name to the ANIMATED criteria.
+            db
+                .smartTagDao()
+                .insert(
+                    SmartTagEntity(
+                        name = "GIF",
+                        predicate = SmartTagPredicate.ANIMATED.name,
+                        params = "{}",
+                    ),
+                )
+            UiTestFixtures.seedImage(db, "animated.gif", 1, isAnimated = true)
+            UiTestFixtures.seedImage(db, "static.png", 2, isAnimated = false)
+
+            val gif = source.query(SourceQuery(tags = listOf("GIF")))
+            assertEquals(listOf("animated.gif"), gif.map { it.name })
+
+            // Unfiltered query still returns both rows.
+            assertEquals(2, source.query(SourceQuery()).size)
+
+            // Manual-tag filtering unchanged: a junction tag matches only its tagged row.
+            UiTestFixtures.seedImage(db, "manual.png", 3, tags = listOf("pets"))
+            val pets = source.query(SourceQuery(tags = listOf("pets")))
+            assertEquals(listOf("manual.png"), pets.map { it.name })
         }
 }
