@@ -33,7 +33,7 @@ class ReorderTest {
         UiTestFixtures.ensureReady()
         // Fresh DB state per test: isolated FILE db (see UiTestFixtures.useIsolatedDb).
         db = UiTestFixtures.useIsolatedDb()
-        repository = LibraryRepository(context, ImageStorage(context), db.imageDao(), db.tagDao())
+        repository = LibraryRepository(context, ImageStorage(context), db.imageDao(), db.tagDao(), db.smartTagDao())
         UiTestFixtures.recreateForTestKoin(rule)
     }
 

@@ -15,6 +15,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,7 +36,7 @@ class ImageImporterTest {
     @Before
     fun setUp() {
         db = Room.inMemoryDatabaseBuilder(context, LibraryDatabase::class.java).build()
-        repository = LibraryRepository(context, ImageStorage(context), db.imageDao(), db.tagDao())
+        repository = LibraryRepository(context, ImageStorage(context), db.imageDao(), db.tagDao(), db.smartTagDao())
         importer = ImageImporter(repository)
     }
 
@@ -43,9 +45,12 @@ class ImageImporterTest {
         db.close()
     }
 
-    private fun tempImageUri(name: String = "photo.png"): android.net.Uri {
+    private fun tempImageUri(
+        name: String = "photo.png",
+        bytes: ByteArray = pngBytes,
+    ): android.net.Uri {
         val dir = File(context.cacheDir, "images").apply { mkdirs() }
-        val file = File(dir, name).apply { writeBytes(pngBytes) }
+        val file = File(dir, name).apply { writeBytes(bytes) }
         return FileProvider.getUriForFile(context, UiTestFixtures.TEST_AUTHORITY, file)
     }
 
@@ -102,5 +107,36 @@ class ImageImporterTest {
             assertEquals(positions.sorted(), positions)
             assertEquals(3, positions.size)
             assertEquals(positions.first() + 2, positions.last())
+        }
+
+    @Test
+    fun animatedGifImportMarksIsAnimated() =
+        runBlocking {
+            val uri = tempImageUri("clip.gif", Base64.getDecoder().decode(UiTestFixtures.TEST_GIF_ANIMATED_BASE64))
+            val ids = importer.importFrom(listOf(uri), ShareInMode.QUICK)
+            assertTrue(db.imageDao().getById(ids.first())!!.isAnimated)
+        }
+
+    @Test
+    fun staticGifImportDoesNotMarkAnimated() =
+        runBlocking {
+            val uri = tempImageUri("still.gif", Base64.getDecoder().decode(UiTestFixtures.TEST_GIF_STATIC_BASE64))
+            val ids = importer.importFrom(listOf(uri), ShareInMode.QUICK)
+            assertFalse(db.imageDao().getById(ids.first())!!.isAnimated)
+        }
+
+    @Test
+    fun pngImportDoesNotMarkAnimated() =
+        runBlocking {
+            val ids = importer.importFrom(listOf(tempImageUri()), ShareInMode.QUICK)
+            assertFalse(db.imageDao().getById(ids.first())!!.isAnimated)
+        }
+
+    @Test
+    fun staticWebpImportDoesNotMarkAnimated() =
+        runBlocking {
+            val uri = tempImageUri("still.webp", Base64.getDecoder().decode(UiTestFixtures.TEST_WEBP_STATIC_BASE64))
+            val ids = importer.importFrom(listOf(uri), ShareInMode.QUICK)
+            assertFalse(db.imageDao().getById(ids.first())!!.isAnimated)
         }
 }

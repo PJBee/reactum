@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.UiTestFixtures
 import app.pjb.reactum.data.db.LibraryDatabase
+import app.pjb.reactum.data.db.SmartTagEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -34,7 +35,7 @@ class RepositoryTest {
                 .allowMainThreadQueries()
                 .build()
         storage = ImageStorage(context)
-        repository = LibraryRepository(context, storage, db.imageDao(), db.tagDao())
+        repository = LibraryRepository(context, storage, db.imageDao(), db.tagDao(), db.smartTagDao())
     }
 
     @After
@@ -110,5 +111,61 @@ class RepositoryTest {
                     .map { it.name },
             )
             assertEquals(listOf("funny", "pets"), db.tagDao().tagsForImage(id).first())
+        }
+
+    @Test
+    fun setTagsRejectsReservedSmartTagName() =
+        runBlocking {
+            db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}"))
+            val id = repository.import(listOf(seedMediaStore())).first()
+            repository.setTags(id, listOf("GIF", "pets"))
+            assertEquals(listOf("pets"), db.tagDao().tagsForImage(id).first())
+            assertNull(db.tagDao().getByName("GIF"))
+        }
+
+    @Test
+    fun renameTagToReservedSmartTagNameIsIgnored() =
+        runBlocking {
+            db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}"))
+            val id = repository.import(listOf(seedMediaStore())).first()
+            repository.setTags(id, listOf("pets"))
+            val tag = db.tagDao().getByName("pets")!!
+            repository.renameTag(tag.id, "GIF")
+            assertEquals("pets", db.tagDao().getByName("pets")?.name)
+            assertNull(db.tagDao().getByName("GIF"))
+        }
+
+    @Test
+    fun byTagSmartTagFiltersAnimatedImagesOnly() =
+        runBlocking {
+            db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}"))
+            UiTestFixtures.seedImage(db, "still.png", position = 1)
+            UiTestFixtures.seedImage(db, "clip.gif", position = 2, isAnimated = true)
+            val rows = repository.byTag("GIF").first()
+            assertEquals(listOf("clip.gif"), rows.map { it.image.name })
+        }
+
+    @Test
+    fun byTagManualTagUnchangedWhenSmartTagsExist() =
+        runBlocking {
+            db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}"))
+            UiTestFixtures.seedImage(db, "a.png", position = 1, tags = listOf("pets"))
+            UiTestFixtures.seedImage(db, "b.gif", position = 2, isAnimated = true)
+            val rows = repository.byTag("pets").first()
+            assertEquals(listOf("a.png"), rows.map { it.image.name })
+        }
+
+    @Test
+    fun observeAllTagsUnifiedPutsSmartTagsFirstAlphabetically() =
+        runBlocking {
+            db.smartTagDao().insert(SmartTagEntity(name = "ZED", predicate = "ANIMATED", params = "{}"))
+            db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}"))
+            UiTestFixtures.seedImage(db, "a.png", position = 1, tags = listOf("zeta", "alpha"))
+            val tags = repository.observeAllTagsUnified().first()
+            assertEquals(listOf("GIF", "ZED", "alpha", "zeta"), tags.map { it.name })
+            assertEquals(
+                listOf(UnifiedTag.Kind.Smart, UnifiedTag.Kind.Smart, UnifiedTag.Kind.Manual, UnifiedTag.Kind.Manual),
+                tags.map { it.kind },
+            )
         }
 }

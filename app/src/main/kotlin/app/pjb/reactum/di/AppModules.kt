@@ -3,6 +3,7 @@ package app.pjb.reactum.di
 import androidx.room.Room
 import app.pjb.reactum.data.ImageStorage
 import app.pjb.reactum.data.LibraryRepository
+import app.pjb.reactum.data.LibraryStartup
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.db.MIGRATION_1_2
 import app.pjb.reactum.data.import.ImageImporter
@@ -27,7 +28,8 @@ val dbModule =
 val repoModule =
     module {
         single { ImageStorage(get()) }
-        single { LibraryRepository(get(), get(), get(), get()) }
+        single { LibraryRepository(get(), get(), get(), get(), get()) }
+        single { LibraryStartup(get(), get(), get()) }
         single { LocalLibrarySource(get()) }
         single { SettingsRepository(get<android.content.Context>().settingsDataStore) }
         single { ImageImporter(get()) }

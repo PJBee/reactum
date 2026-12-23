@@ -90,5 +90,5 @@ class DebugSeederTest {
             ).build()
 
     private fun isolatedRepo(db: LibraryDatabase): LibraryRepository =
-        LibraryRepository(context, ImageStorage(context), db.imageDao(), db.tagDao())
+        LibraryRepository(context, ImageStorage(context), db.imageDao(), db.tagDao(), db.smartTagDao())
 }

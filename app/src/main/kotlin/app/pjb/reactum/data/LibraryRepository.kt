@@ -8,9 +8,14 @@ import app.pjb.reactum.data.db.ImageDao
 import app.pjb.reactum.data.db.ImageEntity
 import app.pjb.reactum.data.db.ImageEntityWithTags
 import app.pjb.reactum.data.db.ImageTagCrossRef
+import app.pjb.reactum.data.db.SmartTagDao
+import app.pjb.reactum.data.db.SmartTagPredicate
 import app.pjb.reactum.data.db.TagDao
 import app.pjb.reactum.data.db.TagEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 
 /** Single owner of library data: DB rows + copied files move together. */
 @Suppress("TooManyFunctions") // cohesive data-layer facade: every library operation lives here by design
@@ -19,6 +24,7 @@ class LibraryRepository(
     private val storage: ImageStorage,
     private val imageDao: ImageDao,
     private val tagDao: TagDao,
+    private val smartTagDao: SmartTagDao,
 ) {
     suspend fun import(
         uris: List<Uri>,
@@ -41,6 +47,7 @@ class LibraryRepository(
                     position = position,
                     createdAt = now,
                     updatedAt = now,
+                    isAnimated = stored.isAnimated,
                 ),
             )
         }
@@ -55,13 +62,14 @@ class LibraryRepository(
         }
     }
 
-    /** Replaces the image's tag set; missing tags are created on the fly. */
+    /** Replaces the image's tag set; missing tags are created on the fly. Smart-tag names are reserved: ignored. */
     suspend fun setTags(
         id: Long,
         tags: List<String>,
     ) {
         imageDao.clearJunctions(id)
         tags.distinct().forEach { name ->
+            if (smartTagDao.getByName(name) != null) return@forEach // reserved: criteria-driven, never manual
             val tagId =
                 tagDao.insert(TagEntity(name = name)).takeIf { it != INSERT_IGNORED }
                     ?: tagDao.getByName(name)?.id
@@ -84,14 +92,33 @@ class LibraryRepository(
 
     fun search(q: String): Flow<List<ImageEntityWithTags>> = imageDao.search(q)
 
-    fun byTag(tag: String): Flow<List<ImageEntityWithTags>> = imageDao.byTag(tag)
+    /** Smart-tag names filter by criteria (GIF → animated images); manual tags filter by junction rows. */
+    fun byTag(tag: String): Flow<List<ImageEntityWithTags>> =
+        flow {
+            val predicate = smartTagDao.getByName(tag)?.let { SmartTagPredicate.fromName(it.predicate) }
+            emitAll(
+                when (predicate) {
+                    SmartTagPredicate.ANIMATED -> imageDao.byAnimated()
+                    null -> imageDao.byTag(tag)
+                },
+            )
+        }
 
     fun observeTags(): Flow<List<TagEntity>> = tagDao.observeAll()
 
+    /** Unified tag listing for the UI: smart tags first (alphabetical), then manual tags (existing order). */
+    fun observeAllTagsUnified(): Flow<List<UnifiedTag>> =
+        combine(smartTagDao.observeAll(), tagDao.observeAll()) { smart, manual ->
+            smart.map { UnifiedTag.Smart(it) } + manual.map { UnifiedTag.Manual(it) }
+        }
+
+    /** Renames a manual tag; renaming onto a reserved smart-tag name is ignored. */
     suspend fun renameTag(
         id: Long,
         name: String,
-    ) = tagDao.rename(id, name)
+    ) {
+        if (smartTagDao.getByName(name) == null) tagDao.rename(id, name)
+    }
 
     suspend fun deleteTag(id: Long) = tagDao.delete(id)
 

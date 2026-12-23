@@ -2,6 +2,7 @@ package app.pjb.reactum.data
 
 import android.content.Context
 import android.graphics.ImageDecoder
+import android.graphics.drawable.AnimatedImageDrawable
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,6 +15,7 @@ data class StoredImage(
     val widthPx: Int?,
     val heightPx: Int?,
     val sizeBytes: Long,
+    val isAnimated: Boolean,
 )
 
 /** Copies picked bytes into app-private storage (`filesDir/images/<uuid>.<ext>`); source file never touched. */
@@ -29,8 +31,15 @@ class ImageStorage(
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     target.outputStream().use { output -> input.copyTo(output) }
                 } ?: throw java.io.FileNotFoundException("Cannot open $uri")
-            val (widthPx, heightPx) = dimensions(uri)
-            StoredImage("$IMAGES_DIR/${target.name}", mimeType, widthPx, heightPx, sizeBytes)
+            val probe = probe(uri)
+            StoredImage(
+                "$IMAGES_DIR/${target.name}",
+                mimeType,
+                probe.widthPx,
+                probe.heightPx,
+                sizeBytes,
+                probe.isAnimated,
+            )
         }
 
     suspend fun delete(relPath: String): Unit =
@@ -38,12 +47,18 @@ class ImageStorage(
             File(context.filesDir, relPath).delete()
         }
 
-    private fun dimensions(uri: Uri): Pair<Int?, Int?> =
+    private data class Probe(
+        val widthPx: Int?,
+        val heightPx: Int?,
+        val isAnimated: Boolean,
+    )
+
+    /** Single decode answers dimensions AND animation state (AnimatedImageDrawable = multi-frame). */
+    private fun probe(uri: Uri): Probe =
         runCatching {
-            ImageDecoder
-                .decodeDrawable(ImageDecoder.createSource(context.contentResolver, uri))
-                .let { drawable -> drawable.intrinsicWidth to drawable.intrinsicHeight }
-        }.getOrDefault(null to null)
+            val drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(context.contentResolver, uri))
+            Probe(drawable.intrinsicWidth, drawable.intrinsicHeight, drawable is AnimatedImageDrawable)
+        }.getOrDefault(Probe(null, null, false))
 
     private companion object {
         const val IMAGES_DIR = "images"
