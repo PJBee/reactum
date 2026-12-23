@@ -407,9 +407,10 @@ class PreviewPanelTest {
      * with the drawer, the grid keeps its shape and its position relative to the panel (no
      * sequential re-flow), and the chips row stays part of the composed unit. Bounds-based
      * checks use the panel top and the first tile: the sheet's clip() clips semantics bounds
-     * (the panel's bottom and the chips row fall outside the shrinking sheet mid-stow, and the
-     * handle's 48dp target extends above the sheet top), so clipped-edge nodes cannot pin the
-     * contract — the chips contract here is presence.
+     * (the panel's bottom and the chips row fall outside the sheet mid-stow), so clipped-edge
+     * nodes cannot pin the contract — the chips contract here is presence. The handle strip is
+     * fully inside the sheet at every progress, so its bounds pin the attachment contract:
+     * strip bottom == panel top mid-collapse, and the strip is on-screen at progress 0.
      */
     @Test
     fun panelStowsAsRigidUnitMidCollapse() {
