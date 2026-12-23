@@ -87,6 +87,7 @@ dependencies {
     ksp(libs.room.compiler)
     implementation(libs.datastore.preferences)
     implementation(libs.coil.compose)
+    implementation(libs.coil.gif)
     implementation(libs.reorderable)
     implementation(libs.kotlinx.coroutines.core)
 
