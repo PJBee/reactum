@@ -469,6 +469,14 @@ private fun ShareModeDialog(
         // Settled (centered, width-capped slab) rect of the surface, measured on
         // first layout; the morph interpolates anchorBounds → this.
         var targetBounds by remember { mutableStateOf<Rect?>(null) }
+        // True once the morph rect branch has been laid out at least once. The
+        // surface stays invisible until then: targetBounds is measured from the
+        // pre-measurement frame (a dialog-size slab), and opening alpha on
+        // targetBounds alone would flash that slab for the frame before the rect
+        // branch repositions to the card rect. The rect branch's own
+        // onGloballyPositioned flips this, so the first visible frame is the
+        // morph at t=0 (card rect), never the pre-measurement slab.
+        var morphReady by remember { mutableStateOf(false) }
         // Centered-slab cap: wrap content capped at 560dp, but on narrower screens
         // (phones) leave M3's 24dp screen margins so the morph target is a centered
         // slab instead of a full-bleed sheet.
@@ -528,9 +536,21 @@ private fun ShareModeDialog(
                                 // a centered slab, never full-bleed), invisible.
                                 Modifier.align(Alignment.Center).widthIn(max = slabMaxWidth)
                             },
-                        ).onGloballyPositioned { if (targetBounds == null) targetBounds = it.boundsInRoot() }
-                        .graphicsLayer { if (targetBounds == null) alpha = 0f }
-                        .semantics {
+                        ).onGloballyPositioned {
+                            if (targetBounds == null) {
+                                // Pre-measurement frame: capture the settled target rect.
+                                targetBounds = it.boundsInRoot()
+                            } else if (!morphReady) {
+                                // Morph rect branch laid out (target measured, card non-empty):
+                                // reveal the surface now that it sits at the morph rect.
+                                morphReady = true
+                            }
+                        }.graphicsLayer {
+                            // Invisible until the morph rect branch has been laid out, so the
+                            // first visible frame is the morph at t=0 (card rect), never the
+                            // pre-measurement dialog-size slab (see [morphReady]).
+                            alpha = if (morphReady) 1f else 0f
+                        }.semantics {
                             testTag = "share-dialog"
                             dialog()
                         },
