@@ -43,7 +43,7 @@ class SettingsScreenTest {
         UiTestFixtures.ensureReady()
         // Settings tests use the APP's real DataStore + Koin graph (persistence is the contract).
         UiTestFixtures.restoreAppKoin()
-        settingsRepository =
+        val koin =
             org.koin.core.context.GlobalContext
                 .get()
         settingsRepository = koin.get()
