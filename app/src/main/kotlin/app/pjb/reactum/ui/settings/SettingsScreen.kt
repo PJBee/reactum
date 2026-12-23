@@ -66,6 +66,7 @@ import app.pjb.reactum.ui.ime.isReactumImeEnabled
 import app.pjb.reactum.ui.ime.keyboardSettingsIntent
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
+import java.text.NumberFormat
 
 /**
  * Settings on the per-row card pattern measured from System Settings / Google Photos
@@ -243,7 +244,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                                             role = Role.RadioButton
                                         },
                             ) {
-                                Text(columns.toString())
+                                Text(NumberFormat.getIntegerInstance().format(columns))
                             }
                         }
                     }

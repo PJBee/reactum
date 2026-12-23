@@ -32,7 +32,9 @@ class AndroidClipboard(
 
     override fun setUriClip(uri: Uri): Boolean =
         runCatching {
-            manager.setPrimaryClip(ClipData.newUri(context.contentResolver, "image", uri))
+            manager.setPrimaryClip(
+                ClipData.newUri(context.contentResolver, context.getString(R.string.clip_label_image), uri),
+            )
         }.isSuccess
 }
 

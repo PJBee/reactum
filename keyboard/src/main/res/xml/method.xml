@@ -3,6 +3,5 @@
     android:supportsSwitchingToNextInputMethod="true">
     <subtype
         android:name="@string/ime_subtype"
-        android:imeSubtypeLocale="en"
         android:imeSubtypeMode="keyboard" />
 </input-method>

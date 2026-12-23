@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ime_subtype">Reactum</string>
+    <string name="clip_label_image">image</string>
     <string name="copied_prompt">Image copied — long-press the field and tap Paste.</string>
     <string name="rejected_message">This field doesn\'t accept images.</string>
     <string name="ime_label">Reactum</string>

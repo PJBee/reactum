@@ -3,6 +3,7 @@ package app.pjb.reactum.data
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import app.pjb.reactum.R
 import app.pjb.reactum.data.db.ImageDao
 import app.pjb.reactum.data.db.ImageEntity
 import app.pjb.reactum.data.db.ImageEntityWithTags
@@ -26,7 +27,7 @@ class LibraryRepository(
         var position = imageDao.maxPosition() ?: 0
         return uris.map { uri ->
             val stored = storage.copyIn(uri)
-            val name = nameFor(uri) ?: displayName(uri) ?: DEFAULT_NAME
+            val name = nameFor(uri) ?: displayName(uri) ?: context.getString(R.string.default_image_name)
             position += 1
             val now = System.currentTimeMillis()
             imageDao.insert(
@@ -112,6 +113,5 @@ class LibraryRepository(
 
     private companion object {
         const val INSERT_IGNORED = -1L
-        const val DEFAULT_NAME = "image"
     }
 }
