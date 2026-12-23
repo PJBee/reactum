@@ -400,6 +400,76 @@ class PreviewPanelTest {
         awaitGone(previewTileWithName("chipB.png"))
     }
 
+    /**
+     * The panel stows as ONE rigid unit (bug: sections used to collapse one by one — the grid
+     * re-laid-out into the shrinking sheet first, chips clipped after). Contract mid-collapse
+     * (clock frozen, sampled inside the settle spring): the panel translates down as a unit
+     * with the drawer, the grid keeps its shape and its position relative to the panel (no
+     * sequential re-flow), and the chips row stays part of the composed unit. Bounds-based
+     * checks use the panel top and the first tile: the sheet's clip() clips semantics bounds
+     * (the panel's bottom and the chips row fall outside the shrinking sheet mid-stow, and the
+     * handle's 48dp target extends above the sheet top), so clipped-edge nodes cannot pin the
+     * contract — the chips contract here is presence.
+     */
+    @Test
+    fun panelStowsAsRigidUnitMidCollapse() {
+        collapseIfOpen()
+        UiTestFixtures.seedImage(db, "unit.png", 1)
+        expandViaTap()
+        // Poll: the grid loads async off the compose clock (produceState query).
+        awaitNode(previewTileMatcher)
+        val expandedPanel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
+        val expandedTile =
+            rule
+                .onAllNodes(previewTileMatcher)
+                .fetchSemanticsNodes()
+                .first()
+                .boundsInRoot
+
+        // Freeze the clock and commit the collapse; the settle spring then advances only in
+        // the manual 16ms steps below, so the panel can be sampled mid-stow (autoAdvance
+        // settles the spring on every semantics read — see dragTravelMapsOneToOneToSheetProgress).
+        rule.mainClock.autoAdvance = false
+        rule.onNode(hasTestTag("handle-bar-expand")).performClick()
+        // The committed collapse flows through DataStore (off-clock): poll, nudging the frame
+        // clock, until the panel has translated down with the drawer — the first moved frame
+        // is mid-stow.
+        var panel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
+        val deadline = System.currentTimeMillis() + 3_000
+        while (panel.top <= expandedPanel.top + 2f && System.currentTimeMillis() < deadline) {
+            Thread.sleep(25)
+            rule.mainClock.advanceTimeBy(16)
+            panel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
+        }
+        // Sample every bound while the clock stays frozen: restoring autoAdvance first would
+        // settle the spring (and drop the panel at progress 0) before the assertions read.
+        val tile =
+            rule
+                .onAllNodes(previewTileMatcher)
+                .fetchSemanticsNodes()
+                .first()
+                .boundsInRoot
+        val chipsPresent =
+            rule.onAllNodes(hasTestTag("tag-chip-row")).fetchSemanticsNodes().isNotEmpty()
+        rule.mainClock.autoAdvance = true
+        assertTrue(
+            "panel never stowed mid-collapse: ${panel.top} vs expanded ${expandedPanel.top}",
+            panel.top > expandedPanel.top + 2f,
+        )
+        // Unit motion, rigid grid: the tile keeps its position relative to the panel top and
+        // its shape — the panel never re-lays-out mid-stow (the old weight-based panel shrank
+        // section by section instead of translating as one unit).
+        assertTrue(
+            "grid re-laid-out relative to panel mid-stow: " +
+                "${tile.top - panel.top} vs ${expandedTile.top - expandedPanel.top}",
+            abs((tile.top - panel.top) - (expandedTile.top - expandedPanel.top)) <= 2f,
+        )
+        assertTrue(abs(tile.height - expandedTile.height) <= 2f)
+        assertTrue(abs(tile.width - expandedTile.width) <= 2f)
+        // The chips bar stays composed as part of the unit through the stow.
+        assertTrue("chips row vanished mid-stow", chipsPresent)
+    }
+
     /** Feature A: the preview grid honors the shared column-count setting (fixed columns). */
     @Test
     fun gridColumnsSettingRespectedInPreview() {
