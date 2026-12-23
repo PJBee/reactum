@@ -245,6 +245,42 @@ class LibraryScreenTest {
         rule.onNode(hasTestTag("info-sheet")).assertIsDisplayed()
     }
 
+    /** Feature: animated cells carry a bottom-right "GIF" badge; static cells carry none.
+     * The badge is a semantics-only node (testTag + contentDescription) so screen readers
+     * announce "GIF" for animated tiles without a duplicate text node. */
+    @Test
+    fun animatedCellShowsGifBadgeBottomRightAndStaticCellDoesNot() {
+        UiTestFixtures.seedImage(db, "clip.gif", 1, isAnimated = true)
+        UiTestFixtures.seedImage(db, "still.png", 2)
+        rule.waitForIdle()
+        val badges = rule.onAllNodes(hasTestTag("gif-badge")).fetchSemanticsNodes()
+        assertEquals(1, badges.size)
+        val cell = rule.onAllNodes(hasTestTag("image-cell"))[0].fetchSemanticsNode()
+        val badge = badges[0]
+        assertTrue(
+            "badge must sit in the cell's bottom-right half",
+            badge.boundsInRoot.center.x > cell.boundsInRoot.center.x &&
+                badge.boundsInRoot.center.y > cell.boundsInRoot.center.y,
+        )
+        assertEquals(
+            "GIF",
+            badge.config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription]?.first(),
+        )
+    }
+
+    /** The badge must not break tile taps: tapping the animated cell still opens the
+     * sheet, same contract as static cells. The badge carries no pointer input, so it
+     * cannot intercept touches (the bottom drag-handle strip is drag-only by design,
+     * pre-existing). */
+    @Test
+    fun animatedCellTapStillOpensInfoSheetWithBadgePresent() {
+        UiTestFixtures.seedImage(db, "clip.gif", 1, isAnimated = true)
+        rule.waitForIdle()
+        rule.onAllNodes(hasTestTag("image-cell"))[0].performClick()
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("info-sheet")).assertIsDisplayed()
+    }
+
     /** Guide §5/§7: selection must carry a non-color signal — a badge per selected cell. */
     @Test
     fun selectedCellsShowCheckBadgeMatchingSelectionCount() {

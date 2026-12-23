@@ -60,9 +60,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -450,6 +452,36 @@ private fun LibraryGrid(
                                 .draggableHandle()
                                 .semantics { testTag = "drag-handle" },
                     )
+                    // Animated cells carry a "GIF" marker bottom-right (library screen only).
+                    // Semantics-only node: no pointer input, so tile taps pass through to the
+                    // image beneath; clearAndSetSemantics keeps ONE announced node ("GIF")
+                    // instead of a duplicate text node.
+                    if (row.image.isAnimated) {
+                        val gifLabel = stringResource(R.string.gif_badge)
+                        Box(
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(6.dp)
+                                    .background(
+                                        MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f),
+                                        MaterialTheme.shapes.extraSmall,
+                                    ).clearAndSetSemantics {
+                                        testTag = "gif-badge"
+                                        contentDescription = gifLabel
+                                    },
+                        ) {
+                            Text(
+                                text = gifLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                // White-on-scrim: this material3 version has no onScrim token;
+                                // a scrim pill reads as an overlay, so fixed light text is the
+                                // theme-stable choice.
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                            )
+                        }
+                    }
                     // Guide §5: selection carries a non-color signal — a check badge per cell.
                     if (row.image.id in selectedIds) {
                         val selectedLabel = stringResource(R.string.cell_selected)
