@@ -3,6 +3,7 @@ package app.pjb.reactum.ui.preview
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -44,7 +44,7 @@ private const val SNAP_THRESHOLD = 0.5f
  * The preview drawer surface. A single continuous [progress] (0 = collapsed handle strip,
  * 1 = expanded panel) drives the sheet height, so the panel follows the finger 1:1 during a
  * handle drag (no spring while dragging) and settles on release with a velocity-aware snap
- * to the nearest end (guide §3: MotionScheme.standard spatial spring, no overshoot). The
+ * to the nearest end (guide §3: MotionScheme.standard spatial spring at 70% stiffness, no overshoot). The
  * sheet keeps the previous surface relationship: it overlays the library grid, is anchored
  * above the navigation area, and the handle sits in a dedicated strip at the drawer's top edge
  * (rising as the drawer opens), with the preview panel below it. Committed state changes from
@@ -66,7 +66,8 @@ fun PreviewSheet(
     val stripPx = with(density) { HANDLE_STRIP_DP.dp.toPx() }
     val panelPx = with(density) { PREVIEW_PANEL_DP.dp.toPx() }
     val rangePx = panelPx - stripPx
-    val sheetSpring = MotionScheme.standard().defaultSpatialSpec<Float>()
+    // 70% of MotionScheme.standard() stiffness (700f, damping 0.9f): ~30% slower tap/snap, no overshoot.
+    val sheetSpring = spring<Float>(stiffness = 490f, dampingRatio = 0.9f)
 
     val progress = remember { Animatable(if (expanded) 1f else 0f) }
     val dragging = remember { mutableStateOf(false) }
