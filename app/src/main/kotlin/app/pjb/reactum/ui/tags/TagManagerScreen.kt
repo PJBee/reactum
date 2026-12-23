@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -180,8 +181,9 @@ fun TagManagerScreen(onBack: () -> Unit) {
 }
 
 /**
- * Smart-tag row: name on the deeper tertiary tint, no rename field / delete button —
- * criteria-driven membership cannot be edited per row.
+ * Smart-tag row: name on the deeper tertiary tint with a decorative sparkle (AutoAwesome)
+ * identity icon, no rename field / delete button — criteria-driven membership cannot be
+ * edited per row.
  */
 @Composable
 private fun SmartTagRow(tag: UnifiedTag.Smart) {
@@ -194,8 +196,15 @@ private fun SmartTagRow(tag: UnifiedTag.Smart) {
                 .heightIn(min = 72.dp)
                 .padding(horizontal = 16.dp)
                 .semantics { testTag = "smart-tag-row-${tag.name}" },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Icon(
+            Icons.Filled.AutoAwesome,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+            modifier = Modifier.semantics { testTag = "smart-icon" },
+        )
         Text(
             text = tag.name,
             style = MaterialTheme.typography.bodyLarge,

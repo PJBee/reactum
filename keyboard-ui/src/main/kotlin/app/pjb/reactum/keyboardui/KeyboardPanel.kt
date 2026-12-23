@@ -14,12 +14,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -290,8 +292,9 @@ private val KEY_GRID_MAX_HEIGHT = 320.dp
 /**
  * §1: tag filter chips — horizontally scrolling row, All chip clears. Smart-tag names
  * ([smartTags], criteria-driven) render with the deeper tertiary tint when selected
- * (smart-tags design decision 9) and carry a `smart-tag-chip-$name` testTag; manual chips
- * keep the stable `tag-chip-$name` contract.
+ * (smart-tags design decision 9), carry a decorative sparkle (AutoAwesome) identity icon
+ * tinted by the chip's content color, and carry a `smart-tag-chip-$name` testTag; manual
+ * chips keep the stable `tag-chip-$name` contract.
  */
 @Composable
 private fun KeyboardTagChips(
@@ -320,6 +323,21 @@ private fun KeyboardTagChips(
                 selected = tag == activeTag,
                 onClick = { onTagSelected(tag) },
                 label = { Text(tag) },
+                leadingIcon =
+                    if (smart) {
+                        {
+                            Icon(
+                                Icons.Filled.AutoAwesome,
+                                contentDescription = null,
+                                modifier =
+                                    Modifier
+                                        .size(FilterChipDefaults.IconSize)
+                                        .semantics { testTag = "smart-icon" },
+                            )
+                        }
+                    } else {
+                        null
+                    },
                 colors =
                     if (smart) {
                         FilterChipDefaults.filterChipColors(

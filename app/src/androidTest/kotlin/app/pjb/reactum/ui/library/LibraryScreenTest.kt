@@ -26,6 +26,7 @@ import app.pjb.reactum.data.prefs.SettingsRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -130,6 +131,23 @@ class LibraryScreenTest {
         rule.onNode(hasTestTag("smart-tag-chip-GIF")).performClick()
         rule.waitForIdle()
         assertEquals(listOf("clip.gif"), cellNames())
+    }
+
+    /** Smart tags carry a decorative sparkle (AutoAwesome) identity icon inside the chip
+     * (testTag "smart-icon"; the chip tag lives on the outer node, the icon tag on the
+     * merged selectable node — so containment, not a combined matcher, proves placement);
+     * manual chips stay icon-free. Icon tint rides the chip's LocalContentColor. */
+    @Test
+    fun smartChipShowsSparkleIconAndManualChipDoesNot() {
+        runBlocking { db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}")) }
+        UiTestFixtures.seedImage(db, "clip.gif", 1, isAnimated = true)
+        UiTestFixtures.seedImage(db, "pets.png", 2, tags = listOf("pets"))
+        rule.waitForIdle()
+        val icon = rule.onNode(matcher = hasTestTag("smart-icon"), useUnmergedTree = true).fetchSemanticsNode()
+        val smartChip = rule.onNode(hasTestTag("smart-tag-chip-GIF")).fetchSemanticsNode().boundsInRoot
+        assertTrue("sparkle icon must sit inside the smart chip", smartChip.contains(icon.boundsInRoot.center))
+        val manualChip = rule.onNode(hasTestTag("tag-chip-pets")).fetchSemanticsNode().boundsInRoot
+        assertFalse("manual chip must not carry the sparkle icon", manualChip.contains(icon.boundsInRoot.center))
     }
 
     @Test

@@ -10,7 +10,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.core.ImageMeta
 import app.pjb.reactum.keyboardui.FieldState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestRule
@@ -61,13 +63,46 @@ class KeyboardPanelTest {
         id: String,
         name: String,
         tags: List<String> = emptyList(),
+        smartTags: Set<String> = emptySet(),
     ) = ImageMeta(
         refId = id,
         sourceId = "library",
         name = name,
         mimeType = "image/png",
         tags = tags,
+        smartTags = smartTags,
     )
+
+    /** Smart chips (name in the images' smartTags) carry the decorative sparkle (AutoAwesome)
+     * identity icon (testTag "smart-icon"; the chip tag lives on the outer node, the icon tag
+     * on the merged selectable node — so containment, not a combined matcher, proves
+     * placement); manual chips stay icon-free. */
+    @Test
+    fun smartChipShowsSparkleIconAndManualChipDoesNot() {
+        rule.setContent {
+            KeyboardPanel(
+                images =
+                    listOf(
+                        meta("1", "a.gif", listOf("GIF"), smartTags = setOf("GIF")),
+                        meta("2", "b.png", listOf("pets")),
+                    ),
+                tags = listOf("GIF", "pets"),
+                activeTag = null,
+                gridColumns = 4,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onBackspace = {},
+                onOpenApp = {},
+            )
+        }
+        val icon = rule.onNode(matcher = hasTestTag("smart-icon"), useUnmergedTree = true).fetchSemanticsNode()
+        val smartChip = rule.onNode(hasTestTag("smart-tag-chip-GIF")).fetchSemanticsNode().boundsInRoot
+        assertTrue("sparkle icon must sit inside the smart chip", smartChip.contains(icon.boundsInRoot.center))
+        val manualChip = rule.onNode(hasTestTag("tag-chip-pets")).fetchSemanticsNode().boundsInRoot
+        assertFalse("manual chip must not carry the sparkle icon", manualChip.contains(icon.boundsInRoot.center))
+    }
 
     @Test
     fun chipSelectionFiltersAndAllClears() {

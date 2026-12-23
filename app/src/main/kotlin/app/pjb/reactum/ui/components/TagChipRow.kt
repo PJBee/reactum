@@ -4,9 +4,13 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +25,8 @@ import app.pjb.reactum.data.UnifiedTag
 /**
  * Horizontally scrollable tag chips: one FilterChip per tag + an "All" chip that clears the
  * filter. Order comes from the API (smart tags first) — never re-sort here. Smart tags
- * (criteria-driven) render with the deeper tertiary tint when selected (design decision 9)
+ * (criteria-driven) render with the deeper tertiary tint when selected (design decision 9),
+ * carry a decorative sparkle (AutoAwesome) identity icon tinted by the chip's content color,
  * and carry a `smart-tag-chip-$name` testTag; manual chips keep the stable `tag-chip-$name`
  * contract and default styling.
  */
@@ -50,6 +55,21 @@ fun TagChipRow(
                 selected = tag.name == activeTag,
                 onClick = { onTagSelected(tag.name) },
                 label = { Text(tag.name) },
+                leadingIcon =
+                    if (smart) {
+                        {
+                            Icon(
+                                Icons.Filled.AutoAwesome,
+                                contentDescription = null,
+                                modifier =
+                                    Modifier
+                                        .size(FilterChipDefaults.IconSize)
+                                        .semantics { testTag = "smart-icon" },
+                            )
+                        }
+                    } else {
+                        null
+                    },
                 colors =
                     if (smart) {
                         FilterChipDefaults.filterChipColors(

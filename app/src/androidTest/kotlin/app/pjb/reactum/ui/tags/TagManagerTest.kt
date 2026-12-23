@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -101,5 +102,20 @@ class TagManagerTest {
         // Manual rows keep them (manual section unchanged).
         rule.onNode(hasTestTag("tag-rename-pets")).assertExists()
         rule.onNode(hasTestTag("tag-delete-pets")).assertExists()
+    }
+
+    /** Smart rows carry the decorative sparkle (AutoAwesome) identity icon inside the row;
+     * manual rows stay icon-free. The row is a plain (non-merging) semantics node, so the
+     * icon is its own node under testTag "smart-icon". */
+    @Test
+    fun smartRowShowsSparkleIconAndManualRowsDoNot() {
+        runBlocking { db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}")) }
+        UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
+        openTagManager()
+        val icon = rule.onNode(hasTestTag("smart-icon")).fetchSemanticsNode()
+        val smartRow = rule.onNode(hasTestTag("smart-tag-row-GIF")).fetchSemanticsNode().boundsInRoot
+        assertTrue("sparkle icon must sit inside the smart row", smartRow.contains(icon.boundsInRoot.center))
+        val petsRow = rule.onNode(hasTestTag("tag-row-pets")).fetchSemanticsNode().boundsInRoot
+        assertFalse("manual row must not carry the sparkle icon", petsRow.contains(icon.boundsInRoot.center))
     }
 }
