@@ -11,7 +11,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.pjb.reactum.BuildConfig
 import app.pjb.reactum.MainActivity
+import app.pjb.reactum.R
 import app.pjb.reactum.UiTestFixtures
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.prefs.SettingsRepository
@@ -194,6 +196,14 @@ class SettingsScreenTest {
         var data: Uri? = null
         SettingsScreenHooks.intentSink = { data = it.data }
         UiTestFixtures.openSettings(rule)
+        // Compact About card: app name top-left, GitHub link trailing on the same
+        // row, version identifier underneath left-aligned.
+        rule.onNodeWithText("Reactum", substring = false).assertExists()
+        rule.onNodeWithText("PJBee/Reactum").assertExists()
+        rule
+            .onNodeWithText(
+                UiTestFixtures.context.getString(R.string.about_version, BuildConfig.VERSION_NAME),
+            ).assertExists()
         rule.onNode(hasTestTag("about-version")).assertExists()
         // The link sits at the bottom of the scrollable column; performClick injects a
         // touch at the node's layout position, which no-ops when the node reports no

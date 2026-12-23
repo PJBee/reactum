@@ -308,18 +308,31 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
 
             SectionHeader(stringResource(R.string.about_title))
-            // One card for the whole section (user call): GitHub link + version row,
-            // separation inside the card is spacing only — hairlines were rejected.
-            // The GitHub entry is an underlined link (tap target = the link), not a
-            // whole-row tap.
+            // One compact card for the whole section (user-approved relayout): app name
+            // top-left with the GitHub link trailing on the same row, version identifier
+            // underneath left-aligned. Separation inside the card is spacing only —
+            // hairlines were rejected. The GitHub entry is an underlined link (tap
+            // target = the link), not a whole-row tap.
             val githubUrl = stringResource(R.string.about_github_url)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 shape = MaterialTheme.shapes.medium,
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SettingsRowContent {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f),
+                        )
                         Text(
                             text = stringResource(R.string.about_github),
                             style = MaterialTheme.typography.bodyMedium,
@@ -340,19 +353,16 @@ fun SettingsScreen(onBack: () -> Unit) {
                                     },
                         )
                     }
-                    SettingsRowContent {
-                        RowText(headline = stringResource(R.string.app_name))
-                        RowTrailingValue(
-                            value =
-                                stringResource(
-                                    R.string.about_version,
-                                    BuildConfig.VERSION_NAME,
-                                ),
-                            testTag = "about-version",
-                            showChevron = false,
-                            valueStyle = MaterialTheme.typography.bodySmall,
-                        )
-                    }
+                    Text(
+                        text =
+                            stringResource(
+                                R.string.about_version,
+                                BuildConfig.VERSION_NAME,
+                            ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.semantics { testTag = "about-version" },
+                    )
                 }
             }
         }
