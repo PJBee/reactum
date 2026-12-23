@@ -149,6 +149,23 @@ class PreviewPanelTest {
         assertTrue(runCatching { rule.onNode(hasTestTag("preview-panel")).assertExists() }.isFailure)
     }
 
+    /** The handle rides the sheet's moving top edge: expanded, it sits at the panel's top
+     *  (not the bottom), and it rose as the drawer opened. */
+    @Test
+    fun handleRidesTheSheetsMovingTopEdge() {
+        collapseIfOpen()
+        val handleNode = rule.onNode(hasTestTag("handle-bar"))
+        val collapsedTop = handleNode.fetchSemanticsNode().boundsInRoot.top
+        expandViaTap()
+        val handle = handleNode.fetchSemanticsNode().boundsInRoot
+        val panel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
+        // Expanded: top-center alignment puts the handle at the sheet's top = the panel's top.
+        assertTrue(abs(handle.top - panel.top) <= 2f)
+        // The handle rose with the drawer by the open range (panel height - strip height).
+        val rangePx = dragPx((PREVIEW_PANEL_DP - HANDLE_STRIP_DP).toInt())
+        assertTrue(collapsedTop - handle.top >= rangePx - 2f)
+    }
+
     @Test
     fun tapExpandsPanelRenderingLibraryImages() {
         collapseIfOpen()

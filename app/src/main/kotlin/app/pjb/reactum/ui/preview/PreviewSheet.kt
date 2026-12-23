@@ -40,7 +40,8 @@ private const val SNAP_THRESHOLD = 0.5f
  * handle drag (no spring while dragging) and settles on release with a velocity-aware snap
  * to the nearest end (guide §3: MotionScheme.standard spatial spring, no overshoot). The
  * sheet keeps the previous surface relationship: it overlays the library grid, is anchored
- * above the navigation area, and the handle rides the sheet's bottom edge. Committed state
+ * above the navigation area, and the handle rides the sheet's moving top edge (rising as the
+ * drawer opens). Committed state
  * changes from outside the drag (tap, back press, recreation) animate the progress.
  */
 @Composable
@@ -111,7 +112,7 @@ fun PreviewSheet(
                 scope.launch { progress.animateTo(if (expanded) 1f else 0f, sheetSpring) }
             },
             onTapToggle = { onExpandedChange(!expanded) },
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.TopCenter),
         )
     }
 }
