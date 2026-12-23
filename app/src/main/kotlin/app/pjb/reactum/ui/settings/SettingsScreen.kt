@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -41,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -68,10 +71,12 @@ import org.koin.android.ext.android.getKoin
  * Settings on the per-row card pattern measured from System Settings / Google Photos
  * (tmp/settings-row-spec.md): each row is its own rounded Surface card on the tinted
  * canvas, ~2dp canvas-colored gaps between cards, section labels OUTSIDE the cards on
- * the canvas between groups — separation reads as shape/edge, not hairlines. Connected
- * ToggleButton theme group with local standard() motion (§1/§3), radio dialog for the
- * single-choice import mode (§1), persistent inline IME state (§7), snackbar seed
- * feedback (§7). TestTags and persistence semantics are the carry-over contract.
+ * the canvas between groups — separation reads as shape/edge, not hairlines. Cards in a
+ * connected group square their gap-facing corners ([SettingsCardCorner]) so the group
+ * reads as one rounded rectangle split by the hairline gaps. Connected ToggleButton
+ * theme group with local standard() motion (§1/§3), radio dialog for the single-choice
+ * import mode (§1), persistent inline IME state (§7), snackbar seed feedback (§7).
+ * TestTags and persistence semantics are the carry-over contract.
  */
 @Composable
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -124,7 +129,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             SectionHeader(stringResource(R.string.settings_section_appearance))
-            SettingsRow {
+            SettingsRow(corner = SettingsCardCorner.First) {
                 RowText(headline = stringResource(R.string.theme_title))
                 // §1: connected ToggleButton group for 3 fixed options; §3: local
                 // standard() motion damps the expressive shape-morph overshoot.
@@ -166,7 +171,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            SettingsRow {
+            SettingsRow(corner = SettingsCardCorner.Last) {
                 RowText(headline = stringResource(R.string.grid_columns_title))
                 // §1: connected ToggleButton group for the fixed column counts (feature A);
                 // same damped standard() motion as the theme row (§3).
@@ -394,22 +399,79 @@ private fun SectionHeader(label: String) {
 
 /**
  * One row as its own rounded card (per-row card pattern, tmp/settings-row-spec.md):
- * Surface(surfaceContainer, shapes.medium) on the tinted canvas, ≥72dp, whole-row tap
- * target when [onClick], headline/supporting/trailing. Separator-free within the card —
- * separation between cards is shape/edge plus the ~2dp canvas gap from the parent Column.
+ * Surface(surfaceContainer) on the tinted canvas, ≥72dp, whole-row tap target when
+ * [onClick], headline/supporting/trailing. [corner] squares the corners facing the group
+ * gap ([settingsCardShape]) so connected cards read as one rounded rectangle;
+ * separator-free within the card — separation between cards is shape/edge plus the ~2dp
+ * canvas gap from the parent Column.
  */
 @Composable
 private fun SettingsRow(
     modifier: Modifier = Modifier,
+    corner: SettingsCardCorner = SettingsCardCorner.Single,
     onClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.medium,
+        shape = settingsCardShape(corner),
     ) {
         SettingsRowContent(onClick = onClick, content = content)
+    }
+}
+
+/**
+ * Corner treatment for a row card within its connected group: cards separated by the
+ * ~2dp canvas gap read as one rounded rectangle split by hairlines, so only the group's
+ * outer corners stay rounded. [Single] keeps today's fully-rounded card.
+ */
+private enum class SettingsCardCorner {
+    /** Standalone card: all four corners rounded. */
+    Single,
+
+    /** First card of a connected group: top corners rounded, bottom square. */
+    First,
+
+    /** Middle card of a connected group: all corners square. */
+    Middle,
+
+    /** Last card of a connected group: bottom corners rounded, top square. */
+    Last,
+}
+
+/**
+ * Card shape for a [SettingsCardCorner]: reuses the medium radius the per-row cards use
+ * ([MaterialTheme.shapes.medium]) and squares the corners facing the group gap, so a
+ * connected group reads as one rounded rectangle split by the ~2dp canvas gap.
+ */
+@Composable
+private fun settingsCardShape(corner: SettingsCardCorner): Shape {
+    val medium = MaterialTheme.shapes.medium
+    val radius = medium.topStart
+    return when (corner) {
+        SettingsCardCorner.Single -> medium
+        SettingsCardCorner.First ->
+            RoundedCornerShape(
+                topStart = radius,
+                topEnd = radius,
+                bottomEnd = ZeroCornerSize,
+                bottomStart = ZeroCornerSize,
+            )
+        SettingsCardCorner.Middle ->
+            RoundedCornerShape(
+                topStart = ZeroCornerSize,
+                topEnd = ZeroCornerSize,
+                bottomEnd = ZeroCornerSize,
+                bottomStart = ZeroCornerSize,
+            )
+        SettingsCardCorner.Last ->
+            RoundedCornerShape(
+                topStart = ZeroCornerSize,
+                topEnd = ZeroCornerSize,
+                bottomEnd = radius,
+                bottomStart = radius,
+            )
     }
 }
 
