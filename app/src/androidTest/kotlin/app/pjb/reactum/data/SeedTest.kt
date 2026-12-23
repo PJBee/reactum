@@ -69,6 +69,17 @@ class SeedTest {
             uris.forEach { (name, uri) ->
                 repository.import(listOf(uri)) { name }
             }
+            repository.import(
+                listOf(
+                    FileProvider.getUriForFile(
+                        context,
+                        UiTestFixtures.TEST_AUTHORITY,
+                        File(context.filesDir, "images/$gifName"),
+                    ),
+                ),
+            ) {
+                gifName
+            }
             val rows = db.imageDao().observeAll().first()
             assertTrue("expected >= 3 seeded rows, got ${rows.size}", rows.size >= 3)
             assertTrue(

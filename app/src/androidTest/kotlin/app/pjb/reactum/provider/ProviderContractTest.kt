@@ -32,6 +32,13 @@ class ProviderContractTest {
     @Before
     fun clearLibrary() = runBlocking { db.imageDao().deleteByIds(allIds()) }
 
+    fun ensureBuiltInSmartTag() =
+        runBlocking {
+            if (db.smartTagDao().getByName("GIF") == null) {
+                db.smartTagDao().insert(
+                    SmartTagEntity(name = "GIF", predicate = SmartTagPredicate.ANIMATED.name, params = "{}"),
+                )
+            }
     @After
     fun clearLibraryAfter() = runBlocking { db.imageDao().deleteByIds(allIds()) }
 
