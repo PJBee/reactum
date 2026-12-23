@@ -14,7 +14,7 @@ val keystoreProperties =
     }
 
 android {
-    namespace = "app.reactum.keyboard"
+    namespace = "app.pjb.reactum.keyboard"
     compileSdk = 37
     compileSdkMinor = 1
 

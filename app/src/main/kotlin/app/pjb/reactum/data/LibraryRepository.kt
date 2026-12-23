@@ -1,0 +1,117 @@
+package app.pjb.reactum.data
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import app.pjb.reactum.data.db.ImageDao
+import app.pjb.reactum.data.db.ImageEntity
+import app.pjb.reactum.data.db.ImageEntityWithTags
+import app.pjb.reactum.data.db.ImageTagCrossRef
+import app.pjb.reactum.data.db.TagDao
+import app.pjb.reactum.data.db.TagEntity
+import kotlinx.coroutines.flow.Flow
+
+/** Single owner of library data: DB rows + copied files move together. */
+@Suppress("TooManyFunctions") // cohesive data-layer facade: every library operation lives here by design
+class LibraryRepository(
+    private val context: Context,
+    private val storage: ImageStorage,
+    private val imageDao: ImageDao,
+    private val tagDao: TagDao,
+) {
+    suspend fun import(
+        uris: List<Uri>,
+        nameFor: (Uri) -> String? = { null },
+    ): List<Long> {
+        var position = imageDao.maxPosition() ?: 0
+        return uris.map { uri ->
+            val stored = storage.copyIn(uri)
+            val name = nameFor(uri) ?: displayName(uri) ?: DEFAULT_NAME
+            position += 1
+            val now = System.currentTimeMillis()
+            imageDao.insert(
+                ImageEntity(
+                    name = name,
+                    relPath = stored.relPath,
+                    mimeType = stored.mimeType,
+                    widthPx = stored.widthPx,
+                    heightPx = stored.heightPx,
+                    sizeBytes = stored.sizeBytes,
+                    position = position,
+                    createdAt = now,
+                    updatedAt = now,
+                ),
+            )
+        }
+    }
+
+    suspend fun rename(
+        id: Long,
+        name: String,
+    ) {
+        imageDao.getById(id)?.let {
+            imageDao.update(it.copy(name = name, updatedAt = System.currentTimeMillis()))
+        }
+    }
+
+    /** Replaces the image's tag set; missing tags are created on the fly. */
+    suspend fun setTags(
+        id: Long,
+        tags: List<String>,
+    ) {
+        imageDao.clearJunctions(id)
+        tags.distinct().forEach { name ->
+            val tagId =
+                tagDao.insert(TagEntity(name = name)).takeIf { it != INSERT_IGNORED }
+                    ?: tagDao.getByName(name)?.id
+                    ?: return@forEach
+            imageDao.insertJunction(ImageTagCrossRef(imageId = id, tagId = tagId))
+        }
+    }
+
+    suspend fun delete(ids: List<Long>) {
+        ids.mapNotNull { imageDao.getById(it) }.forEach { storage.delete(it.relPath) }
+        imageDao.deleteByIds(ids)
+    }
+
+    /** Gap-free renumbering: first id in the list gets position 1. */
+    suspend fun reorder(orderedIds: List<Long>) {
+        imageDao.updatePositions(orderedIds.mapIndexed { index, id -> id to index + 1 })
+    }
+
+    fun observeLibrary(): Flow<List<ImageEntityWithTags>> = imageDao.observeAll()
+
+    fun search(q: String): Flow<List<ImageEntityWithTags>> = imageDao.search(q)
+
+    fun byTag(tag: String): Flow<List<ImageEntityWithTags>> = imageDao.byTag(tag)
+
+    fun observeTags(): Flow<List<TagEntity>> = tagDao.observeAll()
+
+    suspend fun renameTag(
+        id: Long,
+        name: String,
+    ) = tagDao.rename(id, name)
+
+    suspend fun deleteTag(id: Long) = tagDao.delete(id)
+
+    suspend fun getById(id: Long): ImageEntity? = imageDao.getById(id)
+
+    suspend fun tagsForImage(id: Long): Flow<List<String>> = tagDao.tagsForImage(id)
+
+    private fun displayName(uri: Uri): String? =
+        context.contentResolver
+            .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (index >= 0) cursor.getString(index) else null
+                } else {
+                    null
+                }
+            }
+
+    private companion object {
+        const val INSERT_IGNORED = -1L
+        const val DEFAULT_NAME = "image"
+    }
+}

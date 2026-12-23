@@ -1,0 +1,231 @@
+package app.pjb.reactum.keyboard
+
+import android.content.Intent
+import android.inputmethodservice.InputMethodService
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.Toast
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import app.pjb.reactum.core.ImageMeta
+import app.pjb.reactum.keyboardui.FieldState
+import coil.Coil
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import java.lang.reflect.Method
+
+/** Package of the companion app, opened from the IME action row. */
+private const val PACKAGE_NAME = "app.pjb.reactum"
+
+/**
+ * Reactum IME (spec §6/§8): lean initial view, then chips + grid from [GridCache],
+ * insertion via [InsertionController], action row. No provider/DB work before first show.
+ */
+class ReactumKeyboardService : InputMethodService() {
+    private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private lateinit var libraryClient: LibraryClient
+    private lateinit var gridCache: GridCache
+    private lateinit var insertion: InsertionController
+
+    private var editorInfo: EditorInfo? = null
+    private var fieldState: FieldState = FieldState.ClipboardFallback
+
+    // Panel state lives on the service so every onStartInputView re-triggers a load
+    // (post-eviction re-shows must refresh, review finding 1).
+    var images by mutableStateOf(emptyList<ImageMeta>())
+        private set
+    var tags by mutableStateOf(emptyList<String>())
+        private set
+    var loading by mutableStateOf(true)
+        private set
+
+    /** User column count (feature A), refreshed from the provider on each input-view start. */
+    var gridColumns by mutableStateOf(LibraryClient.DEFAULT_GRID_COLUMNS)
+        private set
+
+    override fun onCreateInputView(): View {
+        // Compose's recomposer walk starts at the IMS panel root; tag the window tree
+        // before the input view attaches so the walk finds an owner.
+        tagWindowTreeOwners()
+        libraryClient = LibraryClient(this)
+        gridCache =
+            GridCache(libraryClient, serviceScope) {
+                Coil.imageLoader(this).memoryCache?.clear()
+            }
+        insertion = InsertionController(this)
+        return ComposeView(this).apply {
+            setContent { KeyboardRoot(this@ReactumKeyboardService) }
+        }
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        // Delayed release: evict grid a few seconds after hide (spec §8).
+        if (::gridCache.isInitialized) gridCache.hide()
+        super.onFinishInputView(finishingInput)
+    }
+
+    /**
+     * Compose's window-recomposer walk starts at the IMS window root (the parentPanel
+     * LinearLayout), above our wrapper — tag every view in the IME window tree that lacks
+     * an owner so the walk finds one wherever it starts.
+     */
+    private fun tagWindowTreeOwners() {
+        // savedstate 1.5's SavedStateRegistryOwner extends LifecycleOwner — one owner
+        // implements both so a single tag satisfies both Compose walks.
+        lateinit var ssController: SavedStateRegistryController
+        val owner =
+            object :
+                LifecycleOwner,
+                SavedStateRegistryOwner {
+                private val registry = LifecycleRegistry(this)
+                override val lifecycle: Lifecycle get() = registry
+                override val savedStateRegistry: SavedStateRegistry
+                    get() = ssController.savedStateRegistry
+            }
+        ssController = SavedStateRegistryController.create(owner)
+        // performAttach requires the lifecycle to still be INITIALIZED; go RESUMED after.
+        ssController.performRestore(null)
+        (owner.lifecycle as? LifecycleRegistry)?.currentState =
+            Lifecycle.State.RESUMED
+        // ViewTree*Owner helpers are runtime-only on this classpath; tag reflectively.
+        val lcSet = reflectStatic("ViewTreeLifecycleOwner", "set", LifecycleOwner::class.java)
+        val lcGet = reflectStatic("ViewTreeLifecycleOwner", "get")
+        val ssSet =
+            reflectStatic(
+                "savedstate.ViewTreeSavedStateRegistryOwner",
+                "set",
+                SavedStateRegistryOwner::class.java,
+            )
+        val ssGet = reflectStatic("savedstate.ViewTreeSavedStateRegistryOwner", "get")
+        if (lcSet == null || lcGet == null) return
+        if (ssSet == null || ssGet == null) return
+
+        fun tag(v: View) {
+            if (lcGet.invoke(null, v) == null) lcSet.invoke(null, v, owner)
+            if (ssGet.invoke(null, v) == null) ssSet.invoke(null, v, owner)
+            if (v is ViewGroup) {
+                for (i in 0 until v.childCount) tag(v.getChildAt(i))
+            }
+        }
+        // InputMethodService.getWindow() is the IME Dialog; its Window owns the decor tree.
+        window?.window?.decorView?.let(::tag)
+    }
+
+    private fun reflectStatic(
+        className: String,
+        method: String,
+        ownerType: Class<*>? = null,
+    ): Method? =
+        runCatching {
+            val prefix = if (className.startsWith("savedstate.")) "androidx.savedstate." else "androidx.lifecycle."
+            Class
+                .forName(prefix + className.removePrefix("savedstate."))
+                .getMethod(
+                    method,
+                    View::class.java,
+                    *(ownerType?.let { arrayOf(it) } ?: emptyArray()),
+                )
+        }.getOrNull()
+
+    override fun onStartInputView(
+        info: EditorInfo?,
+        restarting: Boolean,
+    ) {
+        tagWindowTreeOwners()
+        super.onStartInputView(info, restarting)
+        editorInfo = info
+        fieldState = fieldState(info?.contentMimeTypes?.toList().orEmpty(), info?.inputType ?: 0)
+        serviceScope.launch {
+            val columns = libraryClient.gridColumns()
+            val metas = gridCache.show()
+            images = metas
+            tags = metas.flatMapTo(mutableSetOf()) { it.tags }.sorted()
+            gridColumns = columns
+            loading = false
+        }
+    }
+
+    override fun onDestroy() {
+        serviceScope.cancel()
+        super.onDestroy()
+    }
+
+    @Composable
+    private fun KeyboardRoot(service: ReactumKeyboardService) {
+        val scope = rememberCoroutineScope()
+        var activeTag by remember { mutableStateOf<String?>(null) }
+
+        KeyboardPanel(
+            images = service.images,
+            tags = service.tags,
+            activeTag = activeTag,
+            fieldState = fieldState,
+            loading = service.loading,
+            gridColumns = service.gridColumns,
+            onTagSelected = { tag ->
+                activeTag = tag
+                scope.launch {
+                    val metas =
+                        if (tag == null) {
+                            service.gridCache.show()
+                        } else {
+                            service.gridCache.show().filter { tag in it.tags }
+                        }
+                    service.images = metas
+                }
+            },
+            onImageTap = { meta -> insert(service, meta) },
+            onBackspace = { currentInputConnection?.deleteSurroundingText(1, 0) },
+            onOpenApp = {
+                startActivity(
+                    Intent()
+                        .setClassName(PACKAGE_NAME, "app.pjb.reactum.MainActivity")
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            },
+        )
+    }
+
+    private fun insert(
+        service: ReactumKeyboardService,
+        meta: ImageMeta,
+    ) {
+        val ic = currentInputConnection
+        val info = editorInfo
+        if (ic == null || info == null || fieldState == FieldState.Disabled) return
+        serviceScope.launch {
+            val result =
+                service.insertion.commit(
+                    ic = ic,
+                    editorInfo = info,
+                    uri = LibraryClient.fileUri(meta.refId),
+                    name = meta.name,
+                    mime = meta.mimeType,
+                )
+            when (result) {
+                InsertResult.CopiedWithPrompt -> toast(getString(R.string.copied_prompt))
+                InsertResult.Rejected -> toast(getString(R.string.rejected_message))
+                InsertResult.Committed -> Unit
+            }
+        }
+    }
+
+    private fun toast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+}

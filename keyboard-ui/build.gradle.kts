@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "app.reactum.keyboardui"
+    namespace = "app.pjb.reactum.keyboardui"
     compileSdk = 37
     compileSdkMinor = 1
 

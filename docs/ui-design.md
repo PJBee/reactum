@@ -78,11 +78,11 @@ Feedback hierarchy (skill): inline state < component state < transient message <
 
 | Pattern | File |
 |---|---|
-| Per-row card settings list (tinted canvas, 2dp gaps, labels on canvas; About = one shared card with underlined link) | `app/src/main/kotlin/app/reactum/ui/settings/SettingsScreen.kt` |
+| Per-row card settings list (tinted canvas, 2dp gaps, labels on canvas; About = one shared card with underlined link) | `app/src/main/kotlin/app/pjb/reactum/ui/settings/SettingsScreen.kt` |
 | Connected `ToggleButton` group in trailing slot (local `standard()` motion) | same |
 | Share-mode radio dialog (select-to-apply-and-close) | same |
-| Dynamic color + `MotionScheme.expressive()` theme | `app/src/main/kotlin/app/reactum/ui/theme/Theme.kt` |
-| Import `ExtendedFloatingActionButton`, search field, bulk-delete confirm | `app/src/main/kotlin/app/reactum/ui/library/LibraryScreen.kt` |
-| Tag `FilterChip` row | `keyboard-ui/src/main/kotlin/app/reactum/keyboardui/KeyboardPanel.kt` (panel chips) + `app/src/main/kotlin/app/reactum/ui/components/TagChipRow.kt` (library filter bar) |
-| Edit `ModalBottomSheet` + destructive `AlertDialog` confirm | `app/src/main/kotlin/app/reactum/ui/library/EditSheet.kt` |
-| Disabled-state CTA + status footnote | `app/src/main/kotlin/app/reactum/ui/onboarding/OnboardingScreen.kt` |
+| Dynamic color + `MotionScheme.expressive()` theme | `app/src/main/kotlin/app/pjb/reactum/ui/theme/Theme.kt` |
+| Import `ExtendedFloatingActionButton`, search field, bulk-delete confirm | `app/src/main/kotlin/app/pjb/reactum/ui/library/LibraryScreen.kt` |
+| Tag `FilterChip` row | `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/KeyboardPanel.kt` (panel chips) + `app/src/main/kotlin/app/pjb/reactum/ui/components/TagChipRow.kt` (library filter bar) |
+| Edit `ModalBottomSheet` + destructive `AlertDialog` confirm | `app/src/main/kotlin/app/pjb/reactum/ui/library/EditSheet.kt` |
+| Disabled-state CTA + status footnote | `app/src/main/kotlin/app/pjb/reactum/ui/onboarding/OnboardingScreen.kt` |

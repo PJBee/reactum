@@ -1,0 +1,554 @@
+package app.pjb.reactum.ui.library
+
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.provider.MediaStore
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.pjb.reactum.R
+import app.pjb.reactum.data.db.ImageEntityWithTags
+import app.pjb.reactum.data.prefs.AppSettings
+import app.pjb.reactum.data.prefs.SettingsRepository
+import app.pjb.reactum.data.source.LocalLibrarySource
+import app.pjb.reactum.ui.components.SkeletonGrid
+import app.pjb.reactum.ui.components.TagChipRow
+import app.pjb.reactum.ui.ime.isReactumImeEnabled
+import app.pjb.reactum.ui.ime.keyboardSettingsIntent
+import app.pjb.reactum.ui.preview.PreviewSheet
+import coil.compose.AsyncImage
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.getKoin
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
+
+@Composable
+private fun SelectionToolbar(
+    count: Int,
+    onDelete: () -> Unit,
+    onExit: () -> Unit,
+) {
+    val resources = LocalContext.current.resources
+    val countText =
+        remember(count) {
+            resources.getQuantityString(R.plurals.selected_count, count, count)
+        }
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = countText,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.semantics { testTag = "selection-count" },
+        )
+        Row {
+            IconButton(onClick = onExit) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.selection_exit))
+            }
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.semantics { testTag = "bulk-delete" },
+            ) {
+                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.selection_delete))
+            }
+        }
+    }
+}
+
+/** Test hooks: [intentSink] captures launched intents; [imeEnabledOverride] forces the
+ * IME-enabled state so banner tests are deterministic (mirrors SettingsScreenHooks);
+ * [imeStatusPollTicks] counts live-status poll ticks so tests can assert the poll
+ * only spins while the banner is shown. */
+object LibraryScreenHooks {
+    @Volatile
+    var intentSink: ((Intent) -> Unit)? = null
+    var imeEnabledOverride by mutableStateOf<Boolean?>(null)
+
+    @Volatile
+    var imeStatusPollTicks: Int = 0
+}
+
+/**
+ * Library management screen: grid (position ASC, fixed user column count), search, tag
+ * filter, Import FAB, empty state.
+ */
+@Composable
+@Suppress("LongMethod") // Compose surface: grid + filter + selection in one cohesive screen
+fun LibraryScreen(
+    onOpenSettings: () -> Unit,
+    onOpenTags: () -> Unit,
+) {
+    val context = LocalContext.current
+    val activity = checkNotNull(LocalActivity.current)
+    val imeEnabled = liveImeEnabled(context)
+    val koin = activity.getKoin()
+    val viewModel: LibraryViewModel =
+        viewModel(
+            factory =
+                object : ViewModelProvider.Factory {
+                    @Suppress("UNCHECKED_CAST")
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                        LibraryViewModel(koin.get(), koin.get()) as T
+                },
+        )
+    val state by viewModel.state.collectAsState()
+    val editingId by viewModel.editingId.collectAsState()
+    val settingsRepository = remember { koin.get<SettingsRepository>() }
+    val settings by settingsRepository.settings.collectAsState(initial = AppSettings())
+    val previewExpanded = settings.previewExpanded
+    val scope = rememberCoroutineScope()
+    val expandPreview: () -> Unit = { scope.launch { settingsRepository.setPreviewExpanded(true) } }
+    val collapsePreview: () -> Unit = { scope.launch { settingsRepository.setPreviewExpanded(false) } }
+    BackHandler(enabled = previewExpanded) { collapsePreview() }
+    val pickLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.OpenMultipleDocuments(),
+        ) { uris -> viewModel.onPicked(uris) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val importResult by viewModel.importResult.collectAsState()
+    var pendingDelete by remember { mutableStateOf(false) }
+    LaunchedEffect(importResult) {
+        val result = importResult ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(
+            activity.getString(R.string.import_result, result.first, result.second),
+        )
+    }
+    if (pendingDelete) {
+        // Guide §2: destructive confirmations are real AlertDialogs (TextButton confirm/dismiss).
+        val count = state.selectedIds.size
+        AlertDialog(
+            onDismissRequest = { pendingDelete = false },
+            text = {
+                Text(
+                    context.resources.getQuantityString(R.plurals.delete_confirm_bulk, count, count),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    modifier = Modifier.semantics { testTag = "confirm-delete" },
+                    onClick = {
+                        pendingDelete = false
+                        viewModel.bulkDelete()
+                    },
+                ) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
+
+    Scaffold(
+        // Guide §2: tinted canvas so grouped surfaces read as distinct.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(stringResource(R.string.app_name)) },
+                actions = {
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription = stringResource(R.string.action_settings),
+                        )
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = {
+                    if (LibraryScreenHooks.intentSink != null) {
+                        launchPickImages(context)
+                    } else {
+                        pickLauncher.launch(arrayOf(IMAGE_MIME))
+                    }
+                },
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null)
+                Text(stringResource(R.string.import_fab))
+            }
+        },
+    ) { padding ->
+        Box(
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .fillMaxSize(),
+        ) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(bottom = 28.dp),
+            ) {
+                // Inline first-run prompt: persists while the IME is disabled, gone once enabled.
+                if (!imeEnabled) {
+                    EnableKeyboardBanner(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        onEnableClick = {
+                            val intent = keyboardSettingsIntent()
+                            val sink = LibraryScreenHooks.intentSink
+                            if (sink != null) sink(intent) else context.startActivity(intent)
+                        },
+                    )
+                }
+                SearchField(
+                    query = state.query,
+                    onQueryChange = viewModel::onSearch,
+                )
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Box(Modifier.weight(1f)) {
+                        TagChipRow(
+                            tags = state.tags,
+                            activeTag = state.activeTag,
+                            onTagSelected = viewModel::onTagSelected,
+                        )
+                    }
+                    IconButton(
+                        onClick = onOpenTags,
+                        modifier = Modifier.semantics { testTag = "manage-tags" },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Edit,
+                            contentDescription = stringResource(R.string.manage_tags),
+                        )
+                    }
+                }
+                if (state.multiSelect) {
+                    SelectionToolbar(
+                        count = state.selectedIds.size,
+                        onDelete = { pendingDelete = true },
+                        onExit = viewModel::exitMultiSelect,
+                    )
+                }
+                if (state.loading && state.images.isEmpty()) {
+                    SkeletonGrid()
+                } else if (state.images.isEmpty()) {
+                    EmptyState(onImport = { launchPickImages(context) }, imeEnabled = imeEnabled)
+                } else {
+                    LibraryGrid(
+                        images = state.images,
+                        selectedIds = state.selectedIds,
+                        columns = settings.gridColumns,
+                        onImageTap = viewModel::onImageTap,
+                        onImageLongPress = viewModel::onImageLongPress,
+                        onReorder = viewModel::onReordered,
+                    )
+                }
+            }
+            // Preview drawer: drag-driven continuous progress between the collapsed bar and
+            // the expanded panel (guide §3: MotionScheme.standard, no overshoot).
+            PreviewSheet(
+                source = viewModel.previewSource,
+                tags = state.tags,
+                gridColumns = settings.gridColumns,
+                expanded = previewExpanded,
+                onExpandedChange = { expanded -> if (expanded) expandPreview() else collapsePreview() },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+    }
+
+    editingId?.let { id ->
+        val row = state.images.find { it.image.id == id }
+        if (row != null) {
+            ImageEditorSheet(
+                mode = ImageEditorMode.INFO,
+                previewUri = LocalLibrarySource.fileUri(row.image.id),
+                initialName = row.image.name,
+                existingTags = state.tags,
+                initialTags = row.tags.toSet(),
+                onConfirm = { name, tags ->
+                    viewModel.saveEdit(id, name, tags)
+                    viewModel.clearEditing()
+                },
+                onDelete = {
+                    viewModel.deleteImage(id)
+                    viewModel.clearEditing()
+                },
+                onDismiss = viewModel::clearEditing,
+            )
+        } else {
+            // image deleted while sheet open
+            viewModel.clearEditing()
+        }
+    }
+}
+
+@Composable
+private fun SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
+    var text by rememberSaveable { mutableStateOf(query) }
+    LaunchedEffect(text) {
+        delay(SEARCH_DEBOUNCE_MS)
+        onQueryChange(text)
+    }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp)
+                .semantics { testTag = "search-field" },
+        label = { Text(stringResource(R.string.search_hint)) },
+        singleLine = true,
+        trailingIcon = {
+            if (text.isNotEmpty()) {
+                IconButton(onClick = { text = "" }) {
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.clear_search),
+                    )
+                }
+            }
+        },
+    )
+}
+
+@Composable
+@Suppress("LongMethod") // Compose grid: single scrollable surface
+private fun LibraryGrid(
+    images: List<ImageEntityWithTags>,
+    selectedIds: Set<Long>,
+    columns: Int,
+    onImageTap: (Long) -> Unit,
+    onImageLongPress: (Long) -> Unit,
+    onReorder: (Int, Int) -> Unit,
+) {
+    val gridState = rememberLazyGridState()
+    val reorderState =
+        rememberReorderableLazyGridState(gridState) { from, to ->
+            onReorder(from.index, to.index)
+        }
+    LazyVerticalGrid(
+        // Fixed user column count (feature A) — the same value the IME grid renders.
+        columns = GridCells.Fixed(columns),
+        contentPadding = PaddingValues(8.dp),
+        state = gridState,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        itemsIndexed(images, key = { _, row -> row.image.id }) { _, row ->
+            ReorderableItem(reorderState, row.image.id) {
+                // Outer Box carries NO semantics: a clickable/semantics node here would merge
+                // descendant semantics, swallowing the handle's testTag. Clickable + cell
+                // semantics live on the image; the handle is a sibling node.
+                Box(modifier = Modifier.aspectRatio(1f)) {
+                    AsyncImage(
+                        model = LocalLibrarySource.fileUri(row.image.id),
+                        contentDescription = null,
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(2.dp)
+                                // Feature B: rounded image corners, same token as the IME grid.
+                                .clip(MaterialTheme.shapes.small)
+                                .combinedClickable(
+                                    onClick = { onImageTap(row.image.id) },
+                                    onLongClick = { onImageLongPress(row.image.id) },
+                                ).semantics {
+                                    testTag = "image-cell"
+                                    contentDescription = row.image.name
+                                },
+                    )
+                    Box(
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(20.dp)
+                                .draggableHandle()
+                                .semantics { testTag = "drag-handle" },
+                    )
+                    // Guide §5: selection carries a non-color signal — a check badge per cell.
+                    if (row.image.id in selectedIds) {
+                        val selectedLabel = stringResource(R.string.cell_selected)
+                        Box(
+                            modifier =
+                                Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(6.dp)
+                                    .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                    .semantics {
+                                        testTag = "cell-selected"
+                                        contentDescription = selectedLabel
+                                    },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier =
+                                    Modifier
+                                        .padding(4.dp)
+                                        .size(16.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyState(
+    onImport: () -> Unit,
+    imeEnabled: Boolean,
+) {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.empty_library_hero),
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(bottom = 16.dp),
+        )
+        Button(
+            onClick = {
+                val intent = keyboardSettingsIntent()
+                val sink = LibraryScreenHooks.intentSink
+                if (sink != null) sink(intent) else context.startActivity(intent)
+            },
+            // Already-enabled convention (SettingsScreen keyboard row): the CTA is disabled
+            // once the IME is enabled, mirroring the banner's disappearance.
+            enabled = !imeEnabled,
+        ) {
+            Text(stringResource(R.string.enable_keyboard))
+        }
+        Button(
+            onClick = onImport,
+            modifier = Modifier.padding(top = 8.dp),
+        ) {
+            Text(stringResource(R.string.import_images))
+        }
+    }
+}
+
+internal const val SEARCH_DEBOUNCE_MS = 300L
+
+/** Cadence of the live IME-status poll behind the enable-keyboard banner. */
+internal const val IME_STATUS_POLL_INTERVAL_MS = 500L
+
+private fun readImeStatus(context: Context): Boolean =
+    LibraryScreenHooks.imeEnabledOverride ?: context.isReactumImeEnabled()
+
+/**
+ * Live IME status for the enable-keyboard banner. Enabling an IME is a privileged system
+ * action with no observable signal back into the app, so while the banner is shown the
+ * status source is polled (the override hook wins when set, for deterministic tests).
+ * The poll stops as soon as the status flips to enabled — a hidden banner never spins it.
+ */
+@Composable
+private fun liveImeEnabled(context: Context): Boolean {
+    val override = LibraryScreenHooks.imeEnabledOverride
+    var enabled by remember(override) { mutableStateOf(override ?: context.isReactumImeEnabled()) }
+    LaunchedEffect(enabled) {
+        if (enabled) return@LaunchedEffect
+        while (true) {
+            delay(IME_STATUS_POLL_INTERVAL_MS)
+            LibraryScreenHooks.imeStatusPollTicks++
+            if (readImeStatus(context)) {
+                enabled = true
+                break
+            }
+        }
+    }
+    return enabled
+}
+
+private const val IMAGE_MIME = "image/*"
+
+private fun launchPickImages(context: android.content.Context) {
+    // ACTION_PICK_IMAGES needs API 33+ (minSdk is 31) — older devices fall back to the document picker.
+    val intent =
+        if (Build.VERSION.SDK_INT >= 33) {
+            Intent(MediaStore.ACTION_PICK_IMAGES).apply {
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(IMAGE_MIME))
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            }
+        } else {
+            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                setType(IMAGE_MIME)
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            }
+        }
+    val sink = LibraryScreenHooks.intentSink
+    if (sink != null) sink(intent) else context.startActivity(intent)
+}

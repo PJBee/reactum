@@ -5,7 +5,7 @@
     <application>
         <!-- The merged IME service would hijack the test APK's launcher intent resolution. -->
         <service
-            android:name="app.reactum.keyboard.ReactumKeyboardService"
+            android:name="app.pjb.reactum.keyboard.ReactumKeyboardService"
             tools:node="remove" />
     </application>
 </manifest>

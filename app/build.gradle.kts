@@ -15,7 +15,7 @@ val keystoreProperties =
     }
 
 android {
-    namespace = "app.reactum"
+    namespace = "app.pjb.reactum"
     compileSdk = 37
     compileSdkMinor = 1
 

@@ -1,0 +1,34 @@
+package app.pjb.reactum.di
+
+import androidx.room.Room
+import app.pjb.reactum.data.ImageStorage
+import app.pjb.reactum.data.LibraryRepository
+import app.pjb.reactum.data.db.LibraryDatabase
+import app.pjb.reactum.data.import.ImageImporter
+import app.pjb.reactum.data.prefs.SettingsRepository
+import app.pjb.reactum.data.prefs.settingsDataStore
+import app.pjb.reactum.data.source.LocalLibrarySource
+import org.koin.dsl.module
+
+val dbModule =
+    module {
+        single {
+            Room.databaseBuilder(get(), LibraryDatabase::class.java, "reactum.db").build()
+        }
+        single { get<LibraryDatabase>().imageDao() }
+        single { get<LibraryDatabase>().tagDao() }
+    }
+
+val repoModule =
+    module {
+        single { ImageStorage(get()) }
+        single { LibraryRepository(get(), get(), get(), get()) }
+        single { LocalLibrarySource(get()) }
+        single { SettingsRepository(get<android.content.Context>().settingsDataStore) }
+        single { ImageImporter(get()) }
+    }
+
+val vmModule =
+    module {
+        // koin-android 4.2.2 ships no viewModel DSL; ViewModels are constructed in screens via remember + get().
+    }

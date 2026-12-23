@@ -1,0 +1,332 @@
+package app.pjb.reactum.ui.preview
+
+import android.content.Context
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
+import app.pjb.reactum.MainActivity
+import app.pjb.reactum.UiTestFixtures
+import app.pjb.reactum.data.db.LibraryDatabase
+import app.pjb.reactum.data.prefs.DEFAULT_GRID_COLUMNS
+import app.pjb.reactum.data.prefs.SettingsRepository
+import app.pjb.reactum.data.prefs.settingsDataStore
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import kotlin.math.abs
+
+@RunWith(AndroidJUnit4::class)
+class PreviewPanelTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+
+    // App's real DB file (ShareReceiveTest pattern): preview reads through the app Koin graph.
+    private val db: LibraryDatabase by lazy {
+        Room.databaseBuilder(context, LibraryDatabase::class.java, "reactum.db").build()
+    }
+
+    @Before
+    fun setUp() {
+        UiTestFixtures.ensureReady()
+        runBlocking {
+            SettingsRepository(context.settingsDataStore).setPreviewExpanded(false)
+        }
+    }
+
+    @After
+    fun tearDown() {
+        runBlocking {
+            val settings = SettingsRepository(context.settingsDataStore)
+            settings.setPreviewExpanded(false)
+            settings.setGridColumns(DEFAULT_GRID_COLUMNS)
+        }
+    }
+
+    private fun collapseIfOpen() {
+        runBlocking {
+            SettingsRepository(context.settingsDataStore).setPreviewExpanded(false)
+        }
+        rule.mainClock.advanceTimeBy(500)
+        rule.waitForIdle()
+    }
+
+    /** Tap the handle to expand; settle the sheet spring and assert the panel. */
+    private fun expandViaTap() {
+        rule.onNode(hasTestTag("handle-bar-expand")).performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        awaitNode(hasTestTag("preview-panel"))
+    }
+
+    private fun dragPx(dp: Int): Float = dp * context.resources.displayMetrics.density
+
+    /** Polls (real time) until [matcher] has a node: Room/DataStore flows emit off the
+     *  compose clock, so advanceTimeBy alone does not guarantee they landed. */
+    private fun awaitNode(
+        matcher: SemanticsMatcher,
+        timeoutMs: Long = 3_000,
+    ) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        do {
+            if (rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()) return
+            Thread.sleep(50)
+        } while (System.currentTimeMillis() < deadline)
+        throw AssertionError("Node never appeared: ${matcher.description}")
+    }
+
+    /** Polls until [matcher] has no node (the repo flow that drives collapse is off-clock). */
+    private fun awaitGone(
+        matcher: SemanticsMatcher,
+        timeoutMs: Long = 3_000,
+    ) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        do {
+            if (rule.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()) return
+            Thread.sleep(50)
+        } while (System.currentTimeMillis() < deadline)
+        throw AssertionError("Node never disappeared: ${matcher.description}")
+    }
+
+    /** Preview grid tiles only: [Role.Image] is set by the shared :keyboard-ui panel, not the
+     *  library grid behind it, so this matcher never matches the background screen. */
+    private val previewTileMatcher =
+        SemanticsMatcher("preview tile") { node ->
+            runCatching { node.config[SemanticsProperties.Role] == Role.Image }.getOrDefault(false)
+        }
+
+    /** Preview tile whose content description is [name] (Role.Image scopes it to the preview). */
+    private fun previewTileWithName(name: String) =
+        SemanticsMatcher("preview tile $name") { node ->
+            runCatching {
+                node.config[SemanticsProperties.Role] == Role.Image &&
+                    node.config
+                        .getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
+                        .firstOrNull() == name
+            }.getOrDefault(false)
+        }
+
+    /** Clicks the "Meme" chip inside the preview panel (the library filter bar repeats the tag). */
+    private fun clickPreviewMemeChip() {
+        val panel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
+        val chipList = rule.onAllNodes(hasTestTag("tag-chip-Meme"))
+        val chips = chipList.fetchSemanticsNodes()
+        val inPanel =
+            chips.indexOfFirst {
+                it.boundsInRoot.top >= panel.top && it.boundsInRoot.bottom <= panel.bottom
+            }
+        val idx =
+            if (inPanel >= 0) {
+                inPanel
+            } else {
+                chips.indices.maxByOrNull { chips[it].boundsInRoot.top }!!
+            }
+        chipList[idx].performClick()
+    }
+
+    @Test
+    fun handleBarVisibleWhenCollapsed() {
+        collapseIfOpen()
+        rule.onNode(hasTestTag("handle-bar")).assertExists()
+        assertTrue(runCatching { rule.onNode(hasTestTag("preview-panel")).assertExists() }.isFailure)
+    }
+
+    @Test
+    fun tapExpandsPanelRenderingLibraryImages() {
+        collapseIfOpen()
+        UiTestFixtures.seedImage(db, "alpha.png", 1)
+        UiTestFixtures.seedImage(db, "beta.png", 2)
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("handle-bar-expand")).performClick()
+        rule.onNode(hasTestTag("preview-panel")).assertExists()
+        rule.onNodeWithContentDescription("alpha.png").assertExists()
+        rule.onNodeWithContentDescription("beta.png").assertExists()
+        // Guide §7: disabled preview shows the centered message.
+        rule.onNodeWithText(rule.activity.getString(app.pjb.reactum.R.string.preview_disabled)).assertExists()
+    }
+
+    @Test
+    fun backCollapsesPanelBeforeExitingScreen() {
+        collapseIfOpen()
+        rule.onNode(hasTestTag("handle-bar-expand")).performClick()
+        rule.onNode(hasTestTag("preview-panel")).assertExists()
+        device.pressBack()
+        rule.waitForIdle()
+        assertTrue(runCatching { rule.onNode(hasTestTag("preview-panel")).assertExists() }.isFailure)
+        rule.onNode(hasTestTag("handle-bar")).assertExists()
+    }
+
+    @Test
+    fun expandedStateSurvivesActivityRecreation() {
+        collapseIfOpen()
+        rule.onNode(hasTestTag("handle-bar-expand")).performClick()
+        rule.onNode(hasTestTag("preview-panel")).assertExists()
+        rule.activityRule.scenario.recreate()
+        rule.onNode(hasTestTag("preview-panel")).assertExists()
+    }
+
+    /** Drag the handle up past half: the panel expands (drag mechanics, spec §9). */
+    @Test
+    fun dragUpExpandsPanel() {
+        collapseIfOpen()
+        rule.onNode(hasTestTag("handle-bar-expand")).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, -dragPx(200)))
+            up()
+        }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("preview-panel")).assertExists()
+    }
+
+    /** Drag the handle down while expanded: the panel collapses. */
+    @Test
+    fun dragDownCollapsesPanel() {
+        collapseIfOpen()
+        expandViaTap()
+        rule.onNode(hasTestTag("handle-bar-expand")).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, dragPx(200)))
+            up()
+        }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        awaitGone(hasTestTag("preview-panel"))
+        rule.onNode(hasTestTag("handle-bar")).assertExists()
+    }
+
+    /**
+     * Drag travel maps 1:1 to sheet progress (272dp range: strip 28dp → panel 300dp, minus
+     * the gesture slop), so the settle boundary sits near half the travel: a release below
+     * it collapses and above it expands. The compose test harness settles the settle-spring
+     * on every semantics read, so mid-drag bounds cannot be sampled; true mid-drag
+     * following is verified on device (tmp/drawer-preview mid-drag screenshots).
+     */
+    @Test
+    fun dragTravelMapsOneToOneToSheetProgress() {
+        collapseIfOpen()
+        dragAndSettle(-dragPx(140))
+        awaitGone(hasTestTag("preview-panel"))
+        dragAndSettle(-dragPx(150))
+        rule.onNode(hasTestTag("preview-panel")).assertExists()
+    }
+
+    /** Drag the handle [dp] px-travel and let the settle spring finish. */
+    private fun dragAndSettle(dp: Float) {
+        rule.onNode(hasTestTag("handle-bar-expand")).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, dp))
+            up()
+        }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+    }
+
+    /** Slow release past half: the sheet snaps to the expanded panel at full height. */
+    @Test
+    fun slowReleasePastHalfSnapsExpanded() {
+        collapseIfOpen()
+        UiTestFixtures.seedImage(db, "tagged.png", 1, tags = listOf("Meme"))
+        rule.onNode(hasTestTag("handle-bar-expand")).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, -dragPx(170)))
+            up()
+        }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        val panel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
+        assertTrue(abs(panel.height - dragPx(300)) <= 2f)
+        // Shared :keyboard-ui panel: the tag chip row renders inside the opened sheet
+        // (the library filter bar repeats the tag, so pick the chip inside the panel bounds).
+        val chips = rule.onAllNodes(hasTestTag("tag-chip-Meme")).fetchSemanticsNodes()
+        val chipInPanel =
+            chips.any { it.boundsInRoot.top >= panel.top && it.boundsInRoot.bottom <= panel.bottom }
+        assertTrue(chipInPanel)
+    }
+
+    /** Slow release below half from expanded: the sheet snaps back to the collapsed strip. */
+    @Test
+    fun slowReleaseBelowHalfSnapsCollapsed() {
+        collapseIfOpen()
+        expandViaTap()
+        rule.onNode(hasTestTag("handle-bar-expand")).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, dragPx(170)))
+            up()
+        }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        awaitGone(hasTestTag("preview-panel"))
+        rule.onNode(hasTestTag("handle-bar")).assertExists()
+    }
+
+    /** Tap toggles as fallback: a second tap collapses the expanded panel. */
+    @Test
+    fun tapTogglesPanelCollapsedWhenExpanded() {
+        collapseIfOpen()
+        expandViaTap()
+        rule.onNode(hasTestTag("handle-bar-expand")).performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        awaitGone(hasTestTag("preview-panel"))
+        rule.onNode(hasTestTag("handle-bar")).assertExists()
+    }
+
+    /** Chips are interactive in the preview: selecting "Meme" filters the grid locally.
+     *  Seeds through the real DB file (the proven tapExpandsPanel pattern) so the assertions do
+     *  not depend on the once-per-process demo seeding reaching the preview's DB under split runs. */
+    @Test
+    fun chipSelectionFiltersPreviewGrid() {
+        collapseIfOpen()
+        UiTestFixtures.seedImage(db, "chipA.png", 1, tags = listOf("Meme"))
+        UiTestFixtures.seedImage(db, "chipB.png", 2)
+        expandViaTap()
+        // chipA loads in the unfiltered preview (produceState query is async).
+        awaitNode(previewTileWithName("chipA.png"))
+        clickPreviewMemeChip()
+        rule.waitForIdle()
+        // chipA carries the Meme tag (stays); chipB is untagged (filters out).
+        awaitNode(previewTileWithName("chipA.png"))
+        awaitGone(previewTileWithName("chipB.png"))
+    }
+
+    /** Feature A: the preview grid honors the shared column-count setting (fixed columns). */
+    @Test
+    fun gridColumnsSettingRespectedInPreview() {
+        collapseIfOpen()
+        runBlocking { SettingsRepository(context.settingsDataStore).setGridColumns(2) }
+        repeat(6) { UiTestFixtures.seedImage(db, "col$it.png", it + 1) }
+        expandViaTap()
+        // Poll: the grid loads async and the column setting lands via DataStore. Once >=2 tiles
+        // are composed, the first row must hold exactly 2 cells (fixed 2-column grid).
+        val deadline = System.currentTimeMillis() + 5_000
+        var firstRowCount = -1
+        do {
+            val tops = rule.onAllNodes(previewTileMatcher).fetchSemanticsNodes().map { it.boundsInRoot.top }
+            if (tops.size >= 2) {
+                firstRowCount = tops.count { it == tops.min() }
+                if (firstRowCount == 2) break
+            }
+            Thread.sleep(50)
+        } while (System.currentTimeMillis() < deadline)
+        assertEquals(2, firstRowCount)
+    }
+}

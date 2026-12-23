@@ -7,7 +7,7 @@
 
     <!-- Package visibility: the IME-enabled check (library banner + settings row) must see the keyboard package. -->
     <queries>
-        <package android:name="app.reactum.keyboard" />
+        <package android:name="app.pjb.reactum.keyboard" />
     </queries>
 
     <application
@@ -42,7 +42,7 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="app.reactum.filesystem"
+            android:authorities="app.pjb.reactum.filesystem"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
