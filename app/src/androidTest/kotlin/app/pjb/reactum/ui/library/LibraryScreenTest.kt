@@ -196,7 +196,12 @@ class LibraryScreenTest {
         val shownTicks = LibraryScreenHooks.imeStatusPollTicks
         rule.mainClock.advanceTimeBy(IME_STATUS_POLL_INTERVAL_MS * 3)
         rule.waitForIdle()
-        assertTrue(shownTicks < LibraryScreenHooks.imeStatusPollTicks)
+        // A poll that ticks once then dies must fail: require >= 2 ticks across 3 intervals.
+        val tickDelta = LibraryScreenHooks.imeStatusPollTicks - shownTicks
+        assertTrue(
+            "poll must keep ticking while the banner is shown (delta=$tickDelta over 3 intervals)",
+            tickDelta >= 2,
+        )
     }
 
     /** Single tap opens the unified info sheet (Task 2.6); long-press stays multi-select. */
@@ -284,7 +289,7 @@ class LibraryScreenTest {
         rule.onNode(hasTestTag("confirm-delete")).performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(pollRowsEmpty(a))
         rule.waitForIdle()
-        assertTrue(runCatching { rule.onNode(hasTestTag("selection-count")).assertIsDisplayed() }.isFailure)
+        rule.onNode(hasTestTag("selection-count")).assertDoesNotExist()
     }
 
     @Test

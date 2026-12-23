@@ -80,10 +80,6 @@ class TagManagerTest {
         assertTrue(runBlocking { db.tagDao().tagsForImage(id).first() }.isEmpty())
         rule.onNodeWithContentDescription("Back").performClick()
         rule.waitForIdle()
-        rule.onNode(hasTestTag("tag-chip-pets")).assertNotPresent()
-    }
-
-    private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertNotPresent() {
-        assertTrue(runCatching { assertExists() }.isFailure)
+        rule.onNode(hasTestTag("tag-chip-pets")).assertDoesNotExist()
     }
 }

@@ -2,7 +2,10 @@ package app.pjb.reactum.ui.import
 
 import android.content.Context
 import android.content.Intent
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsetsController
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -30,6 +33,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.util.Base64
+
+/** Bound for idling-driven single-launch observation (no relaunch, no sleep polling). */
+private const val OBSERVE_TIMEOUT_MS = 3_000L
 
 @RunWith(AndroidJUnit4::class)
 class ShareReceiveTest {
@@ -82,12 +88,15 @@ class ShareReceiveTest {
         runBlocking {
             SettingsRepository(context.settingsDataStore).setShareInMode(ShareInMode.QUICK)
         }
-        ActivityScenario.launch<ShareReceiveActivity>(shareIntent())
-        val name = pollName()
-        assertTrue(
-            "expected a date-formatted name, got $name",
-            name?.matches(Regex("""\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}""")) == true,
-        )
+        // Keep the scenario open until the import lands: the activity imports (and finishes
+        // itself) inside its lifecycleScope, which is cancelled on destroy.
+        ActivityScenario.launch<ShareReceiveActivity>(shareIntent()).use {
+            val name = pollName()
+            assertTrue(
+                "expected a date-formatted name, got $name",
+                name?.matches(Regex("""\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}""")) == true,
+            )
+        }
         clearLibrary()
     }
 
@@ -98,17 +107,21 @@ class ShareReceiveTest {
         runBlocking {
             SettingsRepository(context.settingsDataStore).setShareInMode(ShareInMode.REVIEW)
         }
-        ActivityScenario.launch<ShareReceiveActivity>(shareIntent())
-        Thread.sleep(500) // let any (incorrect) import land
-        val count =
-            runBlocking {
-                db
-                    .imageDao()
-                    .observeAll()
-                    .first()
-                    .size
-            }
-        assertEquals(0, count)
+        ActivityScenario.launch<ShareReceiveActivity>(shareIntent()).use { scenario ->
+            // Deterministic anchor: the review sheet composes asynchronously (settings.first()
+            // → setContent). Wait for it to render — a QUICK-mode regression finishes without
+            // ever composing, failing here instead of passing on a silent sleep.
+            assertTrue("REVIEW mode never rendered the review sheet", waitForReviewSheet(scenario))
+            val count =
+                runBlocking {
+                    db
+                        .imageDao()
+                        .observeAll()
+                        .first()
+                        .size
+                }
+            assertEquals(0, count)
+        }
         clearLibrary()
     }
 
@@ -142,10 +155,10 @@ class ShareReceiveTest {
             repo.setShareInMode(ShareInMode.REVIEW)
             repo.setTheme(ThemeMode.DARK)
         }
-        val darkFlag = pollSystemUiLightFlag(expectLight = false)
+        val darkFlag = observeSystemUiLightFlag(expectLight = false)
         assertTrue("dark theme must clear LIGHT_STATUS_BARS, got $darkFlag", !darkFlag)
         runBlocking { repo.setTheme(ThemeMode.LIGHT) }
-        val lightFlag = pollSystemUiLightFlag(expectLight = true)
+        val lightFlag = observeSystemUiLightFlag(expectLight = true)
         assertTrue("light theme must set LIGHT_STATUS_BARS, got $lightFlag", lightFlag)
         runBlocking { repo.setTheme(ThemeMode.SYSTEM) }
         clearLibrary()
@@ -153,23 +166,45 @@ class ShareReceiveTest {
 
     /**
      * Dark UI → light glyphs → APPEARANCE_LIGHT_STATUS_BARS cleared (Theme.kt SideEffect).
-     * Read via WindowInsetsController: decorView.systemUiVisibility is a deprecated stub on API 36.
+     * Single launch, observed in place: the themed flag lands in a SideEffect after the async
+     * setContent, so the read settles as soon as the main-thread queue drains (idling-driven
+     * bounded wait — no relaunch storm, no sleep polling).
+     * decorView.systemUiVisibility is a deprecated stub on API 36 — read WindowInsetsController.
      */
-    private fun pollSystemUiLightFlag(expectLight: Boolean): Boolean {
-        var seen = !expectLight
-        repeat(30) {
-            ActivityScenario.launch<ShareReceiveActivity>(shareIntent()).use { scenario ->
+    private fun observeSystemUiLightFlag(expectLight: Boolean): Boolean {
+        var light = false
+        ActivityScenario.launch<ShareReceiveActivity>(shareIntent()).use { scenario ->
+            val deadline = System.currentTimeMillis() + OBSERVE_TIMEOUT_MS
+            do {
                 scenario.onActivity { act ->
                     val appearance = act.window.insetsController?.systemBarsAppearance ?: 0
-                    val light = appearance and WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS != 0
-                    if (light == expectLight) seen = light
+                    light = appearance and WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS != 0
                 }
-            }
-            if (seen == expectLight) return seen
-            Thread.sleep(100)
+                if (light == expectLight) return light
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            } while (System.currentTimeMillis() < deadline)
         }
-        return seen
+        return light
     }
+
+    /** Bounded idling-driven wait for the review sheet's ComposeView to render (REVIEW path). */
+    private fun waitForReviewSheet(scenario: ActivityScenario<ShareReceiveActivity>): Boolean {
+        val deadline = System.currentTimeMillis() + OBSERVE_TIMEOUT_MS
+        do {
+            var rendered = false
+            scenario.onActivity { act -> rendered = hasComposeView(act.window.decorView) }
+            if (rendered) return true
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        } while (System.currentTimeMillis() < deadline)
+        return false
+    }
+
+    private fun hasComposeView(view: View): Boolean =
+        when (view) {
+            is ComposeView -> true
+            is ViewGroup -> (0 until view.childCount).any { hasComposeView(view.getChildAt(it)) }
+            else -> false
+        }
 
     private fun pollName(): String? {
         repeat(50) {

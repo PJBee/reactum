@@ -17,7 +17,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -58,7 +57,7 @@ class ImageEditorSheetTest {
         rule.onNodeWithText("sunset.png").assertExists()
         rule.onNode(hasTestTag("edit-tag-chip-pets")).assertExists()
         // Edit-mode-only fields are absent until the morph.
-        assertTrue(runCatching { rule.onNode(hasTestTag("edit-name")).assertExists() }.isFailure)
+        rule.onNode(hasTestTag("edit-name")).assertDoesNotExist()
     }
 
     @Test

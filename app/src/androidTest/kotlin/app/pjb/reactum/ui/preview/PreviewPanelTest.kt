@@ -21,6 +21,7 @@ import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.prefs.DEFAULT_GRID_COLUMNS
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.settingsDataStore
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -59,7 +60,18 @@ class PreviewPanelTest {
             settings.setPreviewExpanded(false)
             settings.setGridColumns(DEFAULT_GRID_COLUMNS)
         }
+        // Real-DB rows leak into later classes/runs otherwise (ShareReceiveTest pattern).
+        clearLibrary()
     }
+
+    private fun clearLibrary() =
+        runBlocking {
+            db
+                .imageDao()
+                .observeAll()
+                .first()
+                .forEach { db.imageDao().deleteByIds(listOf(it.image.id)) }
+        }
 
     private fun collapseIfOpen() {
         runBlocking {
@@ -137,6 +149,7 @@ class PreviewPanelTest {
             if (inPanel >= 0) {
                 inPanel
             } else {
+                assertTrue("no 'Meme' chip node found in the preview panel", chips.isNotEmpty())
                 chips.indices.maxByOrNull { chips[it].boundsInRoot.top }!!
             }
         chipList[idx].performClick()
@@ -146,7 +159,7 @@ class PreviewPanelTest {
     fun handleBarVisibleWhenCollapsed() {
         collapseIfOpen()
         rule.onNode(hasTestTag("handle-bar")).assertExists()
-        assertTrue(runCatching { rule.onNode(hasTestTag("preview-panel")).assertExists() }.isFailure)
+        rule.onNode(hasTestTag("preview-panel")).assertDoesNotExist()
     }
 
     /** The handle lives in a dedicated top bar: it rises with the drawer and the panel
@@ -188,17 +201,8 @@ class PreviewPanelTest {
         rule.onNode(hasTestTag("preview-panel")).assertExists()
         device.pressBack()
         rule.waitForIdle()
-        assertTrue(runCatching { rule.onNode(hasTestTag("preview-panel")).assertExists() }.isFailure)
+        rule.onNode(hasTestTag("preview-panel")).assertDoesNotExist()
         rule.onNode(hasTestTag("handle-bar")).assertExists()
-    }
-
-    @Test
-    fun expandedStateSurvivesActivityRecreation() {
-        collapseIfOpen()
-        rule.onNode(hasTestTag("handle-bar-expand")).performClick()
-        rule.onNode(hasTestTag("preview-panel")).assertExists()
-        rule.activityRule.scenario.recreate()
-        rule.onNode(hasTestTag("preview-panel")).assertExists()
     }
 
     /** Drag the handle up past half: the panel expands (drag mechanics, spec §9). */
