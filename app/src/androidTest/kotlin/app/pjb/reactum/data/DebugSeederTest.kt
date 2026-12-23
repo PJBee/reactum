@@ -2,6 +2,8 @@ package app.pjb.reactum.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.pjb.reactum.UiTestFixtures
+import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.seed.DebugSeeder
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -20,13 +22,7 @@ class DebugSeederTest {
         runBlocking {
             val repo = GlobalContext.get().get<LibraryRepository>()
             // Self-hygiene: earlier runs leave the seeded rows behind (idempotent seeder).
-            val assetNames = context.assets.list(DebugSeeder.DIR)?.toSet() ?: emptySet()
-            val stale =
-                repo
-                    .observeLibrary()
-                    .first()
-                    .filter { it.image.name in assetNames || it.image.name in DebugSeeder.displayNames }
-                    .map { it.image.id }
+            val stale = demoIds(repo)
             if (stale.isNotEmpty()) repo.delete(stale)
             val seeded = DebugSeeder.seed(context, repo)
             assertTrue("expected >= 10 seeded rows, got $seeded", seeded >= 10)

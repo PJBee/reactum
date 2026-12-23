@@ -30,6 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
@@ -81,7 +82,7 @@ import java.text.NumberFormat
  */
 @Composable
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-@Suppress("LongMethod") // Compose surface: cohesive settings form by design
+@Suppress("LongMethod", "CyclomaticComplexMethod") // Compose surface: cohesive settings form by design
 fun SettingsScreen(onBack: () -> Unit) {
     val activity = checkNotNull(LocalActivity.current)
     val koin = activity.getKoin()
@@ -270,29 +271,39 @@ fun SettingsScreen(onBack: () -> Unit) {
 
             if (BuildConfig.DEBUG) {
                 SectionHeader(stringResource(R.string.developer_title))
-                // Action row per spec §3: headline left, trailing TextButton.
+                // Switch row: ON seeds the demo images + tags (idempotent seeder),
+                // OFF removes exactly them; the persisted flag drives the action so a
+                // crash between write and seed self-heals on the next launch.
                 SettingsRow {
-                    RowText(headline = stringResource(R.string.seed_demo))
-                    TextButton(
-                        onClick = {
+                    RowText(
+                        headline = stringResource(R.string.seed_demo),
+                        supporting = stringResource(R.string.seed_demo_supporting),
+                    )
+                    Switch(
+                        checked = settings.seededImages,
+                        onCheckedChange = { enabled ->
+                            viewModel.setSeedDemo(enabled)
                             seedScope.launch {
+                                val repository = koin.get<LibraryRepository>()
                                 val count =
-                                    DebugSeeder.seed(
-                                        activity,
-                                        koin.get<LibraryRepository>(),
-                                    )
+                                    if (enabled) {
+                                        DebugSeeder.seed(activity, repository)
+                                    } else {
+                                        DebugSeeder.remove(activity, repository)
+                                    }
                                 snackbarHostState.showSnackbar(
-                                    activity.getString(R.string.seed_demo_result, count),
+                                    activity.getString(
+                                        if (enabled) R.string.seed_demo_result else R.string.seed_demo_removed,
+                                        count,
+                                    ),
                                 )
                             }
                         },
                         modifier =
-                            Modifier
-                                .minimumInteractiveComponentSize()
-                                .semantics { testTag = "seed-demo" },
-                    ) {
-                        Text(stringResource(R.string.seed_demo_action))
-                    }
+                            Modifier.semantics {
+                                testTag = "seed-demo-switch"
+                            },
+                    )
                 }
             }
 

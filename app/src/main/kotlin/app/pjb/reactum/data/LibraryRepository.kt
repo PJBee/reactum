@@ -95,6 +95,9 @@ class LibraryRepository(
 
     suspend fun deleteTag(id: Long) = tagDao.delete(id)
 
+    /** Deletes the named tags (junctions included); no-op on an empty name list. */
+    suspend fun deleteTagsByName(names: List<String>) = tagDao.deleteByName(names)
+
     suspend fun getById(id: Long): ImageEntity? = imageDao.getById(id)
 
     suspend fun tagsForImage(id: Long): Flow<List<String>> = tagDao.tagsForImage(id)

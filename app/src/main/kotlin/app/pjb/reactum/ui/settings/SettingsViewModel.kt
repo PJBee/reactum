@@ -28,4 +28,6 @@ class SettingsViewModel(
     fun setShareInMode(mode: ShareInMode) = viewModelScope.launch { repository.setShareInMode(mode) }
 
     fun setGridColumns(columns: Int) = viewModelScope.launch { repository.setGridColumns(columns) }
+
+    fun setSeedDemo(seeded: Boolean) = viewModelScope.launch { repository.setSeededImages(seeded) }
 }

@@ -43,8 +43,9 @@
     <string name="about_github_url" translatable="false">https://github.com/PJBee/reactum</string>
     <string name="preview_keyboard">Preview keyboard</string>
     <string name="seed_demo">Seed demo images</string>
-    <string name="seed_demo_action">Seed</string>
+    <string name="seed_demo_supporting">Show the demo images and tags in the library</string>
     <string name="seed_demo_result">Seeded %1$d images</string>
+    <string name="seed_demo_removed">Removed %1$d demo images</string>
     <plurals name="delete_confirm_bulk">
         <item quantity="one">Delete %1$d image?</item>
         <item quantity="other">Delete %1$d images?</item>

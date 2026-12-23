@@ -29,6 +29,7 @@ data class AppSettings(
     val shareInMode: ShareInMode = ShareInMode.QUICK,
     val previewExpanded: Boolean = false,
     val gridColumns: Int = DEFAULT_GRID_COLUMNS,
+    val seededImages: Boolean = false,
 )
 
 class SettingsRepository(
@@ -41,6 +42,7 @@ class SettingsRepository(
                 shareInMode = prefs[KEY_SHARE_IN_MODE].toEnumOrNull<ShareInMode>() ?: ShareInMode.QUICK,
                 previewExpanded = prefs[KEY_PREVIEW_EXPANDED] ?: false,
                 gridColumns = prefs[KEY_GRID_COLUMNS]?.takeIf { it in GRID_COLUMN_OPTIONS } ?: DEFAULT_GRID_COLUMNS,
+                seededImages = prefs[KEY_SEEDED_IMAGES] ?: false,
             )
         }
 
@@ -64,11 +66,16 @@ class SettingsRepository(
         dataStore.edit { it[KEY_GRID_COLUMNS] = bounded }
     }
 
+    suspend fun setSeededImages(seeded: Boolean) {
+        dataStore.edit { it[KEY_SEEDED_IMAGES] = seeded }
+    }
+
     private companion object {
         val KEY_THEME = stringPreferencesKey("theme")
         val KEY_SHARE_IN_MODE = stringPreferencesKey("shareInMode")
         val KEY_PREVIEW_EXPANDED = booleanPreferencesKey("previewExpanded")
         val KEY_GRID_COLUMNS = intPreferencesKey("gridColumns")
+        val KEY_SEEDED_IMAGES = booleanPreferencesKey("seededImages")
     }
 }
 

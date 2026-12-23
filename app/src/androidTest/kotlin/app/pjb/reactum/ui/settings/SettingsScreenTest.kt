@@ -13,13 +13,16 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.pjb.reactum.MainActivity
 import app.pjb.reactum.UiTestFixtures
+import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.ShareInMode
 import app.pjb.reactum.data.prefs.ThemeMode
+import app.pjb.reactum.data.seed.DebugSeeder
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -31,6 +34,7 @@ class SettingsScreenTest {
     val rule = createAndroidComposeRule<MainActivity>()
 
     private lateinit var settingsRepository: SettingsRepository
+    private lateinit var libraryRepository: LibraryRepository
 
     @Before
     fun setUp() {
@@ -40,20 +44,77 @@ class SettingsScreenTest {
         settingsRepository =
             org.koin.core.context.GlobalContext
                 .get()
-                .get<SettingsRepository>()
+        settingsRepository = koin.get()
+        libraryRepository = koin.get()
+        // The switch is OFF by default: start from a clean library state.
+        runBlocking {
+            settingsRepository.setSeededImages(false)
+            DebugSeeder.remove(UiTestFixtures.context, libraryRepository)
+        }
         rule.activityRule.scenario.recreate()
     }
 
     @After
     fun tearDown() {
         UiTestFixtures.resetHooks()
+        // Self-hygiene: never leave demo rows or a stale flag for later classes.
+        runBlocking {
+            settingsRepository.setSeededImages(false)
+            DebugSeeder.remove(UiTestFixtures.context, libraryRepository)
+        }
         UiTestFixtures.restoreAppKoin()
     }
 
     @Test
-    fun seedDemoRowVisibleInDebugBuilds() {
+    fun seedDemoSwitchSeedsOnToggleAndRemovesOnToggleOff() {
         UiTestFixtures.openSettings(rule)
         rule.onNodeWithText("Seed demo images").assertExists()
+        // Fresh store: the switch starts OFF.
+        assertEquals(false, pollSeedDemo(false))
+        assertEquals(emptySet<String>(), demoNames())
+        // Toggle ON → the switch persists ON and the demo images + tags appear.
+        rule.onNode(hasTestTag("seed-demo-switch")).performClick()
+        rule.waitForIdle()
+        assertEquals(true, pollSeedDemo(true))
+        rule.waitUntil(timeoutMillis = 5_000) { demoNames().isNotEmpty() }
+        assertTrue(demoNames().containsAll(DebugSeeder.displayNames))
+        val doge =
+            runBlocking {
+                libraryRepository
+                    .observeLibrary()
+                    .first()
+                    .first { it.image.name == "Doge" }
+            }
+        assertEquals(true, doge.tags.containsAll(listOf("Meme", "Classic")))
+        // Toggle OFF → the switch persists OFF and exactly the demo rows are removed.
+        rule.onNode(hasTestTag("seed-demo-switch")).performClick()
+        rule.waitForIdle()
+        assertEquals(false, pollSeedDemo(false))
+        rule.waitUntil(timeoutMillis = 5_000) { demoNames().isEmpty() }
+    }
+
+    @Test
+    fun seedDemoStatePersistsAcrossRecreation() {
+        UiTestFixtures.openSettings(rule)
+        rule.onNode(hasTestTag("seed-demo-switch")).performClick()
+        rule.waitForIdle()
+        assertEquals(true, pollSeedDemo(true))
+        // Recreate: the switch must come back ON from the persisted flag.
+        rule.activityRule.scenario.recreate()
+        UiTestFixtures.openSettings(rule)
+        assertEquals(
+            ToggleableState.On,
+            rule
+                .onNode(hasTestTag("seed-demo-switch"))
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.ToggleableState],
+        )
+        // Clean up: leave the switch OFF and the demo rows gone for later classes.
+        runBlocking { libraryRepository.delete(demoIds()) }
+        runBlocking {
+            settingsRepository.setSeededImages(false)
+            DebugSeeder.remove(UiTestFixtures.context, libraryRepository)
+        }
     }
 
     @Test
@@ -187,4 +248,36 @@ class SettingsScreenTest {
         }
         return runBlocking { settingsRepository.settings.first().shareInMode }
     }
+
+    /** Polls the persisted seed-demo flag until it reaches [expected] (DataStore write is async). */
+    private fun pollSeedDemo(expected: Boolean): Boolean {
+        repeat(50) {
+            val value = runBlocking { settingsRepository.settings.first().seededImages }
+            if (value == expected) return value
+            rule.waitForIdle()
+            Thread.sleep(100)
+        }
+        return runBlocking { settingsRepository.settings.first().seededImages }
+    }
+
+    /** Current demo-image display names in the library (the seeder's manifest names). */
+    private fun demoNames(): Set<String> =
+        runBlocking {
+            libraryRepository
+                .observeLibrary()
+                .first()
+                .map { it.image.name }
+                .filter { it in DebugSeeder.displayNames }
+                .toSet()
+        }
+
+    /** Row ids of the demo images currently in the library. */
+    private fun demoIds(): List<Long> =
+        runBlocking {
+            libraryRepository
+                .observeLibrary()
+                .first()
+                .filter { it.image.name in DebugSeeder.displayNames }
+                .map { it.image.id }
+        }
 }

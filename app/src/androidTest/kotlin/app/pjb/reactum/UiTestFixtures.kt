@@ -52,15 +52,16 @@ object UiTestFixtures {
     private val initialized = AtomicBoolean(false)
 
     /**
-     * Process-once initialization: seed the demo library into the app's real DB
-     * (idempotent seeder) and clear production test hooks. Every UI class calls this
-     * from its @Before; only the first call in the process does any work.
+     * Process-once initialization: remove the demo library from the app's real DB
+     * (idempotent seeder removal) and clear production test hooks. Every UI class calls this
+     * from its @Before; only the first call in the process does any work. Tests that need
+     * demo rows opt in explicitly (SettingsScreenTest seeds via the seed-demo switch).
      */
     fun ensureReady() {
         if (!initialized.compareAndSet(false, true)) return
         runBlocking {
             val koin = GlobalContext.get()
-            DebugSeeder.seed(context, koin.get<LibraryRepository>())
+            DebugSeeder.remove(context, koin.get<LibraryRepository>())
         }
         resetHooks()
     }

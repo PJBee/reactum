@@ -11,7 +11,8 @@ import java.io.File
  * Debug-only seeder: copies the `assets/seed_images` directory into private storage, imports them
  * through the normal repository pipeline, and applies the [MANIFEST] metadata (display name +
  * flat tags, restored from the old branch's SeedTestData seeder). Idempotent by display name;
- * no-op outside debug builds.
+ * no-op outside debug builds. [remove] is the counterpart: it deletes exactly the manifest
+ * images and demo-only tags, leaving user rows untouched.
  */
 object DebugSeeder {
     const val DIR = "seed_images"
@@ -20,6 +21,14 @@ object DebugSeeder {
     /** Display names the seeder writes; used by tests for self-hygiene cleanup. */
     val displayNames: Set<String>
         get() = MANIFEST.mapTo(mutableSetOf()) { it.displayName }
+
+    /**
+     * Tags the manifest writes. The seeder reuses existing tags of the same name, so a tag is
+     * only a demo artifact when NO remaining image references it — [remove] applies exactly
+     * that check before deleting, leaving user-created tags intact.
+     */
+    val demoTags: Set<String>
+        get() = MANIFEST.flatMapTo(mutableSetOf()) { it.tags }
 
     private data class SeedEntry(
         val asset: String,
@@ -64,6 +73,37 @@ object DebugSeeder {
         }
         return missing.size
     }
+
+    /**
+     * Removes exactly the manifest images (rows + copied files via the repository delete path)
+     * and the demo tags no remaining image references. Idempotent; no-op outside debug builds.
+     */
+    suspend fun remove(
+        context: Context,
+        repository: LibraryRepository,
+    ): Int =
+        if (!BuildConfig.DEBUG) {
+            0
+        } else {
+            val demo =
+                repository
+                    .observeLibrary()
+                    .first()
+                    .filter { it.image.name in displayNames }
+            if (demo.isEmpty()) {
+                0
+            } else {
+                repository.delete(demo.map { it.image.id })
+                val referenced =
+                    repository
+                        .observeLibrary()
+                        .first()
+                        .flatMap { it.tags }
+                        .toSet()
+                repository.deleteTagsByName(demoTags.filterNot { it in referenced })
+                demo.size
+            }
+        }
 
     private suspend fun missingEntries(
         context: Context,
