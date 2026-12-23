@@ -157,10 +157,6 @@ class LibraryViewModel(
         viewModelScope.launch { repository.delete(listOf(id)) }
     }
 
-    fun enterMultiSelect() {
-        multiSelectFlow.value = true
-    }
-
     fun toggleSelection(id: Long) {
         selectedIdsFlow.update { current -> if (id in current) current - id else current + id }
     }
