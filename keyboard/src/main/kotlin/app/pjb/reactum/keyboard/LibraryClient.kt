@@ -29,8 +29,8 @@ class LibraryClient(
         /** Mirrors LibraryContract.COL_GRID_COLUMNS. */
         private const val COL_GRID_COLUMNS = "grid_columns"
 
-        /** Fallback when the provider is unreachable or returns no row. */
-        const val DEFAULT_GRID_COLUMNS = 4
+        /** Fallback when the provider is unreachable or returns no row; matches the app default of 3. */
+        const val DEFAULT_GRID_COLUMNS = 3
 
         /** String mapping only (spec §8): no provider round-trip to build the file URI. */
         fun fileUri(refId: String): Uri = Uri.parse("$BASE/$refId/file")
