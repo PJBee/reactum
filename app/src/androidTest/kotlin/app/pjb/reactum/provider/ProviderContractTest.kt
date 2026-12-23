@@ -32,6 +32,8 @@ class ProviderContractTest {
     @Before
     fun clearLibrary() = runBlocking { db.imageDao().deleteByIds(allIds()) }
 
+    /** Hermetic built-in: the GIF smart tag must exist regardless of migration/startup seeding order. */
+    @Before
     fun ensureBuiltInSmartTag() =
         runBlocking {
             if (db.smartTagDao().getByName("GIF") == null) {
@@ -39,6 +41,8 @@ class ProviderContractTest {
                     SmartTagEntity(name = "GIF", predicate = SmartTagPredicate.ANIMATED.name, params = "{}"),
                 )
             }
+        }
+
     @After
     fun clearLibraryAfter() = runBlocking { db.imageDao().deleteByIds(allIds()) }
 

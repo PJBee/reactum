@@ -69,6 +69,11 @@ class SeedTest {
             uris.forEach { (name, uri) ->
                 repository.import(listOf(uri)) { name }
             }
+            // Animated GIF: import-time detection sets isAnimated, which the provider's
+            // SQL-backed smart_tags column turns into the "GIF" chip (design decision 8).
+            val gifName = "seed-$run-gif.gif"
+            File(context.filesDir, "images/$gifName")
+                .writeBytes(Base64.getDecoder().decode(UiTestFixtures.TEST_GIF_ANIMATED_BASE64))
             repository.import(
                 listOf(
                     FileProvider.getUriForFile(
