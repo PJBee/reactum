@@ -10,6 +10,7 @@
 - **Debugging is non-negotiable:** for ANY bug, test failure, build failure, crash, or unexpected behavior — no matter how obvious it looks — invoke `systematic-debugging` and complete its Phase 1 (root-cause investigation) BEFORE proposing or writing any fix. Symptom patches are forbidden. This applies even when you are confident you know the cause; confidence is not evidence.
 - Process skills before implementation skills: `brainstorming` before creative work, `systematic-debugging` before fixes, `tdd`/`test-driven-development` when building features.
 - Verify with `verification-loop` / `verification-before-completion` before claiming work complete; commit only via `git-commit`.
+- **Subagent concurrency (local model):** never more than 2 subagents running on the local model (oMLX) at once — check `vibe_list` before spawning; queue remaining work until the roster drops.
 
 ## Sources of truth
 | Need | File |
