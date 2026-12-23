@@ -2,22 +2,26 @@ package app.pjb.reactum.ui.settings
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.verticalScroll
@@ -49,16 +53,26 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.dialog
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.util.lerp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -71,10 +85,11 @@ import app.pjb.reactum.data.prefs.ThemeMode
 import app.pjb.reactum.data.seed.DebugSeeder
 import app.pjb.reactum.ui.ime.isReactumImeEnabled
 import app.pjb.reactum.ui.ime.keyboardSettingsIntent
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
 import java.text.NumberFormat
+import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.lerp as lerpColor
 
 /**
  * Settings on the per-row card pattern measured from System Settings / Google Photos
@@ -83,9 +98,9 @@ import java.text.NumberFormat
  * the canvas between groups — separation reads as shape/edge, not hairlines. Cards in a
  * connected group square their gap-facing corners ([SettingsCardCorner]) so the group
  * reads as one rounded rectangle split by the hairline gaps. Connected ToggleButton
- * theme group with local standard() motion (§1/§3), fade/scale import-mode dialog for
- * the single-choice import setting (§1; experimental morph fallback — see
- * [ShareModeDialog]), persistent inline IME state (§7), snackbar seed feedback (§7).
+ * theme group with local standard() motion (§1/§3), rect-morph import-mode dialog that
+ * grows from its row card (§1; hand-rolled morph — see [ShareModeDialog]), persistent
+ * inline IME state (§7), snackbar seed feedback (§7).
  * TestTags and persistence semantics are the carry-over contract.
  */
 @Composable
@@ -110,17 +125,15 @@ fun SettingsScreen(onBack: () -> Unit) {
     val snackbarHostState = remember { SnackbarHostState() }
     val keyboardEnabled = viewModel.keyboardEnabled()
     var shareDialogOpen by remember { mutableStateOf(false) }
-    // The dialog WINDOW stays alive while the exit animation plays, so dismissal
-    // morphs back instead of popping out; dropped once the exit completes.
+    // The dialog overlay stays composed while the exit morph plays, so dismissal
+    // morphs back into the row card instead of popping out; dropped once the
+    // reverse morph completes ([ShareModeDialog] reports via onExitComplete).
     var shareDialogHosted by remember { mutableStateOf(false) }
+    // On-screen rect of the share row card (root coords): the morph origin the
+    // dialog surface grows from (and shrinks back into on dismiss).
+    var shareRowBounds by remember { mutableStateOf(Rect.Zero) }
     LaunchedEffect(shareDialogOpen) {
         if (shareDialogOpen) shareDialogHosted = true
-    }
-    LaunchedEffect(shareDialogHosted, shareDialogOpen) {
-        if (shareDialogHosted && !shareDialogOpen) {
-            delay(SHARE_DIALOG_EXIT_MS)
-            shareDialogHosted = false
-        }
     }
 
     Scaffold(
@@ -262,16 +275,23 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
             }
 
-            SectionHeader(stringResource(R.string.settings_section_import))
+            // Single-row section: the row's own title ("Import from other apps", same
+            // string as the dialog title — consistent labeling) replaces the removed,
+            // redundant "Import" header. Section-level 16dp top spacing ON PURPOSE: a
+            // lone card must not read as part of the Library group's 2dp seam rhythm.
             // One tap target per row (spec tmp/settings-row-spec.md): the whole row
             // opens the import-mode dialog; value + chevron sit inside its centered
-            // box.
+            // box. The positioned bounds feed the dialog's morph origin.
             SettingsRow(
-                modifier = Modifier.semantics { testTag = "share-row" },
+                modifier =
+                    Modifier
+                        .padding(top = 16.dp)
+                        .onGloballyPositioned { shareRowBounds = it.boundsInRoot() }
+                        .semantics { testTag = "share-row" },
                 onClick = { shareDialogOpen = true },
             ) {
                 RowText(
-                    headline = stringResource(R.string.share_row_title),
+                    headline = stringResource(R.string.share_title),
                     supporting = stringResource(R.string.share_supporting),
                 )
                 RowTrailingValue(
@@ -400,84 +420,169 @@ fun SettingsScreen(onBack: () -> Unit) {
     if (shareDialogHosted) {
         ShareModeDialog(
             open = shareDialogOpen,
+            anchorBounds = shareRowBounds,
             selectedMode = settings.shareInMode,
             onSelect = { mode ->
                 viewModel.setShareInMode(mode)
                 shareDialogOpen = false
             },
             onDismiss = { shareDialogOpen = false },
+            onExitComplete = { shareDialogHosted = false },
         )
     }
 }
 
 /**
  * Import-mode selection dialog: tapping the "Import from other apps" row morphs it
- * into this dialog-like container showing BOTH modes as selectable rows (title +
- * description + radio indication); select-to-apply-and-close, back/outside tap
- * dismisses.
+ * into this container showing BOTH modes as selectable rows (title + description +
+ * radio indication); select-to-apply-and-close, back/outside tap dismisses.
  *
- * EXPERIMENTAL NOTE (user-approved opt-in): the task called for the Compose morph
- * API (`Modifier.morph` / `Morph`); it does NOT exist in the resolved compose
- * stack — verified against the Gradle-cache artifacts of compose-bom 2026.12.00
- * (animation/animation-core/ui/foundation 1.13.1, material3 1.5.0): zero Morph
- * APIs anywhere (only `foundation.shape.Morph` polygon-shape helpers). This is
- * therefore the sanctioned fallback: a clean fade + scale transition built from
- * MotionScheme specs (§3, no hand-rolled tweens), with the window kept alive
- * through the exit animation so dismissal morphs back too.
+ * Hand-rolled rect morph (the Compose `Modifier.morph` API does NOT exist in the
+ * resolved stack — verified against compose-bom 2026.12.00 jars): the surface rect
+ * (position + size, layout-driven so on-screen bounds track the animation) is
+ * interpolated between [anchorBounds] (the row card's on-screen rect) and the
+ * surface's own settled rect, measured on first layout. Corner radius interpolates
+ * card → dialog, surface color card → dialog, and the dialog content crossfades in
+ * from the morph midpoint (the slab carries the row card's identity early). Local
+ * standard() motion (§3): damped spatial spec — no overshoot — for the rect, the
+ * effects spec for the independently-fading backdrop scrim. The overlay stays
+ * composed through the exit morph (parent drops it via [onExitComplete]).
  */
 @Composable
+@Suppress("LongMethod", "CyclomaticComplexMethod") // Compose surface: one cohesive morphing dialog by design
 private fun ShareModeDialog(
     open: Boolean,
+    anchorBounds: Rect,
     selectedMode: ShareInMode,
     onSelect: (ShareInMode) -> Unit,
     onDismiss: () -> Unit,
+    onExitComplete: () -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        AnimatedVisibility(
-            visible = open,
-            enter =
-                fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                    scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec()),
-            exit =
-                fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                    scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec()),
-        ) {
+    BackHandler(enabled = open, onBack = onDismiss)
+    MaterialTheme(motionScheme = MotionScheme.standard()) {
+        val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+        val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        // 0 = collapsed onto the row card, 1 = settled dialog rect.
+        val morph = remember { Animatable(0f) }
+        // Settled (wrap-content, centered) rect of the surface, measured on first
+        // layout; the morph interpolates anchorBounds → this.
+        var targetBounds by remember { mutableStateOf<Rect?>(null) }
+        LaunchedEffect(open, anchorBounds, targetBounds) {
+            when {
+                !open -> {
+                    morph.animateTo(0f, spatialSpec)
+                    onExitComplete()
+                }
+                targetBounds != null -> morph.animateTo(1f, spatialSpec)
+            }
+        }
+        // Backdrop scrim fades independently of the rect morph (M3 scrim @ 32%).
+        val scrimAlpha by animateFloatAsState(
+            targetValue = if (open) 1f else 0f,
+            animationSpec = effectsSpec,
+            label = "shareDialogScrim",
+        )
+        val density = LocalDensity.current
+        val t = morph.value
+        val card = anchorBounds
+        val target = targetBounds
+        val shapeSize = target?.let { Size(it.width, it.height) } ?: Size.Zero
+        val cardRadiusPx =
+            MaterialTheme.shapes.medium.topStart
+                .toPx(shapeSize, density)
+        val dialogRadiusPx =
+            MaterialTheme.shapes.extraLarge.topStart
+                .toPx(shapeSize, density)
+        val morphShape = RoundedCornerShape(CornerSize(lerp(cardRadiusPx, dialogRadiusPx, t)))
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f * scrimAlpha),
+                    ).clickable(onClick = onDismiss),
+            )
             Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = MaterialTheme.shapes.extraLarge,
-                modifier = Modifier.semantics { testTag = "share-dialog" },
-            ) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.share_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                    ShareInMode.entries.forEach { mode ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier =
+                modifier =
+                    Modifier
+                        .then(
+                            if (target != null && !card.isEmpty) {
+                                val rect = lerp(card, target, t)
                                 Modifier
-                                    .fillMaxWidth()
-                                    .minimumInteractiveComponentSize()
-                                    .semantics(mergeDescendants = true) {
-                                        testTag = "share-${mode.name.lowercase()}"
-                                        role = Role.RadioButton
-                                    }.clickable { onSelect(mode) },
-                        ) {
-                            RadioButton(selected = selectedMode == mode, onClick = null)
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(
-                                    text = stringResource(mode.labelRes()),
-                                    style = MaterialTheme.typography.bodyLarge,
+                                    .align(Alignment.TopStart)
+                                    .offset {
+                                        IntOffset(rect.left.roundToInt(), rect.top.roundToInt())
+                                    }.size(
+                                        width = with(density) { rect.width.toDp() },
+                                        height = with(density) { rect.height.toDp() },
+                                    ).clip(morphShape)
+                            } else {
+                                // Pre-measurement frame: natural centered layout, invisible.
+                                Modifier.align(Alignment.Center)
+                            },
+                        ).onGloballyPositioned { if (targetBounds == null) targetBounds = it.boundsInRoot() }
+                        .graphicsLayer { if (targetBounds == null) alpha = 0f }
+                        .semantics {
+                            testTag = "share-dialog"
+                            dialog()
+                        },
+                color =
+                    lerpColor(
+                        MaterialTheme.colorScheme.surfaceContainer,
+                        MaterialTheme.colorScheme.surfaceContainerHigh,
+                        t,
+                    ),
+                shape = morphShape,
+            ) {
+                // Content crossfade: hidden while the slab still reads as the row
+                // card, fades in from the morph midpoint (and back out on dismiss).
+                // Fixed at the settled size so text never re-wraps mid-morph; the
+                // surface clips it to the animated silhouette.
+                Box(
+                    Modifier
+                        .then(
+                            if (target != null) {
+                                Modifier.size(
+                                    width = with(density) { target.width.toDp() },
+                                    height = with(density) { target.height.toDp() },
                                 )
-                                Text(
-                                    text = stringResource(mode.descriptionRes()),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                            } else {
+                                Modifier
+                            },
+                        ).graphicsLayer { alpha = (t * 2f - 1f).coerceIn(0f, 1f) },
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.share_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
+                        ShareInMode.entries.forEach { mode ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .minimumInteractiveComponentSize()
+                                        .semantics(mergeDescendants = true) {
+                                            testTag = "share-${mode.name.lowercase()}"
+                                            role = Role.RadioButton
+                                        }.clickable { onSelect(mode) },
+                            ) {
+                                RadioButton(selected = selectedMode == mode, onClick = null)
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        text = stringResource(mode.labelRes()),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                    )
+                                    Text(
+                                        text = stringResource(mode.descriptionRes()),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                     }
@@ -675,6 +780,3 @@ private fun ShareInMode.descriptionRes(): Int =
         ShareInMode.QUICK -> R.string.share_quick_supporting
         ShareInMode.REVIEW -> R.string.share_review_supporting
     }
-
-/** Exit-animation settle time before the dialog window is dropped (ms). */
-private const val SHARE_DIALOG_EXIT_MS = 450L

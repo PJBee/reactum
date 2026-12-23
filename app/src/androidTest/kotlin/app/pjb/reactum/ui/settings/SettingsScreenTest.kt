@@ -168,6 +168,42 @@ class SettingsScreenTest {
         assertEquals(ShareInMode.QUICK, pollShare())
     }
 
+    /**
+     * Geometric morph evidence: early in the open transition the dialog surface's
+     * on-screen bounds (boundsInRoot) must still overlap the row card it grew from —
+     * the morph is layout-driven, so the tagged node's bounds track the animation.
+     * The clock is frozen to sample mid-transition deterministically.
+     */
+    @Test
+    fun shareDialogMorphsFromRowCardBounds() {
+        UiTestFixtures.openSettings(rule)
+        val cardBounds =
+            rule
+                .onNode(hasTestTag("share-row"))
+                .fetchSemanticsNode()
+                .boundsInRoot
+        rule.mainClock.autoAdvance = false
+        rule.onNode(hasTestTag("share-row")).performClick()
+        // ~100ms into the ~300ms morph: the surface has left the card rect only
+        // partially, so the two rects must still intersect.
+        rule.mainClock.advanceTimeBy(100)
+        val dialogBounds =
+            rule
+                .onNode(hasTestTag("share-dialog"))
+                .fetchSemanticsNode()
+                .boundsInRoot
+        rule.mainClock.autoAdvance = true
+        assertTrue(
+            "mid-morph dialog bounds $dialogBounds must overlap card bounds $cardBounds",
+            dialogBounds.overlaps(cardBounds),
+        )
+        // Settle, then dismiss through a selection to leave a clean store.
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("share-review")).performClick()
+        rule.waitForIdle()
+        assertEquals(ShareInMode.REVIEW, pollShare())
+    }
+
     /** Feature A: the grid-columns row selects an option and persists it to DataStore. */
     @Test
     fun gridColumnsRowSelectsAndPersists() {

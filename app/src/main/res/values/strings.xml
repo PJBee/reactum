@@ -32,7 +32,6 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="share_title">Import from other apps</string>
-    <string name="share_row_title">Share-in</string>
     <string name="share_quick">Quick</string>
     <string name="share_review">Edit</string>
     <string name="share_supporting">Choose how shared images are imported</string>
@@ -41,7 +40,6 @@
     <string name="about_version">Version %1$s</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_library">Library</string>
-    <string name="settings_section_import">Import</string>
     <string name="about_github" translatable="false">PJBee/Reactum</string>
     <string name="default_image_name">image</string>
     <string name="about_github_url" translatable="false">https://github.com/PJBee/reactum</string>
