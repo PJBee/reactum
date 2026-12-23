@@ -89,9 +89,11 @@ fun HandleBar(
 /**
  * Progress-driven folding chevron: two segments meeting at an apex, sized to the Material
  * KeyboardArrowUp/Down glyph proportions (verified from icons-core: outer polyline 12 wide
- * by 6 tall in a 24 viewport → 45° segments at the extremes). The apex swings from
- * [CHEVRON_ARM_DP] above center at progress 0 (^) through the flat line at 0.5 to below
- * center at 1 (v); [progress] is clamped defensively to [0, 1].
+ * by 6 tall in a 24 viewport → 45° segments at the extremes). The glyph's bounding box is
+ * centered in the strip: the apex swings [CHEVRON_ARM_DP]/2 above center at progress 0 (^)
+ * and the same distance below at 1 (v) through the flat line at 0.5, with the arm
+ * endpoints anchored opposite the apex so the box stays centered; [progress] is clamped
+ * defensively to [0, 1].
  */
 @Composable
 private fun FoldingChevron(
@@ -111,9 +113,11 @@ private fun FoldingChevron(
         val centerY = size.height / 2f
         val path =
             Path().apply {
-                moveTo(centerX - arm, centerY)
-                lineTo(centerX, centerY - apexDy)
-                lineTo(centerX + arm, centerY)
+                // Center the glyph bbox: apex ±apexDy/2 from center, arms on the opposite side,
+                // so the drawn shape stays vertically centered through the whole fold.
+                moveTo(centerX - arm, centerY + apexDy / 2f)
+                lineTo(centerX, centerY - apexDy / 2f)
+                lineTo(centerX + arm, centerY + apexDy / 2f)
             }
         drawPath(
             path = path,
