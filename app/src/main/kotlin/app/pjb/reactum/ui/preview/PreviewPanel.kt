@@ -9,10 +9,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
-import app.pjb.reactum.R
 import app.pjb.reactum.core.SourceQuery
 import app.pjb.reactum.data.source.LocalLibrarySource
 import app.pjb.reactum.keyboardui.KeyboardPanel
@@ -20,7 +18,7 @@ import app.pjb.reactum.keyboardui.KeyboardPanel
 /**
  * Keyboard-height preview of the real IME surface (shared :keyboard-ui panel, action row
  * hidden): live library images from [LocalLibrarySource], tag chips filter the grid
- * locally, tile taps are no-ops behind the preview-only overlay (guide §7 disabled
+ * locally, tile taps are no-ops (the grid renders unobstructed — no preview-only
  * overlay). Height comes from the host [PreviewSheet]; the panel has no header row.
  */
 @Composable
@@ -47,7 +45,6 @@ fun PreviewPanel(
         gridColumns = gridColumns,
         loading = !loaded,
         showActionRow = false,
-        overlayMessage = stringResource(R.string.preview_disabled),
         gridFillsHeight = true,
         imageUri = { LocalLibrarySource.fileUri(it.refId.toLong()) },
         onTagSelected = { activeTag = it },

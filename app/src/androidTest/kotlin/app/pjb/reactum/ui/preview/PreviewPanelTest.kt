@@ -177,8 +177,8 @@ class PreviewPanelTest {
         rule.onNode(hasTestTag("preview-panel")).assertExists()
         rule.onNodeWithContentDescription("alpha.png").assertExists()
         rule.onNodeWithContentDescription("beta.png").assertExists()
-        // Guide §7: disabled preview shows the centered message.
-        rule.onNodeWithText(rule.activity.getString(app.pjb.reactum.R.string.preview_disabled)).assertExists()
+        // The preview shows the live grid unobstructed: no preview-only overlay message.
+        rule.onNodeWithText("Preview only — open the keyboard to pick").assertDoesNotExist()
     }
 
     @Test
