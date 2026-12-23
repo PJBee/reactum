@@ -1,5 +1,6 @@
 package app.pjb.reactum.ui.library
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
@@ -18,6 +19,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -115,6 +117,25 @@ class ImageEditorSheetTest {
         assertNull(runBlocking { db.imageDao().getById(id) })
     }
 
+    /** M3 end-aligned action rows: destructive Delete left of the affirmative action; the
+     * affirmative button (Edit / Confirm) hugs the sheet's trailing edge in BOTH modes. */
+    @Test
+    fun actionRowsAreEndAligned() {
+        UiTestFixtures.seedImage(db, "a.png")
+        openInfoSheet()
+        rule.waitForIdle()
+        val infoEdit = rule.onNode(hasTestTag("info-edit")).fetchSemanticsNode().boundsInWindow
+        val infoDelete = rule.onNode(hasTestTag("info-delete")).fetchSemanticsNode().boundsInWindow
+        assertTrue(centerX(infoDelete) < centerX(infoEdit))
+        morphToEdit()
+        rule.waitForIdle()
+        val cancel = rule.onNode(hasTestTag("edit-cancel")).fetchSemanticsNode().boundsInWindow
+        val confirm = rule.onNode(hasTestTag("edit-confirm")).fetchSemanticsNode().boundsInWindow
+        assertTrue(centerX(cancel) < centerX(confirm))
+        // Both modes' affirmative buttons share the same trailing edge (constant sheet padding).
+        assertEquals(infoEdit.right, confirm.right, 2f)
+    }
+
     /** Design decision 6: smart-tag names are reserved (criteria-driven membership) —
      * hidden from the editor's tag picker; manual tags still show. */
     @Test
@@ -127,6 +148,8 @@ class ImageEditorSheetTest {
         morphToEdit()
         rule.onNode(hasTestTag("edit-tag-chip-GIF")).assertDoesNotExist()
     }
+
+    private fun centerX(rect: Rect): Float = (rect.left + rect.right) / 2f
 
     private fun pollName(id: Long): String? {
         repeat(50) {

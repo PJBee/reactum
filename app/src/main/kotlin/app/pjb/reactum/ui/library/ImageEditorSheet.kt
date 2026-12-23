@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -236,6 +237,7 @@ fun ImageEditorSheet(
                 }
             }
             // Action row pinned OUTSIDE the scroll body: always reachable; morphs with the body.
+            // M3 end-aligned: destructive left, affirmative pair far right (Spacer weight absorbs).
             AnimatedContent(
                 targetState = editing,
                 transitionSpec = {
@@ -251,6 +253,16 @@ fun ImageEditorSheet(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        Spacer(Modifier.weight(1f))
+                        TextButton(
+                            onClick = onDismiss,
+                            modifier =
+                                Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .semantics { testTag = "edit-cancel" },
+                        ) {
+                            Text(stringResource(android.R.string.cancel))
+                        }
                         Button(
                             onClick = {
                                 onConfirm(
@@ -273,15 +285,6 @@ fun ImageEditorSheet(
                                 ),
                             )
                         }
-                        TextButton(
-                            onClick = onDismiss,
-                            modifier =
-                                Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .semantics { testTag = "edit-cancel" },
-                        ) {
-                            Text(stringResource(android.R.string.cancel))
-                        }
                     }
                 } else {
                     Row(
@@ -289,15 +292,6 @@ fun ImageEditorSheet(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Button(
-                            onClick = { editing = true },
-                            modifier =
-                                Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .semantics { testTag = "info-edit" },
-                        ) {
-                            Text(stringResource(R.string.edit_action))
-                        }
                         if (onDelete != null) {
                             TextButton(
                                 onClick = { confirmDelete = true },
@@ -312,6 +306,16 @@ fun ImageEditorSheet(
                             ) {
                                 Text(stringResource(R.string.edit_delete))
                             }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Button(
+                            onClick = { editing = true },
+                            modifier =
+                                Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .semantics { testTag = "info-edit" },
+                        ) {
+                            Text(stringResource(R.string.edit_action))
                         }
                     }
                 }
