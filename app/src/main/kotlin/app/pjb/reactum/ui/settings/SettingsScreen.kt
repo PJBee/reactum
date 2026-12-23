@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,6 +62,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -464,9 +466,13 @@ private fun ShareModeDialog(
         val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
         // 0 = collapsed onto the row card, 1 = settled dialog rect.
         val morph = remember { Animatable(0f) }
-        // Settled (wrap-content, centered) rect of the surface, measured on first
-        // layout; the morph interpolates anchorBounds → this.
+        // Settled (centered, width-capped slab) rect of the surface, measured on
+        // first layout; the morph interpolates anchorBounds → this.
         var targetBounds by remember { mutableStateOf<Rect?>(null) }
+        // Centered-slab cap: wrap content capped at 560dp, but on narrower screens
+        // (phones) leave M3's 24dp screen margins so the morph target is a centered
+        // slab instead of a full-bleed sheet.
+        val slabMaxWidth = minOf(560.dp, (LocalConfiguration.current.screenWidthDp - 48).dp)
         LaunchedEffect(open, anchorBounds, targetBounds) {
             when {
                 !open -> {
@@ -517,8 +523,10 @@ private fun ShareModeDialog(
                                         height = with(density) { rect.height.toDp() },
                                     ).clip(morphShape)
                             } else {
-                                // Pre-measurement frame: natural centered layout, invisible.
-                                Modifier.align(Alignment.Center)
+                                // Pre-measurement frame: natural centered layout
+                                // (width-capped slab so the settled morph target is
+                                // a centered slab, never full-bleed), invisible.
+                                Modifier.align(Alignment.Center).widthIn(max = slabMaxWidth)
                             },
                         ).onGloballyPositioned { if (targetBounds == null) targetBounds = it.boundsInRoot() }
                         .graphicsLayer { if (targetBounds == null) alpha = 0f }
@@ -562,6 +570,7 @@ private fun ShareModeDialog(
                         ShareInMode.entries.forEach { mode ->
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
