@@ -234,9 +234,9 @@ class SettingsScreenTest {
         SettingsScreenHooks.intentSink = { action = it.action }
         SettingsScreenHooks.imeEnabledOverride = true
         UiTestFixtures.openSettings(rule)
-        // §7 inline state: supporting text + trailing value; the row navigates to system
-        // settings (an app cannot toggle its own IME — no dead disabled pill anymore).
-        rule.onNodeWithText("Reactum enabled").assertExists()
+        // §7 inline state: trailing status value (the supporting-text channel was dropped
+        // as redundant with it); the row navigates to system settings (an app cannot
+        // toggle its own IME — no dead disabled pill anymore).
         rule.onNodeWithText("Enabled").assertExists()
         rule.onNode(hasTestTag("enable-keyboard")).performClick()
         assertEquals(Settings.ACTION_INPUT_METHOD_SETTINGS, action)

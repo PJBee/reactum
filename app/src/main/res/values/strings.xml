@@ -32,6 +32,7 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="share_title">Import from other apps</string>
+    <string name="share_row_title">Share-in</string>
     <string name="share_quick">Quick</string>
     <string name="share_review">Edit</string>
     <string name="share_supporting">Choose how shared images are imported</string>
@@ -46,7 +47,7 @@
     <string name="about_github_url" translatable="false">https://github.com/PJBee/reactum</string>
     <string name="preview_keyboard">Preview keyboard</string>
     <string name="seed_demo">Seed demo images</string>
-    <string name="seed_demo_supporting">Show the demo images and tags in the library</string>
+    <string name="seed_demo_supporting">Show sample images and tags in the library</string>
     <string name="seed_demo_result">Seeded %1$d images</string>
     <string name="seed_demo_removed">Removed %1$d demo images</string>
     <plurals name="delete_confirm_bulk">
@@ -61,8 +62,6 @@
     <string name="import_result">Imported %1$d · skipped %2$d</string>
     <string name="clear_search">Clear search</string>
     <string name="action_delete">Delete</string>
-    <string name="onboarding_enabled">Reactum enabled</string>
-    <string name="onboarding_disabled">Reactum not enabled yet</string>
     <string name="all_label">All</string>
     <string name="onboarding_supporting">Curate images once, drop them into any app with Reactum.</string>
     <string name="empty_library_hero">Your library is empty</string>

@@ -162,17 +162,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     if (sink != null) sink(intent) else activity.startActivity(intent)
                 },
             ) {
-                RowText(
-                    headline = stringResource(R.string.keyboard_title),
-                    supporting =
-                        stringResource(
-                            if (keyboardEnabled) {
-                                R.string.onboarding_enabled
-                            } else {
-                                R.string.onboarding_disabled
-                            },
-                        ),
-                )
+                RowText(headline = stringResource(R.string.keyboard_title))
                 RowTrailingValue(
                     value =
                         stringResource(
@@ -281,7 +271,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 onClick = { shareDialogOpen = true },
             ) {
                 RowText(
-                    headline = stringResource(R.string.share_title),
+                    headline = stringResource(R.string.share_row_title),
                     supporting = stringResource(R.string.share_supporting),
                 )
                 RowTrailingValue(
