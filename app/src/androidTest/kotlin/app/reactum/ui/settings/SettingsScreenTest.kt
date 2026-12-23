@@ -150,7 +150,7 @@ class SettingsScreenTest {
         UiTestFixtures.openSettings(rule)
         // §7 inline state: supporting text + trailing value; the row navigates to system
         // settings (an app cannot toggle its own IME — no dead disabled pill anymore).
-        rule.onNodeWithText("Reactum keyboard enabled").assertExists()
+        rule.onNodeWithText("Reactum enabled").assertExists()
         rule.onNodeWithText("Enabled").assertExists()
         rule.onNode(hasTestTag("enable-keyboard")).performClick()
         assertEquals(Settings.ACTION_INPUT_METHOD_SETTINGS, action)

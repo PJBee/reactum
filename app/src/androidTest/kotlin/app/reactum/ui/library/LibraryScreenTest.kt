@@ -104,7 +104,7 @@ class LibraryScreenTest {
     fun emptyLibraryShowsHeroAndEnableKeyboardAndImportButtons() {
         rule.waitForIdle()
         rule.onNodeWithText(rule.activity.getString(app.reactum.R.string.empty_library_hero)).assertIsDisplayed()
-        rule.onNodeWithText("Enable Reactum keyboard").assertIsDisplayed()
+        rule.onNodeWithText("Enable Reactum").assertIsDisplayed()
         rule.onNodeWithText("Import images").assertIsDisplayed()
     }
 
@@ -115,14 +115,14 @@ class LibraryScreenTest {
     fun emptyStateEnableButtonDisabledWhenImeEnabled() {
         LibraryScreenHooks.imeEnabledOverride = true
         rule.waitForIdle()
-        rule.onNodeWithText("Enable Reactum keyboard").assertIsDisplayed().assertIsNotEnabled()
+        rule.onNodeWithText("Enable Reactum").assertIsDisplayed().assertIsNotEnabled()
         LibraryScreenHooks.imeEnabledOverride = false
         rule.waitForIdle()
         // The disabled IME also shows the banner (same CTA text); the empty-state button is
         // the matching node without the banner CTA testTag.
         rule
             .onNode(
-                hasText("Enable Reactum keyboard").and(hasTestTag("enable-keyboard-cta").not()),
+                hasText("Enable Reactum").and(hasTestTag("enable-keyboard-cta").not()),
             ).assertIsEnabled()
     }
 
