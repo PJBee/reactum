@@ -149,21 +149,22 @@ class PreviewPanelTest {
         assertTrue(runCatching { rule.onNode(hasTestTag("preview-panel")).assertExists() }.isFailure)
     }
 
-    /** The handle rides the sheet's moving top edge: expanded, it sits at the panel's top
-     *  (not the bottom), and it rose as the drawer opened. */
+    /** The handle lives in a dedicated top bar: it rises with the drawer and the panel
+     *  renders below it, so the handle never overlays keyboard content. */
     @Test
-    fun handleRidesTheSheetsMovingTopEdge() {
+    fun handleLivesInTopBarAbovePanel() {
         collapseIfOpen()
         val handleNode = rule.onNode(hasTestTag("handle-bar"))
         val collapsedTop = handleNode.fetchSemanticsNode().boundsInRoot.top
         expandViaTap()
         val handle = handleNode.fetchSemanticsNode().boundsInRoot
         val panel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
-        // Expanded: top-center alignment puts the handle at the sheet's top = the panel's top.
-        assertTrue(abs(handle.top - panel.top) <= 2f)
-        // The handle rose with the drawer by the open range (panel height - strip height).
+        // The handle bar rose with the drawer by the open range (panel height - strip height).
         val rangePx = dragPx((PREVIEW_PANEL_DP - HANDLE_STRIP_DP).toInt())
         assertTrue(collapsedTop - handle.top >= rangePx - 2f)
+        // The panel renders below the handle's grab strip: the panel's top sits at/below the
+        // handle's vertical center (its pill), so the handle stays in the top bar.
+        assertTrue(panel.top >= handle.top + handle.height / 2f)
     }
 
     @Test
@@ -270,7 +271,8 @@ class PreviewPanelTest {
         rule.mainClock.advanceTimeBy(1_000)
         rule.waitForIdle()
         val panel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
-        assertTrue(abs(panel.height - dragPx(300)) <= 2f)
+        // Expanded sheet = strip + panel: the panel fills the sheet below the handle bar.
+        assertTrue(abs(panel.height - dragPx((PREVIEW_PANEL_DP - HANDLE_STRIP_DP).toInt())) <= 2f)
         // Shared :keyboard-ui panel: the tag chip row renders inside the opened sheet
         // (the library filter bar repeats the tag, so pick the chip inside the panel bounds).
         val chips = rule.onAllNodes(hasTestTag("tag-chip-Meme")).fetchSemanticsNodes()

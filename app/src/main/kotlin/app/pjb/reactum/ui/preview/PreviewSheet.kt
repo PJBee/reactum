@@ -1,22 +1,28 @@
 package app.pjb.reactum.ui.preview
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.data.source.LocalLibrarySource
 import kotlinx.coroutines.launch
@@ -25,7 +31,7 @@ import kotlin.math.abs
 /** Collapsed extreme of the sheet: the handle strip height (dp). */
 internal const val HANDLE_STRIP_DP = 28f
 
-/** Expanded extreme of the sheet: the preview panel height (dp). */
+/** Expanded extreme of the sheet: the full drawer height — handle strip plus panel (dp). */
 internal const val PREVIEW_PANEL_DP = 300f
 
 /** Release velocity (dp/s) whose direction commits the snap, ignoring progress. */
@@ -40,9 +46,9 @@ private const val SNAP_THRESHOLD = 0.5f
  * handle drag (no spring while dragging) and settles on release with a velocity-aware snap
  * to the nearest end (guide §3: MotionScheme.standard spatial spring, no overshoot). The
  * sheet keeps the previous surface relationship: it overlays the library grid, is anchored
- * above the navigation area, and the handle rides the sheet's moving top edge (rising as the
- * drawer opens). Committed state
- * changes from outside the drag (tap, back press, recreation) animate the progress.
+ * above the navigation area, and the handle sits in a dedicated strip at the drawer's top edge
+ * (rising as the drawer opens), with the preview panel below it. Committed state changes from
+ * outside the drag (tap, back press, recreation) animate the progress.
  */
 @Composable
 fun PreviewSheet(
@@ -54,19 +60,18 @@ fun PreviewSheet(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val scope = rememberCoroutineScope()
     val stripPx = with(density) { HANDLE_STRIP_DP.dp.toPx() }
     val panelPx = with(density) { PREVIEW_PANEL_DP.dp.toPx() }
     val rangePx = panelPx - stripPx
     val sheetSpring = MotionScheme.standard().defaultSpatialSpec<Float>()
 
     val progress = remember { Animatable(if (expanded) 1f else 0f) }
-    var dragging by remember { mutableStateOf(false) }
-    var dragProgress by remember { mutableStateOf(if (expanded) 1f else 0f) }
+    val dragging = remember { mutableStateOf(false) }
+    val dragProgress = remember { mutableStateOf(if (expanded) 1f else 0f) }
 
     // Committed state flips (tap, back press, restore) animate the sheet to their extreme.
     LaunchedEffect(expanded) {
-        if (!dragging) {
+        if (!dragging.value) {
             progress.animateTo(if (expanded) 1f else 0f, sheetSpring)
         }
     }
@@ -78,41 +83,84 @@ fun PreviewSheet(
                     with(density) { (stripPx + rangePx * progress.value).toDp() },
                 ).clip(RectangleShape),
     ) {
-        // Collapsed at rest the sheet is the handle strip alone: the panel is not composed.
-        if (progress.value > 0f) {
-            PreviewPanel(
-                source = source,
-                tags = tags,
-                gridColumns = gridColumns,
-                modifier = Modifier.fillMaxSize(),
+        Column(modifier = Modifier.fillMaxSize()) {
+            HandleStrip(
+                progress = progress,
+                rangePx = rangePx,
+                density = density,
+                sheetSpring = sheetSpring,
+                expanded = expanded,
+                onExpandedChange = onExpandedChange,
+                dragging = dragging,
+                dragProgress = dragProgress,
             )
+            // Collapsed at rest the sheet is the handle strip alone: the panel is not composed.
+            if (progress.value > 0f) {
+                PreviewPanel(
+                    source = source,
+                    tags = tags,
+                    gridColumns = gridColumns,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                )
+            }
         }
+    }
+}
+
+/**
+ * The drawer's fixed top strip: the handle pill centered on a [HANDLE_STRIP_DP]-tall band
+ * tinted with the panel's container surface (KeyboardPanel's Surface color) so the bar reads
+ * continuous with the keyboard instead of a transparent gap. The handle node reserves 48dp
+ * for its touch target (guide §8); centering keeps the pill in the strip and the panel below
+ * unobstructed. Drag/snap wiring is the sheet's: [dragging]/[dragProgress] are shared state
+ * the sheet's snap animation reads.
+ */
+@Composable
+private fun HandleStrip(
+    progress: Animatable<Float, AnimationVector1D>,
+    rangePx: Float,
+    density: Density,
+    sheetSpring: FiniteAnimationSpec<Float>,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    dragging: MutableState<Boolean>,
+    dragProgress: MutableState<Float>,
+) {
+    val scope = rememberCoroutineScope()
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(HANDLE_STRIP_DP.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainer),
+        contentAlignment = Alignment.Center,
+    ) {
         HandleBar(
             onGrab = {
-                dragging = true
-                dragProgress = progress.value
+                dragging.value = true
+                dragProgress.value = progress.value
             },
             onDrag = { deltaYPx ->
-                dragProgress = (dragProgress - deltaYPx / rangePx).coerceIn(0f, 1f)
-                scope.launch { progress.snapTo(dragProgress) }
+                dragProgress.value = (dragProgress.value - deltaYPx / rangePx).coerceIn(0f, 1f)
+                scope.launch { progress.snapTo(dragProgress.value) }
             },
             onRelease = { velocityYPxPerSec ->
-                dragging = false
+                dragging.value = false
                 val target =
                     when {
                         abs(velocityYPxPerSec / density.density) > SNAP_FLING_DP_PER_SEC ->
                             if (velocityYPxPerSec < 0f) 1f else 0f
-                        else -> if (dragProgress >= SNAP_THRESHOLD) 1f else 0f
+                        else -> if (dragProgress.value >= SNAP_THRESHOLD) 1f else 0f
                     }
                 scope.launch { progress.animateTo(target, sheetSpring) }
                 onExpandedChange(target > 0f)
             },
             onReleaseCancel = {
-                dragging = false
+                dragging.value = false
                 scope.launch { progress.animateTo(if (expanded) 1f else 0f, sheetSpring) }
             },
             onTapToggle = { onExpandedChange(!expanded) },
-            modifier = Modifier.align(Alignment.TopCenter),
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
