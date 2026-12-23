@@ -7,9 +7,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -53,11 +53,12 @@ private const val SNAP_THRESHOLD = 0.5f
  * reports the drag state so the host can gate its outside-tap dismiss layer on the drawer
  * being open or mid-drag.
  *
- * The panel stows as ONE unit: it is composed once at its fixed expanded height (requiredHeight
- * escapes the shrinking sheet's constraints, so it never re-lays-out mid-animation) and moves
- * as a unit with the sheet — translating 1:1 with the handle and sliding out below the sheet's
- * fixed bottom edge, clipped by the sheet box. Grid and chips keep their shapes and positions;
- * only the unit's position changes.
+ * The drawer stows as ONE welded unit: [HandleStrip, PreviewPanel] compose at fixed sizes and
+ * translate together by a single offset driven by [progress] — the handle stays attached to the
+ * panel's top edge (strip bottom == panel top) at every progress, moving 1:1 with it. The sheet
+ * box keeps its full height and clips at its bottom edge, so the panel slides out below that
+ * edge instead of collapsing section by section; the strip stays fully visible in every state.
+ * Grid and chips keep their shapes and positions; only the unit's position changes.
  */
 @Composable
 fun PreviewSheet(
@@ -92,11 +93,22 @@ fun PreviewSheet(
     Box(
         modifier =
             modifier
-                .height(
-                    with(density) { (stripPx + rangePx * progress.value).toDp() },
-                ).clip(RectangleShape),
+                .height(with(density) { (stripPx + rangePx).toDp() })
+                .clip(RectangleShape),
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        // The drawer is ONE rigid unit — [HandleStrip, PreviewPanel] at fixed sizes, stacked
+        // and translated together by a single offset — so the handle stays welded to the
+        // panel's top edge at EVERY progress: strip bottom == panel top, and both move by
+        // identical deltas (the offset is the only motion). The offset slides the unit down
+        // as the drawer collapses; the sheet box (fixed at full height, clipped at its
+        // bottom edge) clips the panel out below. No animated container height, no overflow:
+        // the unit never re-lays-out and the strip is never covered by the panel.
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .offset(y = with(density) { (rangePx * (1f - progress.value)).toDp() }),
+        ) {
             HandleStrip(
                 progress = progress,
                 rangePx = rangePx,
@@ -107,11 +119,11 @@ fun PreviewSheet(
                 dragging = dragging,
                 dragProgress = dragProgress,
             )
-            // Fixed-height panel stowing as a unit with the sheet: requiredHeight keeps the
-            // panel's interior layout identical at every progress (no weighted re-flow of grid
-            // vs chips mid-animation), so the whole drawer translates and the panel slides out
-            // below the sheet's bottom edge instead of collapsing section by section.
-            // Collapsed at rest the sheet is the handle strip alone: the panel is not composed.
+            // Fixed-height panel: requiredHeight keeps the interior layout identical at every
+            // progress (no weighted re-flow of grid vs chips mid-animation), so the unit
+            // translates and the panel slides out below the sheet's bottom edge instead of
+            // collapsing section by section. Collapsed at rest the unit is the handle strip
+            // alone: the panel is not composed.
             if (progress.value > 0f) {
                 PreviewPanel(
                     source = source,

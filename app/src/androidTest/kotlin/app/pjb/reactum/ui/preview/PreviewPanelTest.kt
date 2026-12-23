@@ -414,6 +414,14 @@ class PreviewPanelTest {
     @Test
     fun panelStowsAsRigidUnitMidCollapse() {
         collapseIfOpen()
+        // At progress 0 the drawer is the handle strip alone: the strip node must exist and
+        // sit on-screen (the handle never disappears, in any state).
+        val restHandle =
+            rule.onNode(hasTestTag("handle-bar-expand")).fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "handle strip not on-screen at progress 0: $restHandle",
+            restHandle.top >= 0f && restHandle.bottom <= device.displayHeight,
+        )
         UiTestFixtures.seedImage(db, "unit.png", 1)
         expandViaTap()
         // Poll: the grid loads async off the compose clock (produceState query).
@@ -451,6 +459,16 @@ class PreviewPanelTest {
                 .boundsInRoot
         val chipsPresent =
             rule.onAllNodes(hasTestTag("tag-chip-row")).fetchSemanticsNodes().isNotEmpty()
+        // Handle-panel attachment mid-collapse: the strip is welded to the panel's top edge
+        // (adjacent, and visible — never covered by the panel or clipped away).
+        val handle =
+            rule.onNode(hasTestTag("handle-bar-expand")).fetchSemanticsNode().boundsInRoot
+        assertTrue("handle strip vanished mid-collapse", handle.top >= 0f)
+        assertTrue(
+            "handle strip not adjacent to panel top mid-collapse: " +
+                "${handle.bottom} vs ${panel.top}",
+            abs(handle.bottom - panel.top) <= 2f,
+        )
         rule.mainClock.autoAdvance = true
         assertTrue(
             "panel never stowed mid-collapse: ${panel.top} vs expanded ${expandedPanel.top}",
