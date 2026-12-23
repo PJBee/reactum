@@ -60,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -419,6 +420,11 @@ private fun LibraryGrid(
                     AsyncImage(
                         model = LocalLibrarySource.fileUri(row.image.id),
                         contentDescription = null,
+                        // Crop, not Coil's Fit default: Fit letterboxes non-square images
+                        // inside the square tile, leaving their corners away from the clip's
+                        // rounded corners. Crop fills the tile so every image is clipped
+                        // consistently — same scale as the IME grid.
+                        contentScale = ContentScale.Crop,
                         modifier =
                             Modifier
                                 .fillMaxSize()
