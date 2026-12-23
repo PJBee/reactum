@@ -101,9 +101,10 @@ class SettingsScreenTest {
         rule.onNode(hasTestTag("seed-demo-switch")).performClick()
         rule.waitForIdle()
         assertEquals(true, pollSeedDemo(true))
-        // Recreate: the switch must come back ON from the persisted flag.
+        // Recreate: the switch must come back ON from the persisted flag. Nav state
+        // survives recreation, so the settings screen (not the library) is restored —
+        // no gear to re-open settings through.
         rule.activityRule.scenario.recreate()
-        UiTestFixtures.openSettings(rule)
         assertEquals(
             ToggleableState.On,
             rule
@@ -141,10 +142,12 @@ class SettingsScreenTest {
         rule.onNode(hasTestTag("share-indicator"), useUnmergedTree = true).assertExists()
         rule.onNode(hasTestTag("share-row")).performClick()
         rule.waitForIdle()
-        // The morphed dialog container shows BOTH modes: title + description each.
+        // The morphed dialog container shows BOTH modes: tagged option rows + descriptions.
+        // Match by tag: the share row's merged subtree also carries the current mode's
+        // label, so plain-text matchers are ambiguous while the dialog is open.
         rule.onNode(hasTestTag("share-dialog")).assertExists()
-        rule.onNodeWithText("Quick").assertExists()
-        rule.onNodeWithText("Edit").assertExists()
+        rule.onNode(hasTestTag("share-quick")).assertExists()
+        rule.onNode(hasTestTag("share-review")).assertExists()
         rule
             .onNodeWithText(UiTestFixtures.context.getString(R.string.share_quick_supporting))
             .assertExists()
