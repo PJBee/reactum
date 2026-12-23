@@ -128,8 +128,43 @@ fun SettingsScreen(onBack: () -> Unit) {
                     .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            // §7 persistent inline state, first row: the row IS its section (no header
+            // above it). Enabling an IME is a system action the app cannot perform (the
+            // Switch on the system's own IME row is privileged), so the row navigates to
+            // input-method settings instead of faking a toggle.
+            SettingsRow(
+                modifier = Modifier.semantics { testTag = "enable-keyboard" },
+                onClick = {
+                    val intent = keyboardSettingsIntent()
+                    val sink = SettingsScreenHooks.intentSink
+                    if (sink != null) sink(intent) else activity.startActivity(intent)
+                },
+            ) {
+                RowText(
+                    headline = stringResource(R.string.keyboard_title),
+                    supporting =
+                        stringResource(
+                            if (keyboardEnabled) {
+                                R.string.onboarding_enabled
+                            } else {
+                                R.string.onboarding_disabled
+                            },
+                        ),
+                )
+                RowTrailingValue(
+                    value =
+                        stringResource(
+                            if (keyboardEnabled) {
+                                R.string.keyboard_status_enabled
+                            } else {
+                                R.string.keyboard_status_disabled
+                            },
+                        ),
+                )
+            }
+
             SectionHeader(stringResource(R.string.settings_section_appearance))
-            SettingsRow(corner = SettingsCardCorner.First) {
+            SettingsRow {
                 RowText(headline = stringResource(R.string.theme_title))
                 // §1: connected ToggleButton group for 3 fixed options; §3: local
                 // standard() motion damps the expressive shape-morph overshoot.
@@ -171,7 +206,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            SettingsRow(corner = SettingsCardCorner.Last) {
+            SectionHeader(stringResource(R.string.settings_section_library))
+            SettingsRow {
                 RowText(headline = stringResource(R.string.grid_columns_title))
                 // §1: connected ToggleButton group for the fixed column counts (feature A);
                 // same damped standard() motion as the theme row (§3).
@@ -231,46 +267,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                 )
             }
 
-            // §7 persistent inline state. The row IS its section: a header repeating
-            // its own headline is redundant, so it stands alone between groups with
-            // top padding matching the group rhythm (SectionHeader top = 20dp).
-            // Enabling an IME is a system action the app cannot perform (the Switch
-            // on the system's own IME row is privileged), so the row navigates to
-            // input-method settings instead of faking a toggle.
-            SettingsRow(
-                modifier =
-                    Modifier
-                        .padding(top = 20.dp)
-                        .semantics { testTag = "enable-keyboard" },
-                onClick = {
-                    val intent = keyboardSettingsIntent()
-                    val sink = SettingsScreenHooks.intentSink
-                    if (sink != null) sink(intent) else activity.startActivity(intent)
-                },
-            ) {
-                RowText(
-                    headline = stringResource(R.string.keyboard_title),
-                    supporting =
-                        stringResource(
-                            if (keyboardEnabled) {
-                                R.string.onboarding_enabled
-                            } else {
-                                R.string.onboarding_disabled
-                            },
-                        ),
-                )
-                RowTrailingValue(
-                    value =
-                        stringResource(
-                            if (keyboardEnabled) {
-                                R.string.keyboard_status_enabled
-                            } else {
-                                R.string.keyboard_status_disabled
-                            },
-                        ),
-                )
-            }
-
             if (BuildConfig.DEBUG) {
                 SectionHeader(stringResource(R.string.developer_title))
                 // Action row per spec §3: headline left, trailing TextButton.
@@ -300,7 +296,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
 
             SectionHeader(stringResource(R.string.about_title))
-            // One card for the whole section (user call): version row + GitHub link,
+            // One card for the whole section (user call): GitHub link + version row,
             // separation inside the card is spacing only — hairlines were rejected.
             // The GitHub entry is an underlined link (tap target = the link), not a
             // whole-row tap.
@@ -310,20 +306,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 shape = MaterialTheme.shapes.medium,
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    SettingsRowContent {
-                        RowText(headline = stringResource(R.string.app_name))
-                        RowTrailingValue(
-                            value =
-                                stringResource(
-                                    R.string.about_version,
-                                    BuildConfig.VERSION_NAME,
-                                ),
-                            testTag = "about-version",
-                            showChevron = false,
-                            valueStyle = MaterialTheme.typography.bodySmall,
-                        )
-                    }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SettingsRowContent {
                         Text(
                             text = stringResource(R.string.about_github),
@@ -343,6 +326,19 @@ fun SettingsScreen(onBack: () -> Unit) {
                                         val sink = SettingsScreenHooks.intentSink
                                         if (sink != null) sink(intent) else activity.startActivity(intent)
                                     },
+                        )
+                    }
+                    SettingsRowContent {
+                        RowText(headline = stringResource(R.string.app_name))
+                        RowTrailingValue(
+                            value =
+                                stringResource(
+                                    R.string.about_version,
+                                    BuildConfig.VERSION_NAME,
+                                ),
+                            testTag = "about-version",
+                            showChevron = false,
+                            valueStyle = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
