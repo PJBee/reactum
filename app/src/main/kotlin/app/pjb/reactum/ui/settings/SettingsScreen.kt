@@ -340,7 +340,23 @@ fun SettingsScreen(onBack: () -> Unit) {
                 shape = MaterialTheme.shapes.medium,
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+                    // Asymmetric top padding ON PURPOSE — the card's top/bottom inner
+                    // gaps are measured ink-to-edge, not padding-to-edge. The GitHub
+                    // link's minimumInteractiveComponentSize() inflates the row above to
+                    // 48dp with its text centered inside, so CenterVertically leaves
+                    // (48−24)/2 = 12dp of slack above the bodyLarge line box, plus ~3dp
+                    // of line-box inset above the ink (Compose puts extra line-height
+                    // below the baseline). A symmetric 16dp would therefore read ~14dp
+                    // larger at the top (16+12+3 = 31dp) than at the bottom (16+1 = 17dp,
+                    // one bodySmall inset). Top padding is reduced by exactly that slack
+                    // so both ink gaps are 17dp at the default font scale.
+                    modifier =
+                        Modifier.padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 2.dp,
+                            bottom = 16.dp,
+                        ),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Row(
