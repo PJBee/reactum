@@ -155,6 +155,19 @@ class PreviewPanelTest {
         chipList[idx].performClick()
     }
 
+    /**
+     * The folding chevron handle is present in both sheet extremes (fold geometry: manual
+     * check). The tag lives inside the clickable strip, whose merged semantics drop
+     * descendant tags — look it up in the unmerged tree.
+     */
+    @Test
+    fun chevronVisibleCollapsedAndExpanded() {
+        collapseIfOpen()
+        rule.onNode(hasTestTag("handle-chevron"), useUnmergedTree = true).assertExists()
+        expandViaTap()
+        rule.onNode(hasTestTag("handle-chevron"), useUnmergedTree = true).assertExists()
+    }
+
     @Test
     fun handleBarVisibleWhenCollapsed() {
         collapseIfOpen()

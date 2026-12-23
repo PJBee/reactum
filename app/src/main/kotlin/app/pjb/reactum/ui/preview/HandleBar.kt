@@ -1,31 +1,24 @@
 package app.pjb.reactum.ui.preview
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -33,20 +26,25 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.R
 
-/** Pill displacement clamp while dragging (dp). */
-private const val PILL_FOLLOW_DP = 12f
+/** Folding chevron arm half-width (dp): 45° segments at the fold extremes, ~20dp visual width. */
+private const val CHEVRON_ARM_DP = 10f
+
+/** Folding chevron stroke width (dp). */
+private const val CHEVRON_STROKE_DP = 3f
 
 /**
- * Persistent preview handle: M3 sheet pill (32x4dp, onSurfaceVariant). The strip is the
- * drawer's grab handle: a vertical drag reports raw finger deltas and the release velocity
- * so the host sheet can drive its progress 1:1 with the finger; tap toggles as fallback
- * (guide §8: 48dp hit target on the 28dp strip). The pill follows the finger while dragging
- * and springs back on release — MotionScheme.standard, no overshoot (guide §3). Host sits
- * above the navigation bar area.
+ * Persistent preview handle: a folding chevron centered in the strip (Material KeyboardArrow
+ * proportions: 45° segments at the extremes, ~20dp visual width, 3dp stroke) — apex up (^)
+ * collapsed, flat at half progress, apex down (v) expanded. The strip is the drawer's grab
+ * handle: a vertical drag reports raw finger deltas and the release velocity so the host
+ * sheet can drive its progress 1:1 with the finger; tap toggles as fallback (guide §8: 48dp
+ * hit target on the 28dp strip). The chevron reads the sheet's continuous [progress], so the
+ * fold tracks the finger and the settle spring — the sheet tracks the finger, the chevron
+ * tracks the sheet. Host sits above the navigation bar area.
  */
 @Composable
-@Suppress("LongMethod") // Drag handle: gesture adapter wiring + pill surface in one node
 fun HandleBar(
+    progress: Float,
     onGrab: () -> Unit,
     onDrag: (deltaYPx: Float) -> Unit,
     onRelease: (velocityYPxPerSec: Float) -> Unit,
@@ -54,7 +52,6 @@ fun HandleBar(
     onTapToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val density = LocalDensity.current
     val handleLabel = stringResource(R.string.preview_keyboard)
     // Gesture callbacks change identity every recomposition; the gesture modifier must not go stale.
     val currentOnGrab by rememberUpdatedState(onGrab)
@@ -62,17 +59,6 @@ fun HandleBar(
     val currentOnRelease by rememberUpdatedState(onRelease)
     val currentOnReleaseCancel by rememberUpdatedState(onReleaseCancel)
     val currentOnTapToggle by rememberUpdatedState(onTapToggle)
-    // Damped spatial spring for the snap-back (standard scheme: no expressive overshoot).
-    val snapSpec = MotionScheme.standard().defaultSpatialSpec<Float>()
-    // Pill displacement in dp: follows the finger while dragging, springs back on release.
-    var dragOffset by remember { mutableFloatStateOf(0f) }
-    var dragging by remember { mutableStateOf(false) }
-    val pillOffset =
-        animateFloatAsState(
-            targetValue = dragOffset,
-            animationSpec = if (dragging) spring() else snapSpec,
-            label = "pill-offset",
-        ).value
     Box(modifier = modifier.semantics { testTag = "handle-bar" }) {
         // Outer node carries "handle-bar"; the interactive node carries "handle-bar-expand".
         // (A clickable node merges descendant semantics — tags must live on distinct nodes.)
@@ -84,27 +70,10 @@ fun HandleBar(
                     .minimumInteractiveComponentSize()
                     .height(28.dp)
                     .previewHandleDrag(
-                        onGrab = {
-                            dragging = true
-                            dragOffset = 0f
-                            currentOnGrab()
-                        },
-                        onDrag = { deltaYPx ->
-                            currentOnDrag(deltaYPx)
-                            dragOffset =
-                                (dragOffset + deltaYPx / density.density)
-                                    .coerceIn(-PILL_FOLLOW_DP, PILL_FOLLOW_DP)
-                        },
-                        onRelease = { velocityYPxPerSec ->
-                            dragging = false
-                            dragOffset = 0f
-                            currentOnRelease(velocityYPxPerSec)
-                        },
-                        onReleaseCancel = {
-                            dragging = false
-                            dragOffset = 0f
-                            currentOnReleaseCancel()
-                        },
+                        onGrab = { currentOnGrab() },
+                        onDrag = { deltaYPx -> currentOnDrag(deltaYPx) },
+                        onRelease = { velocityYPxPerSec -> currentOnRelease(velocityYPxPerSec) },
+                        onReleaseCancel = { currentOnReleaseCancel() },
                     ).clickable { currentOnTapToggle() }
                     .semantics {
                         testTag = "handle-bar-expand"
@@ -112,15 +81,50 @@ fun HandleBar(
                     },
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .offset(y = pillOffset.dp)
-                        .size(32.dp, 4.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant),
-            )
+            FoldingChevron(progress = progress)
         }
+    }
+}
+
+/**
+ * Progress-driven folding chevron: two segments meeting at an apex, sized to the Material
+ * KeyboardArrowUp/Down glyph proportions (verified from icons-core: outer polyline 12 wide
+ * by 6 tall in a 24 viewport → 45° segments at the extremes). The apex swings from
+ * [CHEVRON_ARM_DP] above center at progress 0 (^) through the flat line at 0.5 to below
+ * center at 1 (v); [progress] is clamped defensively to [0, 1].
+ */
+@Composable
+private fun FoldingChevron(
+    progress: Float,
+    modifier: Modifier = Modifier,
+) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Canvas(
+        modifier =
+            modifier
+                .semantics { testTag = "handle-chevron" }
+                .fillMaxSize(),
+    ) {
+        val arm = CHEVRON_ARM_DP.dp.toPx()
+        val apexDy = arm * (1f - 2f * progress.coerceIn(0f, 1f))
+        val centerX = size.width / 2f
+        val centerY = size.height / 2f
+        val path =
+            Path().apply {
+                moveTo(centerX - arm, centerY)
+                lineTo(centerX, centerY - apexDy)
+                lineTo(centerX + arm, centerY)
+            }
+        drawPath(
+            path = path,
+            color = color,
+            style =
+                Stroke(
+                    width = CHEVRON_STROKE_DP.dp.toPx(),
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                ),
+        )
     }
 }
 

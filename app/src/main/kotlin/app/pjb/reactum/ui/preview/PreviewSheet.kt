@@ -113,12 +113,12 @@ fun PreviewSheet(
 }
 
 /**
- * The drawer's fixed top strip: the handle pill centered on a [HANDLE_STRIP_DP]-tall band
- * tinted with the panel's container surface (KeyboardPanel's Surface color) so the bar reads
- * continuous with the keyboard instead of a transparent gap. The handle node reserves 48dp
- * for its touch target (guide §8); centering keeps the pill in the strip and the panel below
- * unobstructed. Drag/snap wiring is the sheet's: [dragging]/[dragProgress] are shared state
- * the sheet's snap animation reads.
+ * The drawer's fixed top strip: the folding chevron handle centered on a
+ * [HANDLE_STRIP_DP]-tall band tinted with the panel's container surface (KeyboardPanel's
+ * Surface color) so the bar reads continuous with the keyboard instead of a transparent gap.
+ * The handle node reserves 48dp for its touch target (guide §8); centering keeps the
+ * chevron in the strip and the panel below unobstructed. Drag/snap wiring is the sheet's:
+ * [dragging]/[dragProgress] are shared state the sheet's snap animation reads.
  */
 @Composable
 private fun HandleStrip(
@@ -141,6 +141,7 @@ private fun HandleStrip(
         contentAlignment = Alignment.Center,
     ) {
         HandleBar(
+            progress = progress.value,
             onGrab = {
                 dragging.value = true
                 dragProgress.value = progress.value
