@@ -45,6 +45,29 @@ class LibraryClientTest {
             assertTrue("expected 2..5, got $columns", columns in 2..5)
         }
 
+    /**
+     * Smart tags (design decision 8): the provider attaches criteria names to rows in
+     * smart_tags; the keyboard filters by the union of manual + smart tags with zero
+     * criteria logic. Requires the SeedTest animated GIF row.
+     */
+    @Test
+    fun smartTagGifFiltersToAnimatedRows() =
+        runBlocking {
+            val library = LibraryClient(context)
+            val all = library.query(tag = null)
+            assertTrue(
+                "expected the seeded animated GIF among metas",
+                all.any { it.name.startsWith("seed-") && "GIF" in it.smartTags },
+            )
+            val filtered = library.query(tag = "GIF")
+            assertTrue("expected GIF matches", filtered.isNotEmpty())
+            assertTrue(filtered.all { "GIF" in it.smartTags })
+            assertTrue(
+                "static seeded rows must not match GIF",
+                filtered.none { it.name.startsWith("seed-") && it.mimeType == "image/png" },
+            )
+        }
+
     @Test
     fun fileUriMapsStringOnly() {
         val uri = LibraryClient.fileUri("42")

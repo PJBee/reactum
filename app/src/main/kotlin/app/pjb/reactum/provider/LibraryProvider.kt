@@ -7,12 +7,10 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.room.Room
-import app.pjb.reactum.data.db.ImageEntity
-import app.pjb.reactum.data.db.ImageEntityWithTags
+import app.pjb.reactum.data.db.ImageEntityWithSmartTags
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.settingsDataStore
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.io.File
 
@@ -66,7 +64,7 @@ class LibraryProvider : ContentProvider() {
             val pageSize = minOf(LibraryContract.CHUNK, remaining)
             val page =
                 runBlocking {
-                    database.imageDao().page(limit = pageSize, offset = offset)
+                    database.imageDao().pageWithSmartTags(limit = pageSize, offset = offset)
                 }
             page.forEach { row -> cursor.addRow(row.toCursorRow()) }
             offset += page.size
@@ -89,10 +87,9 @@ class LibraryProvider : ContentProvider() {
     }
 
     private fun querySingle(id: Long): Cursor? {
-        val row = runBlocking { database.imageDao().getById(id) } ?: return null
-        val tags = runBlocking { database.tagDao().tagsForImage(id).first() }
+        val row = runBlocking { database.imageDao().getByIdWithSmartTags(id) } ?: return null
         val cursor = MatrixCursor(contractColumns())
-        cursor.addRow(cursorRow(row, tags))
+        cursor.addRow(cursorRow(row))
         return cursor
     }
 
@@ -102,25 +99,24 @@ class LibraryProvider : ContentProvider() {
             LibraryContract.COL_NAME,
             LibraryContract.COL_MIME,
             LibraryContract.COL_TAGS,
+            LibraryContract.COL_SMART_TAGS,
             LibraryContract.COL_POSITION,
             LibraryContract.COL_WIDTH,
             LibraryContract.COL_HEIGHT,
         )
 
-    private fun ImageEntityWithTags.toCursorRow(): Array<Any?> = cursorRow(image, tags)
+    private fun ImageEntityWithSmartTags.toCursorRow(): Array<Any?> = cursorRow(this)
 
-    private fun cursorRow(
-        image: ImageEntity,
-        tags: List<String>,
-    ): Array<Any?> =
+    private fun cursorRow(row: ImageEntityWithSmartTags): Array<Any?> =
         arrayOf(
-            image.id,
-            image.name,
-            image.mimeType,
-            tags.joinToString("\u001F"),
-            image.position,
-            image.widthPx,
-            image.heightPx,
+            row.image.id,
+            row.image.name,
+            row.image.mimeType,
+            row.tags.joinToString("\u001F"),
+            row.smartTags.joinToString("\u001F"),
+            row.image.position,
+            row.image.widthPx,
+            row.image.heightPx,
         )
 
     @Suppress("ReturnCount") // guard-clause validation is the idiomatic shape for provider entry points

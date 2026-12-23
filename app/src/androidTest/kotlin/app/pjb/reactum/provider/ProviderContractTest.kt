@@ -7,6 +7,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.UiTestFixtures
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.db.MIGRATION_1_2
+import app.pjb.reactum.data.db.SmartTagEntity
+import app.pjb.reactum.data.db.SmartTagPredicate
 import app.pjb.reactum.data.prefs.SettingsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -46,8 +48,19 @@ class ProviderContractTest {
         name: String,
         position: Int,
         tags: List<String> = emptyList(),
+        isAnimated: Boolean = false,
     ): Long {
-        val id = UiTestFixtures.seedImage(db, name, position, tags, widthPx = 1, heightPx = 2, sizeBytes = 3L)
+        val id =
+            UiTestFixtures.seedImage(
+                db,
+                name,
+                position,
+                tags,
+                widthPx = 1,
+                heightPx = 2,
+                sizeBytes = 3L,
+                isAnimated = isAnimated,
+            )
         java.io.File(context.filesDir, "images").mkdirs()
         java.io.File(context.filesDir, "images/$name").writeBytes(byteArrayOf(9, 8, 7))
         return id
@@ -68,6 +81,59 @@ class ProviderContractTest {
             assertEquals(listOf("alpha.png", "beta.png"), names)
             assertEquals("pets", tagsByName["alpha.png"])
             assertEquals("", tagsByName["beta.png"])
+        }
+    }
+
+    /**
+     * Smart tags (design decision 8): the provider evaluates criteria in SQL and emits
+     * matching names in the separate smart_tags column; manual tags stay in tags.
+     */
+    @Test
+    fun animatedRowCarriesGifSmartTagStaticRowCarriesNone() {
+        seed("static.png", 1)
+        seed("anim.png", 2, isAnimated = true)
+        checkNotNull(context.contentResolver.query(LibraryContract.BASE_URI, null, null, null, null)).use { cursor ->
+            val tagsByName = mutableMapOf<String, String>()
+            val smartTagsByName = mutableMapOf<String, String>()
+            while (cursor.moveToNext()) {
+                val name = cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_NAME))
+                tagsByName[name] = cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_TAGS)).orEmpty()
+                smartTagsByName[name] =
+                    cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_SMART_TAGS)).orEmpty()
+            }
+            assertEquals("GIF", smartTagsByName["anim.png"])
+            assertEquals("", smartTagsByName["static.png"])
+            assertEquals("", tagsByName["anim.png"])
+            assertEquals("", tagsByName["static.png"])
+        }
+    }
+
+    /** Reserved-name safety at the provider layer: smart names never leak into the manual tags column. */
+    @Test
+    fun manualTagsStayInTagsColumnBesideSmartTag() {
+        seed("anim.png", 1, tags = listOf("pets"), isAnimated = true)
+        checkNotNull(context.contentResolver.query(LibraryContract.BASE_URI, null, null, null, null)).use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(
+                "pets",
+                cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_TAGS)),
+            )
+            assertEquals(
+                "GIF",
+                cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_SMART_TAGS)),
+            )
+        }
+    }
+
+    @Test
+    fun singleRowQueryIncludesSmartTagsColumn() {
+        val id = seed("anim.png", 1, isAnimated = true)
+        checkNotNull(
+            context.contentResolver.query(LibraryContract.imageUri(id), null, null, null, null),
+        ).use { cursor ->
+            cursor.moveToFirst()
+            assertEquals("GIF", cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_SMART_TAGS)))
+            assertEquals("", cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_TAGS)).orEmpty())
         }
     }
 

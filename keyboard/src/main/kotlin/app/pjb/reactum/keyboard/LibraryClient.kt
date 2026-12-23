@@ -30,6 +30,9 @@ class LibraryClient(
         /** Mirrors LibraryContract.COL_GRID_COLUMNS. */
         private const val COL_GRID_COLUMNS = "grid_columns"
 
+        /** Mirrors LibraryContract.COL_SMART_TAGS: criteria-driven names attached by the provider. */
+        private const val COL_SMART_TAGS = "smart_tags"
+
         /** Fallback when the provider is unreachable or returns no row; matches the app default of 3. */
         const val DEFAULT_GRID_COLUMNS = 3
 
@@ -64,6 +67,8 @@ class LibraryClient(
                 val nameIdx = it.getColumnIndexOrThrow("name")
                 val mimeIdx = it.getColumnIndexOrThrow("mime_type")
                 val tagsIdx = it.getColumnIndexOrThrow("tags")
+                // Tolerant lookup: an older provider without smart_tags simply yields no smart names.
+                val smartTagsIdx = it.getColumnIndex(COL_SMART_TAGS)
                 val metas = mutableListOf<ImageMeta>()
                 while (it.moveToNext() && metas.size < limit) {
                     val meta =
@@ -78,8 +83,21 @@ class LibraryClient(
                                     .orEmpty()
                                     .split('\u001F')
                                     .filter(String::isNotEmpty),
+                            smartTags =
+                                if (smartTagsIdx >= 0) {
+                                    it
+                                        .getString(smartTagsIdx)
+                                        .orEmpty()
+                                        .split('\u001F')
+                                        .filter(String::isNotEmpty)
+                                        .toSet()
+                                } else {
+                                    emptySet()
+                                },
                         )
-                    if (tag == null || tag in meta.tags) metas += meta
+                    // Filtering routes through the union (design decision 8): the provider owns
+                    // criteria evaluation; the keyboard only matches names, smart or manual.
+                    if (tag == null || tag in meta.tags || tag in meta.smartTags) metas += meta
                 }
                 metas
             }

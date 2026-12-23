@@ -33,6 +33,35 @@ abstract class ImageDao {
         offset: Int,
     ): List<ImageEntityWithTags>
 
+    /**
+     * Provider page query (design decision 8): manual tagsCsv kept intact alongside a
+     * smartTagsCsv subselect that evaluates smart-tag predicates in SQL. v1 knows one
+     * predicate (ANIMATED ↔ isAnimated); new predicates extend the CASE, not the caller.
+     */
+    @Query(
+        "SELECT images.*, " +
+            "(SELECT group_concat(t.name, char(31)) FROM image_tags jt " +
+            "JOIN tags t ON t.id = jt.tagId WHERE jt.imageId = images.id) AS tagsCsv, " +
+            "(SELECT group_concat(st.name, char(31)) FROM smart_tags st " +
+            "WHERE CASE st.predicate WHEN 'ANIMATED' THEN images.isAnimated = 1 ELSE 0 END) AS smartTagsCsv " +
+            "FROM images ORDER BY images.position ASC LIMIT :limit OFFSET :offset",
+    )
+    abstract suspend fun pageWithSmartTags(
+        limit: Int,
+        offset: Int,
+    ): List<ImageEntityWithSmartTags>
+
+    /** Single-row provider query (design decision 8): both tag columns for one image. */
+    @Query(
+        "SELECT images.*, " +
+            "(SELECT group_concat(t.name, char(31)) FROM image_tags jt " +
+            "JOIN tags t ON t.id = jt.tagId WHERE jt.imageId = images.id) AS tagsCsv, " +
+            "(SELECT group_concat(st.name, char(31)) FROM smart_tags st " +
+            "WHERE CASE st.predicate WHEN 'ANIMATED' THEN images.isAnimated = 1 ELSE 0 END) AS smartTagsCsv " +
+            "FROM images WHERE images.id = :id",
+    )
+    abstract suspend fun getByIdWithSmartTags(id: Long): ImageEntityWithSmartTags?
+
     @Query("UPDATE images SET position = :position WHERE id = :id")
     abstract suspend fun updatePosition(
         id: Long,

@@ -17,9 +17,10 @@ import java.util.Base64
 import java.util.UUID
 
 /**
- * Seeds the app's REAL database with 3 images and LEAVES them seeded: the keyboard module's
- * ProviderProbeTest queries the library provider afterwards (design call 6: adb cannot seed —
- * the shell uid holds no signature permission). Run before the probe:
+ * Seeds the app's REAL database with 3 static PNGs + 1 animated GIF and LEAVES them seeded:
+ * the keyboard module's ProviderProbeTest queries the library provider afterwards (design call 6:
+ * adb cannot seed — the shell uid holds no signature permission). The GIF row gives the smart-tag
+ * contract ("GIF" in smart_tags) an end-to-end fixture. Run before the probe:
  *   ./gradlew :app:connectedDebugAndroidTest --tests "*SeedTest*"
  */
 @RunWith(AndroidJUnit4::class)
@@ -27,7 +28,7 @@ class SeedTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
-    fun seedThreeImagesForProviderProbe() =
+    fun seedImagesForProviderProbe() =
         runBlocking {
             val koin = GlobalContext.get()
             val repository = koin.get<LibraryRepository>()
@@ -70,5 +71,9 @@ class SeedTest {
             }
             val rows = db.imageDao().observeAll().first()
             assertTrue("expected >= 3 seeded rows, got ${rows.size}", rows.size >= 3)
+            assertTrue(
+                "expected the seeded GIF to be detected as animated",
+                rows.any { it.image.name == gifName && it.image.isAnimated },
+            )
         }
 }

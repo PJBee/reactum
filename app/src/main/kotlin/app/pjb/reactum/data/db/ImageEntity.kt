@@ -67,3 +67,16 @@ data class ImageEntityWithTags(
         const val TAG_SEPARATOR = "\u001F"
     }
 }
+
+/** Provider-shaped row: manual tags plus criteria-evaluated smart-tag names (design decision 8). */
+data class ImageEntityWithSmartTags(
+    @Embedded val image: ImageEntity,
+    val tagsCsv: String?,
+    val smartTagsCsv: String?,
+) {
+    val tags: List<String>
+        get() = tagsCsv?.split(ImageEntityWithTags.TAG_SEPARATOR)?.filter(String::isNotBlank) ?: emptyList()
+
+    val smartTags: List<String>
+        get() = smartTagsCsv?.split(ImageEntityWithTags.TAG_SEPARATOR)?.filter(String::isNotBlank) ?: emptyList()
+}

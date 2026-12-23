@@ -30,6 +30,18 @@ class ContractTest :
             SourceQuery().limit shouldBe 200
         }
 
+        "ImageMeta defaults smartTags to empty" {
+            val meta =
+                ImageMeta(
+                    refId = "1",
+                    sourceId = "fake",
+                    name = "n.png",
+                    mimeType = "image/png",
+                    tags = emptyList(),
+                )
+            meta.smartTags shouldBe emptySet()
+        }
+
         "fake source round-trips meta through query and resolve" {
             val source = FakeImageSource()
             runTest {

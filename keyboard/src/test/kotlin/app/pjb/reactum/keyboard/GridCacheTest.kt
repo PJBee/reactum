@@ -31,13 +31,27 @@ class GridCacheTest {
     private fun meta(
         id: Long,
         vararg tags: String,
+        smartTags: Set<String> = emptySet(),
     ) = ImageMeta(
         refId = id.toString(),
         sourceId = "library",
         name = "img-$id.png",
         mimeType = "image/png",
         tags = tags.toList(),
+        smartTags = smartTags,
     )
+
+    @Test
+    fun chipsIncludeSmartTagNames() =
+        runTest {
+            val cache =
+                GridCache(
+                    library = CountingLibrary(listOf(meta(1, smartTags = setOf("GIF")))),
+                    scope = backgroundScope,
+                )
+            cache.show()
+            assertEquals(listOf("GIF"), cache.tags())
+        }
 
     @Test
     fun firstShowLoadsSecondShowHitsCache() =

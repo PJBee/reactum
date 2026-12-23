@@ -154,7 +154,7 @@ class ReactumKeyboardService : InputMethodService() {
             val columns = libraryClient.gridColumns()
             val metas = gridCache.show()
             images = metas
-            tags = metas.flatMapTo(mutableSetOf()) { it.tags }.sorted()
+            tags = metas.flatMapTo(mutableSetOf()) { it.tags + it.smartTags }.sorted()
             gridColumns = columns
             loading = false
         }
@@ -184,7 +184,8 @@ class ReactumKeyboardService : InputMethodService() {
                         if (tag == null) {
                             service.gridCache.show()
                         } else {
-                            service.gridCache.show().filter { tag in it.tags }
+                            // Union match (design decision 8): smart-tag names filter like manual ones.
+                            service.gridCache.show().filter { tag in it.tags || tag in it.smartTags }
                         }
                     service.images = metas
                 }

@@ -23,6 +23,13 @@ object LibraryContract {
     const val COL_NAME = "name"
     const val COL_MIME = "mime_type"
     const val COL_TAGS = "tags"
+    /**
+     * Criteria-driven smart-tag names matching this row (design decision 8: evaluated in SQL by
+     * the provider, e.g. "GIF" ↔ isAnimated). Same unit-separator (`\u001F`) joining semantics as
+     * [COL_TAGS]; empty string when no smart tag matches. Names are reserved — manual assignment
+     * is rejected — so [COL_TAGS] only ever carries manually assigned tags.
+     */
+    const val COL_SMART_TAGS = "smart_tags"
     const val COL_POSITION = "position"
     const val COL_WIDTH = "width_px"
     const val COL_HEIGHT = "height_px"

@@ -31,7 +31,9 @@ class GridCache(
         cached?.let { return it }
         val metas = library.query(tag = null)
         cached = metas
-        cachedTags = metas.flatMapTo(mutableSetOf()) { it.tags }.sorted()
+        // Smart-tag names join the chips (design decision 8): the "GIF" chip appears with
+        // zero criteria logic here — the provider already attached the name to matching rows.
+        cachedTags = metas.flatMapTo(mutableSetOf()) { it.tags + it.smartTags }.sorted()
         return metas
     }
 
