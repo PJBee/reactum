@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +52,12 @@ private const val SNAP_THRESHOLD = 0.5f
  * outside the drag (tap, back press, recreation) animate the progress. [onDraggingChange]
  * reports the drag state so the host can gate its outside-tap dismiss layer on the drawer
  * being open or mid-drag.
+ *
+ * The panel stows as ONE unit: it is composed once at its fixed expanded height (requiredHeight
+ * escapes the shrinking sheet's constraints, so it never re-lays-out mid-animation) and moves
+ * as a unit with the sheet — translating 1:1 with the handle and sliding out below the sheet's
+ * fixed bottom edge, clipped by the sheet box. Grid and chips keep their shapes and positions;
+ * only the unit's position changes.
  */
 @Composable
 fun PreviewSheet(
@@ -100,13 +107,20 @@ fun PreviewSheet(
                 dragging = dragging,
                 dragProgress = dragProgress,
             )
+            // Fixed-height panel stowing as a unit with the sheet: requiredHeight keeps the
+            // panel's interior layout identical at every progress (no weighted re-flow of grid
+            // vs chips mid-animation), so the whole drawer translates and the panel slides out
+            // below the sheet's bottom edge instead of collapsing section by section.
             // Collapsed at rest the sheet is the handle strip alone: the panel is not composed.
             if (progress.value > 0f) {
                 PreviewPanel(
                     source = source,
                     tags = tags,
                     gridColumns = gridColumns,
-                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .requiredHeight(with(density) { rangePx.toDp() }),
                 )
             }
         }

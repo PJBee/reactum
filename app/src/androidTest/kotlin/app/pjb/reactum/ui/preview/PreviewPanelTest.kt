@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +18,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import app.pjb.reactum.MainActivity
 import app.pjb.reactum.UiTestFixtures
+import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.prefs.DEFAULT_GRID_COLUMNS
 import app.pjb.reactum.data.prefs.SettingsRepository
@@ -30,6 +32,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
 import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
@@ -91,6 +94,14 @@ class PreviewPanelTest {
 
     private fun dragPx(dp: Int): Float = dp * context.resources.displayMetrics.density
 
+    /**
+     * The app's own repository (Koin graph): tag creation must go through the app's Room
+     * instance — writes on the test-side instance do not invalidate the app instance's live
+     * flows, so VM-driven state (the chips bar) would stay stale while the panel's own
+     * composition-time query still sees the rows.
+     */
+    private fun appLibraryRepository(): LibraryRepository = GlobalContext.get().get()
+
     /** Polls (real time) until [matcher] has a node: Room/DataStore flows emit off the
      *  compose clock, so advanceTimeBy alone does not guarantee they landed. */
     private fun awaitNode(
@@ -136,22 +147,38 @@ class PreviewPanelTest {
             }.getOrDefault(false)
         }
 
-    /** Clicks the "Meme" chip inside the preview panel (the library filter bar repeats the tag). */
-    private fun clickPreviewMemeChip() {
+    /**
+     * Clicks the [tag] chip inside the preview panel (the library filter bar repeats the tag).
+     * Polls until a chip node sits inside the panel: the tag flow lands a beat after the image
+     * flow, and demo-only tags are removed per-process by ensureReady, so tests seed their own
+     * tags and must wait for them instead of assuming they exist.
+     */
+    private fun clickPreviewChip(tag: String) {
+        val deadline = System.currentTimeMillis() + 3_000
         val panel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
-        val chipList = rule.onAllNodes(hasTestTag("tag-chip-Meme"))
-        val chips = chipList.fetchSemanticsNodes()
-        val inPanel =
+        val chipList = rule.onAllNodes(hasTestTag("tag-chip-$tag"))
+        var chips = chipList.fetchSemanticsNodes()
+        var idx =
             chips.indexOfFirst {
                 it.boundsInRoot.top >= panel.top && it.boundsInRoot.bottom <= panel.bottom
             }
-        val idx =
-            if (inPanel >= 0) {
-                inPanel
-            } else {
-                assertTrue("no 'Meme' chip node found in the preview panel", chips.isNotEmpty())
-                chips.indices.maxByOrNull { chips[it].boundsInRoot.top }!!
-            }
+        while (idx < 0 && System.currentTimeMillis() < deadline) {
+            Thread.sleep(50)
+            chips = chipList.fetchSemanticsNodes()
+            idx =
+                chips.indexOfFirst {
+                    it.boundsInRoot.top >= panel.top && it.boundsInRoot.bottom <= panel.bottom
+                }
+        }
+        val chipTexts =
+            rule
+                .onAllNodesWithText(tag, useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .size
+        assertTrue(
+            "no '$tag' chip in panel: chips=${chips.map { it.boundsInRoot }} panel=$panel chipTextNodes=$chipTexts",
+            idx >= 0,
+        )
         chipList[idx].performClick()
     }
 
@@ -279,7 +306,10 @@ class PreviewPanelTest {
     @Test
     fun slowReleasePastHalfSnapsExpanded() {
         collapseIfOpen()
-        UiTestFixtures.seedImage(db, "tagged.png", 1, tags = listOf("Meme"))
+        // Self-seeded tag (demo-only tags are removed per process by ensureReady), created
+        // through the app's repository so the chips bar sees it.
+        val taggedId = UiTestFixtures.seedImage(db, "tagged.png", 1)
+        runBlocking { appLibraryRepository().setTags(taggedId, listOf("ChipRelease")) }
         rule.onNode(hasTestTag("handle-bar-expand")).performTouchInput {
             down(center)
             moveBy(Offset(0f, -dragPx(170)))
@@ -291,10 +321,18 @@ class PreviewPanelTest {
         // Expanded sheet = strip + panel: the panel fills the sheet below the handle bar.
         assertTrue(abs(panel.height - dragPx((PREVIEW_PANEL_DP - HANDLE_STRIP_DP).toInt())) <= 2f)
         // Shared :keyboard-ui panel: the tag chip row renders inside the opened sheet
-        // (the library filter bar repeats the tag, so pick the chip inside the panel bounds).
-        val chips = rule.onAllNodes(hasTestTag("tag-chip-Meme")).fetchSemanticsNodes()
-        val chipInPanel =
-            chips.any { it.boundsInRoot.top >= panel.top && it.boundsInRoot.bottom <= panel.bottom }
+        // (the library filter bar repeats the tag, so pick the chip inside the panel bounds;
+        // poll — the tag flow lands a beat after the image flow).
+        val deadline = System.currentTimeMillis() + 3_000
+        var chipInPanel = false
+        while (!chipInPanel && System.currentTimeMillis() < deadline) {
+            chipInPanel =
+                rule
+                    .onAllNodes(hasTestTag("tag-chip-ChipRelease"))
+                    .fetchSemanticsNodes()
+                    .any { it.boundsInRoot.top >= panel.top && it.boundsInRoot.bottom <= panel.bottom }
+            if (!chipInPanel) Thread.sleep(50)
+        }
         assertTrue(chipInPanel)
     }
 
@@ -347,14 +385,17 @@ class PreviewPanelTest {
     @Test
     fun chipSelectionFiltersPreviewGrid() {
         collapseIfOpen()
-        UiTestFixtures.seedImage(db, "chipA.png", 1, tags = listOf("Meme"))
+        // Self-seeded tag (not a demo-only tag: ensureReady removes demo rows per process),
+        // created through the app's repository so the chips bar sees it.
+        val chipAId = UiTestFixtures.seedImage(db, "chipA.png", 1)
+        runBlocking { appLibraryRepository().setTags(chipAId, listOf("ChipFilter")) }
         UiTestFixtures.seedImage(db, "chipB.png", 2)
         expandViaTap()
         // chipA loads in the unfiltered preview (produceState query is async).
         awaitNode(previewTileWithName("chipA.png"))
-        clickPreviewMemeChip()
+        clickPreviewChip("ChipFilter")
         rule.waitForIdle()
-        // chipA carries the Meme tag (stays); chipB is untagged (filters out).
+        // chipA carries the ChipFilter tag (stays); chipB is untagged (filters out).
         awaitNode(previewTileWithName("chipA.png"))
         awaitGone(previewTileWithName("chipB.png"))
     }
