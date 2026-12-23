@@ -11,6 +11,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -146,7 +147,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     .verticalScroll(rememberScrollState())
                     .fillMaxWidth()
                     .semantics { testTag = "settings-screen" }
-                    .padding(horizontal = 16.dp),
+                    .padding(PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             // §7 persistent inline state, first row: the row IS its section (no header
@@ -506,7 +507,9 @@ private fun SectionHeader(label: String) {
         text = label,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp),
+        // Horizontal padding comes from the screen column (16dp) — headers align with
+        // the card edges; only the group rhythm (top/bottom) lives here.
+        modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
     )
 }
 
