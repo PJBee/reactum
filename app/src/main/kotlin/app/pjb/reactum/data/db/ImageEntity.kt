@@ -1,5 +1,6 @@
 package app.pjb.reactum.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -18,6 +19,8 @@ data class ImageEntity(
     val position: Int, // drag order; globally unique, gap-free after reorder
     val createdAt: Long,
     val updatedAt: Long,
+    // Animated GIF/WebP/AVIF; set at import, backfilled for legacy rows (v2).
+    @ColumnInfo(defaultValue = "0") val isAnimated: Boolean = false,
 )
 
 @Entity(

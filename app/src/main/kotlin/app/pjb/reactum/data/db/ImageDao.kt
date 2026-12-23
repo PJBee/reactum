@@ -83,4 +83,21 @@ abstract class ImageDao {
             "JOIN tags t ON t.id = jt.tagId WHERE t.name = :tag ORDER BY images.position ASC",
     )
     abstract fun byTag(tag: String): Flow<List<ImageEntityWithTags>>
+
+    @Query(
+        "SELECT images.*, (SELECT group_concat(t2.name, char(31)) FROM image_tags jt " +
+            "JOIN tags t2 ON t2.id = jt.tagId WHERE jt.imageId = images.id) AS tagsCsv " +
+            "FROM images WHERE images.isAnimated = 1 ORDER BY images.position ASC",
+    )
+    abstract fun byAnimated(): Flow<List<ImageEntityWithTags>>
+
+    /** Legacy rows whose animation state the one-time backfill still has to decode. */
+    @Query("SELECT * FROM images WHERE isAnimated = 0")
+    abstract suspend fun rowsWithUnknownAnimation(): List<ImageEntity>
+
+    @Query("UPDATE images SET isAnimated = :animated WHERE id = :id")
+    abstract suspend fun setAnimated(
+        id: Long,
+        animated: Boolean,
+    )
 }

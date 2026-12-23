@@ -4,6 +4,7 @@ import androidx.room.Room
 import app.pjb.reactum.data.ImageStorage
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.db.LibraryDatabase
+import app.pjb.reactum.data.db.MIGRATION_1_2
 import app.pjb.reactum.data.import.ImageImporter
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.settingsDataStore
@@ -13,10 +14,14 @@ import org.koin.dsl.module
 val dbModule =
     module {
         single {
-            Room.databaseBuilder(get(), LibraryDatabase::class.java, "reactum.db").build()
+            Room
+                .databaseBuilder(get(), LibraryDatabase::class.java, "reactum.db")
+                .addMigrations(MIGRATION_1_2)
+                .build()
         }
         single { get<LibraryDatabase>().imageDao() }
         single { get<LibraryDatabase>().tagDao() }
+        single { get<LibraryDatabase>().smartTagDao() }
     }
 
 val repoModule =

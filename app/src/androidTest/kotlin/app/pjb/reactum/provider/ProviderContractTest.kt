@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.UiTestFixtures
 import app.pjb.reactum.data.db.LibraryDatabase
+import app.pjb.reactum.data.db.MIGRATION_1_2
 import app.pjb.reactum.data.prefs.SettingsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -20,7 +21,10 @@ import org.junit.runner.RunWith
 class ProviderContractTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val db: LibraryDatabase by lazy {
-        Room.databaseBuilder(context, LibraryDatabase::class.java, "reactum.db").build()
+        Room
+            .databaseBuilder(context, LibraryDatabase::class.java, "reactum.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
     }
 
     @Before

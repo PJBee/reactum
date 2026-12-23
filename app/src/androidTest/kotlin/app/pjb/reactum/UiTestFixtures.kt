@@ -49,6 +49,18 @@ object UiTestFixtures {
     const val TEST_PNG_BASE64 =
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 
+    /** 2x2 two-frame animated GIF (Base64) for animation-detection tests. */
+    const val TEST_GIF_ANIMATED_BASE64 =
+        "R0lGODlhAgACAPAAAP8AAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAAAAAACwAAAAAAgACAAACAoRRACH5BAAAAAAALAAAAAACAAIAgACAAAAAAAIChFEAOw=="
+
+    /** 2x2 single-frame GIF (Base64): static GIF must NOT count as animated. */
+    const val TEST_GIF_STATIC_BASE64 =
+        "R0lGODlhAgACAPAAAP8AAAAAACH5BAAAAAAALAAAAAACAAIAAAIChFEAOw=="
+
+    /** 2x2 static WebP (Base64) for animation-detection tests. */
+    const val TEST_WEBP_STATIC_BASE64 =
+        "UklGRjgAAABXRUJQVlA4ICwAAACQAQCdASoCAAIAAgA0JaACdLoAA5gA/vmTb/+QH/+QH/+QH/8gP+IXeyAwAA=="
+
     private val initialized = AtomicBoolean(false)
 
     /**
@@ -100,6 +112,7 @@ object UiTestFixtures {
                     single { db }
                     single { db.imageDao() }
                     single { db.tagDao() }
+                    single { db.smartTagDao() }
                 },
                 repoModule,
                 vmModule,
@@ -138,6 +151,7 @@ object UiTestFixtures {
         widthPx: Int? = null,
         heightPx: Int? = null,
         sizeBytes: Long = 1L,
+        isAnimated: Boolean = false,
     ): Long =
         runBlocking {
             val id =
@@ -152,6 +166,7 @@ object UiTestFixtures {
                         position = position,
                         createdAt = 0L,
                         updatedAt = 0L,
+                        isAnimated = isAnimated,
                     ),
                 )
             tags.forEach { tag ->

@@ -18,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.UiTestFixtures
 import app.pjb.reactum.data.db.LibraryDatabase
+import app.pjb.reactum.data.db.MIGRATION_1_2
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.ShareInMode
 import app.pjb.reactum.data.prefs.ThemeMode
@@ -43,7 +44,10 @@ class ShareReceiveTest {
 
     // Share-receive imports through the app's Koin graph → the app's real DB file.
     private val db: LibraryDatabase by lazy {
-        Room.databaseBuilder(context, LibraryDatabase::class.java, "reactum.db").build()
+        Room
+            .databaseBuilder(context, LibraryDatabase::class.java, "reactum.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
     }
 
     @get:org.junit.Rule

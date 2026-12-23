@@ -4,12 +4,14 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [ImageEntity::class, TagEntity::class, ImageTagCrossRef::class],
-    version = 1,
+    entities = [ImageEntity::class, TagEntity::class, ImageTagCrossRef::class, SmartTagEntity::class],
+    version = 2,
     exportSchema = true,
 )
 abstract class LibraryDatabase : RoomDatabase() {
     abstract fun imageDao(): ImageDao
 
     abstract fun tagDao(): TagDao
+
+    abstract fun smartTagDao(): SmartTagDao
 }

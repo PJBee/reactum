@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,6 +19,7 @@ class DaoTest {
     private lateinit var db: LibraryDatabase
     private lateinit var imageDao: ImageDao
     private lateinit var tagDao: TagDao
+    private lateinit var smartTagDao: SmartTagDao
 
     @Before
     fun setUp() {
@@ -30,6 +32,7 @@ class DaoTest {
                 .build()
         imageDao = db.imageDao()
         tagDao = db.tagDao()
+        smartTagDao = db.smartTagDao()
     }
 
     @After
@@ -41,7 +44,8 @@ class DaoTest {
         name: String,
         position: Int,
         vararg tags: String,
-    ): Long = UiTestFixtures.seedImage(db, name, position, tags.toList())
+        isAnimated: Boolean = false,
+    ): Long = UiTestFixtures.seedImage(db, name, position, tags.toList(), isAnimated = isAnimated)
 
     private fun junctionCount(): Int =
         db.openHelper.writableDatabase
@@ -135,5 +139,43 @@ class DaoTest {
             tagDao.delete(tag.id)
             assertEquals(1, junctionCount())
             assertEquals(listOf("funny"), tagDao.tagsForImage(a).first())
+        }
+
+    @Test
+    fun smartTagInsertGetAndObserveAlphabetically() =
+        runBlocking {
+            smartTagDao.insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}"))
+            smartTagDao.insert(SmartTagEntity(name = "AAA", predicate = "ANIMATED", params = "{}"))
+
+            val gif = smartTagDao.getByName("GIF")
+            assertEquals("GIF", gif?.name)
+            assertEquals("ANIMATED", gif?.predicate)
+            assertEquals("{}", gif?.params)
+            assertNull(smartTagDao.getByName("missing"))
+            assertEquals(
+                listOf("AAA", "GIF"),
+                smartTagDao.observeAll().first().map { it.name },
+            )
+        }
+
+    @Test
+    fun smartTagDuplicateNameIsIgnored() =
+        runBlocking {
+            val first = smartTagDao.insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}"))
+            val second = smartTagDao.insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}"))
+            assertTrue(first > 0)
+            assertEquals(-1L, second)
+            assertEquals(1, smartTagDao.observeAll().first().size)
+        }
+
+    @Test
+    fun byAnimatedReturnsOnlyAnimatedImagesInPositionOrder() =
+        runBlocking {
+            insertImage("still.png", position = 1)
+            insertImage("clip.gif", position = 2, isAnimated = true)
+            insertImage("more.gif", position = 3, isAnimated = true)
+
+            val rows = imageDao.byAnimated().first()
+            assertEquals(listOf("clip.gif", "more.gif"), rows.map { it.image.name })
         }
 }
