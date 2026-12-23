@@ -25,8 +25,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.R
+import kotlin.math.cos
+import kotlin.math.sin
 
-/** Folding chevron arm half-width (dp): 45° segments at the fold extremes, ~20dp visual width. */
+/** Folding chevron arm length (dp): segment length at the 45° fold extremes, ~20dp visual width. */
 private const val CHEVRON_ARM_DP = 10f
 
 /** Folding chevron stroke width (dp). */
@@ -89,11 +91,11 @@ fun HandleBar(
 /**
  * Progress-driven folding chevron: two segments meeting at an apex, sized to the Material
  * KeyboardArrowUp/Down glyph proportions (verified from icons-core: outer polyline 12 wide
- * by 6 tall in a 24 viewport → 45° segments at the extremes). The glyph's bounding box is
- * centered in the strip: the apex swings [CHEVRON_ARM_DP]/2 above center at progress 0 (^)
- * and the same distance below at 1 (v) through the flat line at 0.5, with the arm
- * endpoints anchored opposite the apex so the box stays centered; [progress] is clamped
- * defensively to [0, 1].
+ * by 6 tall in a 24 viewport → 45° segments at the extremes). Hinge fold: both arms keep
+ * constant length and pivot at the apex, whose swing angle sweeps 45°·(1 − 2·progress) from
+ * up (progress 0, ^) through flat (0.5) to down (1, v) while the endpoints sweep outward on
+ * unfolding, widening the glyph. The apexDy/2 split keeps the glyph's bounding box vertically
+ * centered at every progress; [progress] is clamped defensively to [0, 1].
  */
 @Composable
 private fun FoldingChevron(
@@ -108,16 +110,17 @@ private fun FoldingChevron(
                 .fillMaxSize(),
     ) {
         val arm = CHEVRON_ARM_DP.dp.toPx()
-        val apexDy = arm * (1f - 2f * progress.coerceIn(0f, 1f))
+        val angle = Math.toRadians((45f * (1f - 2f * progress.coerceIn(0f, 1f))).toDouble()).toFloat()
+        val apexDy = arm * sin(angle)
         val centerX = size.width / 2f
         val centerY = size.height / 2f
         val path =
             Path().apply {
-                // Center the glyph bbox: apex ±apexDy/2 from center, arms on the opposite side,
-                // so the drawn shape stays vertically centered through the whole fold.
-                moveTo(centerX - arm, centerY + apexDy / 2f)
+                // Hinge fold: constant arm length pivoting at the apex (apexDy/2 split keeps the
+                // glyph bbox vertically centered); endpoints sweep outward as the fold opens.
+                moveTo(centerX - arm * cos(angle), centerY + apexDy / 2f)
                 lineTo(centerX, centerY - apexDy / 2f)
-                lineTo(centerX + arm, centerY + apexDy / 2f)
+                lineTo(centerX + arm * cos(angle), centerY + apexDy / 2f)
             }
         drawPath(
             path = path,
