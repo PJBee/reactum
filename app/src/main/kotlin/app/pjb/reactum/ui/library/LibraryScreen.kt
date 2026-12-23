@@ -320,7 +320,9 @@ fun LibraryScreen(
             // the expanded panel (guide §3: MotionScheme.standard, no overshoot).
             PreviewSheet(
                 source = viewModel.previewSource,
-                tags = state.tags,
+                // Preview chips are name-based (KeyboardPanel contract); smart names included —
+                // smart tags are filterable in the keyboard preview like manual tags (decision 7).
+                tags = state.tags.map { it.name },
                 gridColumns = settings.gridColumns,
                 expanded = previewExpanded,
                 onExpandedChange = { expanded -> if (expanded) expandPreview() else collapsePreview() },

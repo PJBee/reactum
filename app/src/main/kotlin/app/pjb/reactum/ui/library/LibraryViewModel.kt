@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.pjb.reactum.data.LibraryRepository
+import app.pjb.reactum.data.UnifiedTag
 import app.pjb.reactum.data.db.ImageEntityWithTags
 import app.pjb.reactum.data.import.ImageImporter
 import app.pjb.reactum.data.prefs.ShareInMode
@@ -12,13 +13,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class LibraryUiState(
     val images: List<ImageEntityWithTags> = emptyList(),
-    val tags: List<String> = emptyList(),
+    val tags: List<UnifiedTag> = emptyList(),
     val activeTag: String? = null,
     val query: String = "",
     val multiSelect: Boolean = false,
@@ -49,16 +51,28 @@ class LibraryViewModel(
             emptyList(),
         )
 
-    // v1: in-memory filter over the position-ASC stream (single global order, tag views reuse it — §5/§9)
+    // v1: tag views reuse the ONE global order (§5/§9). repository.byTag routes smart names to
+    // the criteria query (GIF → animated) and manual names to the junction query — the grid
+    // never re-implements membership, so smart and manual filters stay consistent with the API.
+    private val tagViewImages: StateFlow<List<ImageEntityWithTags>> =
+        activeTagFlow
+            .flatMapLatest { tag ->
+                if (tag != null) repository.byTag(tag) else repository.observeLibrary()
+            }.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(REPLAY_CACHE_MS),
+                emptyList(),
+            )
+
     private val filteredImages: StateFlow<Pair<List<ImageEntityWithTags>, Pair<String, String?>>> =
         combine(
-            repository.observeLibrary(),
+            tagViewImages,
             queryFlow,
             activeTagFlow,
-        ) { library: List<ImageEntityWithTags>, query: String, tag: String? ->
-            val base = if (tag != null) library.filter { tag in it.tags } else library
-            val images = if (query.isBlank()) base else base.filter { it.image.name.contains(query, ignoreCase = true) }
-            images to (query to tag)
+        ) { images: List<ImageEntityWithTags>, query: String, tag: String? ->
+            val filtered =
+                if (query.isBlank()) images else images.filter { it.image.name.contains(query, ignoreCase = true) }
+            filtered to (query to tag)
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(REPLAY_CACHE_MS),
@@ -68,13 +82,13 @@ class LibraryViewModel(
     val state: StateFlow<LibraryUiState> =
         combine(
             filteredImages,
-            repository.observeTags(),
+            repository.observeAllTagsUnified(),
             multiSelectFlow,
             selectedIdsFlow,
-        ) { (images, queryTag), tags, multiSelect, selectedIds ->
+        ) { (images, queryTag), unifiedTags, multiSelect, selectedIds ->
             LibraryUiState(
                 images = images,
-                tags = tags.map { it.name },
+                tags = unifiedTags,
                 activeTag = queryTag.second,
                 query = queryTag.first,
                 multiSelect = multiSelect,

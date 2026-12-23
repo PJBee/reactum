@@ -21,6 +21,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.MainActivity
 import app.pjb.reactum.UiTestFixtures
 import app.pjb.reactum.data.db.LibraryDatabase
+import app.pjb.reactum.data.db.SmartTagEntity
 import app.pjb.reactum.data.prefs.SettingsRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -98,6 +99,37 @@ class LibraryScreenTest {
         rule.onNode(hasTestTag("tag-chip-pets")).performClick()
         rule.waitForIdle()
         assertEquals(listOf("a.png", "c.png"), cellNames())
+    }
+
+    /** Smart tags render first (API order — the UI never re-sorts), carry the distinct
+     * smart testTag, and tapping filters the grid by criteria (design decisions 5/9;
+     * repository.byTag routes smart names to the animated-images query). */
+    @Test
+    fun smartChipRendersFirstAndFiltersByCriteria() {
+        runBlocking { db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}")) }
+        UiTestFixtures.seedImage(db, "clip.gif", 1, isAnimated = true)
+        UiTestFixtures.seedImage(db, "still.png", 2)
+        UiTestFixtures.seedImage(db, "pets.png", 3, tags = listOf("pets"))
+        rule.waitForIdle()
+        // Distinct testTag contract: smart chip vs the stable manual chip tag.
+        rule.onNode(hasTestTag("smart-tag-chip-GIF")).assertExists()
+        rule.onNode(hasTestTag("tag-chip-pets")).assertExists()
+        // Smart-first ordering: the smart chip sits left of the manual chip.
+        val gifLeft =
+            rule
+                .onNode(hasTestTag("smart-tag-chip-GIF"))
+                .fetchSemanticsNode()
+                .boundsInRoot.left
+        val petsLeft =
+            rule
+                .onNode(hasTestTag("tag-chip-pets"))
+                .fetchSemanticsNode()
+                .boundsInRoot.left
+        assertTrue("smart chip must render before manual chips", gifLeft < petsLeft)
+        // Criteria filter: only the animated image matches.
+        rule.onNode(hasTestTag("smart-tag-chip-GIF")).performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("clip.gif"), cellNames())
     }
 
     @Test

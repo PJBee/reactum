@@ -12,6 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.pjb.reactum.MainActivity
 import app.pjb.reactum.UiTestFixtures
 import app.pjb.reactum.data.db.LibraryDatabase
+import app.pjb.reactum.data.db.SmartTagEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -112,6 +113,19 @@ class ImageEditorSheetTest {
         rule.onNode(hasTestTag("confirm-delete")).performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
         assertNull(runBlocking { db.imageDao().getById(id) })
+    }
+
+    /** Design decision 6: smart-tag names are reserved (criteria-driven membership) —
+     * hidden from the editor's tag picker; manual tags still show. */
+    @Test
+    fun smartTagsHiddenFromPicker() {
+        runBlocking { db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}")) }
+        UiTestFixtures.seedImage(db, "clip.gif", 1, tags = listOf("pets"), isAnimated = true)
+        openInfoSheet()
+        rule.onNode(hasTestTag("edit-tag-chip-pets")).assertExists()
+        rule.onNode(hasTestTag("edit-tag-chip-GIF")).assertDoesNotExist()
+        morphToEdit()
+        rule.onNode(hasTestTag("edit-tag-chip-GIF")).assertDoesNotExist()
     }
 
     private fun pollName(id: Long): String? {

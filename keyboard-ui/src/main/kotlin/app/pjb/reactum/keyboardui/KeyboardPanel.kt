@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -88,6 +90,14 @@ fun KeyboardPanel(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    // Smart-tag names for the chips' deeper tint (smart-tags design decision 9): union of the
+    // criteria-driven names the provider attached to the visible rows.
+    val smartTagNames =
+        remember(images) {
+            buildSet {
+                images.forEach { addAll(it.smartTags) }
+            }
+        }
     MaterialTheme(
         colorScheme =
             if (isSystemInDarkTheme()) {
@@ -234,7 +244,12 @@ fun KeyboardPanel(
                             modifier = Modifier.weight(1f),
                             contentAlignment = Alignment.Center,
                         ) {
-                            KeyboardTagChips(tags = tags, activeTag = activeTag, onTagSelected = onTagSelected)
+                            KeyboardTagChips(
+                                tags = tags,
+                                smartTags = smartTagNames,
+                                activeTag = activeTag,
+                                onTagSelected = onTagSelected,
+                            )
                         }
                         IconButton(
                             onClick = onOpenApp,
@@ -252,7 +267,12 @@ fun KeyboardPanel(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        KeyboardTagChips(tags = tags, activeTag = activeTag, onTagSelected = onTagSelected)
+                        KeyboardTagChips(
+                            tags = tags,
+                            smartTags = smartTagNames,
+                            activeTag = activeTag,
+                            onTagSelected = onTagSelected,
+                        )
                     }
                 }
             }
@@ -267,10 +287,16 @@ fun KeyboardPanel(
  */
 private val KEY_GRID_MAX_HEIGHT = 320.dp
 
-/** §1: tag filter chips — horizontally scrolling row, All chip clears. */
+/**
+ * §1: tag filter chips — horizontally scrolling row, All chip clears. Smart-tag names
+ * ([smartTags], criteria-driven) render with the deeper tertiary tint when selected
+ * (smart-tags design decision 9) and carry a `smart-tag-chip-$name` testTag; manual chips
+ * keep the stable `tag-chip-$name` contract.
+ */
 @Composable
 private fun KeyboardTagChips(
     tags: List<String>,
+    smartTags: Set<String>,
     activeTag: String?,
     onTagSelected: (String?) -> Unit,
 ) {
@@ -289,11 +315,24 @@ private fun KeyboardTagChips(
             label = { Text(stringResource(R.string.all_label)) },
         )
         tags.forEach { tag ->
+            val smart = tag in smartTags
             FilterChip(
                 selected = tag == activeTag,
                 onClick = { onTagSelected(tag) },
                 label = { Text(tag) },
-                modifier = Modifier.semantics { testTag = "tag-chip-$tag" },
+                colors =
+                    if (smart) {
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        )
+                    } else {
+                        FilterChipDefaults.filterChipColors()
+                    },
+                modifier =
+                    Modifier.semantics {
+                        testTag = if (smart) "smart-tag-chip-$tag" else "tag-chip-$tag"
+                    },
             )
         }
     }

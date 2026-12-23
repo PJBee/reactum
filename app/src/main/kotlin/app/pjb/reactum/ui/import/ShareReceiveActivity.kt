@@ -52,7 +52,8 @@ class ShareReceiveActivity : ComponentActivity() {
                     finish()
                 }
                 ShareInMode.REVIEW -> {
-                    val allTags = repository.observeTags().first().map { it.name }
+                    // Unified listing; the editor picker hides smart tags itself (decision 6).
+                    val allTags = repository.observeAllTagsUnified().first()
                     setContent {
                         ReactumTheme(settings.theme) {
                             ImageEditorSheet(

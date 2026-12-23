@@ -13,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.MainActivity
 import app.pjb.reactum.UiTestFixtures
 import app.pjb.reactum.data.db.LibraryDatabase
+import app.pjb.reactum.data.db.SmartTagEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -81,5 +82,24 @@ class TagManagerTest {
         rule.onNodeWithContentDescription("Back").performClick()
         rule.waitForIdle()
         rule.onNode(hasTestTag("tag-chip-pets")).assertDoesNotExist()
+    }
+
+    /** Design decision 9: the "Smart" section lists criteria-driven tags on the deeper tint
+     * with NO manual-tag affordances — membership is criteria-driven, so a rename field or
+     * delete button on a smart row would be a lie. Manual rows keep both. */
+    @Test
+    fun smartSectionHasNoRenameDeleteAffordances() {
+        runBlocking { db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}")) }
+        UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
+        openTagManager()
+        rule.onNodeWithText("Smart").assertExists()
+        rule.onNode(hasTestTag("tag-section-smart")).assertExists()
+        rule.onNode(hasTestTag("smart-tag-row-GIF")).assertExists()
+        // Smart rows hide the rename field and the delete button.
+        rule.onNode(hasTestTag("tag-rename-GIF")).assertDoesNotExist()
+        rule.onNode(hasTestTag("tag-delete-GIF")).assertDoesNotExist()
+        // Manual rows keep them (manual section unchanged).
+        rule.onNode(hasTestTag("tag-rename-pets")).assertExists()
+        rule.onNode(hasTestTag("tag-delete-pets")).assertExists()
     }
 }

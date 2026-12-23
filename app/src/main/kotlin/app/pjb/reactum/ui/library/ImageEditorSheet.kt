@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.R
+import app.pjb.reactum.data.UnifiedTag
 import coil.compose.AsyncImage
 
 /**
@@ -60,7 +61,7 @@ fun ImageEditorSheet(
     mode: ImageEditorMode,
     previewUri: Uri,
     initialName: String,
-    existingTags: List<String>,
+    existingTags: List<UnifiedTag>,
     initialTags: Set<String>,
     onConfirm: (name: String, tags: List<String>) -> Unit,
     onDelete: (() -> Unit)?,
@@ -71,8 +72,12 @@ fun ImageEditorSheet(
     var name by remember(mode) { mutableStateOf(initialName) }
     var newTag by remember(mode) { mutableStateOf("") }
     val selected = remember(mode) { mutableStateOf(initialTags.toMutableSet()) }
-    // Locally mutable tag list: the + button appends fresh chips (selected) in place.
-    var tags by remember(mode) { mutableStateOf(existingTags) }
+    // Decision 6: smart-tag names are reserved (criteria-driven membership) — hidden from the
+    // picker. The + field still creates manual tags. Locally mutable list: the + button
+    // appends fresh chips (selected) in place.
+    var tags by remember(mode) {
+        mutableStateOf(existingTags.filter { it.kind == UnifiedTag.Kind.Manual }.map { it.name })
+    }
     var confirmDelete by remember { mutableStateOf(false) }
 
     if (confirmDelete && onDelete != null) {

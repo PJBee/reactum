@@ -1,6 +1,7 @@
 package app.pjb.reactum.ui.tags
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,19 +39,25 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.R
 import app.pjb.reactum.data.LibraryRepository
+import app.pjb.reactum.data.UnifiedTag
 import app.pjb.reactum.data.db.TagEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
 
-/** Tag manager (spec §6): inline rename + delete (cascade via Room FK) for every tag. */
+/**
+ * Tag manager (spec §6): manual tags get inline rename + delete (cascade via Room FK);
+ * smart tags (criteria-driven) render in a "Smart" section with the deeper tertiary tint
+ * and NO manual-tag affordances — membership is criteria-driven, so renaming/deleting a
+ * row would not change membership (design decision 9).
+ */
 @Composable
 @Suppress("LongMethod") // Compose surface: tag list with inline rename/delete dialogs
 fun TagManagerScreen(onBack: () -> Unit) {
     val activity = checkNotNull(LocalActivity.current)
     val repository = remember { activity.getKoin().get<LibraryRepository>() }
     val scope = rememberCoroutineScope()
-    val tags by repository.observeTags().collectAsState(initial = emptyList())
+    val tags by repository.observeAllTagsUnified().collectAsState(initial = emptyList())
     var pendingDelete by remember { mutableStateOf<Pair<TagEntity, Int>?>(null) }
     val pending = pendingDelete
     if (pending != null) {
@@ -101,6 +108,8 @@ fun TagManagerScreen(onBack: () -> Unit) {
             )
         },
     ) { padding ->
+        val smartTags = tags.filterIsInstance<UnifiedTag.Smart>()
+        val manualTags = tags.filterIsInstance<UnifiedTag.Manual>()
         LazyColumn(
             modifier =
                 Modifier
@@ -109,6 +118,34 @@ fun TagManagerScreen(onBack: () -> Unit) {
                     .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // Guide §2: section labels sit on the canvas, outside the cards.
+            if (smartTags.isNotEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.tag_section_smart),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier =
+                            Modifier
+                                .padding(top = 8.dp, bottom = 4.dp)
+                                .semantics { testTag = "tag-section-smart" },
+                    )
+                }
+                // Decision 9: the deeper tertiary tint marks the criteria-driven section.
+                item {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
+                        Column {
+                            smartTags.forEachIndexed { index, tag ->
+                                if (index > 0) HorizontalDivider()
+                                SmartTagRow(tag)
+                            }
+                        }
+                    }
+                }
+            }
             // Guide §2 grouped list: ONE rounded container, dividers between rows.
             item {
                 Surface(
@@ -116,12 +153,12 @@ fun TagManagerScreen(onBack: () -> Unit) {
                     shape = MaterialTheme.shapes.medium,
                 ) {
                     Column {
-                        tags.forEachIndexed { index, tag ->
+                        manualTags.forEachIndexed { index, tag ->
                             if (index > 0) HorizontalDivider()
                             TagRow(
-                                tag = tag,
+                                tag = tag.entity,
                                 onRename = { newName ->
-                                    scope.launch { repository.renameTag(tag.id, newName) }
+                                    scope.launch { repository.renameTag(tag.entity.id, newName) }
                                 },
                                 onDelete = {
                                     scope.launch {
@@ -130,7 +167,7 @@ fun TagManagerScreen(onBack: () -> Unit) {
                                                 .observeLibrary()
                                                 .first()
                                                 .count { tag.name in it.tags }
-                                        pendingDelete = tag to count
+                                        pendingDelete = tag.entity to count
                                     }
                                 },
                             )
@@ -139,6 +176,31 @@ fun TagManagerScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/**
+ * Smart-tag row: name on the deeper tertiary tint, no rename field / delete button —
+ * criteria-driven membership cannot be edited per row.
+ */
+@Composable
+private fun SmartTagRow(tag: UnifiedTag.Smart) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.tertiaryContainer)
+                // Guide §2/§8: rows ≥72dp.
+                .heightIn(min = 72.dp)
+                .padding(horizontal = 16.dp)
+                .semantics { testTag = "smart-tag-row-${tag.name}" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = tag.name,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onTertiaryContainer,
+        )
     }
 }
 

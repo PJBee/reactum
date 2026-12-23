@@ -17,8 +17,10 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.UiTestFixtures
+import app.pjb.reactum.data.UnifiedTag
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.db.MIGRATION_1_2
+import app.pjb.reactum.data.db.TagEntity
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.ShareInMode
 import app.pjb.reactum.data.prefs.ThemeMode
@@ -138,7 +140,7 @@ class ShareReceiveTest {
                 mode = ImageEditorMode.CREATE,
                 previewUri = android.net.Uri.parse("file:///shared.png"),
                 initialName = "",
-                existingTags = listOf("pets", "memes"),
+                existingTags = listOf("pets", "memes").map { UnifiedTag.Manual(TagEntity(name = it)) },
                 initialTags = emptySet(),
                 onConfirm = { name, tags -> captured = name to tags },
                 onDelete = null,
