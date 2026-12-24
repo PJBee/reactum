@@ -254,17 +254,22 @@ fun LibraryScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = {
-                    if (LibraryScreenHooks.intentSink != null) {
-                        launchPickImages(context)
-                    } else {
-                        pickLauncher.launch(arrayOf(IMAGE_MIME))
-                    }
-                },
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null)
-                Text(stringResource(R.string.import_fab))
+            // The Scaffold draws the FAB OVER the content slot, so it would sit on top of the
+            // drawer's opaque panel. The drawer owns the bottom of the screen while open:
+            // yield the FAB (same gate as the dismiss layer — open or mid-drag).
+            if (!previewExpanded && !previewDragging) {
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        if (LibraryScreenHooks.intentSink != null) {
+                            launchPickImages(context)
+                        } else {
+                            pickLauncher.launch(arrayOf(IMAGE_MIME))
+                        }
+                    },
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Text(stringResource(R.string.import_fab))
+                }
             }
         },
     ) { padding ->
