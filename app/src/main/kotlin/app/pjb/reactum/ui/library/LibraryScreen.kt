@@ -317,9 +317,7 @@ fun LibraryScreen(
                 }
                 if (state.loading && state.images.isEmpty()) {
                     SkeletonGrid()
-                } else if (state.images.isEmpty()) {
-                    EmptyState(onImport = { launchPickImages(context) }, imeEnabled = imeEnabled)
-                } else {
+                } else if (!state.images.isEmpty()) {
                     LibraryGrid(
                         images = state.images,
                         selectedIds = state.selectedIds,
@@ -329,6 +327,14 @@ fun LibraryScreen(
                         onReorder = viewModel::onReordered,
                     )
                 }
+            }
+            // Empty state is a full-area overlay OUTSIDE the content column: centered there it
+            // would sit in the space left under the banner/search/tag rows (center below screen
+            // center → visual drift toward the bottom). Filling the whole content Box centers
+            // the hero+CTAs on the screen itself. Composed before the dismiss layer/sheet so
+            // the preview strip stays on top and tappable.
+            if (!state.loading && state.images.isEmpty()) {
+                EmptyState(onImport = { launchPickImages(context) }, imeEnabled = imeEnabled)
             }
             // Invisible dismiss layer: taps outside the drawer collapse it through the
             // committed path (same spring as handle tap).
