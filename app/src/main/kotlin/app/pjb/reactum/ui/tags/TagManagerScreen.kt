@@ -58,7 +58,9 @@ fun TagManagerScreen(onBack: () -> Unit) {
     val activity = checkNotNull(LocalActivity.current)
     val repository = remember { activity.getKoin().get<LibraryRepository>() }
     val scope = rememberCoroutineScope()
-    val tags by repository.observeAllTagsUnified().collectAsState(initial = emptyList())
+    // Management lists ALL smart tags: criteria are shown even when they match nothing. The
+    // zero-match filter belongs to chips/filters (LibraryViewModel), not the management view.
+    val tags by repository.observeAllTagsUnified(includeEmptySmartTags = true).collectAsState(initial = emptyList())
     var pendingDelete by remember { mutableStateOf<Pair<TagEntity, Int>?>(null) }
     val pending = pendingDelete
     if (pending != null) {

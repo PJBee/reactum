@@ -106,10 +106,28 @@ class LibraryRepository(
 
     fun observeTags(): Flow<List<TagEntity>> = tagDao.observeAll()
 
-    /** Unified tag listing for the UI: smart tags first (alphabetical), then manual tags (existing order). */
-    fun observeAllTagsUnified(): Flow<List<UnifiedTag>> =
-        combine(smartTagDao.observeAll(), tagDao.observeAll()) { smart, manual ->
-            smart.map { UnifiedTag.Smart(it) } + manual.map { UnifiedTag.Manual(it) }
+    /**
+     * Unified tag listing for the UI: smart tags first (alphabetical), then manual tags
+     * (existing order). By default, smart tags with ZERO matching images are omitted — the
+     * chip/filter row must not advertise a criteria that currently matches nothing (e.g. GIF
+     * on an empty library). Pass [includeEmptySmartTags] = true for the management view,
+     * which lists criteria even when empty (TagManager decision: chips filter, management
+     * informs). Manual tags are never filtered.
+     */
+    fun observeAllTagsUnified(includeEmptySmartTags: Boolean = false): Flow<List<UnifiedTag>> =
+        combine(
+            smartTagDao.observeAll(),
+            smartTagDao.observeMatchCounts(),
+            tagDao.observeAll(),
+        ) { smart, matchCounts, manual ->
+            val countByName = matchCounts.associateBy { it.name }
+            val visibleSmart =
+                if (includeEmptySmartTags) {
+                    smart
+                } else {
+                    smart.filter { (countByName[it.name]?.matchCount ?: 0) > 0 }
+                }
+            visibleSmart.map { UnifiedTag.Smart(it) } + manual.map { UnifiedTag.Manual(it) }
         }
 
     /** Renames a manual tag; renaming onto a reserved smart-tag name is ignored. */

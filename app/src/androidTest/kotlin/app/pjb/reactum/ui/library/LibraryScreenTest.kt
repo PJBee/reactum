@@ -154,6 +154,24 @@ class LibraryScreenTest {
         assertFalse("manual chip must not carry the sparkle icon", manualChip.contains(icon.boundsInRoot.center))
     }
 
+    /** User-reported bug: a smart tag with ZERO matching images must not render as a chip.
+     * Empty library (GIF smart tag seeded, no images) → the GIF chip is absent. */
+    @Test
+    fun smartChipHiddenWhenNoMatchingImages() {
+        runBlocking { db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}")) }
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("smart-tag-chip-GIF")).assertDoesNotExist()
+    }
+
+    /** ...and the moment an image matches the criteria, the chip appears (reactive). */
+    @Test
+    fun smartChipAppearsOnceAnImageMatchesCriteria() {
+        runBlocking { db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}")) }
+        UiTestFixtures.seedImage(db, "clip.gif", 1, isAnimated = true)
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("smart-tag-chip-GIF")).assertExists()
+    }
+
     @Test
     fun emptyLibraryShowsHeroAndEnableKeyboardAndImportButtons() {
         rule.waitForIdle()

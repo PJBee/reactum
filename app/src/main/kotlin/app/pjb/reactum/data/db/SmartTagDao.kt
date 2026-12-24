@@ -17,4 +17,24 @@ interface SmartTagDao {
 
     @Query("SELECT * FROM smart_tags ORDER BY name ASC")
     fun observeAll(): Flow<List<SmartTagEntity>>
+
+    /**
+     * Per-smart-tag count of matching images, evaluated with the SAME predicate CASE the
+     * provider's smartTagsCsv subselect uses ([ImageDao.pageWithSmartTags]). Criteria live in
+     * one SQL expression, so a new predicate extends the CASE here too — no Kotlin-side
+     * criteria duplication. Used to hide smart tags that currently match nothing.
+     */
+    @Query(
+        "SELECT st.name AS name, " +
+            "(SELECT COUNT(*) FROM images " +
+            "WHERE CASE st.predicate WHEN 'ANIMATED' THEN images.isAnimated = 1 ELSE 0 END) AS matchCount " +
+            "FROM smart_tags st",
+    )
+    fun observeMatchCounts(): Flow<List<SmartTagMatchCount>>
 }
+
+/** Query result: one smart tag's name + how many images currently match its predicate. */
+data class SmartTagMatchCount(
+    val name: String,
+    val matchCount: Int,
+)

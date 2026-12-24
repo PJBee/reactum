@@ -161,6 +161,9 @@ class RepositoryTest {
             db.smartTagDao().insert(SmartTagEntity(name = "ZED", predicate = "ANIMATED", params = "{}"))
             db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}"))
             UiTestFixtures.seedImage(db, "a.png", position = 1, tags = listOf("zeta", "alpha"))
+            // Animated row so the ANIMATED smart tags have a match and survive the default
+            // zero-match filter (observeAllTagsUnified hides smart tags that match nothing).
+            UiTestFixtures.seedImage(db, "anim.gif", position = 2, isAnimated = true)
             val tags = repository.observeAllTagsUnified().first()
             assertEquals(listOf("GIF", "ZED", "alpha", "zeta"), tags.map { it.name })
             assertEquals(
