@@ -254,7 +254,9 @@ private fun rememberImeStatus(): ImeStatusState {
 @Composable
 private fun CommittedStrip(committed: List<CommittedImage>) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(committed, key = { it.uri.toString() }) { image ->
+        // Key on the per-commit event id, not the content URI: the same image can be
+        // committed repeatedly, and LazyList measurement throws on a repeatable key.
+        items(committed, key = { it.id }) { image ->
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -278,6 +280,7 @@ private fun CommittedStrip(committed: List<CommittedImage>) {
 }
 
 private data class CommittedImage(
+    val id: Long,
     val uri: Uri,
     val label: String,
     val mimeType: String,
@@ -347,6 +350,9 @@ private class ImageEditText(
     var onCommitted: (CommittedImage) -> Unit = {}
     var onFocusChanged: (Boolean) -> Unit = {}
 
+    // Monotonic per-commit event id (see CommittedStrip's key comment).
+    private var nextCommittedId = 0L
+
     init {
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
         isSingleLine = false
@@ -382,6 +388,7 @@ private class ImageEditText(
                             clipData.getItemAt(index).uri?.let { uri ->
                                 onCommitted(
                                     CommittedImage(
+                                        id = ++nextCommittedId,
                                         uri = uri,
                                         label =
                                             description.label
