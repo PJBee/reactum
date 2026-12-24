@@ -48,6 +48,7 @@
     <string name="seed_demo_supporting">Show sample images and tags in the library</string>
     <string name="seed_demo_result">Seeded %1$d images</string>
     <string name="seed_demo_removed">Removed %1$d demo images</string>
+    <string name="seed_demo_quick">Seed demo images</string>
     <plurals name="delete_confirm_bulk">
         <item quantity="one">Delete %1$d image?</item>
         <item quantity="other">Delete %1$d images?</item>

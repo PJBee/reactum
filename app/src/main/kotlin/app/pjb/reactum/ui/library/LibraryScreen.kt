@@ -30,11 +30,13 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -72,10 +74,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.pjb.reactum.BuildConfig
 import app.pjb.reactum.R
+import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.db.ImageEntityWithTags
 import app.pjb.reactum.data.prefs.AppSettings
 import app.pjb.reactum.data.prefs.SettingsRepository
+import app.pjb.reactum.data.seed.DebugSeeder
 import app.pjb.reactum.data.source.LocalLibrarySource
 import app.pjb.reactum.keyboardui.ReactumImageLoader
 import app.pjb.reactum.ui.components.SkeletonGrid
@@ -84,9 +89,11 @@ import app.pjb.reactum.ui.ime.isReactumImeEnabled
 import app.pjb.reactum.ui.ime.keyboardSettingsIntent
 import app.pjb.reactum.ui.preview.PreviewSheet
 import coil.compose.AsyncImage
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
+import org.koin.core.Koin
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 
@@ -146,7 +153,7 @@ object LibraryScreenHooks {
  * filter, Import FAB, empty state.
  */
 @Composable
-@Suppress("LongMethod") // Compose surface: grid + filter + selection in one cohesive screen
+@Suppress("LongMethod", "CyclomaticComplexMethod") // Compose surface: cohesive library screen by design
 fun LibraryScreen(
     onOpenSettings: () -> Unit,
     onOpenTags: () -> Unit,
@@ -221,6 +228,16 @@ fun LibraryScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
+                    if (BuildConfig.DEBUG) {
+                        // Debug-only quick control: mirrors the Settings "Seed demo images"
+                        // switch (same flag + seeder path); filled icon = seeded, outlined = clear.
+                        SeedDemoQuickAction(
+                            seeded = settings.seededImages,
+                            onToggle = { enabled ->
+                                toggleSeedDemo(enabled, context, koin, scope, snackbarHostState)
+                            },
+                        )
+                    }
                     IconButton(onClick = onOpenSettings) {
                         Icon(
                             imageVector = Icons.Filled.Settings,
@@ -361,6 +378,55 @@ fun LibraryScreen(
     }
 }
 
+/** Debug-only quick seed control for the library top bar (BuildConfig-gated so release
+ * builds never compose it): a compact IconButton mirroring the Settings "Seed demo images"
+ * switch. State is conveyed by icon shape — filled = seeded, outlined = clear (never color
+ * alone, guide §5). */
+@Composable
+private fun SeedDemoQuickAction(
+    seeded: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    IconButton(
+        onClick = { onToggle(!seeded) },
+        modifier = Modifier.semantics { testTag = "seed-demo-quick" },
+    ) {
+        Icon(
+            imageVector = if (seeded) Icons.Filled.AutoAwesome else Icons.Outlined.AutoAwesome,
+            contentDescription = stringResource(R.string.seed_demo_quick),
+        )
+    }
+}
+
+/** Same seed/remove path as the Settings switch: persist the flag, run [DebugSeeder]
+ * (seed → import demo images+tags; clear → remove exactly them), report the count through
+ * the snackbar (guide §7). */
+private fun toggleSeedDemo(
+    enabled: Boolean,
+    context: Context,
+    koin: Koin,
+    scope: CoroutineScope,
+    snackbarHostState: SnackbarHostState,
+) {
+    scope.launch {
+        val settingsRepository = koin.get<SettingsRepository>()
+        settingsRepository.setSeededImages(enabled)
+        val repository = koin.get<LibraryRepository>()
+        val count =
+            if (enabled) {
+                DebugSeeder.seed(context, repository)
+            } else {
+                DebugSeeder.remove(context, repository)
+            }
+        snackbarHostState.showSnackbar(
+            context.getString(
+                if (enabled) R.string.seed_demo_result else R.string.seed_demo_removed,
+                count,
+            ),
+        )
+    }
+}
+
 @Composable
 private fun SearchField(
     query: String,
@@ -377,7 +443,9 @@ private fun SearchField(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp)
+                // Tightened app-bar → search rhythm (user report: too much padding above
+                // the search bar): 24dp → 8dp, matching the grid's 8dp content padding.
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
                 .semantics { testTag = "search-field" },
         label = { Text(stringResource(R.string.search_hint)) },
         singleLine = true,

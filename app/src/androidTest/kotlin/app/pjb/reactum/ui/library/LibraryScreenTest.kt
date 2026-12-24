@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -20,9 +21,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.MainActivity
 import app.pjb.reactum.UiTestFixtures
+import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.db.SmartTagEntity
 import app.pjb.reactum.data.prefs.SettingsRepository
+import app.pjb.reactum.data.seed.DebugSeeder
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -412,6 +416,61 @@ class LibraryScreenTest {
         assertEquals(3, tops.count { it == tops.first() })
         // Restore the default so later classes see a clean store.
         runBlocking { repository.setGridColumns(3) }
+    }
+
+    /** Debug-only quick control next to the gear (BuildConfig-gated in the app — release
+     * builds never compose it, a compile-level guarantee with no release test): tapping ON
+     * seeds the demo library (rows appear in the grid), tapping OFF clears exactly those
+     * rows. Mirrors the Settings "Seed demo images" switch contract (same flag + seeder). */
+    @Test
+    fun seedDemoQuickToggleSeedsAndClears() {
+        val koin =
+            org.koin.core.context.GlobalContext
+                .get()
+        val settingsRepository = koin.get<SettingsRepository>()
+        val libraryRepository = koin.get<LibraryRepository>()
+        // Baseline: flag OFF, no demo rows (the DataStore is process-wide; never inherit state).
+        runBlocking {
+            settingsRepository.setSeededImages(false)
+            DebugSeeder.remove(context, libraryRepository)
+        }
+        try {
+            rule.waitForIdle()
+            val gear =
+                rule
+                    .onNodeWithContentDescription(rule.activity.getString(app.pjb.reactum.R.string.action_settings))
+                    .fetchSemanticsNode()
+            val quick = rule.onNode(hasTestTag("seed-demo-quick")).fetchSemanticsNode()
+            assertTrue("quick control must share the gear's row", gear.boundsInRoot.contains(quick.boundsInRoot.center))
+            assertTrue("quick control must sit next to the gear", quick.boundsInRoot.left < gear.boundsInRoot.left)
+            // Tap ON → the flag persists and the demo rows appear in the grid.
+            rule.onNode(hasTestTag("seed-demo-quick")).performClick()
+            rule.waitForIdle()
+            assertEquals(true, pollSeedDemo(settingsRepository, true))
+            rule.waitUntil(timeoutMillis = 5_000) { cellNames().containsAll(DebugSeeder.displayNames) }
+            // Tap OFF → the flag persists and exactly the demo rows are removed.
+            rule.onNode(hasTestTag("seed-demo-quick")).performClick()
+            rule.waitForIdle()
+            assertEquals(false, pollSeedDemo(settingsRepository, false))
+            rule.waitUntil(timeoutMillis = 5_000) { cellNames().isEmpty() }
+        } finally {
+            // Self-hygiene: never leave the persisted flag ON for later classes.
+            runBlocking { settingsRepository.setSeededImages(false) }
+        }
+    }
+
+    /** Polls the persisted seed-demo flag until it reaches [expected] (DataStore write is async). */
+    private fun pollSeedDemo(
+        settingsRepository: SettingsRepository,
+        expected: Boolean,
+    ): Boolean {
+        repeat(50) {
+            val value = runBlocking { settingsRepository.settings.first().seededImages }
+            if (value == expected) return value
+            rule.waitForIdle()
+            Thread.sleep(100)
+        }
+        return runBlocking { settingsRepository.settings.first().seededImages }
     }
 
     /** Inset regression: the first content row must clear the top app bar (status-bar insets). */
