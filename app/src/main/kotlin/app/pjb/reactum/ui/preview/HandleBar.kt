@@ -2,6 +2,7 @@ package app.pjb.reactum.ui.preview
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -37,25 +38,32 @@ private const val CHEVRON_ARM_DP = 10f
 /** Folding chevron stroke width (dp). */
 private const val CHEVRON_STROKE_DP = 3f
 
-/** Preview pill width (dp): the folding chevron (~23dp at its widest) plus comfortable padding. */
-private const val PILL_WIDTH_DP = 64f
+/** Preview tab width (dp): wide tab silhouette — the folding chevron (~23dp at its widest)
+ *  plus generous grabber padding. */
+private const val TAB_WIDTH_DP = 104f
 
-/** Handle touch row height (dp): the guide §8 48dp floor — transparent padding around the pill. */
+/** Tab corner radii (dp): rounded TOP corners (tab silhouette), slightly rounded bottom. */
+private const val TAB_CORNER_TOP_DP = 14f
+private const val TAB_CORNER_BOTTOM_DP = 6f
+
+/** Handle touch row height (dp): the guide §8 48dp floor — transparent padding around the tab. */
 private const val TOUCH_ROW_DP = 48f
 
 /**
- * Persistent preview handle: a CENTERED PILL — a fully-rounded capsule (RoundedCornerShape at
- * 50%: surfaceContainer, [PILL_WIDTH_DP]×[HANDLE_STRIP_DP] dp, filling the handle row's
- * height) holding the folding chevron (Material KeyboardArrow proportions: 45° segments at the
- * extremes, ~20dp visual width, 3dp stroke) — apex up (^) collapsed, flat at half progress,
- * apex down (v) expanded. No full-width band surface: the capsule is the drawer's grab
- * handle — a vertical drag reports raw finger deltas and the release velocity so the host
- * sheet can drive its progress 1:1 with the finger; tap toggles as fallback. The capsule's
- * touch row is ≥48dp (guide §8) via transparent padding that extends UPWARD from the row
- * bottom, so the touch row's bottom edge stays welded to the panel's top edge. The chevron
- * reads the sheet's continuous [progress], so the fold tracks the finger and the settle
- * spring — the sheet tracks the finger, the chevron tracks the sheet. Host sits above the
- * navigation bar area.
+ * Persistent preview handle: a CENTERED TAB — a wide grabber ([TAB_WIDTH_DP]×
+ * [HANDLE_STRIP_DP] dp: surfaceContainerHigh fill with a 1dp onSurfaceVariant outline —
+ * the fill alone measured ~1.1:1 against the tinted canvas on device, below the guide §8
+ * 3:1 non-text floor — rounded TOP corners with a slightly rounded bottom) holding the
+ * folding chevron (Material KeyboardArrow proportions: 45°
+ * segments at the extremes, ~20dp visual width, 3dp stroke) — apex up (^) collapsed, flat at
+ * half progress, apex down (v) expanded. No full-width band surface: the tab is the drawer's
+ * grab handle — a vertical drag reports raw finger deltas and the release velocity so the host
+ * sheet can drive its progress 1:1 with the finger; tap toggles as fallback. The tab's touch
+ * row is ≥48dp (guide §8) via transparent padding that extends UPWARD from the row bottom, so
+ * the touch row's bottom edge stays welded to the panel's top edge. The chevron reads the
+ * sheet's continuous [progress], so the fold tracks the finger and the settle spring — the
+ * sheet tracks the finger, the chevron tracks the sheet. Host sits above the navigation bar
+ * area; the sheet itself keeps a bottom clearance (see [PreviewSheet]).
  */
 @Composable
 fun HandleBar(
@@ -68,6 +76,15 @@ fun HandleBar(
     modifier: Modifier = Modifier,
 ) {
     val handleLabel = stringResource(R.string.preview_keyboard)
+    // Tab silhouette: rounded TOP corners, slightly rounded bottom (ad-hoc radii — no
+    // shapes token covers a grabber; the pill precedent used percent = 50).
+    val tabShape =
+        RoundedCornerShape(
+            topStart = TAB_CORNER_TOP_DP.dp,
+            topEnd = TAB_CORNER_TOP_DP.dp,
+            bottomStart = TAB_CORNER_BOTTOM_DP.dp,
+            bottomEnd = TAB_CORNER_BOTTOM_DP.dp,
+        )
     // Gesture callbacks change identity every recomposition; the gesture modifier must not go stale.
     val currentOnGrab by rememberUpdatedState(onGrab)
     val currentOnDrag by rememberUpdatedState(onDrag)
@@ -79,11 +96,11 @@ fun HandleBar(
         // (A clickable node merges descendant semantics — tags must live on distinct nodes.)
         // The touch row is ≥48dp (guide §8) via transparent padding; its bottom edge stays
         // welded to the handle row's bottom (== panel top), so the padding extends upward
-        // only — the capsule surface sits flush against the panel at every progress.
+        // only — the tab surface sits flush against the panel at every progress.
         Box(
             modifier =
                 Modifier
-                    .width(PILL_WIDTH_DP.dp)
+                    .width(TAB_WIDTH_DP.dp)
                     .height(TOUCH_ROW_DP.dp)
                     .previewHandleDrag(
                         onGrab = { currentOnGrab() },
@@ -97,16 +114,18 @@ fun HandleBar(
                     },
             contentAlignment = Alignment.BottomCenter,
         ) {
-            // The pill: fully-rounded capsule sized to the chevron plus comfortable padding,
-            // filling the handle row's height ([HANDLE_STRIP_DP] — the row height the sheet's
-            // stow math reads, so travel is untouched).
+            // The tab: wide grabber sized to the chevron plus comfortable padding, filling the
+            // handle row's height ([HANDLE_STRIP_DP] — the row height the sheet's stow math
+            // reads, so travel is untouched; a taller tab would clip against the sheet's top
+            // edge when expanded). Rounded top corners, slightly rounded bottom.
             Box(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .height(HANDLE_STRIP_DP.dp)
-                        .clip(RoundedCornerShape(percent = 50))
-                        .background(MaterialTheme.colorScheme.surfaceContainer),
+                        .clip(tabShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant, tabShape),
                 contentAlignment = Alignment.Center,
             ) {
                 FoldingChevron(progress = progress)
