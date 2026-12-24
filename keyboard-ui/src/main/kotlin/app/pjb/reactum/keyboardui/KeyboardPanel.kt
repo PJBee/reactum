@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -70,7 +73,10 @@ private const val OVERLAY_GRID_ALPHA = 0.4f
  * come from the caller (hexagonal port): the keyboard maps provider string ids, the app
  * maps its own library ids. [gridFillsHeight] picks the grid sizing per host: the IME's
  * wrap-content window wraps the grid up to [KEY_GRID_MAX_HEIGHT]; a fixed-height host
- * (the app preview) lets the grid fill the space above the chips bar.
+ * (the app preview) lets the grid fill the space above the chips bar. [navigationBarInset]
+ * pads the content above the navigation bar: the IME window's bottom edge sits at the
+ * screen bottom (under the system bar), while the app preview host already anchors the
+ * panel above the nav area via its Scaffold.
  */
 @Composable
 @Suppress("LongMethod") // Compose surface: chips + grid + actions in one cohesive panel
@@ -84,6 +90,7 @@ fun KeyboardPanel(
     showActionRow: Boolean = true,
     overlayMessage: String? = null,
     gridFillsHeight: Boolean = false,
+    navigationBarInset: Boolean = false,
     imageUri: (ImageMeta) -> Uri,
     onTagSelected: (String?) -> Unit,
     onImageTap: (ImageMeta) -> Unit,
@@ -110,10 +117,11 @@ fun KeyboardPanel(
     ) {
         // One tonal step above the app canvas (surfaceContainerLow) so the panel
         // reads as its own surface (guide §2/§5 tonal roles); no card/border.
-        // No navigation-bar inset on the Surface: both hosts already place it above the
-        // system bar (the app sheet anchors above the nav area, the IME window never
-        // extends under it), so padding the window-level inset would strand a dead band
-        // between the chips bar and the sheet's bottom edge.
+        // No navigation-bar inset on the Surface itself: the app host anchors the panel
+        // above the nav area via its Scaffold (padding the Surface would strand a dead
+        // band), and the IME host pads its content above the nav bar via
+        // [navigationBarInset] — the IME window's bottom edge sits at the screen bottom,
+        // under the system bar, so its content must avoid it.
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier =
@@ -125,7 +133,13 @@ fun KeyboardPanel(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                        .then(
+                            if (navigationBarInset) {
+                                Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+                            } else {
+                                Modifier
+                            },
+                        ).padding(horizontal = 8.dp, vertical = 8.dp),
             ) {
                 when {
                     fieldState == FieldState.Disabled -> {

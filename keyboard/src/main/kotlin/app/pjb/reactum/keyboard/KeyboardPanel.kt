@@ -30,6 +30,10 @@ fun KeyboardPanel(
         fieldState = fieldState,
         loading = loading,
         showActionRow = true,
+        // The IME window's bottom edge sits at the screen bottom, under the system
+        // nav bar: pad the panel content above it (the app preview host anchors
+        // above the nav area instead and leaves this off).
+        navigationBarInset = true,
         imageUri = { LibraryClient.fileUri(it.refId) },
         onTagSelected = onTagSelected,
         onImageTap = onImageTap,
