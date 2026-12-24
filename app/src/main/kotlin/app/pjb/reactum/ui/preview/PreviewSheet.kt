@@ -161,14 +161,19 @@ fun PreviewSheet(
  * and there is no separate straight segment crossing the feet — the runs meet the contour
  * exactly at the foot-arc tangents, so the stroke reads as one continuous line. CONSTANT ALPHA: the
  * color is fixed and never animated; only y moves, so the line's opacity never changes with
- * progress. Welded to the panel top (unit top + strip height): the stroke CENTER sits a FULL
- * stroke below that edge, so expanded the line reads flush inside the panel's first row and
- * the tab's contour (translated to the same edge) rides the panel top. Stowed (progress 0)
- * the horizontal runs AND their foot connect ticks lie wholly past the sheet's bottom edge
- * (== screen bottom) — fully outside the sheet's clip, antialias included, hence off-screen,
- * not faded, while the tab's curved outline portion stays on-screen with the tab. The runs
- * meet the contour at the foot-arc tangents (never along the baseline foot segment, which is
- * fill-only). Composed AFTER the drawer unit so the panel never covers it once on-screen.
+ * progress. Welded to the panel top (unit top + strip height): the tab's contour is
+ * translated so its baseline (the foot-arc feet, where the arcs are tangent to the
+ * horizontal) lands exactly on the panel top, and the horizontal runs share that same y
+ * when expanded — the foot arcs depart horizontally, so run and arc are tangent-continuous
+ * at both feet and the stroke reads as one line (no tick, no step). A constant full-stroke
+ * offset instead would leave a 1-stroke vertical tick at each foot and a visible step
+ * where the arc curves away, so the offset is a stow lift only: [stroke] · (1 − progress),
+ * full when stowed, zero when expanded, shrinking with the panel top as it rises. Stowed
+ * (progress 0) the horizontal runs lie wholly past the sheet's bottom edge (== screen
+ * bottom) — fully outside the sheet's clip, antialias included, hence off-screen, not
+ * faded, while the tab's curved outline portion stays on-screen with the tab. The runs
+ * meet the contour at the foot-arc tangents (never along the baseline foot segment, which
+ * is fill-only). Composed AFTER the drawer unit so the panel never covers it once on-screen.
  */
 @Composable
 private fun PreviewTopLine(
@@ -180,14 +185,16 @@ private fun PreviewTopLine(
     val lineColor = MaterialTheme.colorScheme.onSurfaceVariant
     Canvas(modifier = Modifier.fillMaxSize()) {
         val stroke = LINE_STROKE_DP.dp.toPx()
-        // Panel top edge in sheet-local coords. The weld sits a FULL stroke below it (not a
-        // half-stroke): stowed (progress 0) the sheet's clip edge is at panelTop, so the
-        // horizontal runs and their foot connect ticks (stroke spans panelTop + stroke/2 ..
-        // panelTop + 1.5·stroke) lie wholly past the clip — zero stroke pixels on-screen,
-        // antialias included — while expanded the line reads flush inside the panel's first
-        // row, a half-stroke below the panel top edge.
+        // Panel top edge in sheet-local coords. Stow lift: hairline centre sits
+        // stroke · (1 − progress) below panelTop — a FULL stroke when stowed, so the
+        // horizontal runs (stroke spans y ± stroke/2, i.e. panelTop + stroke/2 ..
+        // panelTop + 1.5·stroke at progress 0) lie wholly past the clip edge (== panelTop
+        // when stowed) with zero stroke pixels on-screen, antialias included; and ZERO when
+        // expanded, so the runs share the foot-arc tangent y (panelTop) and join the arcs
+        // tangent-continuously at both feet. The foot connect ticks below have exactly
+        // this length, vanishing at the expanded extreme.
         val panelTop = rangePx * (1f - progress.value) + stripPx
-        val y = panelTop + stroke
+        val y = panelTop + stroke * (1f - progress.value)
         // Tab centred horizontally (the strip's BottomCenter alignment puts it at the sheet
         // centre): the contour's left edge sits here.
         val tabLeft = (size.width - TAB_WIDTH_DP.dp.toPx()) / 2f
@@ -200,9 +207,10 @@ private fun PreviewTopLine(
         // Tab baseline rides the panel top: translate the contour so its baseline (local
         // y = TAB_HEIGHT_DP) lands on panelTop — the arc tangents sit on that edge.
         val tabTop = panelTop - TAB_HEIGHT_DP.dp.toPx()
-        // ONE open subpath: left run → connect tick down to the left arc tangent → contour
-        // (arc → side → top → side → arc) → connect tick up to the right arc tangent → right
-        // run. Single stroke, no cap gaps or T-junctions at the feet.
+        // ONE open subpath: left run → connect tick up to the left arc tangent (length =
+        // stow lift, zero when expanded) → contour (arc → side → top → side → arc) →
+        // connect tick down to the right arc tangent → right run. Single stroke, same
+        // y and same footDx formula mirrored for both feet — no cap gaps or T-junctions.
         val path =
             Path().apply {
                 moveTo(0f, y)
