@@ -22,8 +22,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,11 @@ private const val SNAP_FLING_DP_PER_SEC = 200f
 
 /** Slow-release snap point: at or above this progress the sheet settles expanded. */
 private const val SNAP_THRESHOLD = 0.5f
+
+/** Single continuous handle line stroke width (dp): drawn DIRECTLY on one open path (no
+ *  clip-to-fill outline trick — the line is not the tab's outline), onSurfaceVariant,
+ *  constant alpha; 1dp matches the handle's visual line weight. */
+private const val LINE_STROKE_DP = 1f
 
 /**
  * The preview drawer surface. A single continuous [progress] (0 = collapsed handle strip,
@@ -142,49 +148,81 @@ fun PreviewSheet(
                 )
             }
         }
-        PreviewTopHairline(progress = progress, rangePx = rangePx, stripPx = stripPx)
+        PreviewTopLine(progress = progress, rangePx = rangePx, stripPx = stripPx)
     }
 }
 
 /**
- * The extended preview top border: a full-width 1dp onSurfaceVariant line — the same outline
- * the tab is drawn with — welded to the panel's top edge (unit top + strip height) so it rises
- * with the drawer and reads as one continuous line the tab sits on. CONSTANT ALPHA: the color
- * is fixed and never animated; only y moves, so the line's opacity never changes with progress.
- * Stowed (progress 0) the line sits a half-stroke below the sheet's bottom edge (== screen
- * bottom) — fully outside the sheet's clip, hence off-screen, not faded; opening carries it up
- * whole (full stroke visible the moment it clears the edge) to flush at the panel top. Composed
- * AFTER the drawer unit so the panel never covers it once on-screen.
+ * The drawer's single continuous handle line: ONE open [Path] stroked [LINE_STROKE_DP] in
+ * onSurfaceVariant — a horizontal run from the left screen edge, curving UP over the tab
+ * silhouette ([HandleBar]'s tab contour: left foot arc → side → top corner → top edge → top
+ * corner → side → right foot arc), then a horizontal run to the right screen edge. NO line
+ * along the tab's bottom: the baseline chord inside the footprint is fill-only (never stroked)
+ * and there is no separate straight segment crossing the feet — the runs meet the contour
+ * exactly at the foot-arc tangents, so the stroke reads as one continuous line. CONSTANT ALPHA: the
+ * color is fixed and never animated; only y moves, so the line's opacity never changes with
+ * progress. Welded to the panel top (unit top + strip height): the stroke CENTER sits a FULL
+ * stroke below that edge, so expanded the line reads flush inside the panel's first row and
+ * the tab's contour (translated to the same edge) rides the panel top. Stowed (progress 0)
+ * the horizontal runs AND their foot connect ticks lie wholly past the sheet's bottom edge
+ * (== screen bottom) — fully outside the sheet's clip, antialias included, hence off-screen,
+ * not faded, while the tab's curved outline portion stays on-screen with the tab. The runs
+ * meet the contour at the foot-arc tangents (never along the baseline foot segment, which is
+ * fill-only). Composed AFTER the drawer unit so the panel never covers it once on-screen.
  */
 @Composable
-private fun PreviewTopHairline(
+private fun PreviewTopLine(
     progress: Animatable<Float, AnimationVector1D>,
     rangePx: Float,
     stripPx: Float,
 ) {
-    // Border color read in composable context (the draw lambda is not composable).
-    val borderColor = MaterialTheme.colorScheme.onSurfaceVariant
+    // Line color read in composable context (the draw lambda is not composable).
+    val lineColor = MaterialTheme.colorScheme.onSurfaceVariant
     Canvas(modifier = Modifier.fillMaxSize()) {
-        val stroke = 1f.dp.toPx()
-        // Sheet-local y of the panel top edge + half a stroke: stroke TOP edge welded to the
-        // panel top, so expanded the line sits flush inside the panel's first row and stowed
-        // it is wholly past the sheet's clip edge.
-        val y = rangePx * (1f - progress.value) + stripPx + stroke / 2f
-        drawLine(
-            color = borderColor,
-            start = Offset(0f, y),
-            end = Offset(size.width, y),
-            strokeWidth = stroke,
-        )
+        val stroke = LINE_STROKE_DP.dp.toPx()
+        // Panel top edge in sheet-local coords. The weld sits a FULL stroke below it (not a
+        // half-stroke): stowed (progress 0) the sheet's clip edge is at panelTop, so the
+        // horizontal runs and their foot connect ticks (stroke spans panelTop + stroke/2 ..
+        // panelTop + 1.5·stroke) lie wholly past the clip — zero stroke pixels on-screen,
+        // antialias included — while expanded the line reads flush inside the panel's first
+        // row, a half-stroke below the panel top edge.
+        val panelTop = rangePx * (1f - progress.value) + stripPx
+        val y = panelTop + stroke
+        // Tab centred horizontally (the strip's BottomCenter alignment puts it at the sheet
+        // centre): the contour's left edge sits here.
+        val tabLeft = (size.width - TAB_WIDTH_DP.dp.toPx()) / 2f
+        // Foot-arc tangent x (dp from the tab's left edge): where the curve lifts off the
+        // baseline — SIDE_X_DP minus the foot radius; the runs meet the contour here, never
+        // along the baseline foot segment (fill-only).
+        val footDx = (SIDE_X_DP - FOOT_ARC_R_DP).dp.toPx()
+        val footL = tabLeft + footDx
+        val footR = tabLeft + TAB_WIDTH_DP.dp.toPx() - footDx
+        // Tab baseline rides the panel top: translate the contour so its baseline (local
+        // y = TAB_HEIGHT_DP) lands on panelTop — the arc tangents sit on that edge.
+        val tabTop = panelTop - TAB_HEIGHT_DP.dp.toPx()
+        // ONE open subpath: left run → connect tick down to the left arc tangent → contour
+        // (arc → side → top → side → arc) → connect tick up to the right arc tangent → right
+        // run. Single stroke, no cap gaps or T-junctions at the feet.
+        val path =
+            Path().apply {
+                moveTo(0f, y)
+                lineTo(footL, y)
+                lineTo(footL, panelTop)
+                tabPathOn(scale = density, left = tabLeft, top = tabTop, includeFootBaseline = false)
+                lineTo(footR, y)
+                lineTo(size.width, y)
+            }
+        drawPath(path = path, color = lineColor, style = Stroke(width = stroke))
     }
 }
 
 /**
  * The drawer's fixed top row: the CENTERED SOFT TAB from [HandleBar] (96×40dp, inside the
  * 48dp touch floor), horizontally centered (no band surface). Bottom-center alignment welds
- * the tab's baseline to the row bottom == panel top at every progress. The extended preview
- * top border lives in the sheet (drawn over the unit, welded to the panel top edge) so it is
- * never covered by the panel; the tab's baseline rides that same continuous line. The row
+ * the tab's baseline to the row bottom == panel top at every progress. The single continuous
+ * handle line lives in the sheet (drawn over the unit, welded to the panel top edge, curving
+ * up over the tab) so it is never covered by the panel; the tab's baseline rides that same
+ * line. The row
  * height feeds the sheet's travel math parametrically (range = panel − strip, sheet height =
  * strip + range), so the math tracks any strip height. Drag/snap wiring is the sheet's:
  * [dragging]/[dragProgress] are shared state the sheet's snap animation reads.

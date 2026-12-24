@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -56,17 +55,20 @@ private const val TOUCH_ROW_DP = 48f
 // commented there. The path coordinates are named constants below (AGENTS.md: no bare
 // geometry literals); mirrors are [TAB_WIDTH_DP] − x formulas, keeping the symmetry explicit.
 
-/** Tab width (dp): 2:1 with its height — the visual grows past the 48dp touch row's width
- *  (the touch target stays the row; the tab is centred on it). */
-private const val TAB_WIDTH_DP = 96f
+/** Tab width (dp): the visual grows past the 48dp touch row's width (the touch target stays
+ *  the row; the tab is centred on it). Internal: the sheet's continuous handle line centres
+ *  the same silhouette over the panel top (see [PreviewSheet]). */
+internal const val TAB_WIDTH_DP = 96f
 
 /** Tab height (dp): the rounded top rises from the baseline feet — the baseline y equals
  *  this value (the feet's ground contact). Height tuned visually to 40dp (width stays
- *  [TAB_WIDTH_DP]; the ratio is deliberately no longer 2:1). */
-private const val TAB_HEIGHT_DP = 40f
+ *  [TAB_WIDTH_DP]; the ratio is deliberately no longer 2:1). Internal: the sheet's line welds
+ *  the contour's baseline to the panel top (see [PreviewSheet]). */
+internal const val TAB_HEIGHT_DP = 40f
 
-/** Side x (dp): the vertical sides sit here (left; the right mirrors via [TAB_WIDTH_DP]). */
-private const val SIDE_X_DP = 24f
+/** Side x (dp): the vertical sides sit here (left; the right mirrors via [TAB_WIDTH_DP]).
+ *  Internal: the sheet's line ends its runs at the foot-arc tangents, derived from this. */
+internal const val SIDE_X_DP = 24f
 
 /** Corner radius (dp): ONE radius for all four corners — the top corners are exact 90°
  *  quarter circles (kappa cubics) and the foot arcs true quarter circles of the same radius
@@ -84,22 +86,20 @@ private const val CORNER_K_DP = CORNER_R_DP * 0.5523f
 /** Foot arc radius (dp): the foot is a TRUE quarter circle of this radius — the SAME as the
  *  top corners — tangent to the vertical side at [FOOT_TOP_Y_DP] and to the baseline at
  *  [TAB_HEIGHT_DP]; the baseline segment from x=0 out to the arc start keeps the foot tip at
- *  zero thickness (thins to nothing at the bottom corner). */
-private const val FOOT_ARC_R_DP = CORNER_R_DP
+ *  zero thickness (thins to nothing at the bottom corner). Internal: the sheet's line runs
+ *  end at the arc tangents (foot-arc start minus this radius), see [PreviewSheet]. */
+internal const val FOOT_ARC_R_DP = CORNER_R_DP
 
 /** Chevron canvas height (dp): the canvas spans the tab height, so the glyph centres at
  *  mid-height (40 ÷ 2 = 20dp from the tab top). */
 private const val CHEVRON_CANVAS_DP = 40f
 
-/** Outline stroke width (dp): 2dp centred on the open path, clipped to the fill interior —
- *  the outer half is cut away, leaving a 1dp visible line. */
-private const val OUTLINE_STROKE_DP = 2f
-
 /**
  * Persistent preview handle: a CENTERED SOFT TAB — a bell/browser-tab silhouette growing out
  * of the drawer's bottom edge ([tabPath]: rounded top, sides flowing down into feet that
- * thin to nothing at the bottom corners; surfaceContainerHigh fill with a 1dp
- * onSurfaceVariant outline), [TAB_WIDTH_DP]×[TAB_HEIGHT_DP] (wider than tall) aligned
+ * thin to nothing at the bottom corners; surfaceContainerHigh fill, NO outline of its own —
+ * the single continuous handle line is drawn sheet-level over the unit, see [PreviewSheet]),
+ * [TAB_WIDTH_DP]×[TAB_HEIGHT_DP] (wider than tall) aligned
  * BottomCenter in the touch box, the space above it transparent. The tab holds the folding
  * chevron (centred at mid-height; Material KeyboardArrow fold: apex up (^) collapsed, flat
  * at half progress, apex down (v) expanded). No full-width band surface: the tab is the
@@ -108,8 +108,9 @@ private const val OUTLINE_STROKE_DP = 2f
  * tab's baseline sits at the drawer's bottom edge: the sheet anchors flush against the host's
  * content bottom (see [PreviewSheet]), and the touch row [TOUCH_ROW_DP] (guide §8 48dp
  * floor) matches the strip height, so the row's bottom edge stays welded to the panel's top
- * edge — which also carries the extended full-width border line (see [HandleStrip] in
- * [PreviewSheet]). The chevron reads the sheet's continuous [progress], so the fold tracks
+ * edge — over which the sheet draws the single continuous handle line (full-width runs that
+ * curve up over this silhouette, see [PreviewSheet]). The chevron reads the sheet's
+ * continuous [progress], so the fold tracks
  * the finger and the settle spring — the sheet tracks the finger, the chevron tracks the
  * sheet.
  */
@@ -159,28 +160,19 @@ fun HandleBar(
             // The grabber: a soft tab growing out of the drawer's bottom edge — 96×40dp
             // (height tuned visually, width unchanged), BottomCenter in the touch box (same
             // width; the 8dp gap above the tab stays transparent; the baseline sits at the
-            // row bottom == panel top). Fill surfaceContainerHigh +
-            // 1dp onSurfaceVariant outline (the fill alone reads ~1.1:1 on the tinted
-            // canvas); drawn in a Canvas, NOT Modifier.border — a border would draw a line
-            // along the baseline.
-            // Theme colors read in composable context (the draw lambda is not composable).
+            // row bottom == panel top). Fill surfaceContainerHigh ONLY — no outline here:
+            // the single continuous handle line (full-width runs curving up over this
+            // silhouette) is drawn sheet-level in [PreviewSheet]'s PreviewTopLine, over the
+            // unit; a per-tab outline would draw a line along the baseline and T-junction
+            // the sheet's line at the feet.
+            // Theme color read in composable context (the draw lambda is not composable).
             val fillColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            val outlineColor = MaterialTheme.colorScheme.onSurfaceVariant
             Box(modifier = Modifier.size(width = TAB_WIDTH_DP.dp, height = TAB_HEIGHT_DP.dp)) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    // Fill: the silhouette closed along the baseline.
+                    // Fill: the silhouette closed along the baseline — the baseline chord is
+                    // fill-only, never stroked (the sheet's line meets the feet at the tips).
                     val fill = tabPath().apply { close() }
                     drawPath(fill, fillColor)
-                    // Outline: the OPEN path stroked 2dp, clipped to the fill interior — the
-                    // outer half of the stroke is cut away, leaving a 1dp visible line and no
-                    // line along the bottom edge.
-                    clipPath(fill) {
-                        drawPath(
-                            path = tabPath(),
-                            color = outlineColor,
-                            style = Stroke(width = OUTLINE_STROKE_DP.dp.toPx()),
-                        )
-                    }
                 }
                 // Chevron centred horizontally; the canvas spans the tab height so the glyph
                 // centres at mid-height (40 ÷ 2 = 20dp from the tab top), clear of the foot
@@ -199,79 +191,102 @@ fun HandleBar(
 }
 
 /**
- * The tab silhouette as an OPEN [Path] (dp, y down: y=0 the tab top, y=32 the baseline): a
- * soft bell/browser-tab — flat top with exact 90° quarter-circle corners ([CORNER_R_DP],
- * kappa cubics), vertical sides, feet flowing down and thinning to nothing at the bottom
- * corners. Every number is multiplied by 1.dp.toPx(); no close() — the caller adds it for
- * the fill copy (the baseline) and draws this open path for the outline. Symmetric about the
+ * The tab silhouette as an OPEN [Path] (dp, y down: y=0 the tab top, y=TAB_HEIGHT_DP the
+ * baseline): a soft bell/browser-tab — flat top with exact 90° quarter-circle corners
+ * ([CORNER_R_DP], kappa cubics), vertical sides, feet flowing down and thinning to nothing
+ * at the bottom corners. Every number is multiplied by 1.dp.toPx(); no close() — the fill
+ * copy adds it (the baseline chord is fill-only, never stroked). Symmetric about the
  * centre; every join tangent-smooth (no visible corners), every segment commented.
  */
 private fun DrawScope.tabPath(): Path = Path().apply { tabPathOn(density) } // DrawScope.density is the px-per-dp Float
 
 /**
  * The same silhouette on this [Path]: every coordinate is its dp constant × 1dp in px
- * ([density]). Separated from [DrawScope.tabPath] so [TouchTabShape] can reuse it.
+ * ([scale]), placed with the silhouette's top-left corner at ([left], [top]) px (both default
+ * to the origin: [HandleBar]'s fill copy and [TouchTabShape] build at the origin; the
+ * sheet's continuous handle line builds it centred on the panel top, see [PreviewSheet]).
+ * Separated from [DrawScope.tabPath] so [TouchTabShape] can reuse it.
  */
-private fun Path.tabPathOn(scale: Float) {
+internal fun Path.tabPathOn(
+    scale: Float,
+    left: Float = 0f,
+    top: Float = 0f,
+    includeFootBaseline: Boolean = true,
+) {
     val dp = scale
     val footR = FOOT_ARC_R_DP * dp
-    // Left foot arc centre: FOOT_ARC_R_DP below the side top, so the arc is tangent to
-    // the side (vertical) and to the baseline (horizontal) — a true quarter circle.
-    val footCx = SIDE_X_DP * dp - footR
-    moveTo(0f, TAB_HEIGHT_DP * dp) // baseline left corner — the foot thins to nothing here
-    lineTo(footCx, TAB_HEIGHT_DP * dp) // baseline foot segment, tangent into the arc
+    // Left foot arc centre, in silhouette-local x (the placement offsets are added per use):
+    // FOOT_ARC_R_DP below the side top, so the arc is tangent to the side (vertical) and to
+    // the baseline (horizontal) — a true quarter circle. The RIGHT foot mirrors this LOCAL
+    // value about the tab centre ([TAB_WIDTH_DP] − x), never the placed one.
+    val footCxLocal = SIDE_X_DP * dp - footR
+    val footCx = left + footCxLocal
+    if (includeFootBaseline) {
+        // Fill copy: start at the foot tip and run the baseline foot segment into the arc
+        // tangent, so close() chords back across the baseline (the foot thins to nothing).
+        moveTo(left, top + TAB_HEIGHT_DP * dp) // baseline left corner — the foot thins to nothing here
+        lineTo(footCx, top + TAB_HEIGHT_DP * dp) // baseline foot segment, tangent into the arc
+    }
+    // Outline copy (includeFootBaseline = false): no moveTo — the baseline foot segment is
+    // fill-only, never stroked (a stroked foot segment would be a line along the tab's
+    // bottom), and the caller has already placed the current point at the left arc tangent
+    // so the stroke stays ONE subpath (arcTo joins from the current point; an empty path
+    // starts the arc's own subpath).
     // Left foot: quarter circle (radius [FOOT_ARC_R_DP]) from the baseline up to the
-    // side — centre (footCx, FOOT_TOP_Y_DP): start angle 90° (baseline point), sweep
-    // −90° up to the side point (24,32), matching the current point for a tangent join.
+    // side — centre (footCx, top + FOOT_TOP_Y_DP): start angle 90° (baseline point), sweep
+    // −90° up to the side point, matching the current point for a tangent join.
     arcTo(
         rect =
             Rect(
                 left = footCx - footR,
-                top = (FOOT_TOP_Y_DP - FOOT_ARC_R_DP) * dp,
+                top = top + (FOOT_TOP_Y_DP - FOOT_ARC_R_DP) * dp,
                 right = footCx + footR,
-                bottom = (FOOT_TOP_Y_DP + FOOT_ARC_R_DP) * dp,
+                bottom = top + (FOOT_TOP_Y_DP + FOOT_ARC_R_DP) * dp,
             ),
         startAngleDegrees = 90f,
         sweepAngleDegrees = -90f,
         forceMoveTo = false,
     )
-    lineTo(SIDE_X_DP * dp, CORNER_R_DP * dp) // left side up to the corner arc
+    lineTo(left + SIDE_X_DP * dp, top + CORNER_R_DP * dp) // left side up to the corner arc
     // Left top corner: exact 90° quarter circle (radius [CORNER_R_DP], kappa handles) —
-    // vertical tangent at the side, horizontal at the top edge (y = 0).
+    // vertical tangent at the side, horizontal at the top edge (y = top).
     cubicTo(
-        SIDE_X_DP * dp,
-        (CORNER_R_DP - CORNER_K_DP) * dp,
-        (SIDE_X_DP + CORNER_R_DP - CORNER_K_DP) * dp,
-        0f,
-        (SIDE_X_DP + CORNER_R_DP) * dp,
-        0f,
+        left + SIDE_X_DP * dp,
+        top + (CORNER_R_DP - CORNER_K_DP) * dp,
+        left + (SIDE_X_DP + CORNER_R_DP - CORNER_K_DP) * dp,
+        top,
+        left + (SIDE_X_DP + CORNER_R_DP) * dp,
+        top,
     )
-    lineTo((TAB_WIDTH_DP - SIDE_X_DP - CORNER_R_DP) * dp, 0f) // flat top edge
+    lineTo(left + (TAB_WIDTH_DP - SIDE_X_DP - CORNER_R_DP) * dp, top) // flat top edge
     // Right top corner (mirror of the left): top edge → side, same quarter circle.
     cubicTo(
-        (TAB_WIDTH_DP - SIDE_X_DP - CORNER_R_DP + CORNER_K_DP) * dp,
-        0f,
-        (TAB_WIDTH_DP - SIDE_X_DP) * dp,
-        (CORNER_R_DP - CORNER_K_DP) * dp,
-        (TAB_WIDTH_DP - SIDE_X_DP) * dp,
-        CORNER_R_DP * dp,
+        left + (TAB_WIDTH_DP - SIDE_X_DP - CORNER_R_DP + CORNER_K_DP) * dp,
+        top,
+        left + (TAB_WIDTH_DP - SIDE_X_DP) * dp,
+        top + (CORNER_R_DP - CORNER_K_DP) * dp,
+        left + (TAB_WIDTH_DP - SIDE_X_DP) * dp,
+        top + CORNER_R_DP * dp,
     )
-    lineTo((TAB_WIDTH_DP - SIDE_X_DP) * dp, FOOT_TOP_Y_DP * dp) // right side
-    // Right foot: mirror quarter circle (centre mirrored): from the side down to the
-    // baseline — centre (TAB_WIDTH_DP − footCx, FOOT_TOP_Y_DP): start 180°, sweep −90°.
+    lineTo(left + (TAB_WIDTH_DP - SIDE_X_DP) * dp, top + FOOT_TOP_Y_DP * dp) // right side
+    // Right foot: mirror quarter circle (centre mirrored about the tab centre): from the
+    // side down to the baseline — centre (left + TAB_WIDTH_DP − footCxLocal, top +
+    // FOOT_TOP_Y_DP): start 180° (side point), sweep −90° to the baseline foot segment.
     arcTo(
         rect =
             Rect(
-                left = (TAB_WIDTH_DP * dp - footCx) - footR,
-                top = (FOOT_TOP_Y_DP - FOOT_ARC_R_DP) * dp,
-                right = (TAB_WIDTH_DP * dp - footCx) + footR,
-                bottom = (FOOT_TOP_Y_DP + FOOT_ARC_R_DP) * dp,
+                left = (left + TAB_WIDTH_DP * dp - footCxLocal) - footR,
+                top = top + (FOOT_TOP_Y_DP - FOOT_ARC_R_DP) * dp,
+                right = (left + TAB_WIDTH_DP * dp - footCxLocal) + footR,
+                bottom = top + (FOOT_TOP_Y_DP + FOOT_ARC_R_DP) * dp,
             ),
         startAngleDegrees = 180f,
         sweepAngleDegrees = -90f,
         forceMoveTo = false,
     )
-    lineTo(TAB_WIDTH_DP * dp, TAB_HEIGHT_DP * dp) // baseline foot segment to the corner
+    if (includeFootBaseline) {
+        lineTo(left + TAB_WIDTH_DP * dp, top + TAB_HEIGHT_DP * dp) // baseline foot segment to the corner
+    }
 }
 
 /**
