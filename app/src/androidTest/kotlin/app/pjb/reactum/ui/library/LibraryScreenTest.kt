@@ -441,7 +441,10 @@ class LibraryScreenTest {
                     .onNodeWithContentDescription(rule.activity.getString(app.pjb.reactum.R.string.action_settings))
                     .fetchSemanticsNode()
             val quick = rule.onNode(hasTestTag("seed-demo-quick")).fetchSemanticsNode()
-            assertTrue("quick control must share the gear's row", gear.boundsInRoot.contains(quick.boundsInRoot.center))
+            assertTrue(
+                "quick control must share the gear's row",
+                quick.boundsInRoot.bottom > gear.boundsInRoot.top && quick.boundsInRoot.top < gear.boundsInRoot.bottom,
+            )
             assertTrue("quick control must sit next to the gear", quick.boundsInRoot.left < gear.boundsInRoot.left)
             // Tap ON → the flag persists and the demo rows appear in the grid.
             rule.onNode(hasTestTag("seed-demo-quick")).performClick()
