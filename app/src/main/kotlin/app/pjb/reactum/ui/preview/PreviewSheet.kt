@@ -4,12 +4,15 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -19,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -27,9 +31,10 @@ import app.pjb.reactum.data.source.LocalLibrarySource
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/** Collapsed extreme of the sheet: the handle strip height (dp) — the square grabber's side
- *  ([HandleBar] composes it at exactly this size; 44dp per the reference sizing range). */
-internal const val HANDLE_STRIP_DP = 44f
+/** Collapsed extreme of the sheet: the handle strip height (dp) — the tab's height ([HandleBar]
+ *  composes the tab at exactly this size; 48dp per the 2:1 tab sizing, so the row contains
+ *  the tab exactly and the stow math stays parametric). */
+internal const val HANDLE_STRIP_DP = 48f
 
 /** Expanded extreme of the sheet: the full drawer height — handle strip plus panel (dp). */
 internal const val PREVIEW_PANEL_DP = 300f
@@ -141,14 +146,16 @@ fun PreviewSheet(
 }
 
 /**
- * The drawer's fixed top row: a CENTERED SQUARE GRABBER — the folding chevron handle from
- * [HandleBar],
- * horizontally centered on the transparent [HANDLE_STRIP_DP]-tall row (no band surface).
- * Bottom-center alignment keeps the grabber's touch row (≥48dp, guide §8) welded to the row
- * bottom == panel top at every progress, with its transparent padding extending upward. The
- * row height feeds the sheet's travel math parametrically (range = panel − strip, sheet
- * height = strip + range), so the math tracks any strip height. Drag/snap wiring is the
- * sheet's: [dragging]/[dragProgress] are shared state the sheet's snap animation reads.
+ * The drawer's fixed top row: the CENTERED SOFT TAB from [HandleBar] (96×40dp, inside the
+ * 48dp touch floor), horizontally centered (no band surface). Bottom-center alignment welds
+ * the tab's baseline to the row bottom == panel top at every progress. The row bottom also
+ * carries the extended preview top border: a full-width 1dp onSurfaceVariant line — the same
+ * outline the tab is drawn with — so the tab rises out of one continuous line (the panel's
+ * top edge; collapsed, the same welded edge is the sheet's bottom == the host's content
+ * bottom). The row height feeds the sheet's travel math parametrically (range = panel −
+ * strip, sheet height = strip + range), so the math tracks any strip height. Drag/snap
+ * wiring is the sheet's: [dragging]/[dragProgress] are shared state the sheet's snap
+ * animation reads.
  */
 @Composable
 private fun HandleStrip(
@@ -162,6 +169,8 @@ private fun HandleStrip(
     dragProgress: MutableState<Float>,
 ) {
     val scope = rememberCoroutineScope()
+    // Border color read in composable context (the draw lambda is not composable).
+    val borderColor = MaterialTheme.colorScheme.onSurfaceVariant
     Box(
         modifier =
             Modifier
@@ -169,6 +178,23 @@ private fun HandleStrip(
                 .height(HANDLE_STRIP_DP.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
+        // The extended preview top border: the tab's own outline color at the tab's visible
+        // 1dp stroke, run across the full width so the tab's outline merges into it — one
+        // continuous line with the tab rising out of it like a folder tab. Always drawn; its
+        // y slides with the sheet's progress: stowed (progress 0) it sits a stroke-width
+        // below the row bottom, clipped away just off the screen bottom; opening lifts it
+        // flush with the edge — motion, not a fade. Drawn BEFORE the handle so the tab's
+        // fill covers it inside the tab.
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val stroke = 1f.dp.toPx()
+            val y = size.height + stroke / 2f - progress.value * stroke
+            drawLine(
+                color = borderColor,
+                start = Offset(0f, y),
+                end = Offset(size.width, y),
+                strokeWidth = stroke,
+            )
+        }
         HandleBar(
             progress = progress.value,
             onGrab = {

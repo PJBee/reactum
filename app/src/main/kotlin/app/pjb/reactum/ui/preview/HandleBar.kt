@@ -1,8 +1,6 @@
 package app.pjb.reactum.ui.preview
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -17,13 +15,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -36,8 +38,9 @@ import app.pjb.reactum.R
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Folding chevron arm length (dp): segment length at the 45° fold extremes, ~20dp visual width. */
-private const val CHEVRON_ARM_DP = 10f
+/** Folding chevron arm length (dp): segment length at the 45° fold extremes — 8dp so the
+ *  glyph fits between the tab's sides (24dp apart; half-span 8·cos 45° ≈ 5.7dp). */
+private const val CHEVRON_ARM_DP = 8f
 
 /** Folding chevron stroke width (dp). */
 private const val CHEVRON_STROKE_DP = 3f
@@ -46,67 +49,69 @@ private const val CHEVRON_STROKE_DP = 3f
  *  around the grabber, which sits at the row's bottom edge (welded to the panel top). */
 private const val TOUCH_ROW_DP = 48f
 
-// --- Reference-silhouette geometry (dp against the nominal HANDLE_STRIP_DP² box, y down),
-// per the hand-drawn reference: a SQUARE-WAVE PULSE — horizontal baseline feet with rounded
-// ends extending left/right, vertical sides rising from the feet to a raised plateau with
-// rounded (convex) top corners; every transition filleted: the two base corners (vertical
-// side → foot top) are concave fillets. Mirrored left-right about the centre; every radius
-// and control point commented.
+// --- Tab silhouette geometry (dp, y down: y=0 the tab top, y=[TAB_HEIGHT_DP] the baseline)
+// — a soft bell/browser-tab growing out of the bottom edge: rounded top, sides flowing down
+// into feet that thin to nothing at the bottom corners. Proportions and corner character per
+// the hand-drawn reference (tmp/drawing.svg); the path itself is [tabPath], every segment
+// commented there. The path coordinates are named constants below (AGENTS.md: no bare
+// geometry literals); mirrors are [TAB_WIDTH_DP] − x formulas, keeping the symmetry explicit.
 
-/** Plateau width (dp): the rounded-top cap spans the centred span — the vertical sides sit at
- *  these edges; feet run wider out to the box edges. */
-private const val PLATEAU_WIDTH_DP = 24f
+/** Tab width (dp): 2:1 with its height — the visual grows past the 48dp touch row's width
+ *  (the touch target stays the row; the tab is centred on it). */
+private const val TAB_WIDTH_DP = 96f
 
-/** Fillet radius (dp): shared by the convex plateau top corners and the concave base fillets
- *  (side → foot top) — every transition carries the same radius. */
-private const val FILLET_R_DP = 6f
+/** Tab height (dp): the rounded top rises from the baseline feet — the baseline y equals
+ *  this value (the feet's ground contact). Height tuned visually to 40dp (width stays
+ *  [TAB_WIDTH_DP]; the ratio is deliberately no longer 2:1). */
+private const val TAB_HEIGHT_DP = 40f
 
-/** Fillet handle offset (dp): quarter-arc cubic handle = radius · 0.5523 (kappa) — makes the
- *  cubic fillets/roundings tangent-continuous like true arcs. */
-private const val FILLET_K_DP = 3.31f
+/** Side x (dp): the vertical sides sit here (left; the right mirrors via [TAB_WIDTH_DP]). */
+private const val SIDE_X_DP = 24f
 
-/** Foot top y (dp): the flat feet slab spans [foot top, size] — 6dp-tall baseline feet. */
-private const val FOOT_TOP_Y_DP = 38f
+/** Corner radius (dp): ONE radius for all four corners — the top corners are exact 90°
+ *  quarter circles (kappa cubics) and the foot arcs true quarter circles of the same radius
+ *  (the flat top edge spans [TAB_WIDTH_DP] − 2·[SIDE_X_DP] − 2·[CORNER_R_DP] = 28dp). */
+private const val CORNER_R_DP = 10f
 
-/** Foot tip x (dp): the foot top edge runs to here before the rounded tip. */
-private const val FOOT_TIP_X_DP = 42f
+/** Foot top y (dp): where each foot arc meets its side — derived so the foot arc stays
+ *  tangent to side and baseline at [CORNER_R_DP]: TAB_HEIGHT_DP − CORNER_R_DP. */
+private const val FOOT_TOP_Y_DP = TAB_HEIGHT_DP - CORNER_R_DP
 
-/** Foot tip rounding control 1 x (dp): horizontal tangent at the foot-top edge end — the tip
- *  rounding leaves the top edge smoothly (y = [FOOT_TOP_Y_DP]). */
-private const val FOOT_TIP_C1_X_DP = 43.5f
+/** Top corner cubic handle offset (dp): quarter-arc handle = radius · 0.5523 (kappa) — makes
+ *  the corner cubics tangent-continuous like true quarter circles. */
+private const val CORNER_K_DP = CORNER_R_DP * 0.5523f
 
-/** Foot tip rounding control 2 (dp): on the tip's outer x, just below the top edge — the
- *  rounding turns down the tip. */
-private const val FOOT_TIP_C2_X_DP = 44f
-private const val FOOT_TIP_C2_Y_DP = 39.5f
+/** Foot arc radius (dp): the foot is a TRUE quarter circle of this radius — the SAME as the
+ *  top corners — tangent to the vertical side at [FOOT_TOP_Y_DP] and to the baseline at
+ *  [TAB_HEIGHT_DP]; the baseline segment from x=0 out to the arc start keeps the foot tip at
+ *  zero thickness (thins to nothing at the bottom corner). */
+private const val FOOT_ARC_R_DP = CORNER_R_DP
 
-/** Foot tip end y (dp): where the tip rounding meets the tip's outer side (down to the
- *  baseline). */
-private const val FOOT_TIP_END_Y_DP = 41f
+/** Chevron canvas height (dp): the canvas spans the tab height, so the glyph centres at
+ *  mid-height (40 ÷ 2 = 20dp from the tab top). */
+private const val CHEVRON_CANVAS_DP = 40f
 
-/** Chevron plateau band (dp): the chevron centres in the plateau (top edge to the base
- *  fillets), not the whole box — per the reference ("chevron centered in the plateau"). */
-private const val CHEVRON_PLATEAU_DP = 24f
+/** Outline stroke width (dp): 2dp centred on the open path, clipped to the fill interior —
+ *  the outer half is cut away, leaving a 1dp visible line. */
+private const val OUTLINE_STROKE_DP = 2f
 
 /**
- * Persistent preview handle: a CENTERED SQUARE GRABBER — a [HANDLE_STRIP_DP]² reference
- * silhouette ([PedestalHandleShape]: surfaceContainerHigh fill with a 1dp onSurfaceVariant
- * outline; square-wave pulse — vertical sides rising from flat baseline feet (rounded ends,
- * wider than the plateau) to a raised plateau with convex rounded top corners and concave base
- * fillets, flush at the screen bottom) holding the folding
- * chevron (Material KeyboardArrow proportions: 45°
- * segments at the extremes, ~20dp visual width, 3dp stroke) — apex up (^) collapsed, flat at
- * half progress, apex down (v) expanded, centred in the plateau. No full-width band surface:
- * the grabber is the
+ * Persistent preview handle: a CENTERED SOFT TAB — a bell/browser-tab silhouette growing out
+ * of the drawer's bottom edge ([tabPath]: rounded top, sides flowing down into feet that
+ * thin to nothing at the bottom corners; surfaceContainerHigh fill with a 1dp
+ * onSurfaceVariant outline), [TAB_WIDTH_DP]×[TAB_HEIGHT_DP] (wider than tall) aligned
+ * BottomCenter in the touch box, the space above it transparent. The tab holds the folding
+ * chevron (centred at mid-height; Material KeyboardArrow fold: apex up (^) collapsed, flat
+ * at half progress, apex down (v) expanded). No full-width band surface: the tab is the
  * drawer's handle — a vertical drag reports raw finger deltas and the release velocity so
  * the host sheet can drive its progress 1:1 with the finger; tap toggles as fallback. The
- * grabber's ground contact sits at the drawer's bottom edge: the sheet anchors flush against
- * the host's bottom (no nav-bar clearance — see [PreviewSheet]), so the handle's bottom edge
- * is flush with the bottom of the screen content area. The grabber's touch row is
- * [TOUCH_ROW_DP]² (guide §8 48dp floor) via transparent padding that extends UPWARD from the
- * row bottom, so the touch row's bottom edge stays welded to the panel's top edge. The
- * chevron reads the sheet's continuous [progress], so the fold tracks the finger and the
- * settle spring — the sheet tracks the finger, the chevron tracks the sheet.
+ * tab's baseline sits at the drawer's bottom edge: the sheet anchors flush against the host's
+ * content bottom (see [PreviewSheet]), and the touch row [TOUCH_ROW_DP] (guide §8 48dp
+ * floor) matches the strip height, so the row's bottom edge stays welded to the panel's top
+ * edge — which also carries the extended full-width border line (see [HandleStrip] in
+ * [PreviewSheet]). The chevron reads the sheet's continuous [progress], so the fold tracks
+ * the finger and the settle spring — the sheet tracks the finger, the chevron tracks the
+ * sheet.
  */
 @Composable
 fun HandleBar(
@@ -128,14 +133,17 @@ fun HandleBar(
     Box(modifier = modifier.semantics { testTag = "handle-bar" }) {
         // Outer node carries "handle-bar"; the interactive node carries "handle-bar-expand".
         // (A clickable node merges descendant semantics — tags must live on distinct nodes.)
-        // The touch row is ≥48dp (guide §8) via transparent padding; its bottom edge stays
-        // welded to the handle row's bottom (== panel top == the sheet's bottom when
-        // collapsed), so the padding extends upward only — the grabber's ground contact sits
-        // flush against the panel/screen bottom at every progress.
+        // Touch box: 96×48dp — the tab's width, so the tab's size request is never
+        // constrained by the parent (a 48dp-wide parent would clip the 96dp tab box and the
+        // path would spill); its 48dp height is the guide §8 touch floor and == the strip
+        // height, with the bottom edge welded to the handle row's bottom (== panel top ==
+        // the sheet's bottom when collapsed) — the tab's baseline sits at the box bottom at
+        // every progress, the 8dp gap above the tab transparent.
         Box(
             modifier =
                 Modifier
-                    .size(TOUCH_ROW_DP.dp)
+                    .size(width = TAB_WIDTH_DP.dp, height = TOUCH_ROW_DP.dp)
+                    .clip(TouchTabShape)
                     .previewHandleDrag(
                         onGrab = { currentOnGrab() },
                         onDrag = { deltaYPx -> currentOnDrag(deltaYPx) },
@@ -148,29 +156,42 @@ fun HandleBar(
                     },
             contentAlignment = Alignment.BottomCenter,
         ) {
-            // The grabber: the square-wave silhouette, filling the handle row's height
-            // ([HANDLE_STRIP_DP] — the row height the sheet's stow math reads, so travel is
-            // untouched; a taller grabber would clip against the sheet's top edge when
-            // expanded). surfaceContainerHigh fill with a 1dp onSurfaceVariant outline (the
-            // tab's contrast precedent — the fill alone reads ~1.1:1 on the tinted canvas).
-            Box(
-                modifier =
-                    Modifier
-                        .size(HANDLE_STRIP_DP.dp)
-                        .clip(PedestalHandleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant, PedestalHandleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                // Chevron centred in the plateau band (top edge to just past the waist), not
-                // the whole box — per the reference sketch.
+            // The grabber: a soft tab growing out of the drawer's bottom edge — 96×40dp
+            // (height tuned visually, width unchanged), BottomCenter in the touch box (same
+            // width; the 8dp gap above the tab stays transparent; the baseline sits at the
+            // row bottom == panel top). Fill surfaceContainerHigh +
+            // 1dp onSurfaceVariant outline (the fill alone reads ~1.1:1 on the tinted
+            // canvas); drawn in a Canvas, NOT Modifier.border — a border would draw a line
+            // along the baseline.
+            // Theme colors read in composable context (the draw lambda is not composable).
+            val fillColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            val outlineColor = MaterialTheme.colorScheme.onSurfaceVariant
+            Box(modifier = Modifier.size(width = TAB_WIDTH_DP.dp, height = TAB_HEIGHT_DP.dp)) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    // Fill: the silhouette closed along the baseline.
+                    val fill = tabPath().apply { close() }
+                    drawPath(fill, fillColor)
+                    // Outline: the OPEN path stroked 2dp, clipped to the fill interior — the
+                    // outer half of the stroke is cut away, leaving a 1dp visible line and no
+                    // line along the bottom edge.
+                    clipPath(fill) {
+                        drawPath(
+                            path = tabPath(),
+                            color = outlineColor,
+                            style = Stroke(width = OUTLINE_STROKE_DP.dp.toPx()),
+                        )
+                    }
+                }
+                // Chevron centred horizontally; the canvas spans the tab height so the glyph
+                // centres at mid-height (40 ÷ 2 = 20dp from the tab top), clear of the foot
+                // flare (which starts at FOOT_TOP_Y_DP).
                 FoldingChevron(
                     progress = progress,
                     modifier =
                         Modifier
                             .align(Alignment.TopCenter)
                             .fillMaxWidth()
-                            .height(CHEVRON_PLATEAU_DP.dp),
+                            .height(CHEVRON_CANVAS_DP.dp),
                 )
             }
         }
@@ -178,14 +199,88 @@ fun HandleBar(
 }
 
 /**
- * The grabber silhouette as a [Shape]: the hand-drawn reference — a square-wave pulse:
- * vertical sides rising from flat baseline feet (rounded ends, wider than the plateau) to a
- * rounded-top plateau; convex top corners, concave base fillets, flush at the baseline. The
- * geometry constants are dp against the nominal
- * [HANDLE_STRIP_DP]² box, scaled to the actually measured size so the outline always fills
- * the grabber's box exactly; mirrored left-right about the centre.
+ * The tab silhouette as an OPEN [Path] (dp, y down: y=0 the tab top, y=32 the baseline): a
+ * soft bell/browser-tab — flat top with exact 90° quarter-circle corners ([CORNER_R_DP],
+ * kappa cubics), vertical sides, feet flowing down and thinning to nothing at the bottom
+ * corners. Every number is multiplied by 1.dp.toPx(); no close() — the caller adds it for
+ * the fill copy (the baseline) and draws this open path for the outline. Symmetric about the
+ * centre; every join tangent-smooth (no visible corners), every segment commented.
  */
-private object PedestalHandleShape : Shape {
+private fun DrawScope.tabPath(): Path = Path().apply { tabPathOn(density) } // DrawScope.density is the px-per-dp Float
+
+/**
+ * The same silhouette on this [Path]: every coordinate is its dp constant × 1dp in px
+ * ([density]). Separated from [DrawScope.tabPath] so [TouchTabShape] can reuse it.
+ */
+private fun Path.tabPathOn(scale: Float) {
+    val dp = scale
+    val footR = FOOT_ARC_R_DP * dp
+    // Left foot arc centre: FOOT_ARC_R_DP below the side top, so the arc is tangent to
+    // the side (vertical) and to the baseline (horizontal) — a true quarter circle.
+    val footCx = SIDE_X_DP * dp - footR
+    moveTo(0f, TAB_HEIGHT_DP * dp) // baseline left corner — the foot thins to nothing here
+    lineTo(footCx, TAB_HEIGHT_DP * dp) // baseline foot segment, tangent into the arc
+    // Left foot: quarter circle (radius [FOOT_ARC_R_DP]) from the baseline up to the
+    // side — centre (footCx, FOOT_TOP_Y_DP): start angle 90° (baseline point), sweep
+    // −90° up to the side point (24,32), matching the current point for a tangent join.
+    arcTo(
+        rect =
+            Rect(
+                left = footCx - footR,
+                top = (FOOT_TOP_Y_DP - FOOT_ARC_R_DP) * dp,
+                right = footCx + footR,
+                bottom = (FOOT_TOP_Y_DP + FOOT_ARC_R_DP) * dp,
+            ),
+        startAngleDegrees = 90f,
+        sweepAngleDegrees = -90f,
+        forceMoveTo = false,
+    )
+    lineTo(SIDE_X_DP * dp, CORNER_R_DP * dp) // left side up to the corner arc
+    // Left top corner: exact 90° quarter circle (radius [CORNER_R_DP], kappa handles) —
+    // vertical tangent at the side, horizontal at the top edge (y = 0).
+    cubicTo(
+        SIDE_X_DP * dp,
+        (CORNER_R_DP - CORNER_K_DP) * dp,
+        (SIDE_X_DP + CORNER_R_DP - CORNER_K_DP) * dp,
+        0f,
+        (SIDE_X_DP + CORNER_R_DP) * dp,
+        0f,
+    )
+    lineTo((TAB_WIDTH_DP - SIDE_X_DP - CORNER_R_DP) * dp, 0f) // flat top edge
+    // Right top corner (mirror of the left): top edge → side, same quarter circle.
+    cubicTo(
+        (TAB_WIDTH_DP - SIDE_X_DP - CORNER_R_DP + CORNER_K_DP) * dp,
+        0f,
+        (TAB_WIDTH_DP - SIDE_X_DP) * dp,
+        (CORNER_R_DP - CORNER_K_DP) * dp,
+        (TAB_WIDTH_DP - SIDE_X_DP) * dp,
+        CORNER_R_DP * dp,
+    )
+    lineTo((TAB_WIDTH_DP - SIDE_X_DP) * dp, FOOT_TOP_Y_DP * dp) // right side
+    // Right foot: mirror quarter circle (centre mirrored): from the side down to the
+    // baseline — centre (TAB_WIDTH_DP − footCx, FOOT_TOP_Y_DP): start 180°, sweep −90°.
+    arcTo(
+        rect =
+            Rect(
+                left = (TAB_WIDTH_DP * dp - footCx) - footR,
+                top = (FOOT_TOP_Y_DP - FOOT_ARC_R_DP) * dp,
+                right = (TAB_WIDTH_DP * dp - footCx) + footR,
+                bottom = (FOOT_TOP_Y_DP + FOOT_ARC_R_DP) * dp,
+            ),
+        startAngleDegrees = 180f,
+        sweepAngleDegrees = -90f,
+        forceMoveTo = false,
+    )
+    lineTo(TAB_WIDTH_DP * dp, TAB_HEIGHT_DP * dp) // baseline foot segment to the corner
+}
+
+/**
+ * The tab silhouette as a [Shape], for clipping the touch box's indication to the tab: the
+ * touch box is taller than the tab (48dp floor vs 40dp tab), so the outline is translated to
+ * the box bottom — a tap highlights only the silhouette, never the transparent gap or the
+ * flare's outside corners.
+ */
+private object TouchTabShape : Shape {
     override fun createOutline(
         size: Size,
         layoutDirection: LayoutDirection,
@@ -193,99 +288,10 @@ private object PedestalHandleShape : Shape {
     ): Outline =
         Outline.Generic(
             Path().apply {
-                // The silhouette's HANDLE_STRIP_DP units map onto the measured box width
-                // (units → px), so the outline always fills the grabber's box exactly.
-                val scale = size.width / HANDLE_STRIP_DP
-
-                // Silhouette units (dp against the nominal box) → px.
-                val u: (Float) -> Float = { value -> value * scale }
-
-                val plateauL = (HANDLE_STRIP_DP - PLATEAU_WIDTH_DP) / 2f
-                rightProfile(u, plateauL)
-                leftProfile(u, plateauL)
-                close()
+                tabPathOn(density.density)
+                translate(Offset(0f, size.height - TAB_HEIGHT_DP * density.density))
             },
         )
-
-    /** Clockwise right half (y down): plateau top edge → convex top corner → vertical side →
-     *  concave base fillet → right foot (top edge, rounded tip, outer side) → baseline. */
-    private fun Path.rightProfile(
-        u: (Float) -> Float,
-        plateauL: Float,
-    ) {
-        val plateauR = HANDLE_STRIP_DP - plateauL
-        moveTo(u(plateauL + FILLET_R_DP), 0f)
-        lineTo(u(plateauR - FILLET_R_DP), 0f) // plateau top edge
-        // Right top corner (convex rounding, radius FILLET_R): top edge → vertical side.
-        cubicTo(
-            u(plateauR - FILLET_K_DP),
-            0f,
-            u(plateauR),
-            u(FILLET_R_DP - FILLET_K_DP),
-            u(plateauR),
-            u(FILLET_R_DP),
-        )
-        lineTo(u(plateauR), u(FOOT_TOP_Y_DP - FILLET_R_DP)) // right vertical side
-        // Right base fillet (concave, radius FILLET_R): vertical side → foot top edge.
-        cubicTo(
-            u(plateauR),
-            u(FOOT_TOP_Y_DP - FILLET_K_DP),
-            u(plateauR + FILLET_K_DP),
-            u(FOOT_TOP_Y_DP),
-            u(plateauR + FILLET_R_DP),
-            u(FOOT_TOP_Y_DP),
-        )
-        lineTo(u(FOOT_TIP_X_DP), u(FOOT_TOP_Y_DP)) // right foot top edge
-        // Right foot tip (convex rounding): top edge → tip outer side.
-        cubicTo(
-            u(FOOT_TIP_C1_X_DP),
-            u(FOOT_TOP_Y_DP),
-            u(FOOT_TIP_C2_X_DP),
-            u(FOOT_TIP_C2_Y_DP),
-            u(HANDLE_STRIP_DP),
-            u(FOOT_TIP_END_Y_DP),
-        )
-        lineTo(u(HANDLE_STRIP_DP), u(HANDLE_STRIP_DP)) // foot tip outer side → baseline
-        lineTo(0f, u(HANDLE_STRIP_DP)) // baseline: foot bottoms, full width, flush
-    }
-
-    /** Left half (x-mirror of the right, traversed bottom-up): left foot tip → foot top edge →
-     *  concave base fillet → vertical side → left top corner → plateau top edge start. */
-    private fun Path.leftProfile(
-        u: (Float) -> Float,
-        plateauL: Float,
-    ) {
-        lineTo(0f, u(FOOT_TIP_END_Y_DP)) // left foot tip outer side → up
-        // Left foot tip (mirror of the right, traversed bottom-up).
-        cubicTo(
-            u(HANDLE_STRIP_DP - FOOT_TIP_C2_X_DP),
-            u(FOOT_TIP_C2_Y_DP),
-            u(HANDLE_STRIP_DP - FOOT_TIP_C1_X_DP),
-            u(FOOT_TOP_Y_DP),
-            u(HANDLE_STRIP_DP - FOOT_TIP_X_DP),
-            u(FOOT_TOP_Y_DP),
-        )
-        lineTo(u(plateauL - FILLET_R_DP), u(FOOT_TOP_Y_DP)) // left foot top edge
-        // Left base fillet (concave, mirror): foot top edge → vertical side.
-        cubicTo(
-            u(plateauL - FILLET_K_DP),
-            u(FOOT_TOP_Y_DP),
-            u(plateauL),
-            u(FOOT_TOP_Y_DP - FILLET_K_DP),
-            u(plateauL),
-            u(FOOT_TOP_Y_DP - FILLET_R_DP),
-        )
-        lineTo(u(plateauL), u(FILLET_R_DP)) // left vertical side
-        // Left top corner (convex rounding, mirror): side → top edge.
-        cubicTo(
-            u(plateauL),
-            u(FILLET_R_DP - FILLET_K_DP),
-            u(plateauL + FILLET_K_DP),
-            0f,
-            u(plateauL + FILLET_R_DP),
-            0f,
-        )
-    }
 }
 
 /**

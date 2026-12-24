@@ -306,7 +306,7 @@ class PreviewPanelTest {
     }
 
     /**
-     * Drag travel maps 1:1 to sheet progress (256dp range: strip 44dp → panel 300dp, minus
+     * Drag travel maps 1:1 to sheet progress (252dp range: strip 48dp → panel 300dp, minus
      * the gesture slop), so the settle boundary sits near half the travel: a release below
      * it collapses and above it expands. The compose test harness settles the settle-spring
      * on every semantics read, so mid-drag bounds cannot be sampled; true mid-drag
