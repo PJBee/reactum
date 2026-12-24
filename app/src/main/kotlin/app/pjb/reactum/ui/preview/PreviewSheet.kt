@@ -142,20 +142,52 @@ fun PreviewSheet(
                 )
             }
         }
+        PreviewTopHairline(progress = progress, rangePx = rangePx, stripPx = stripPx)
+    }
+}
+
+/**
+ * The extended preview top border: a full-width 1dp onSurfaceVariant line — the same outline
+ * the tab is drawn with — welded to the panel's top edge (unit top + strip height) so it rises
+ * with the drawer and reads as one continuous line the tab sits on. CONSTANT ALPHA: the color
+ * is fixed and never animated; only y moves, so the line's opacity never changes with progress.
+ * Stowed (progress 0) the line sits a half-stroke below the sheet's bottom edge (== screen
+ * bottom) — fully outside the sheet's clip, hence off-screen, not faded; opening carries it up
+ * whole (full stroke visible the moment it clears the edge) to flush at the panel top. Composed
+ * AFTER the drawer unit so the panel never covers it once on-screen.
+ */
+@Composable
+private fun PreviewTopHairline(
+    progress: Animatable<Float, AnimationVector1D>,
+    rangePx: Float,
+    stripPx: Float,
+) {
+    // Border color read in composable context (the draw lambda is not composable).
+    val borderColor = MaterialTheme.colorScheme.onSurfaceVariant
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val stroke = 1f.dp.toPx()
+        // Sheet-local y of the panel top edge + half a stroke: stroke TOP edge welded to the
+        // panel top, so expanded the line sits flush inside the panel's first row and stowed
+        // it is wholly past the sheet's clip edge.
+        val y = rangePx * (1f - progress.value) + stripPx + stroke / 2f
+        drawLine(
+            color = borderColor,
+            start = Offset(0f, y),
+            end = Offset(size.width, y),
+            strokeWidth = stroke,
+        )
     }
 }
 
 /**
  * The drawer's fixed top row: the CENTERED SOFT TAB from [HandleBar] (96×40dp, inside the
  * 48dp touch floor), horizontally centered (no band surface). Bottom-center alignment welds
- * the tab's baseline to the row bottom == panel top at every progress. The row bottom also
- * carries the extended preview top border: a full-width 1dp onSurfaceVariant line — the same
- * outline the tab is drawn with — so the tab rises out of one continuous line (the panel's
- * top edge; collapsed, the same welded edge is the sheet's bottom == the host's content
- * bottom). The row height feeds the sheet's travel math parametrically (range = panel −
- * strip, sheet height = strip + range), so the math tracks any strip height. Drag/snap
- * wiring is the sheet's: [dragging]/[dragProgress] are shared state the sheet's snap
- * animation reads.
+ * the tab's baseline to the row bottom == panel top at every progress. The extended preview
+ * top border lives in the sheet (drawn over the unit, welded to the panel top edge) so it is
+ * never covered by the panel; the tab's baseline rides that same continuous line. The row
+ * height feeds the sheet's travel math parametrically (range = panel − strip, sheet height =
+ * strip + range), so the math tracks any strip height. Drag/snap wiring is the sheet's:
+ * [dragging]/[dragProgress] are shared state the sheet's snap animation reads.
  */
 @Composable
 private fun HandleStrip(
@@ -169,8 +201,6 @@ private fun HandleStrip(
     dragProgress: MutableState<Float>,
 ) {
     val scope = rememberCoroutineScope()
-    // Border color read in composable context (the draw lambda is not composable).
-    val borderColor = MaterialTheme.colorScheme.onSurfaceVariant
     Box(
         modifier =
             Modifier
@@ -178,23 +208,6 @@ private fun HandleStrip(
                 .height(HANDLE_STRIP_DP.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        // The extended preview top border: the tab's own outline color at the tab's visible
-        // 1dp stroke, run across the full width so the tab's outline merges into it — one
-        // continuous line with the tab rising out of it like a folder tab. Always drawn; its
-        // y slides with the sheet's progress: stowed (progress 0) it sits a stroke-width
-        // below the row bottom, clipped away just off the screen bottom; opening lifts it
-        // flush with the edge — motion, not a fade. Drawn BEFORE the handle so the tab's
-        // fill covers it inside the tab.
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val stroke = 1f.dp.toPx()
-            val y = size.height + stroke / 2f - progress.value * stroke
-            drawLine(
-                color = borderColor,
-                start = Offset(0f, y),
-                end = Offset(size.width, y),
-                strokeWidth = stroke,
-            )
-        }
         HandleBar(
             progress = progress.value,
             onGrab = {
