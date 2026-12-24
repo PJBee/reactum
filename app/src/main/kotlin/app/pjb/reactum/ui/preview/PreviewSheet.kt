@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,17 +27,12 @@ import app.pjb.reactum.data.source.LocalLibrarySource
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/** Collapsed extreme of the sheet: the handle strip height (dp). */
-internal const val HANDLE_STRIP_DP = 28f
+/** Collapsed extreme of the sheet: the handle strip height (dp) — the square grabber's side
+ *  ([HandleBar] composes it at exactly this size; 44dp per the reference sizing range). */
+internal const val HANDLE_STRIP_DP = 44f
 
 /** Expanded extreme of the sheet: the full drawer height — handle strip plus panel (dp). */
 internal const val PREVIEW_PANEL_DP = 300f
-
-/** Bottom clearance (dp) between the stowed drawer and the system navigation area: the
- *  collapsed handle must sit ≥8dp above the nav/gesture bar. Padding OUTSIDE the stow-row
- *  math — the sheet's height/travel formula is untouched; the whole sheet (and thus the
- *  expanded panel's bottom edge) rides [NAVBAR_CLEARANCE_DP] above the nav area. */
-private const val NAVBAR_CLEARANCE_DP = 10f
 
 /** Release velocity (dp/s) whose direction commits the snap, ignoring progress. */
 private const val SNAP_FLING_DP_PER_SEC = 200f
@@ -51,10 +45,11 @@ private const val SNAP_THRESHOLD = 0.5f
  * 1 = expanded panel) drives the sheet height, so the panel follows the finger 1:1 during a
  * handle drag (no spring while dragging) and settles on release with a velocity-aware snap
  * to the nearest end (guide §3: MotionScheme.standard spatial spring at 70% stiffness, no overshoot). The
- * sheet keeps the previous surface relationship: it overlays the library grid, is anchored
- * above the navigation area with a [NAVBAR_CLEARANCE_DP] bottom clearance (the collapsed
- * handle never crowds the nav/gesture bar), and the handle tab sits at the drawer's top edge
- * (rising as the drawer opens), with the preview panel below it. Committed state changes from
+ * sheet overlays the library grid and anchors FLUSH at the bottom of the host's content area
+ * — zero clearance: the collapsed handle's ground contact touches the navigation-area
+ * boundary (the host's Scaffold pads content above the system nav bar). The handle sits at
+ * the drawer's top edge (rising as the drawer opens), with the preview panel below it.
+ * Committed state changes from
  * outside the drag (tap, back press, recreation) animate the progress. [onDraggingChange]
  * reports the drag state so the host can gate its outside-tap dismiss layer on the drawer
  * being open or mid-drag.
@@ -99,7 +94,6 @@ fun PreviewSheet(
     Box(
         modifier =
             modifier
-                .padding(bottom = NAVBAR_CLEARANCE_DP.dp)
                 .height(with(density) { (stripPx + rangePx).toDp() })
                 .clip(RectangleShape),
     ) {
@@ -147,11 +141,13 @@ fun PreviewSheet(
 }
 
 /**
- * The drawer's fixed top row: a CENTERED TAB — the folding chevron grabber from [HandleBar],
+ * The drawer's fixed top row: a CENTERED SQUARE GRABBER — the folding chevron handle from
+ * [HandleBar],
  * horizontally centered on the transparent [HANDLE_STRIP_DP]-tall row (no band surface).
- * Bottom-center alignment keeps the tab's touch row (≥48dp, guide §8) welded to the row
+ * Bottom-center alignment keeps the grabber's touch row (≥48dp, guide §8) welded to the row
  * bottom == panel top at every progress, with its transparent padding extending upward. The
- * row height is unchanged, so the sheet's travel math is untouched. Drag/snap wiring is the
+ * row height feeds the sheet's travel math parametrically (range = panel − strip, sheet
+ * height = strip + range), so the math tracks any strip height. Drag/snap wiring is the
  * sheet's: [dragging]/[dragProgress] are shared state the sheet's snap animation reads.
  */
 @Composable
