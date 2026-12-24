@@ -225,7 +225,7 @@ private fun PreviewTopLine(
 }
 
 /**
- * The drawer's fixed top row: the CENTERED SOFT TAB from [HandleBar] (96×40dp, inside the
+ * The drawer's fixed top row: the CENTERED SOFT TAB from [HandleBar] (108×40dp, inside the
  * 48dp touch floor), horizontally centered (no band surface). Bottom-center alignment welds
  * the tab's baseline to the row bottom == panel top at every progress. The single continuous
  * handle line lives in the sheet (drawn over the unit, welded to the panel top edge, curving

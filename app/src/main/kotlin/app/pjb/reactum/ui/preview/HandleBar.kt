@@ -38,7 +38,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Folding chevron arm length (dp): segment length at the 45° fold extremes — 8dp so the
- *  glyph fits between the tab's sides (24dp apart; half-span 8·cos 45° ≈ 5.7dp). */
+ *  glyph fits between the tab's sides (sides at [SIDE_X_DP] = 27dp from each edge;
+ *  half-span 8·cos 45° ≈ 5.7dp — trivially inside). */
 private const val CHEVRON_ARM_DP = 8f
 
 /** Folding chevron stroke width (dp). */
@@ -58,21 +59,23 @@ private const val TOUCH_ROW_DP = 48f
 /** Tab width (dp): the visual grows past the 48dp touch row's width (the touch target stays
  *  the row; the tab is centred on it). Internal: the sheet's continuous handle line centres
  *  the same silhouette over the panel top (see [PreviewSheet]). */
-internal const val TAB_WIDTH_DP = 96f
+internal const val TAB_WIDTH_DP = 108f
 
 /** Tab height (dp): the rounded top rises from the baseline feet — the baseline y equals
  *  this value (the feet's ground contact). Height tuned visually to 40dp (width stays
- *  [TAB_WIDTH_DP]; the ratio is deliberately no longer 2:1). Internal: the sheet's line welds
+ *  [TAB_WIDTH_DP]; ratio 108÷40 = 2.7:1). Internal: the sheet's line welds
  *  the contour's baseline to the panel top (see [PreviewSheet]). */
 internal const val TAB_HEIGHT_DP = 40f
 
 /** Side x (dp): the vertical sides sit here (left; the right mirrors via [TAB_WIDTH_DP]).
- *  Internal: the sheet's line ends its runs at the foot-arc tangents, derived from this. */
-internal const val SIDE_X_DP = 24f
+ *  Scaled with [TAB_WIDTH_DP] (≈25% of the width: 24·108/96 = 27) so side thickness and
+ *  foot arcs keep their visual proportions. Internal: the sheet's line ends its runs at the
+ *  foot-arc tangents, derived from this. */
+internal const val SIDE_X_DP = 27f
 
 /** Corner radius (dp): ONE radius for all four corners — the top corners are exact 90°
  *  quarter circles (kappa cubics) and the foot arcs true quarter circles of the same radius
- *  (the flat top edge spans [TAB_WIDTH_DP] − 2·[SIDE_X_DP] − 2·[CORNER_R_DP] = 28dp). */
+ *  (the flat top edge spans [TAB_WIDTH_DP] − 2·[SIDE_X_DP] − 2·[CORNER_R_DP] = 34dp). */
 private const val CORNER_R_DP = 10f
 
 /** Foot top y (dp): where each foot arc meets its side — derived so the foot arc stays
@@ -97,7 +100,7 @@ private const val CHEVRON_CANVAS_DP = 40f
 /**
  * Persistent preview handle: a CENTERED SOFT TAB — a bell/browser-tab silhouette growing out
  * of the drawer's bottom edge ([tabPath]: rounded top, sides flowing down into feet that
- * thin to nothing at the bottom corners; surfaceContainerHigh fill, NO outline of its own —
+ * thin to nothing at the bottom corners; surfaceContainer fill, NO outline of its own —
  * the single continuous handle line is drawn sheet-level over the unit, see [PreviewSheet]),
  * [TAB_WIDTH_DP]×[TAB_HEIGHT_DP] (wider than tall) aligned
  * BottomCenter in the touch box, the space above it transparent. The tab holds the folding
@@ -134,8 +137,8 @@ fun HandleBar(
     Box(modifier = modifier.semantics { testTag = "handle-bar" }) {
         // Outer node carries "handle-bar"; the interactive node carries "handle-bar-expand".
         // (A clickable node merges descendant semantics — tags must live on distinct nodes.)
-        // Touch box: 96×48dp — the tab's width, so the tab's size request is never
-        // constrained by the parent (a 48dp-wide parent would clip the 96dp tab box and the
+        // Touch box: 108×48dp — the tab's width, so the tab's size request is never
+        // constrained by the parent (a 48dp-wide parent would clip the 108dp tab box and the
         // path would spill); its 48dp height is the guide §8 touch floor and == the strip
         // height, with the bottom edge welded to the handle row's bottom (== panel top ==
         // the sheet's bottom when collapsed) — the tab's baseline sits at the box bottom at
@@ -157,16 +160,17 @@ fun HandleBar(
                     },
             contentAlignment = Alignment.BottomCenter,
         ) {
-            // The grabber: a soft tab growing out of the drawer's bottom edge — 96×40dp
-            // (height tuned visually, width unchanged), BottomCenter in the touch box (same
+            // The grabber: a soft tab growing out of the drawer's bottom edge — 108×40dp
+            // (height tuned visually), BottomCenter in the touch box (same
             // width; the 8dp gap above the tab stays transparent; the baseline sits at the
-            // row bottom == panel top). Fill surfaceContainerHigh ONLY — no outline here:
+            // row bottom == panel top). Fill surfaceContainer ONLY (same surface as the
+            // preview panel — no tonal step) — no outline here:
             // the single continuous handle line (full-width runs curving up over this
             // silhouette) is drawn sheet-level in [PreviewSheet]'s PreviewTopLine, over the
             // unit; a per-tab outline would draw a line along the baseline and T-junction
             // the sheet's line at the feet.
             // Theme color read in composable context (the draw lambda is not composable).
-            val fillColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            val fillColor = MaterialTheme.colorScheme.surfaceContainer
             Box(modifier = Modifier.size(width = TAB_WIDTH_DP.dp, height = TAB_HEIGHT_DP.dp)) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     // Fill: the silhouette closed along the baseline — the baseline chord is
