@@ -39,6 +39,8 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -157,6 +159,7 @@ object LibraryScreenHooks {
 fun LibraryScreen(
     onOpenSettings: () -> Unit,
     onOpenTags: () -> Unit,
+    onOpenKeyboardTest: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val activity = checkNotNull(LocalActivity.current)
@@ -229,13 +232,15 @@ fun LibraryScreen(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     if (BuildConfig.DEBUG) {
-                        // Debug-only quick control: mirrors the Settings "Seed demo images"
-                        // switch (same flag + seeder path); filled icon = seeded, outlined = clear.
-                        SeedDemoQuickAction(
+                        // Debug-only menu: seed quick-toggle (same flag + seeder path as the
+                        // Settings switch; filled icon = seeded, outlined = clear) plus the
+                        // real-IME test screen.
+                        DebugMenuAction(
                             seeded = settings.seededImages,
-                            onToggle = { enabled ->
+                            onToggleSeed = { enabled ->
                                 toggleSeedDemo(enabled, context, koin, scope, snackbarHostState)
                             },
+                            onOpenKeyboardTest = onOpenKeyboardTest,
                         )
                     }
                     IconButton(onClick = onOpenSettings) {
@@ -384,23 +389,65 @@ fun LibraryScreen(
     }
 }
 
-/** Debug-only quick seed control for the library top bar (BuildConfig-gated so release
- * builds never compose it): a compact IconButton mirroring the Settings "Seed demo images"
- * switch. State is conveyed by icon shape — filled = seeded, outlined = clear (never color
- * alone, guide §5). */
+/** Debug-only developer menu for the library top bar (BuildConfig-gated so release builds
+ * never compose it): the sparkle anchor opens a dropdown holding the quick seed toggle
+ * (same flag + seeder path as the Settings "Seed demo images" switch — state conveyed by
+ * icon shape, filled = seeded, outlined = clear, never color alone, guide §5) and the
+ * real-IME test screen. */
 @Composable
-private fun SeedDemoQuickAction(
+private fun DebugMenuAction(
     seeded: Boolean,
-    onToggle: (Boolean) -> Unit,
+    onToggleSeed: (Boolean) -> Unit,
+    onOpenKeyboardTest: () -> Unit,
 ) {
-    IconButton(
-        onClick = { onToggle(!seeded) },
-        modifier = Modifier.semantics { testTag = "seed-demo-quick" },
-    ) {
-        Icon(
-            imageVector = if (seeded) Icons.Filled.AutoAwesome else Icons.Outlined.AutoAwesome,
-            contentDescription = stringResource(R.string.seed_demo_quick),
-        )
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        IconButton(
+            onClick = { menuOpen = true },
+            modifier = Modifier.semantics { testTag = "seed-demo-quick" },
+        ) {
+            Icon(
+                imageVector = if (seeded) Icons.Filled.AutoAwesome else Icons.Outlined.AutoAwesome,
+                contentDescription = stringResource(R.string.developer_options),
+            )
+        }
+        DropdownMenu(
+            expanded = menuOpen,
+            onDismissRequest = { menuOpen = false },
+        ) {
+            DropdownMenuItem(
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(R.string.seed_demo))
+                        Text(
+                            text = stringResource(R.string.seed_demo_supporting),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector =
+                            if (seeded) Icons.Filled.AutoAwesome else Icons.Outlined.AutoAwesome,
+                        contentDescription = null,
+                    )
+                },
+                onClick = {
+                    menuOpen = false
+                    onToggleSeed(!seeded)
+                },
+                modifier = Modifier.semantics { testTag = "debug-menu-seed" },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.debug_menu_test_keyboard)) },
+                onClick = {
+                    menuOpen = false
+                    onOpenKeyboardTest()
+                },
+                modifier = Modifier.semantics { testTag = "debug-menu-keyboard-test" },
+            )
+        }
     }
 }
 

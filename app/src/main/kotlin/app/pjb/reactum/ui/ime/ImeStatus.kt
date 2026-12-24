@@ -19,6 +19,40 @@ internal fun Context.isReactumImeEnabled(): Boolean {
     }.getOrDefault(false)
 }
 
+/** Reactum's IME id: `<package>/<fully-qualified service class>` (InputMethodInfo.getId()). */
+internal const val REACTUM_IME_ID =
+    "app.pjb.reactum.keyboard/app.pjb.reactum.keyboard.ReactumKeyboardService"
+
+/**
+ * Whether Reactum is the system default input method, or `null` when undetectable:
+ * `Settings.Secure.DEFAULT_INPUT_METHOD` is best-effort only — like
+ * `enabled_input_methods`, secure reads are restricted at targetSdk 34+ and may
+ * return nothing, so callers must show "unknown" rather than guessing.
+ */
+internal fun Context.isReactumImeDefault(): Boolean? {
+    val currentId =
+        runCatching {
+            android.provider
+                .Settings
+                .Secure
+                .getString(contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD)
+        }.getOrNull() ?: return null
+    // getId() returns the fully-qualified class; tolerate the relative manifest form too.
+    return currentId == REACTUM_IME_ID || currentId.endsWith("/.ReactumKeyboardService")
+}
+
+/** Package of the IME currently connected to a focused field, or `null` when none is.
+ * `currentInputMethodInfo` is API 34+, so below that this is undetectable — callers
+ * show "none" rather than guessing. */
+internal fun Context.currentImePackage(): String? =
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        runCatching {
+            getSystemService(InputMethodManager::class.java)?.currentInputMethodInfo?.packageName
+        }.getOrNull()
+    } else {
+        null
+    }
+
 /** System input-method settings — where the user enables the Reactum IME. */
 internal fun keyboardSettingsIntent(): Intent =
     Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

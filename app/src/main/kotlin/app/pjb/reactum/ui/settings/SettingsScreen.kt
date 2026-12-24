@@ -108,7 +108,10 @@ import androidx.compose.ui.graphics.lerp as lerpColor
 @Composable
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Suppress("LongMethod", "CyclomaticComplexMethod") // Compose surface: cohesive settings form by design
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onOpenKeyboardTest: () -> Unit = {},
+) {
     val activity = checkNotNull(LocalActivity.current)
     val koin = activity.getKoin()
     val seedScope = rememberCoroutineScope()
@@ -337,6 +340,16 @@ fun SettingsScreen(onBack: () -> Unit) {
                                 testTag = "seed-demo-switch"
                             },
                     )
+                }
+                SettingsRow(
+                    modifier = Modifier.semantics { testTag = "keyboard-test-entry" },
+                    onClick = onOpenKeyboardTest,
+                ) {
+                    RowText(
+                        headline = stringResource(R.string.keyboard_test_entry),
+                        supporting = stringResource(R.string.keyboard_test_entry_supporting),
+                    )
+                    RowTrailingValue()
                 }
             }
 

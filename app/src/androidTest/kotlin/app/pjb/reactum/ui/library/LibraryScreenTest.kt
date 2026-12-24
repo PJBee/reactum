@@ -464,13 +464,17 @@ class LibraryScreenTest {
                 quick.boundsInRoot.bottom > gear.boundsInRoot.top && quick.boundsInRoot.top < gear.boundsInRoot.bottom,
             )
             assertTrue("quick control must sit next to the gear", quick.boundsInRoot.left < gear.boundsInRoot.left)
-            // Tap ON → the flag persists and the demo rows appear in the grid.
+            // Tap ON → the menu opens, seed item toggles: flag persists, demo rows appear.
             rule.onNode(hasTestTag("seed-demo-quick")).performClick()
+            rule.waitForIdle()
+            rule.onNode(hasTestTag("debug-menu-seed")).performClick()
             rule.waitForIdle()
             assertEquals(true, pollSeedDemo(settingsRepository, true))
             rule.waitUntil(timeoutMillis = 5_000) { cellNames().containsAll(DebugSeeder.displayNames) }
-            // Tap OFF → the flag persists and exactly the demo rows are removed.
+            // Tap OFF → flag persists and exactly the demo rows are removed.
             rule.onNode(hasTestTag("seed-demo-quick")).performClick()
+            rule.waitForIdle()
+            rule.onNode(hasTestTag("debug-menu-seed")).performClick()
             rule.waitForIdle()
             assertEquals(false, pollSeedDemo(settingsRepository, false))
             rule.waitUntil(timeoutMillis = 5_000) { cellNames().isEmpty() }
