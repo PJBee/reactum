@@ -1,19 +1,22 @@
 package app.pjb.reactum.ui.preview
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -34,15 +37,25 @@ private const val CHEVRON_ARM_DP = 10f
 /** Folding chevron stroke width (dp). */
 private const val CHEVRON_STROKE_DP = 3f
 
+/** Preview pill width (dp): the folding chevron (~23dp at its widest) plus comfortable padding. */
+private const val PILL_WIDTH_DP = 64f
+
+/** Handle touch row height (dp): the guide §8 48dp floor — transparent padding around the pill. */
+private const val TOUCH_ROW_DP = 48f
+
 /**
- * Persistent preview handle: a folding chevron centered in the strip (Material KeyboardArrow
- * proportions: 45° segments at the extremes, ~20dp visual width, 3dp stroke) — apex up (^)
- * collapsed, flat at half progress, apex down (v) expanded. The strip is the drawer's grab
- * handle: a vertical drag reports raw finger deltas and the release velocity so the host
- * sheet can drive its progress 1:1 with the finger; tap toggles as fallback (guide §8: 48dp
- * hit target on the 28dp strip). The chevron reads the sheet's continuous [progress], so the
- * fold tracks the finger and the settle spring — the sheet tracks the finger, the chevron
- * tracks the sheet. Host sits above the navigation bar area.
+ * Persistent preview handle: a CENTERED PILL — a fully-rounded capsule (RoundedCornerShape at
+ * 50%: surfaceContainer, [PILL_WIDTH_DP]×[HANDLE_STRIP_DP] dp, filling the handle row's
+ * height) holding the folding chevron (Material KeyboardArrow proportions: 45° segments at the
+ * extremes, ~20dp visual width, 3dp stroke) — apex up (^) collapsed, flat at half progress,
+ * apex down (v) expanded. No full-width band surface: the capsule is the drawer's grab
+ * handle — a vertical drag reports raw finger deltas and the release velocity so the host
+ * sheet can drive its progress 1:1 with the finger; tap toggles as fallback. The capsule's
+ * touch row is ≥48dp (guide §8) via transparent padding that extends UPWARD from the row
+ * bottom, so the touch row's bottom edge stays welded to the panel's top edge. The chevron
+ * reads the sheet's continuous [progress], so the fold tracks the finger and the settle
+ * spring — the sheet tracks the finger, the chevron tracks the sheet. Host sits above the
+ * navigation bar area.
  */
 @Composable
 fun HandleBar(
@@ -64,13 +77,14 @@ fun HandleBar(
     Box(modifier = modifier.semantics { testTag = "handle-bar" }) {
         // Outer node carries "handle-bar"; the interactive node carries "handle-bar-expand".
         // (A clickable node merges descendant semantics — tags must live on distinct nodes.)
+        // The touch row is ≥48dp (guide §8) via transparent padding; its bottom edge stays
+        // welded to the handle row's bottom (== panel top), so the padding extends upward
+        // only — the capsule surface sits flush against the panel at every progress.
         Box(
             modifier =
                 Modifier
-                    .fillMaxWidth()
-                    // Guide §8: 48dp hit target on the 28dp visual strip.
-                    .minimumInteractiveComponentSize()
-                    .height(28.dp)
+                    .width(PILL_WIDTH_DP.dp)
+                    .height(TOUCH_ROW_DP.dp)
                     .previewHandleDrag(
                         onGrab = { currentOnGrab() },
                         onDrag = { deltaYPx -> currentOnDrag(deltaYPx) },
@@ -81,9 +95,22 @@ fun HandleBar(
                         testTag = "handle-bar-expand"
                         contentDescription = handleLabel
                     },
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.BottomCenter,
         ) {
-            FoldingChevron(progress = progress)
+            // The pill: fully-rounded capsule sized to the chevron plus comfortable padding,
+            // filling the handle row's height ([HANDLE_STRIP_DP] — the row height the sheet's
+            // stow math reads, so travel is untouched).
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(HANDLE_STRIP_DP.dp)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(MaterialTheme.colorScheme.surfaceContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                FoldingChevron(progress = progress)
+            }
         }
     }
 }

@@ -4,14 +4,12 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -47,8 +45,8 @@ private const val SNAP_THRESHOLD = 0.5f
  * handle drag (no spring while dragging) and settles on release with a velocity-aware snap
  * to the nearest end (guide §3: MotionScheme.standard spatial spring at 70% stiffness, no overshoot). The
  * sheet keeps the previous surface relationship: it overlays the library grid, is anchored
- * above the navigation area, and the handle sits in a dedicated strip at the drawer's top edge
- * (rising as the drawer opens), with the preview panel below it. Committed state changes from
+ * above the navigation area, and the handle pill sits at the drawer's top edge (rising as the
+ * drawer opens), with the preview panel below it. Committed state changes from
  * outside the drag (tap, back press, recreation) animate the progress. [onDraggingChange]
  * reports the drag state so the host can gate its outside-tap dismiss layer on the drawer
  * being open or mid-drag.
@@ -140,12 +138,12 @@ fun PreviewSheet(
 }
 
 /**
- * The drawer's fixed top strip: the folding chevron handle centered on a
- * [HANDLE_STRIP_DP]-tall band tinted with the panel's container surface (KeyboardPanel's
- * Surface color) so the bar reads continuous with the keyboard instead of a transparent gap.
- * The handle node reserves 48dp for its touch target (guide §8); centering keeps the
- * chevron in the strip and the panel below unobstructed. Drag/snap wiring is the sheet's:
- * [dragging]/[dragProgress] are shared state the sheet's snap animation reads.
+ * The drawer's fixed top row: a CENTERED PILL — the folding chevron capsule from [HandleBar],
+ * horizontally centered on the transparent [HANDLE_STRIP_DP]-tall row (no band surface).
+ * Bottom-center alignment keeps the capsule's touch row (≥48dp, guide §8) welded to the row
+ * bottom == panel top at every progress, with its transparent padding extending upward. The
+ * row height is unchanged, so the sheet's travel math is untouched. Drag/snap wiring is the
+ * sheet's: [dragging]/[dragProgress] are shared state the sheet's snap animation reads.
  */
 @Composable
 private fun HandleStrip(
@@ -163,9 +161,8 @@ private fun HandleStrip(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(HANDLE_STRIP_DP.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainer),
-        contentAlignment = Alignment.Center,
+                .height(HANDLE_STRIP_DP.dp),
+        contentAlignment = Alignment.BottomCenter,
     ) {
         HandleBar(
             progress = progress.value,
@@ -193,7 +190,6 @@ private fun HandleStrip(
                 scope.launch { progress.animateTo(if (expanded) 1f else 0f, sheetSpring) }
             },
             onTapToggle = { onExpandedChange(!expanded) },
-            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
