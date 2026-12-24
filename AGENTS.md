@@ -50,6 +50,7 @@
 
 ## Kotlin/Android work
 - Before Kotlin/Android tasks, read the relevant project skills in `.omp/skills/`: kotlin-patterns, kotlin-testing, kotlin-coroutines-flows, hexagonal-architecture, android-clean-architecture, coding-standards.
+- **Geometry/magic numbers:** every magic number or formula in code carries an inline comment stating what it is and why (named constants over bare literals; derived values show their formula).
 
 ## Library docs & examples (REQUIRED)
 - Mobile app libraries change quickly: NEVER rely on innate knowledge for how a library works (APIs, options, defaults, versions, deprecations).
