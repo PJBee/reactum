@@ -147,8 +147,8 @@ private fun StatusSection(
             label = stringResource(R.string.keyboard_test_default_label),
             value =
                 when (isDefault) {
-                    true -> stringResource(R.string.keyboard_status_enabled)
-                    false -> stringResource(R.string.keyboard_status_disabled)
+                    true -> stringResource(R.string.keyboard_status_default_active)
+                    false -> stringResource(R.string.keyboard_status_default_inactive)
                     null -> stringResource(R.string.keyboard_test_unknown)
                 },
         )
@@ -156,9 +156,9 @@ private fun StatusSection(
             label = stringResource(R.string.keyboard_test_focused_label),
             value =
                 if (fieldFocused) {
-                    stringResource(R.string.keyboard_status_enabled)
+                    stringResource(R.string.keyboard_status_focused)
                 } else {
-                    stringResource(R.string.keyboard_status_disabled)
+                    stringResource(R.string.keyboard_status_not_focused)
                 },
         )
         StatusRow(
@@ -350,6 +350,12 @@ private class ImageEditText(
     init {
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
         isSingleLine = false
+        // The field is an image drop target, not a text input: hide the caret. Public
+        // API; effective visibility is `cursorVisible && !imeConsumingInput`, so it
+        // stays hidden while the IME is connected. The editable input type is kept
+        // because the framework only auto-shows the IME on touch for text-editable
+        // fields (TextView gates showSoftInput on isTextEditable()).
+        isCursorVisible = false
         this.hint = hint
         // 16dp field padding mirrors the search field's inner padding; density
         // conversion keeps it exact at any screen density.
