@@ -15,13 +15,20 @@ internal fun Context.isReactumImeEnabled(): Boolean {
     // the enabled IME list is the public equivalent. Best-effort: some emulators
     // return stale lists, so a miss keeps the CTA active (safe default).
     return runCatching {
-        imm.enabledInputMethodList.any { it.packageName == "app.pjb.reactum.keyboard" }
+        // Single-APK shape (user decision): the IME service ships inside this same package
+        // (:keyboard is a library merged into :app), so the enabled-IME entry's package is
+        // app.pjb.reactum, not the old separate app.pjb.reactum.keyboard.
+        imm.enabledInputMethodList.any { it.packageName == "app.pjb.reactum" }
     }.getOrDefault(false)
 }
 
-/** Reactum's IME id: `<package>/<fully-qualified service class>` (InputMethodInfo.getId()). */
+/** Reactum's IME id as the platform normalizes it (InputMethodInfo.getId()):
+ * `<package>/<service class, relativized when it starts with the package prefix>`.
+ * Single-APK shape: package app.pjb.reactum; the merged service FQCN
+ * app.pjb.reactum.keyboard.ReactumKeyboardService normalizes to `/.keyboard.ReactumKeyboardService`.
+ * Verified on emulator: `adb shell ime list -a -s` + `settings get secure default_input_method`. */
 internal const val REACTUM_IME_ID =
-    "app.pjb.reactum.keyboard/app.pjb.reactum.keyboard.ReactumKeyboardService"
+    "app.pjb.reactum/.keyboard.ReactumKeyboardService"
 
 /**
  * Whether Reactum is the system default input method, or `null` when undetectable:
@@ -37,8 +44,11 @@ internal fun Context.isReactumImeDefault(): Boolean? {
                 .Secure
                 .getString(contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD)
         }.getOrNull() ?: return null
-    // getId() returns the fully-qualified class; tolerate the relative manifest form too.
-    return currentId == REACTUM_IME_ID || currentId.endsWith("/.ReactumKeyboardService")
+    // getId() returns the normalized relative form above; tolerate the fully-qualified
+    // manifest class name (app.pjb.reactum.keyboard.ReactumKeyboardService) too.
+    return currentId == REACTUM_IME_ID ||
+        currentId.endsWith("/.keyboard.ReactumKeyboardService") ||
+        currentId == "app.pjb.reactum/app.pjb.reactum.keyboard.ReactumKeyboardService"
 }
 
 /** Package of the IME currently connected to a focused field, or `null` when none is.

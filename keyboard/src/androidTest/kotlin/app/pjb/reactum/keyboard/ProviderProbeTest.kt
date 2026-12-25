@@ -10,9 +10,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Runtime signature gate (design calls 1+6): runs as the KEYBOARD package, which holds
- * com.reactum.permission.ACCESS_LIBRARY via signature match with the companion app.
- * Requires both APKs installed with the shared debug key.
+ * Runtime signature gate (design calls 1+6), single-APK shape: this module is a library, so
+ * the test APK is self-instrumented (library code + debug manifest merged in) and signed with
+ * the same debug key as :app. The provider lives in the installed app.pjb.reactum package;
+ * com.reactum.permission.ACCESS_LIBRARY is trivially satisfied (same package + cert).
+ * Requires :app (app-debug.apk) installed on the device.
  *
  * Asserts the permission gate + provider schema only — no row-level fixtures. The library is
  * empty by default (seeding is opt-in via the Settings "Seed demo images" switch) and this

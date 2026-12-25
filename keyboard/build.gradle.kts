@@ -1,26 +1,20 @@
-import java.util.Properties
-
 plugins {
-    alias(libs.plugins.android.application)
+    alias(libs.plugins.android.library)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
 }
 
-val keystoreProperties =
-    Properties().apply {
-        val file = rootProject.file("keystore.properties")
-        if (file.exists()) file.inputStream().use { load(it) }
-    }
-
+// Library module: merged into the single :app APK (user decision — one installable app,
+// one package). No signing config here; :app owns signing for the whole APK.
 android {
     namespace = "app.pjb.reactum.keyboard"
     compileSdk = 37
     compileSdkMinor = 1
 
     defaultConfig {
+        // No targetSdk: library modules inherit the consuming app's (:app owns targetSdk 37).
         minSdk = 31
-        targetSdk = 37
     }
 
     compileOptions {
@@ -30,28 +24,6 @@ android {
 
     buildFeatures {
         compose = true
-    }
-
-    signingConfigs {
-        create("release") {
-            if (keystoreProperties.isNotEmpty()) {
-                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
-            }
-        }
-    }
-
-    buildTypes {
-        release {
-            signingConfig =
-                if (keystoreProperties.isNotEmpty()) {
-                    signingConfigs.getByName("release")
-                } else {
-                    signingConfigs.getByName("debug")
-                }
-        }
     }
 }
 

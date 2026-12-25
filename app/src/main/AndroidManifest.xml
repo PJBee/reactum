@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Guard degradation (user decision: one installable APK): the IME (:keyboard library,
+         merged into this APK) and the provider share this package — same UID + cert — so the
+         signature permission is trivially satisfied. Kept as the documented internal seam;
+         the ContentProvider stays the architecture boundary. -->
     <permission
         android:name="com.reactum.permission.ACCESS_LIBRARY"
         android:protectionLevel="signature" />
 
-    <!-- Package visibility: the IME-enabled check (library banner + settings row) must see the keyboard package. -->
-    <queries>
-        <package android:name="app.pjb.reactum.keyboard" />
-    </queries>
+    <!-- No <queries> block: the IME-enabled check reads the enabled-IME list for this same
+         package; cross-package visibility filtering no longer applies. -->
 
     <application
         android:name=".ReactumApp"

@@ -8,6 +8,8 @@ Android keyboard (IME) that replaces letter keys with a scrollable grid of user-
 
 Reactum = thin keyboard surface over a growable image library. `:app` owns all data (Room DB + image files in its private storage) and exposes them over a signature-permission-guarded ContentProvider. `:keyboard` is a provider client: it caches the current grid in memory and never reads image bytes until a commit/paste. The app also embeds a preview of the real keyboard panel via the shared `:picker-ui` module (§9).
 
+**Release shape (user decision, 2026-12-25): ONE installable APK / ONE package (`app.pjb.reactum`).** The user must never install two apps. `:keyboard` is an Android *library* whose manifest (IME service + method meta) merges into the `:app` APK; the app and IME share one UID and one signing cert, so the signature permission between them degrades to an internal seam (§4). Final IME id: `app.pjb.reactum/.keyboard.ReactumKeyboardService` (platform-normalized form of the merged FQCN `app.pjb.reactum.keyboard.ReactumKeyboardService`).
+
 ```mermaid
 graph LR
   subgraph keyboard process
@@ -47,8 +49,8 @@ One Gradle repo, four modules:
 |---|---|---|---|
 | `:core` | **pure JVM** (Kotlin/JVM) | `ImageSource` plug-in contract, metadata models (`ImageMeta`, `SourceQuery`, tag/filter value objects). **MUST NOT import `android.*`.** | nothing (kotlinx-coroutines only) |
 | `:picker-ui` | Android library (Compose) | shared tag-chips + image-grid panel composables — the keyboard panel, consumed by `:keyboard` and rendered by `:app`'s preview (§9) | `:core` |
-| `:keyboard` | Android library/app (IME) | `InputMethodService`, `ComposeView` hosting the `:picker-ui` panel, provider client, in-memory grid cache, insertion logic | `:picker-ui` (→ `:core`) |
-| `:app` | Android app (companion) | library management UI, Room DB, image files, ContentProvider, imports, Settings, preview panel | `:picker-ui` (→ `:core`) |
+| `:keyboard` | Android **library** (IME; merged into the single `:app` APK) | `InputMethodService`, `ComposeView` hosting the `:picker-ui` panel, provider client, in-memory grid cache, insertion logic | `:picker-ui` (→ `:core`) |
+| `:app` | Android app (companion; the single installable APK) | library management UI, Room DB, image files, ContentProvider, imports, Settings, preview panel; depends on `:keyboard` so the IME ships in the same APK | `:picker-ui` (→ `:core`), `:keyboard` |
 
 ```mermaid
 graph TD
@@ -114,7 +116,7 @@ Future remote source (Tenor/Giphy) note: implement `ImageSource` with `sourceId 
 
 - **Authority**: `com.reactum.library` (placeholder finalized at scaffold time).
 - **Permission**: custom signature-level permission `com.reactum.permission.ACCESS_LIBRARY` (`android:protectionLevel="signature"`); provider declared `android:permission` = that permission, `android:exported="true"` (keyboard must reach it cross-process), with `android:grantUriPermissions="true"`.
-- **Same-signing-key requirement (build/release requirement)**: `:app` and `:keyboard` must be signed with the same key, or the signature permission denies the keyboard. Enforce in the build (shared `signingConfig`) and document in release notes; CI must sign both artifacts with one key.
+- **Guard degradation (single-APK decision)**: with `:keyboard` merged into the `:app` APK, IME and provider share one package/UID/cert — the signature permission is trivially satisfied and the cross-process/signing-key hazard is gone. The permission definition + usage are KEPT (not removed) as the documented internal seam; the ContentProvider remains the architecture boundary between IME code and data layer. `:app` owns the only signing config.
 - **URI surfaces**:
   - `content://com.reactum.library/images` — metadata query (projection: id, name, mimeType, tags via join, position). Cursor batching required for large libraries.
   - `content://com.reactum.library/images/<id>` — single metadata row.
@@ -297,7 +299,7 @@ User taps image ──► keyboard: mime check (from onStartInputView cache)
 | R2 | Many target apps paste text only from the clipboard | Prompt UX sets expectation (§7 step 6); primary path (Commit Content) is the reliable one where fields opt in |
 | R3 | Animated cells in grid/IME cost decode + CPU | Visible-cell bounding (LazyGrid), Coil memory-cache caps, first-frame-only prefetch; target-app acceptance still governed by field `contentMimeTypes` — `image/*` fields accept gif; strict jpeg/png-only fields fall back to clipboard like any image |
 | R4 | `commitContent` failures mid-session (field changed acceptance) | Return-value check → clipboard fallback (§7 step 4) |
-| R5 | Signing-key mismatch between `:app` and `:keyboard` breaks the signature permission | Phase 1 exit criterion + shared signing config; documented release requirement (§4) |
+| R5 | ~~Signing-key mismatch between `:app` and `:keyboard`~~ — moot since the single-APK decision: one APK, one cert, permission trivially satisfied (§4 guard degradation) | Resolved by module merge; `:app` owns the only signing config |
 | R6 | Large libraries → slow provider queries | Cursor batching, `limit` in `SourceQuery`, tag-filtered queries instead of full-table scans |
 | R7 | Preview panel consumes keyboard-height space on small screens (Library screen) | Fixed bottom panel with constrained height; library list scrolls above it; minor layout risk only |
 

@@ -75,6 +75,8 @@ dependencies {
 
     implementation(project(":core"))
     implementation(project(":keyboard-ui"))
+    // IME module: merged into this single APK (user decision — one installable app).
+    implementation(project(":keyboard"))
     implementation(platform(libs.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)

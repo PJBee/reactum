@@ -9,7 +9,8 @@ import android.widget.LinearLayout
  * Debug harness for IME smoke (spec §12 exit): one focused EditText per mode.
  *   mode=text     → plain text field (clipboard fallback expected)
  *   mode=password → password field (disabled grid expected)
- * Launched via: adb shell am start -n app.pjb.reactum.keyboard.test/.TestFieldActivity --es mode text
+ * Launched via: adb shell am start -n app.pjb.reactum/app.pjb.reactum.keyboard.TestFieldActivity --es mode text
+ * (debug-only; the :keyboard library's debug manifest merges into the single :app debug APK)
  */
 class TestFieldActivity : android.app.Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
