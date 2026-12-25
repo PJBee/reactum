@@ -118,10 +118,10 @@ fun SettingsScreen(
             factory =
                 object : ViewModelProvider.Factory {
                     @Suppress("UNCHECKED_CAST")
-                    override fun <T : ViewModel> create(modelClass: Class<T>): T =
                         SettingsViewModel(koin.get()) {
                             SettingsScreenHooks.imeEnabledOverride ?: activity.isReactumImeEnabled()
                         } as T
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T = SettingsViewModel(koin.get()) as T
                 },
         )
     val settings by viewModel.settings.collectAsState()
@@ -335,7 +335,7 @@ fun SettingsScreen(
             val githubUrl = stringResource(R.string.about_github_url)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surfaceContainer,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shape = MaterialTheme.shapes.medium,
             ) {
                 Column(
@@ -542,8 +542,8 @@ private fun ShareModeDialog(
                         },
                 color =
                     lerpColor(
-                        MaterialTheme.colorScheme.surfaceContainer,
                         MaterialTheme.colorScheme.surfaceContainerHigh,
+                        MaterialTheme.colorScheme.surfaceContainerHighest,
                         t,
                     ),
                 shape = morphShape,
@@ -625,7 +625,7 @@ private fun SectionHeader(label: String) {
 
 /**
  * One row as its own rounded card (per-row card pattern, tmp/settings-row-spec.md):
- * Surface(surfaceContainer) on the tinted canvas, ≥72dp, whole-row tap target when
+ * Surface(surfaceContainerHigh) on the tinted canvas, ≥72dp, whole-row tap target when
  * [onClick], headline/supporting/trailing. [corner] squares the corners facing the group
  * gap ([settingsCardShape]) so connected cards read as one rounded rectangle;
  * separator-free within the card — separation between cards is shape/edge plus the ~2dp
@@ -640,7 +640,7 @@ private fun SettingsRow(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = settingsCardShape(corner),
     ) {
         SettingsRowContent(onClick = onClick, content = content)
