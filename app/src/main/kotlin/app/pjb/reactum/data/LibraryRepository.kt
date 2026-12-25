@@ -3,6 +3,7 @@ package app.pjb.reactum.data
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.room.withTransaction
 import app.pjb.reactum.R
 import app.pjb.reactum.data.db.ImageDao
 import app.pjb.reactum.data.db.ImageEntity
@@ -35,6 +36,7 @@ class LibraryRepository(
      * rows behind.
      */
     suspend fun <T> transaction(block: suspend () -> T): T = database.withTransaction { block() }
+
     suspend fun import(
         uris: List<Uri>,
         nameFor: (Uri) -> String? = { null },
