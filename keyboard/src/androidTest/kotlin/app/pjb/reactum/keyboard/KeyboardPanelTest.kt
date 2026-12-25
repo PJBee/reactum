@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.core.ImageMeta
 import app.pjb.reactum.keyboardui.FieldState
@@ -331,5 +332,73 @@ class KeyboardPanelTest {
         org.junit.Assert.assertTrue(
             runCatching { rule.onNode(hasContentDescription("a.png")).assertExists() }.isFailure,
         )
+    }
+
+    /**
+     * Drift guard (rendered side): the SHARED surface with the IME's content arguments must
+     * render at exactly [KEYBOARD_PANEL_HEIGHT_DP]. Deliberately NOT the
+     * app.pjb.reactum.keyboard.KeyboardPanel wrapper: it adds navigationBarInset = true,
+     * host chrome (the IME window pads under the system nav bar; the app preview anchors
+     * above it) that is not part of the keyboard's content height — measured at 48dp on
+     * this emulator's nav bar. The wrap-content probe Box measures the panel's own height.
+     * Paired with :app's PreviewPanelTest (previewPanelHeightEqualsRealKeyboardHeight): an
+     * IME surface change that does not move the constant fails here instead of silently
+     * mismatching the app preview.
+     */
+    @Test
+    fun renderedSurfaceHeightMatchesKeyboardHeightConstant() {
+        val density =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext.resources.displayMetrics.density
+        rule.setContent {
+            Box(modifier = Modifier.semantics { testTag = "surface-height-probe" }) {
+                KeyboardSurface(
+                    images = listOf(meta("1", "a.png")),
+                    tags = emptyList(),
+                    activeTag = null,
+                    gridColumns = 4,
+                    fieldState = FieldState.AcceptsImages,
+                    loading = false,
+                    imageUri = { Uri.EMPTY },
+                    onTagSelected = {},
+                    onImageTap = {},
+                    onBackspace = {},
+                    onOpenApp = {},
+                )
+            }
+        }
+        // The formula's largest term first (named cause): the chips box dominates the bottom
+        // row — a chip-height change fails here instead of only via the total.
+        val chipsRow = rule.onNode(hasTestTag("tag-chip-row")).fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            "chips box drifted from 56dp (CHIPS_BOX_HEIGHT): ${chipsRow.height}px",
+            56f * density,
+            chipsRow.height,
+            2f,
+        )
+        // The wrap-content probe Box measures exactly the panel's height (no production
+        // tag needed — the probe wraps the surface and nothing else).
+        val probe = rule.onNode(hasTestTag("surface-height-probe")).fetchSemanticsNode().boundsInRoot
+        org.junit.Assert.assertEquals(
+            "rendered IME surface drifted from KEYBOARD_PANEL_HEIGHT_DP: probe=$probe " +
+                "expected=${KEYBOARD_PANEL_HEIGHT_DP.value * density}px",
+            KEYBOARD_PANEL_HEIGHT_DP.value * density,
+            probe.height,
+            2f,
+        )
+    }
+
+    /** Harness probe: a plain wrap-content Box in this host must measure its 24dp content,
+     *  not the window — proves any stretch is the host's, not the panel's. */
+    @Test
+    fun probeBoxWrapsContentInHost() {
+        rule.setContent {
+            Box(modifier = Modifier.semantics { testTag = "wrap-probe" }) {
+                Box(Modifier.size(24.dp))
+            }
+        }
+        val probe = rule.onNode(hasTestTag("wrap-probe")).fetchSemanticsNode().boundsInRoot
+        org.junit.Assert.assertEquals(24f * 3f, probe.height, 2f)
     }
 }
