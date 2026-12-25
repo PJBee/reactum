@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.data.source.LocalLibrarySource
+import app.pjb.reactum.keyboardui.KEYBOARD_PANEL_HEIGHT_DP
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -37,8 +38,14 @@ import kotlin.math.abs
  *  the tab exactly and the stow math stays parametric). */
 internal const val HANDLE_STRIP_DP = 48f
 
-/** Expanded extreme of the sheet: the full drawer height — handle strip plus panel (dp). */
-internal const val PREVIEW_PANEL_DP = 300f
+/**
+ * Expanded extreme of the sheet: the full drawer height — handle strip plus panel (dp).
+ * The panel area is the REAL IME surface height ([KEYBOARD_PANEL_HEIGHT_DP] = padding +
+ * strip + action row, wrap-content), not an arbitrary number: the preview must be the
+ * height of the actual keyboard. Derived, never hardcoded; PreviewPanelTest's
+ * IME-height-equivalence test pins the two surfaces together.
+ */
+internal val PREVIEW_PANEL_DP: Float = HANDLE_STRIP_DP + KEYBOARD_PANEL_HEIGHT_DP.value
 
 /** Release velocity (dp/s) whose direction commits the snap, ignoring progress. */
 private const val SNAP_FLING_DP_PER_SEC = 200f

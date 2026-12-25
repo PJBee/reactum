@@ -74,14 +74,16 @@ private const val OVERLAY_GRID_ALPHA = 0.4f
  * path. No user-facing setting exists for it, and the strip ignores [gridColumns].
  *
  * Single source of truth for the IME ([showActionRow] = true) and the companion app's
- * keyboard preview ([showActionRow] = false + [overlayMessage], tiles inert). Image URIs
+ * keyboard preview (same surface with the action row, tiles inert). Image URIs
  * come from the caller (hexagonal port): the keyboard maps provider string ids, the app
  * maps its own library ids. [gridFillsHeight] picks the grid sizing per host: the IME's
  * wrap-content window wraps the grid up to [KEY_GRID_MAX_HEIGHT]; a fixed-height host
- * (the app preview) lets the grid fill the space above the chips bar. [navigationBarInset]
- * pads the content above the navigation bar: the IME window's bottom edge sits at the
- * screen bottom (under the system bar), while the app preview host already anchors the
- * panel above the nav area via its Scaffold.
+ * (the app preview) lets the grid fill the space above the chips bar — the preview's
+ * panel height derives from [KEYBOARD_PANEL_HEIGHT_DP], so the strip exactly fills the
+ * area and the flag is a no-op there. [navigationBarInset] pads the content above the
+ * navigation bar: the IME window's bottom edge sits at the screen bottom (under the
+ * system bar), while the app preview host already anchors the panel above the nav area
+ * via its Scaffold.
  */
 @Composable
 @Suppress("LongMethod") // Compose surface: chips + grid + actions in one cohesive panel
@@ -318,6 +320,29 @@ private val KEY_GRID_MAX_HEIGHT = 320.dp
  * settled strip mockup and clears the 48dp minimum tap target (guide §8).
  */
 private val HORIZONTAL_TILE_SIZE = 64.dp
+
+/**
+ * Chips box height inside the bottom row: 4dp chip padding x2 + the 48dp FilterChip
+ * (M3 chip container height) = 56dp — the row's tallest child (the 48dp IconButton
+ * minimum target is shorter), so the action row / chips-only bar measures 56dp.
+ */
+private val CHIPS_BOX_HEIGHT = 8.dp + 48.dp
+
+/**
+ * Content height of the shipping IME surface with the panel's defaults — the single
+ * source of truth for "keyboard height". Formula: column vertical padding (8dp top +
+ * 8dp bottom) + the HorizontalRow strip (one [HORIZONTAL_TILE_SIZE] = 64dp row, any
+ * image count) + the bottom row ([CHIPS_BOX_HEIGHT] = 56dp, the chips box dominating
+ * the 48dp icon-button targets). Excludes [KeyboardPanel.navigationBarInset]: the
+ * inset is host chrome — the IME window sits under the system nav bar and pads
+ * itself, while the app preview anchors above the nav area via its own Scaffold. The
+ * app's preview drawer derives its panel height from this constant
+ * ([app.pjb.reactum.ui.preview.PreviewSheet]'s PREVIEW_PANEL_DP); the drift-guard
+ * pair (KeyboardPanelTest.renderedSurfaceHeightMatchesKeyboardHeightConstant +
+ * PreviewPanelTest.previewPanelHeightEqualsRealKeyboardHeight) fails if the IME
+ * surface changes without the constant following.
+ */
+val KEYBOARD_PANEL_HEIGHT_DP = 16.dp + HORIZONTAL_TILE_SIZE + CHIPS_BOX_HEIGHT
 
 /**
  * §1: tag filter chips — horizontally scrolling row, All chip clears. Smart-tag names

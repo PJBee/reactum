@@ -2,6 +2,11 @@ package app.pjb.reactum.keyboard
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
@@ -10,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.core.ImageMeta
 import app.pjb.reactum.keyboardui.FieldState
+import app.pjb.reactum.keyboardui.KEYBOARD_PANEL_HEIGHT_DP
 import app.pjb.reactum.keyboardui.KeyboardGridLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

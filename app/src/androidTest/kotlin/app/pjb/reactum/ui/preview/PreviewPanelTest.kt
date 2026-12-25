@@ -23,6 +23,7 @@ import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.prefs.DEFAULT_GRID_COLUMNS
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.settingsDataStore
+import app.pjb.reactum.keyboardui.KEYBOARD_PANEL_HEIGHT_DP
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -306,18 +307,19 @@ class PreviewPanelTest {
     }
 
     /**
-     * Drag travel maps 1:1 to sheet progress (252dp range: strip 48dp → panel 300dp, minus
-     * the gesture slop), so the settle boundary sits near half the travel: a release below
-     * it collapses and above it expands. The compose test harness settles the settle-spring
-     * on every semantics read, so mid-drag bounds cannot be sampled; true mid-drag
-     * following is verified on device (tmp/drawer-preview mid-drag screenshots).
+     * Drag travel maps 1:1 to sheet progress (128dp range: strip 48dp → panel 176dp, the
+     * panel being the real IME surface height; minus the gesture slop), so the settle
+     * boundary sits near half the travel: a release below it collapses and above it
+     * expands. The compose test harness settles the settle-spring on every semantics
+     * read, so mid-drag bounds cannot be sampled; true mid-drag following is verified on
+     * device (tmp/drawer-preview mid-drag screenshots).
      */
     @Test
     fun dragTravelMapsOneToOneToSheetProgress() {
         collapseIfOpen()
-        dragAndSettle(-dragPx(130))
+        dragAndSettle(-dragPx(40))
         awaitGone(hasTestTag("preview-panel"))
-        dragAndSettle(-dragPx(150))
+        dragAndSettle(-dragPx(90))
         rule.onNode(hasTestTag("preview-panel")).assertExists()
     }
 
@@ -539,5 +541,31 @@ class PreviewPanelTest {
         } while (System.currentTimeMillis() < deadline)
         assertTrue("preview grid composed fewer than 2 tiles: $tops", tops.size >= 2)
         assertEquals("preview grid must be a single-row strip", 1, tops.distinct().size)
+    }
+
+    /**
+     * Drift guard (preview side): the preview panel must BE the keyboard's height — its
+     * bounds equal [KEYBOARD_PANEL_HEIGHT_DP], the constant the sheet's panel area derives
+     * from. The rendered side is pinned in :keyboard's KeyboardPanelTest
+     * (renderedSurfaceHeightMatchesKeyboardHeightConstant): together the two halves fail on
+     * any IME surface change that does not move the constant, instead of silently
+     * mismatching the preview. A single rendered-vs-preview comparison is impossible in one
+     * test here: Compose forbids a second ComposeTestRule inside an active ComposeUiTest
+     * scope (MainActivity's rule owns this test's environment).
+     */
+    @Test
+    fun previewPanelHeightEqualsRealKeyboardHeight() {
+        collapseIfOpen()
+        UiTestFixtures.seedImage(db, "height.png", 1)
+        expandViaTap()
+        awaitNode(previewTileMatcher)
+        val previewPanel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            "preview panel is not the keyboard's height: " +
+                "panel=${previewPanel.height}px expected=${dragPx(KEYBOARD_PANEL_HEIGHT_DP.value.toInt())}px",
+            dragPx(KEYBOARD_PANEL_HEIGHT_DP.value.toInt()),
+            previewPanel.height,
+            2f,
+        )
     }
 }

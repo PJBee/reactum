@@ -16,10 +16,13 @@ import app.pjb.reactum.data.source.LocalLibrarySource
 import app.pjb.reactum.keyboardui.KeyboardPanel
 
 /**
- * Keyboard-height preview of the real IME surface (shared :keyboard-ui panel, action row
- * hidden): live library images from [LocalLibrarySource], tag chips filter the grid
- * through the source query, tile taps are no-ops (the grid renders unobstructed — no preview-only
- * overlay). Height comes from the host [PreviewSheet]; the panel has no header row.
+ * Faithful preview of the real IME surface (shared :keyboard-ui panel with the action
+ * row, exactly as [app.pjb.reactum.keyboard.KeyboardPanel] renders it): live library
+ * images from [LocalLibrarySource], tag chips filter the grid through the source query,
+ * tile taps are no-ops (the grid renders unobstructed — no preview-only overlay); the
+ * action row's backspace/open-app are inert no-ops here. Height comes from the host
+ * [PreviewSheet], which derives the panel area from [app.pjb.reactum.keyboardui.KEYBOARD_PANEL_HEIGHT_DP]
+ * so the preview IS the keyboard's height; the panel has no header row.
  */
 @Composable
 fun PreviewPanel(
@@ -44,7 +47,7 @@ fun PreviewPanel(
         // VerticalGrid seam path (the setting still drives the library screen).
         gridColumns = gridColumns,
         loading = !loaded,
-        showActionRow = false,
+        showActionRow = true,
         gridFillsHeight = true,
         imageUri = { LocalLibrarySource.fileUri(it.refId.toLong()) },
         onTagSelected = { activeTag = it },
