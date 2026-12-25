@@ -34,7 +34,7 @@ class LocalLibrarySourceTest {
                 .allowMainThreadQueries()
                 .build()
         val storage = ImageStorage(context)
-        repository = LibraryRepository(context, storage, db.imageDao(), db.tagDao(), db.smartTagDao())
+        repository = LibraryRepository(context, storage, db.imageDao(), db.tagDao(), db.smartTagDao(), db)
         source = LocalLibrarySource(repository)
     }
 

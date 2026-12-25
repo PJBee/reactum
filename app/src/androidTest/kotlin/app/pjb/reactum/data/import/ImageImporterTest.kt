@@ -36,7 +36,7 @@ class ImageImporterTest {
     @Before
     fun setUp() {
         db = Room.inMemoryDatabaseBuilder(context, LibraryDatabase::class.java).build()
-        repository = LibraryRepository(context, ImageStorage(context), db.imageDao(), db.tagDao(), db.smartTagDao())
+        repository = LibraryRepository(context, ImageStorage(context), db.imageDao(), db.tagDao(), db.smartTagDao(), db)
         importer = ImageImporter(repository)
     }
 

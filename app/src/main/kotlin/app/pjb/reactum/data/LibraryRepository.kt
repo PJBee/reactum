@@ -8,6 +8,7 @@ import app.pjb.reactum.data.db.ImageDao
 import app.pjb.reactum.data.db.ImageEntity
 import app.pjb.reactum.data.db.ImageEntityWithTags
 import app.pjb.reactum.data.db.ImageTagCrossRef
+import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.db.SmartTagDao
 import app.pjb.reactum.data.db.SmartTagPredicate
 import app.pjb.reactum.data.db.TagDao
@@ -25,7 +26,15 @@ class LibraryRepository(
     private val imageDao: ImageDao,
     private val tagDao: TagDao,
     private val smartTagDao: SmartTagDao,
+    private val database: LibraryDatabase,
 ) {
+    /**
+     * Runs [block] in a single write transaction. SQLite serializes writers, so a concurrent
+     * write (e.g. a cleanup delete racing an in-flight multi-step write) waits for this
+     * transaction to commit or roll back — a cancelled multi-step write never leaves partial
+     * rows behind.
+     */
+    suspend fun <T> transaction(block: suspend () -> T): T = database.withTransaction { block() }
     suspend fun import(
         uris: List<Uri>,
         nameFor: (Uri) -> String? = { null },

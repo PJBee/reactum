@@ -35,7 +35,7 @@ class RepositoryTest {
                 .allowMainThreadQueries()
                 .build()
         storage = ImageStorage(context)
-        repository = LibraryRepository(context, storage, db.imageDao(), db.tagDao(), db.smartTagDao())
+        repository = LibraryRepository(context, storage, db.imageDao(), db.tagDao(), db.smartTagDao(), db)
     }
 
     @After

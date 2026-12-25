@@ -66,10 +66,15 @@ object DebugSeeder {
                 entry to FileProvider.getUriForFile(context, PROVIDER_AUTHORITY, file)
             }
         val byUri = uris.associate { it.second to it.first }
-        val ids = repository.import(uris.map { it.second }) { uri -> byUri[uri]?.displayName }
-        ids.forEachIndexed { index, id ->
-            val tags = uris[index].first.tags
-            if (tags.isNotEmpty()) repository.setTags(id, tags)
+        // Import + tagging run as ONE transaction: a cancellation mid-seed (activity teardown)
+        // rolls the whole seed back instead of leaving orphan rows that a later cleanup's
+        // delete trips over with FOREIGN KEY failures. Asset copies above stay outside it.
+        repository.transaction {
+            val ids = repository.import(uris.map { it.second }) { uri -> byUri[uri]?.displayName }
+            ids.forEachIndexed { index, id ->
+                val tags = uris[index].first.tags
+                if (tags.isNotEmpty()) repository.setTags(id, tags)
+            }
         }
         return missing.size
     }
