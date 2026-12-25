@@ -253,25 +253,6 @@ fun LibraryScreen(
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        floatingActionButton = {
-            // The Scaffold draws the FAB OVER the content slot, so it would sit on top of the
-            // drawer's opaque panel. The drawer owns the bottom of the screen while open:
-            // yield the FAB (same gate as the dismiss layer — open or mid-drag).
-            if (!previewExpanded && !previewDragging) {
-                ExtendedFloatingActionButton(
-                    onClick = {
-                        if (LibraryScreenHooks.intentSink != null) {
-                            launchPickImages(context)
-                        } else {
-                            pickLauncher.launch(arrayOf(IMAGE_MIME))
-                        }
-                    },
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = null)
-                    Text(stringResource(R.string.import_fab))
-                }
-            }
-        },
     ) { padding ->
         Box(
             modifier =
@@ -345,6 +326,30 @@ fun LibraryScreen(
             // the preview strip stays on top and tappable.
             if (!state.loading && state.images.isEmpty()) {
                 EmptyState(onImport = { launchPickImages(context) }, imeEnabled = imeEnabled)
+            }
+            // Import FAB lives in the content Box instead of the Scaffold floatingActionButton
+            // slot: the Scaffold composes its FAB slot OVER the content, which left the FAB
+            // floating on top of the drawer's opaque panel. Composed BEFORE the dismiss layer
+            // and PreviewSheet so those draw over it — the FAB is covered while the drawer
+            // rises and re-emerges as the panel slides down, with no state-flip popping.
+            // Anchored bottom-end with the same 16.dp edge spacing Material3's Scaffold gives
+            // its FAB slot (FabSpacing); the content Box already applies the Scaffold padding,
+            // so the system nav-bar inset is preserved exactly as the slot had it.
+            ExtendedFloatingActionButton(
+                onClick = {
+                    if (LibraryScreenHooks.intentSink != null) {
+                        launchPickImages(context)
+                    } else {
+                        pickLauncher.launch(arrayOf(IMAGE_MIME))
+                    }
+                },
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(FAB_EDGE_SPACING),
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null)
+                Text(stringResource(R.string.import_fab))
             }
             // Invisible dismiss layer: taps outside the drawer collapse it through the
             // committed path (same spring as handle tap).
@@ -733,6 +738,10 @@ private fun PreviewDismissLayer(
                 ) { onDismiss() },
     )
 }
+
+/** Edge spacing of the Import FAB inside the content Box — matches Material3 Scaffold's
+ * FAB slot spacing (FabSpacing = 16.dp) so the FAB keeps its exact former anchor. */
+private val FAB_EDGE_SPACING = 16.dp
 
 private const val IMAGE_MIME = "image/*"
 
