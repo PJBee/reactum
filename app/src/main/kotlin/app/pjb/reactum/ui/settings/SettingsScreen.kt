@@ -118,9 +118,6 @@ fun SettingsScreen(
             factory =
                 object : ViewModelProvider.Factory {
                     @Suppress("UNCHECKED_CAST")
-                        SettingsViewModel(koin.get()) {
-                            SettingsScreenHooks.imeEnabledOverride ?: activity.isReactumImeEnabled()
-                        } as T
                     override fun <T : ViewModel> create(modelClass: Class<T>): T = SettingsViewModel(koin.get()) as T
                 },
         )
