@@ -181,8 +181,7 @@ class LibraryScreenTest {
     }
 
     /** User-reported bug: the empty-state enable button must respect live IME status —
-     * disabled while the IME is already enabled (SettingsScreen keyboard-row convention),
-     * enabled while it is not. */
+     * disabled while the IME is already enabled, enabled while it is not. */
     @Test
     fun emptyStateEnableButtonDisabledWhenImeEnabled() {
         LibraryScreenHooks.imeEnabledOverride = true
