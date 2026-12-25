@@ -6,8 +6,8 @@ import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 
 /**
- * Whether Reactum is among the enabled input methods (critique F10). Shared by the library
- * enable-keyboard banner and the settings keyboard row — one live status source.
+ * Whether Reactum is among the enabled input methods (critique F10). Shared by the
+ * library enable-keyboard banner and the debug keyboard screen — one live status source.
  */
 internal fun Context.isReactumImeEnabled(): Boolean {
     val imm = getSystemService(InputMethodManager::class.java) ?: return false
