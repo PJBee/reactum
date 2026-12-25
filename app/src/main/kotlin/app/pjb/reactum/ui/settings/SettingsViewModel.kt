@@ -14,14 +14,10 @@ import kotlinx.coroutines.launch
 
 class SettingsViewModel(
     private val repository: SettingsRepository,
-    private val imeEnabled: () -> Boolean,
 ) : ViewModel() {
     val settings: StateFlow<AppSettings> =
         repository.settings
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(REPLAY_CACHE_MS), AppSettings())
-
-    /** Whether Reactum is among the enabled input methods (settings-critique F4). */
-    fun keyboardEnabled(): Boolean = imeEnabled()
 
     fun setTheme(theme: ThemeMode) = viewModelScope.launch { repository.setTheme(theme) }
 

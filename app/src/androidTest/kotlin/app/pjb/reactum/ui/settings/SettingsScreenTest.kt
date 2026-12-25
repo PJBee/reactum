@@ -1,7 +1,6 @@
 package app.pjb.reactum.ui.settings
 
 import android.net.Uri
-import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
@@ -231,16 +230,6 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun enableKeyboardRowFiresInputMethodSettings() {
-        var action: String? = null
-        SettingsScreenHooks.intentSink = { action = it.action }
-        SettingsScreenHooks.imeEnabledOverride = false
-        UiTestFixtures.openSettings(rule)
-        rule.onNode(hasTestTag("enable-keyboard")).performClick()
-        assertEquals(Settings.ACTION_INPUT_METHOD_SETTINGS, action)
-    }
-
-    @Test
     fun aboutSectionGithubLinkOpensRepo() {
         var data: Uri? = null
         SettingsScreenHooks.intentSink = { data = it.data }
@@ -262,20 +251,6 @@ class SettingsScreenTest {
             .onNode(hasTestTag("about-github"))
             .performSemanticsAction(SemanticsActions.OnClick)
         assertEquals("https://github.com/PJBee/reactum", data?.toString())
-    }
-
-    @Test
-    fun keyboardRowShowsEnabledStateWhenImeActive() {
-        var action: String? = null
-        SettingsScreenHooks.intentSink = { action = it.action }
-        SettingsScreenHooks.imeEnabledOverride = true
-        UiTestFixtures.openSettings(rule)
-        // §7 inline state: trailing status value (the supporting-text channel was dropped
-        // as redundant with it); the row navigates to system settings (an app cannot
-        // toggle its own IME — no dead disabled pill anymore).
-        rule.onNodeWithText("Enabled").assertExists()
-        rule.onNode(hasTestTag("enable-keyboard")).performClick()
-        assertEquals(Settings.ACTION_INPUT_METHOD_SETTINGS, action)
     }
 
     private fun pollTheme(): ThemeMode {

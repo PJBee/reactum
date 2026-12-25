@@ -6,7 +6,6 @@
     <string name="import_fab">Import</string>
     <string name="search_hint">Search</string>
     <string name="enable_keyboard">Enable Reactum</string>
-    <string name="keyboard_title">Keyboard</string>
     <string name="keyboard_status_enabled">Enabled</string>
     <string name="keyboard_status_disabled">Not enabled</string>
     <string name="developer_title">Developer</string>

@@ -85,8 +85,6 @@ import app.pjb.reactum.data.prefs.GRID_COLUMN_OPTIONS
 import app.pjb.reactum.data.prefs.ShareInMode
 import app.pjb.reactum.data.prefs.ThemeMode
 import app.pjb.reactum.data.seed.DebugSeeder
-import app.pjb.reactum.ui.ime.isReactumImeEnabled
-import app.pjb.reactum.ui.ime.keyboardSettingsIntent
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
 import java.text.NumberFormat
@@ -101,8 +99,8 @@ import androidx.compose.ui.graphics.lerp as lerpColor
  * connected group square their gap-facing corners ([SettingsCardCorner]) so the group
  * reads as one rounded rectangle split by the hairline gaps. Connected ToggleButton
  * theme group with local standard() motion (§1/§3), rect-morph import-mode dialog that
- * grows from its row card (§1; hand-rolled morph — see [ShareModeDialog]), persistent
- * inline IME state (§7), snackbar seed feedback (§7).
+ * grows from its row card (§1; hand-rolled morph — see [ShareModeDialog]), snackbar
+ * seed feedback (§7).
  * TestTags and persistence semantics are the carry-over contract.
  */
 @Composable
@@ -128,7 +126,6 @@ fun SettingsScreen(
         )
     val settings by viewModel.settings.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val keyboardEnabled = viewModel.keyboardEnabled()
     var shareDialogOpen by remember { mutableStateOf(false) }
     // The dialog overlay stays composed while the exit morph plays, so dismissal
     // morphs back into the row card instead of popping out; dropped once the
@@ -168,31 +165,6 @@ fun SettingsScreen(
                     .padding(PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            // §7 persistent inline state, first row: the row IS its section (no header
-            // above it). Enabling an IME is a system action the app cannot perform (the
-            // Switch on the system's own IME row is privileged), so the row navigates to
-            // input-method settings instead of faking a toggle.
-            SettingsRow(
-                modifier = Modifier.semantics { testTag = "enable-keyboard" },
-                onClick = {
-                    val intent = keyboardSettingsIntent()
-                    val sink = SettingsScreenHooks.intentSink
-                    if (sink != null) sink(intent) else activity.startActivity(intent)
-                },
-            ) {
-                RowText(headline = stringResource(R.string.keyboard_title))
-                RowTrailingValue(
-                    value =
-                        stringResource(
-                            if (keyboardEnabled) {
-                                R.string.keyboard_status_enabled
-                            } else {
-                                R.string.keyboard_status_disabled
-                            },
-                        ),
-                )
-            }
-
             SectionHeader(stringResource(R.string.settings_section_appearance))
             SettingsRow {
                 RowText(headline = stringResource(R.string.theme_title))
@@ -282,15 +254,16 @@ fun SettingsScreen(
 
             // Single-row section: the row's own title ("Import from other apps", same
             // string as the dialog title — consistent labeling) replaces the removed,
-            // redundant "Import" header. Section-level 16dp top spacing ON PURPOSE: a
-            // lone card must not read as part of the Library group's 2dp seam rhythm.
+            // redundant "Import" header. 8dp top spacing ON PURPOSE (user decision —
+            // tightened from 16dp): the lone card stays visually distinct from the
+            // Library group's 2dp seam rhythm without a wide void.
             // One tap target per row (spec tmp/settings-row-spec.md): the whole row
             // opens the import-mode dialog; value + chevron sit inside its centered
             // box. The positioned bounds feed the dialog's morph origin.
             SettingsRow(
                 modifier =
                     Modifier
-                        .padding(top = 16.dp)
+                        .padding(top = 8.dp)
                         .onGloballyPositioned { shareRowBounds = it.boundsInRoot() }
                         .semantics { testTag = "share-row" },
                 onClick = { shareDialogOpen = true },

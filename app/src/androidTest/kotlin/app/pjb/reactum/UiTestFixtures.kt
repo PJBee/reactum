@@ -84,7 +84,6 @@ object UiTestFixtures {
         LibraryScreenHooks.intentSink = null
         LibraryScreenHooks.imeEnabledOverride = null
         SettingsScreenHooks.intentSink = null
-        SettingsScreenHooks.imeEnabledOverride = null
     }
 
     /**

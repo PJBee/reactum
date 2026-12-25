@@ -63,7 +63,7 @@
 |---|---|
 | Transient confirmation (import result, seed demo) | `SnackbarHostState().showSnackbar(...)` + `SnackbarHost(snackbarHostState)` in `Scaffold` — wins over Toast: accessible, in-hierarchy, supports actions |
 | Destructive / high-risk confirmation | `AlertDialog` (modal interruption) |
-| Persistent state (keyboard enabled/disabled) | Inline: row supporting text + disabled `Button` — not a snackbar |
+| Persistent state (keyboard enabled/disabled) | Inline on the library screen (enable banner / empty-state CTA) — not a snackbar |
 
 Feedback hierarchy (skill): inline state < component state < transient message < modal interruption. Never a dialog for routine success.
 
