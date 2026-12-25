@@ -1,6 +1,7 @@
 package app.pjb.reactum.keyboard
 
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.core.ImageMeta
 import app.pjb.reactum.keyboardui.FieldState
+import app.pjb.reactum.keyboardui.KeyboardGridLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -18,6 +20,7 @@ import org.junit.Test
 import org.junit.rules.TestRule
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
+import app.pjb.reactum.keyboardui.KeyboardPanel as KeyboardSurface
 
 /** Expressive IME surface contracts: chip filtering, grid order, disabled/empty/loading states. */
 class KeyboardPanelTest {
@@ -149,18 +152,24 @@ class KeyboardPanelTest {
         assertEquals(listOf("b.png"), tapped)
     }
 
-    /** Feature A: the IME grid honors the shared column-count setting (fixed columns). */
+    /** Feature A on the retained [KeyboardGridLayout.VerticalGrid] seam path: the grid
+     * honors the shared column-count setting (fixed columns). The shipping default is the
+     * horizontal strip, which ignores columns — covered by PreviewPanelTest. */
     @Test
     fun gridColumnsControlsCellsPerRow() {
         val images = (1..6).map { meta("$it", "img$it.png") }
         rule.setContent {
-            KeyboardPanel(
+            // The IME wrapper never exposes gridLayout (it ships the strip default); the
+            // retained seam path is tested on the shared :keyboard-ui surface directly.
+            KeyboardSurface(
                 images = images,
                 tags = emptyList(),
                 activeTag = null,
                 fieldState = FieldState.AcceptsImages,
                 loading = false,
                 gridColumns = 3,
+                gridLayout = KeyboardGridLayout.VerticalGrid,
+                imageUri = { Uri.parse("content://test/${it.refId}") },
                 onTagSelected = {},
                 onImageTap = {},
                 onBackspace = {},

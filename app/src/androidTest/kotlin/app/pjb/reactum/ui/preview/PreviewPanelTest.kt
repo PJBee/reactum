@@ -519,25 +519,25 @@ class PreviewPanelTest {
         assertTrue("chips row vanished mid-stow", chipsPresent)
     }
 
-    /** Feature A: the preview grid honors the shared column-count setting (fixed columns). */
+    /** The settled horizontal sticker strip: the preview grid is a single scrolling row and
+     * ignores the shared column-count setting (the setting still drives the library screen). */
     @Test
-    fun gridColumnsSettingRespectedInPreview() {
+    fun previewGridIsSingleRowStripIgnoringColumnSetting() {
         collapseIfOpen()
         runBlocking { SettingsRepository(context.settingsDataStore).setGridColumns(2) }
         repeat(6) { UiTestFixtures.seedImage(db, "col$it.png", it + 1) }
         expandViaTap()
         // Poll: the grid loads async and the column setting lands via DataStore. Once >=2 tiles
-        // are composed, the first row must hold exactly 2 cells (fixed 2-column grid).
+        // are composed, every tile must share one top edge (single horizontal row) — the
+        // column setting must not split the strip into rows.
         val deadline = System.currentTimeMillis() + 5_000
-        var firstRowCount = -1
+        var tops = emptyList<Float>()
         do {
-            val tops = rule.onAllNodes(previewTileMatcher).fetchSemanticsNodes().map { it.boundsInRoot.top }
-            if (tops.size >= 2) {
-                firstRowCount = tops.count { it == tops.min() }
-                if (firstRowCount == 2) break
-            }
+            tops = rule.onAllNodes(previewTileMatcher).fetchSemanticsNodes().map { it.boundsInRoot.top }
+            if (tops.size >= 2) break
             Thread.sleep(50)
         } while (System.currentTimeMillis() < deadline)
-        assertEquals(2, firstRowCount)
+        assertTrue("preview grid composed fewer than 2 tiles: $tops", tops.size >= 2)
+        assertEquals("preview grid must be a single-row strip", 1, tops.distinct().size)
     }
 }

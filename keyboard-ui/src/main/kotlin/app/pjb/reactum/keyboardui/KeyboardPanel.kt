@@ -18,9 +18,11 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
@@ -66,7 +68,10 @@ private const val OVERLAY_GRID_ALPHA = 0.4f
  * filtering (§1), fixed-column key-tap grid with built-in ripple press feedback (§3),
  * persistent disabled/empty messaging (§7), 48dp action targets (§8). Column count is
  * the user setting shared with the companion app's library grid (feature A); image tiles
- * are clipped to the small shape token (feature B, guide §4).
+ * are clipped to the small shape token (feature B, guide §4). [gridLayout] is the seam
+ * for the grid's layout/scroll axis: the default [KeyboardGridLayout.HorizontalRow] is the
+ * settled sticker strip; [KeyboardGridLayout.VerticalGrid] is the retained alternative
+ * path. No user-facing setting exists for it, and the strip ignores [gridColumns].
  *
  * Single source of truth for the IME ([showActionRow] = true) and the companion app's
  * keyboard preview ([showActionRow] = false + [overlayMessage], tiles inert). Image URIs
@@ -85,6 +90,7 @@ fun KeyboardPanel(
     tags: List<String>,
     activeTag: String?,
     gridColumns: Int,
+    gridLayout: KeyboardGridLayout = KeyboardGridLayout.HorizontalRow,
     fieldState: FieldState = FieldState.AcceptsImages,
     loading: Boolean = false,
     showActionRow: Boolean = true,
@@ -186,6 +192,7 @@ fun KeyboardPanel(
                     loading -> {
                         KeyboardSkeleton(
                             gridColumns = gridColumns,
+                            gridLayout = gridLayout,
                             modifier =
                                 if (gridFillsHeight) {
                                     Modifier.weight(1f)
@@ -212,6 +219,7 @@ fun KeyboardPanel(
                                 images = images,
                                 onImageTap = onImageTap,
                                 gridColumns = gridColumns,
+                                gridLayout = gridLayout,
                                 imageUri = imageUri,
                                 tilesEnabled = overlayMessage == null,
                                 modifier =
@@ -299,9 +307,17 @@ fun KeyboardPanel(
 /**
  * The IME window is wrap-content height: an unbounded (weighted) grid expands the window to
  * the full screen, hiding the action row behind the nav bar. Cap the grid so the panel wraps
- * to a keyboard-sized surface and scrolls beyond the cap.
+ * to a keyboard-sized surface and scrolls beyond the cap. Sized for the [VerticalGrid] path
+ * (multi-row, scrolls); the default [HorizontalRow] strip is a single 64dp row, far below
+ * the cap, so it never clips — the cap only binds if a caller opts back into the grid.
  */
 private val KEY_GRID_MAX_HEIGHT = 320.dp
+
+/**
+ * Cell side of the [KeyboardGridLayout.HorizontalRow] sticker strip: 64dp matches the
+ * settled strip mockup and clears the 48dp minimum tap target (guide §8).
+ */
+private val HORIZONTAL_TILE_SIZE = 64.dp
 
 /**
  * §1: tag filter chips — horizontally scrolling row, All chip clears. Smart-tag names
@@ -371,86 +387,149 @@ private fun KeyboardTagChips(
 }
 
 /**
- * Key-tap grid: list order IS display order; fixed [gridColumns] columns (user setting,
- * shared with the library screen); built-in ripple is the press feedback (§3); image tiles
- * clipped to the small shape token (feature B).
+ * Key-tap grid: list order IS display order; layout/scroll axis is [gridLayout] (the seam
+ * for an orientation flip; the default [KeyboardGridLayout.HorizontalRow] is the sticker
+ * strip and ignores [gridColumns]; [KeyboardGridLayout.VerticalGrid] keeps fixed
+ * [gridColumns] columns — user setting shared with the library screen); built-in ripple is
+ * the press feedback (§3); image tiles clipped to the small shape token (feature B).
  */
 @Composable
 private fun KeyboardGrid(
     images: List<ImageMeta>,
     onImageTap: (ImageMeta) -> Unit,
     gridColumns: Int,
+    gridLayout: KeyboardGridLayout,
     imageUri: (ImageMeta) -> Uri,
     tilesEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(gridColumns),
-        modifier = modifier.fillMaxWidth(),
-        // Small breathing room between tiles; tiles stay square.
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        userScrollEnabled = true,
-    ) {
-        items(images, key = { it.refId }) { image ->
-            Box(
-                modifier =
-                    Modifier
-                        .aspectRatio(1f)
-                        .clickable(enabled = tilesEnabled) { onImageTap(image) }
-                        .semantics {
-                            contentDescription = image.name
-                            role = Role.Image
-                        },
+    when (gridLayout) {
+        KeyboardGridLayout.VerticalGrid ->
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(gridColumns),
+                modifier = modifier.fillMaxWidth(),
+                // Small breathing room between tiles; tiles stay square.
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                userScrollEnabled = true,
             ) {
-                AsyncImage(
-                    model = imageUri(image),
-                    contentDescription = null,
-                    imageLoader = ReactumImageLoader.get(LocalContext.current),
-                    contentScale = ContentScale.Crop,
-                    // Feature B: rounded image corners, same token as the library grid.
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .clip(MaterialTheme.shapes.small),
-                )
+                items(images, key = { it.refId }) { image ->
+                    KeyboardTile(
+                        image = image,
+                        imageUri = imageUri,
+                        tilesEnabled = tilesEnabled,
+                        onImageTap = onImageTap,
+                        // Square cell sized by the fixed column width.
+                        sizing = Modifier.aspectRatio(1f),
+                    )
+                }
             }
-        }
+
+        KeyboardGridLayout.HorizontalRow ->
+            LazyRow(
+                modifier = modifier.fillMaxWidth(),
+                // Small breathing room between tiles; tiles stay square.
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                userScrollEnabled = true,
+            ) {
+                items(images, key = { it.refId }) { image ->
+                    KeyboardTile(
+                        image = image,
+                        imageUri = imageUri,
+                        tilesEnabled = tilesEnabled,
+                        onImageTap = onImageTap,
+                        // Fixed-size sticker cells; LazyRow scrolls horizontally.
+                        sizing = Modifier.size(HORIZONTAL_TILE_SIZE),
+                    )
+                }
+            }
     }
 }
 
-/** Loading placeholder: 12 tonal cells in the same fixed columns (no network, provider-free path). */
+/**
+ * One image cell: built-in ripple press feedback (§3), image name as content description,
+ * image clipped to the small shape token (feature B). [sizing] carries the per-layout cell
+ * geometry (square-by-column vs fixed sticker size).
+ */
+@Composable
+private fun KeyboardTile(
+    image: ImageMeta,
+    imageUri: (ImageMeta) -> Uri,
+    tilesEnabled: Boolean,
+    onImageTap: (ImageMeta) -> Unit,
+    sizing: Modifier,
+) {
+    Box(
+        modifier =
+            sizing
+                .clickable(enabled = tilesEnabled) { onImageTap(image) }
+                .semantics {
+                    contentDescription = image.name
+                    role = Role.Image
+                },
+    ) {
+        AsyncImage(
+            model = imageUri(image),
+            contentDescription = null,
+            imageLoader = ReactumImageLoader.get(LocalContext.current),
+            contentScale = ContentScale.Crop,
+            // Feature B: rounded image corners, same token as the library grid.
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .clip(MaterialTheme.shapes.small),
+        )
+    }
+}
+
+/** Loading placeholder: 12 tonal cells in the grid's layout (no network, provider-free path). */
 @Composable
 private fun KeyboardSkeleton(
     gridColumns: Int,
+    gridLayout: KeyboardGridLayout,
     modifier: Modifier = Modifier,
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(gridColumns),
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .semantics { testTag = "grid-skeleton" },
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        items(SKELETON_CELL_COUNT) {
-            Box(
-                modifier =
-                    Modifier
-                        .aspectRatio(1f)
-                        .padding(2.dp),
+    val skeletonModifier =
+        modifier
+            .fillMaxWidth()
+            .semantics { testTag = "grid-skeleton" }
+    when (gridLayout) {
+        KeyboardGridLayout.VerticalGrid ->
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(gridColumns),
+                modifier = skeletonModifier,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .clip(MaterialTheme.shapes.small)
-                            .background(
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            ),
-                )
+                items(SKELETON_CELL_COUNT) {
+                    SkeletonCell(Modifier.aspectRatio(1f).padding(2.dp))
+                }
             }
-        }
+
+        KeyboardGridLayout.HorizontalRow ->
+            LazyRow(
+                modifier = skeletonModifier,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                items(SKELETON_CELL_COUNT) {
+                    SkeletonCell(Modifier.size(HORIZONTAL_TILE_SIZE).padding(2.dp))
+                }
+            }
+    }
+}
+
+/** One tonal placeholder cell; [sizing] carries the per-layout cell geometry. */
+@Composable
+private fun SkeletonCell(sizing: Modifier) {
+    Box(modifier = sizing) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .clip(MaterialTheme.shapes.small)
+                    .background(
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    ),
+        )
     }
 }
