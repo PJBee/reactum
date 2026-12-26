@@ -48,7 +48,9 @@ Wikipedia cross-checked):
 
 Traditional green candidates for P5 (和色大辞典 charts, digitized via colordic.org — same ± caveat):
 - 木賊色 (tokusa-iro) ≈ #3b7960 ± and 千歳緑 (chitose-midori) ≈ #316745 ± — deep muted
--  herb/pine greens; 深川鼠 (fukagawa-nezumi) ≈ #97a791 ± supplies the green-gray surface tint.
+-  herb/pine greens; 深川鼠 (fukagawa-nezumi) ≈ #97a791 ± supplies the green-gray surface tint;
+- 青竹色 (aotake-iro) ≈ #7ebeab ± is the pale sage-blue-green lineage the P5 tertiary descends from,
+- 岩井茶 (iwai-cha) ≈ #6b6f59 ± the gray-olive family the secondary sits in (d≈29 to it).
 
 **Wada Sanzō's 『配色総鑑』 (1933–34; English *A Dictionary of Color Combinations*, Seigensha 2010;
 348 combinations / 159 colors)** matches only loosely-to-credibly: Ochre Red #AB544D is a strong
@@ -66,7 +68,7 @@ closest to its anchor.
   **hand-built in OKLCH** (Ottosson OKLab → sRGB with chroma reduction to fit gamut; script
   `tmp/make-palettes.py`). Token lightness ladder follows M3 conventions: light primary ≈ L0.45,
   containers ≈ L0.90, dark primary ≈ L0.80–0.82, dark page ≈ L0.28; surfaces tinted per direction
-  (warm salmon-gray, warm gray, cream, cool gray) instead of M3's default mauve.
+  (warm salmon-gray, warm gray, cream, cool gray, green-gray) instead of M3's default mauve.
 - Every hue and chroma derives from the measured seeds above; nothing is picked by eye.
 - All 110 contrast checks (§4) pass on generated values — no token was hand-tuned around a failure,
   with one exception: P3's dark primary was re-hued from pink (hue 32 at high chroma falls pink in
@@ -220,15 +222,19 @@ so brand fidelity is the weakest of the four.
 ordinary "All" chip was selected — the teal tertiary exists solely on a selected smart chip.
 All P4 previews were re-taken with a smart chip selected (`tmp/previews/P4-smartsel-*.png`).*
 
-### P5 · 木賊 Moss — seed 木賊色 ≈ #3b7960 ± (千歳緑 ≈ #316745 ± family), salmon tertiary, 深川鼠-tinted surfaces
+### P5 · 木賊 Moss — seed 木賊色 ≈ #3b7960 ± (千歳緑 ≈ #316745 ± family), sage tertiary (青竹色 lineage), 深川鼠-tinted surfaces
 
 The requested "green that goes with the logo": green sits at the complement pole of the mark's
 rose hue (~30° → ~155° OKLCH), held low-chroma so it reads deep moss/pine rather than Christmas.
-The salmon ground returns as the tertiary smart-chip accent and the secondary stays warm
-rose-gray, so the brand still answers through a green field; surfaces carry a whisper of
-green-gray (深川鼠) instead of warm tint. **Feel:** calm, botanical, garden-shade — the warm
-chrome (salmon chips, rose secondary) keeps it from going clinical; the most distinct-from-
-dynamic option after P4, but with the accent *inside* the logo's color family.
+Retuned 2026-12-26 on user feedback ("I don't like the amount of red left into P5") — this is now
+a *genuinely* green palette: the salmon smart-chip accent is gone, replaced by a light
+sage/eucalyptus tertiary (#58a484, 青竹色 ≈ #7ebeab ± lineage lightened toward 木賊) that stays
+distinct from the deep-moss primary by *lightness* rather than hue; the secondary moved from warm
+rose-gray to a neutral gray-green (岩井茶 family, hue 155 chroma 0.030); dark `on_secondary`
+followed so no warm-brown text lingers. Surfaces keep their 深川鼠 green-gray whisper.
+**Feel:** calm, botanical, garden-shade — a monochrome-green field where the sage smart chips read
+as the *young* green against the primary's *deep* green; the most distinct-from-dynamic option
+after P4, and the one with zero warm residue.
 
 | Token | Light | Dark |
 |---|---|---|
@@ -236,14 +242,14 @@ dynamic option after P4, but with the accent *inside* the logo's color family.
 | `on_primary` | #f7fef9 | #012614 |
 | `primary_container` | #cde5d4 | #31503c |
 | `on_primary_container` | #1b3e29 | #d8eadd |
-| `secondary` | #76544e | #d5b5af |
-| `on_secondary` | #fffbfa | #291714 |
-| `secondary_container` | #f4dbd6 | #533c38 |
-| `on_secondary_container` | #462a26 | #ebdad7 |
-| `tertiary` | #c2755a | #eca389 |
-| `on_tertiary` | #22110b | #24130e |
-| `tertiary_container` | #fed3c4 | #633323 |
-| `on_tertiary_container` | #5c2001 | #f8d5ca |
+| `secondary` | #516356 | #b2c3b7 |
+| `on_secondary` | #f7fef9 | #112117 |
+| `secondary_container` | #d8e5dc | #3a463d |
+| `on_secondary_container` | #28372d | #d8e0da |
+| `tertiary` | #58a484 | #85c8ab |
+| `on_tertiary` | #011a13 | #011d15 |
+| `tertiary_container` | #c3e8d7 | #1b4d3a |
+| `on_tertiary_container` | #00402d | #c9e6d8 |
 | `surface` | #f6fcf8 | #1c201e |
 | `surface_container_low` | #eef3ef | #212522 |
 | `surface_container` (page) | #e4e9e5 | #262a27 |
@@ -266,16 +272,16 @@ pre-verification change, P3 dark primary hue, is noted in §2). Needed: 4.5 text
 
 | Pairing | Need | Light min | Dark min | Verdict |
 |---|---|---|---|---|
-| `onSurface` / `surfaceBright` (card text) | 4.5 | 16.52 | 8.65 | pass |
+| `onSurface` / `surfaceBright` (card text) | 4.5 | 16.52 | 8.61 | pass |
 | `onSurfaceVariant` / `surfaceBright` (supporting) | 4.5 | 6.87 | **5.23** | pass (dark tightest — same watch-item as spec §11) |
 | `primary` / page (label, chip fill) | 3 | 5.83 | 7.57 | pass |
-| `onPrimary` / `primary` (chip, FAB) | 4.5 | 7.43 | 8.39 | pass |
-| `onTertiary` / `tertiary` (smart chip) | 4.5 | **4.58** | 8.52 | pass (P4 light tightest) |
-| `onPrimaryContainer` / `primaryContainer` (banner) | 4.5 | 9.15 | 7.40 | pass |
+| `onPrimary` / `primary` (chip, FAB) | 4.5 | 7.00 | 8.39 | pass |
+| `onTertiary` / `tertiary` (smart chip) | 4.5 | **4.58** | 8.52 | pass (P4 light tightest; P5's sage chip is 6.09) |
+| `onPrimaryContainer` / `primaryContainer` (banner) | 4.5 | 8.91 | 7.14 | pass |
 | `outline` / page (chip border, spec §4.10) | 3 | 3.77 | 3.86 | pass |
 | `onSurfaceVariant` / page (unselected chip) | 4.5 | 5.57 | 6.78 | pass |
-| `onSecondaryContainer` / `secondaryContainer` (toggle) | 4.5 | 9.70 | 7.45 | pass |
-| `primary` / `primaryContainer` (banner CTA) | 3 | 5.60 | 5.04 | pass |
+| `onSecondaryContainer` / `secondaryContainer` (toggle) | 4.5 | 9.65 | 7.34 | pass |
+| `primary` / `primaryContainer` (banner CTA) | 3 | 5.38 | 5.04 | pass |
 
 Full per-palette rows: `tmp/palettes.json` (`checks`). Dark supporting text stays the binding
 constraint (5.23–5.63) exactly as in the dynamic-color spec §11 — if a future tweak drops it, raise
@@ -294,7 +300,8 @@ constraint (5.23–5.63) exactly as in the dynamic-color spec §11 — if a futu
   deliberate design act (good for brand, worse for novelty). Contrast guarantees get *stronger* —
   static tokens are verified once (§4) instead of re-risked per wallpaper.
 - **Between the five:** P1 is the safest brand read; P2 the quietest; P3 the loudest; P4 the most
-  experimental; P5 the most complete (a full alternate hue story that still carries the salmon).
+  experimental; P5 the most complete — a full monochrome-green alternate hue story with zero warm
+  residue (retuned 2026-12-26; the earlier salmon tertiary was removed on user feedback).
   All five keep the variant-C structure, so switching palettes is a token swap, not a redesign.
 
 ## 6. Integration notes (for whoever implements the user's pick)
