@@ -1,0 +1,103 @@
+# Device Verification — IME insertion pass
+
+Manual-style pass of the core loop: enable the Reactum IME, focus a text field in a
+third-party app, insert an image from the grid, observe which insertion path the field
+took. Run 2026-12-26 by an automation agent (adb-driven; no human in the loop for taps).
+
+## Target device: physical phone — UNREACHABLE
+
+The intended target was the owner's Samsung phone over wireless ADB. It could not be
+reached despite repeated attempts (all from this workstation, 2026-12-26 ~12:20–13:00
+local):
+
+- `adb mdns services` initially listed `adb-<redacted-device-serial> _adb-tls-connect._tcp`
+  at `<local-ip>:<port>`; the phone answered ICMP (2/2 pings, ~80–300 ms RTT).
+- `adb connect <local-ip>:<port>` and `adb connect
+  adb-<redacted-device-serial>._adb-tls-connect._tcp` → `failed to connect`, six attempts
+  including after `adb kill-server` / fresh daemon; `nc` showed the TCP port **open**,
+  so adbd was listening but the TLS handshake never completed.
+- Later the mDNS advertisement disappeared entirely.
+
+Diagnosis: wireless-ADB authorization on the phone has lapsed (locked screen and/or the
+RSA fingerprint prompt was not accepted), which is exactly the state that requires
+touching the device. **What remains manual for the owner:**
+
+1. Unlock the phone → Developer options → Wireless debugging → confirm/Re-pair (or
+   toggle it off/on), accept the RSA fingerprint prompt on the workstation.
+2. Re-run this pass (the exact command sequence is below) or do it by hand: enable
+   Reactum in the system keyboard picker, open a chat, tap the field, tap an image.
+   Check whether the image lands in the field (Commit Content) or the
+   "Image copied — long-press the field and tap Paste." prompt appears (fallback).
+
+## Emulator substitute run (sdk_gphone64_arm64, Android 16 / API 36)
+
+Run on `emulator-5554` because the phone was unreachable. **This is NOT the real-device
+proof Gap #1 asks for** — it demonstrates the same code paths on a different device and
+must be repeated on the phone before release. Results below.
+
+- Device: `sdk_gphone64_arm64` emulator, Android 16 (API 36).
+- Build: debug APK installed on the emulator at run time (BuildConfig.DEBUG, required
+  for the seeded demo library), versionName `1.0.0`.
+- Library: empty at run start (fresh reinstall during the run); seeded mid-pass via
+  the debug seeder — 10 demo memes (Change my mind, Doge, First World Problems,
+  Not Sure If, Larry David, Perry the Platypus, Rogers, Roll Safe, Mocking
+  SpongeBob, +1), visible in the keyboard grid afterwards.
+- Prior default IME (restored afterwards):
+  `com.google.android.tts/com.google.android.apps.speech.tts.googletts.settings.asr.voiceime.VoiceInputMethodService`.
+
+Steps and results (all artifacts in `tmp/phone-proof/`, gitignored):
+
+1. **System IME picker** — Reactum's "Enable Reactum" onboarding button opens the
+   system input-method picker and Reactum is listed and selectable
+   (`01-ime-picker-shows-reactum.png`). Enabled + set via
+   `ime enable` / `ime set`; `default_input_method` confirmed
+   `app.pjb.reactum/.keyboard.ReactumKeyboardService`.
+2. **Library seeding** — fresh debug install started empty (app shows "Your library is
+   empty", `03-app-empty-library.png`); Settings → Developer → "Seed demo images"
+   → toast "Seeded 10 images" (`04-seed-toggle.png`).
+3. **Chrome (omnibox, plain-text URL field)** — focusing the omnibox shows the Reactum
+   grid with the seeded memes and tag chips (`05-chrome-grid-visible.png`; before
+   seeding the same field showed the empty state "No images yet — add some in the
+   Reactum app"). Tapping an image → Commit Content was refused by the field and the
+   **clipboard+prompt fallback** fired: the in-keyboard prompt chip (clipboard icon +
+   paste action) appeared (`06-chrome-after-image-tap.png`). Long-pressing the field
+   showed Chrome's **Paste** menu enabled — the URI clip really is on the clipboard
+   (`07-chrome-longpress.png`). Tapping Paste inserted nothing into the URL bar
+   (`08-chrome-after-paste.png`): expected, the clip is `ClipData.newUri` (an image
+   URI, no text) and the omnibox only accepts text.
+4. **F-Droid (search field, plain-text EditText)** — grid shows in the focused search
+   field (`10-fdroid-search-grid.png`); image tap → same clipboard+prompt fallback
+   chip (`11-fdroid-after-tap.png`). Long-press there offered only "Autofill" (the
+   custom field was not cursor-focused), so no paste confirmation from this app
+   (`12-fdroid-longpress.png`).
+5. **Reactum's own debug harness** (`TestFieldActivity`, "Test keyboard" in settings) —
+   text field shows the grid normally (`13-testfield.png`). This build's harness
+   exposes only a text field.
+6. **Default IME restored** to the pre-run value
+   (`com.google.android.tts/...VoiceInputMethodService`) after the pass.
+
+**What this run proves:** the IME enables, appears in the system picker, renders the
+library grid in real third-party apps, and degrades correctly to the clipboard
+fallback with a real clipboard clip when the field refuses Commit Content.
+
+**What it does NOT prove (remains for the phone pass):**
+
+- **Commit Content success path** — no image-accepting field was available offline
+  (the emulator had no network: Chrome Discover failed, Google sign-in unreachable).
+  Messaging apps that accept image commits (the product's real target) were not
+  testable here.
+- **Password/secure field disabled state** — no third-party password field reachable
+  offline; covered only by instrumented `FieldStateTest`, not by this manual pass.
+- **Fallback paste landing an image** — needs an app that pastes image URIs (e.g. a
+  chat compose box); not available on this emulator.
+
+## Commands used (reproducible)
+
+```sh
+adb -s <serial> shell ime enable app.pjb.reactum/.keyboard.ReactumKeyboardService
+adb -s <serial> shell ime set app.pjb.reactum/.keyboard.ReactumKeyboardService
+# ... focus a field in a third-party app, tap an image ...
+adb -s <serial> shell ime set com.google.android.tts/com.google.android.apps.speech.tts.googletts.settings.asr.voiceime.VoiceInputMethodService
+```
+
+Screenshots referenced by name live in `tmp/phone-proof/` (gitignored scratch).
