@@ -266,10 +266,12 @@ fun LibraryScreen(
                         .fillMaxSize()
                         .padding(bottom = 28.dp),
             ) {
-                // Inline first-run prompt: persists while the IME is disabled, gone once enabled.
+                // Inline first-run prompt: persists while the IME is disabled, gone once
+                // enabled. Full-bleed (no horizontal margin); 8.dp vertical keeps the
+                // rhythm against the top bar and the search field below.
                 if (!imeEnabled) {
                     EnableKeyboardBanner(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(vertical = 8.dp),
                         onEnableClick = {
                             val intent = keyboardSettingsIntent()
                             val sink = LibraryScreenHooks.intentSink

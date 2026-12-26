@@ -2,7 +2,9 @@ package app.pjb.reactum.ui.library
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -17,10 +19,10 @@ import androidx.compose.ui.unit.dp
 import app.pjb.reactum.R
 
 /**
- * Inline first-run prompt (replaces the deleted onboarding screen): a tonal banner on the
- * library canvas, shown while the Reactum IME is not enabled and gone once it is (guide §7
- * persistent state). Enabling an IME is a privileged system action, so the CTA opens
- * input-method settings instead of faking a toggle.
+ * Inline first-run prompt (replaces the deleted onboarding screen): a full-bleed tonal band
+ * edge-to-edge on the library canvas, shown while the Reactum IME is not enabled and gone
+ * once it is (guide §7 persistent state). Enabling an IME is a privileged system action, so
+ * the CTA opens input-method settings instead of faking a toggle.
  */
 @Composable
 internal fun EnableKeyboardBanner(
@@ -29,10 +31,15 @@ internal fun EnableKeyboardBanner(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.large,
-        modifier = modifier.semantics { testTag = "enable-keyboard-banner" },
+        // Zero radius: a full-bleed band with rounded corners would notch the page
+        // background at both screen edges and read as an artifact, not a design.
+        shape = RoundedCornerShape(0.dp),
+        modifier = modifier.fillMaxWidth().semantics { testTag = "enable-keyboard-banner" },
     ) {
         Column(
+            // 16.dp inset keeps copy/CTA off the screen edge and aligned with the
+            // screen's 16.dp gutter (search field, tag row) — same value as the
+            // former outer horizontal margin.
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
