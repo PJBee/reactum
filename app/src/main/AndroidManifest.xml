@@ -12,10 +12,10 @@
     <!-- No <queries> block: the IME-enabled check reads the enabled-IME list for this same
          package; cross-package visibility filtering no longer applies. -->
 
+    <!-- Decision (mvp-report gap 6, 2026-12-26): backups stay ON so the user's library
+         (Room DB + image files) survives device changes; no secrets are stored locally. -->
     <application
         android:name=".ReactumApp"
-        <!-- Decision (mvp-report gap 6, 2026-12-26): backups stay ON so the user's library
-             (Room DB + image files) survives device changes; no secrets are stored locally. -->
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
