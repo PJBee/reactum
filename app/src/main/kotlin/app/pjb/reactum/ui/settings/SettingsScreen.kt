@@ -43,6 +43,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -135,6 +136,17 @@ fun SettingsScreen(
         if (shareDialogOpen) shareDialogHosted = true
     }
 
+    // One unselected-affordance pattern for every selection group below (theme, grid
+    // columns): the UNSELECTED button carries a tonal container (secondaryContainer)
+    // so it reads as a button on the tinted card instead of floating text; checked
+    // keeps M3's default primary fill, so selected/unselected contrast at a glance.
+    // Semantic roles only; checked colors left at defaults.
+    val toggleColors =
+        ToggleButtonDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         topBar = {
@@ -183,6 +195,7 @@ fun SettingsScreen(
                             ToggleButton(
                                 checked = settings.theme == mode,
                                 onCheckedChange = { viewModel.setTheme(mode) },
+                                colors = toggleColors,
                                 shapes =
                                     when (index) {
                                         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
@@ -229,6 +242,7 @@ fun SettingsScreen(
                             ToggleButton(
                                 checked = settings.gridColumns == columns,
                                 onCheckedChange = { viewModel.setGridColumns(columns) },
+                                colors = toggleColors,
                                 shapes =
                                     when (index) {
                                         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
