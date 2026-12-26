@@ -206,7 +206,10 @@ fun SettingsScreen(
                 }
             }
             SectionHeader(stringResource(R.string.settings_section_library))
-            SettingsRow {
+            // Two-row connected group (Grid columns + Import below): First squares the
+            // bottom corners so the pair reads as one rounded rectangle split by the
+            // 2dp seam.
+            SettingsRow(corner = SettingsCardCorner.First) {
                 RowText(headline = stringResource(R.string.grid_columns_title))
                 // §1: connected ToggleButton group for the fixed column counts (feature A);
                 // same damped standard() motion as the theme row (§3).
@@ -249,20 +252,19 @@ fun SettingsScreen(
                 }
             }
 
-            // Single-row section: the row's own title ("Import from other apps", same
-            // string as the dialog title — consistent labeling) replaces the removed,
-            // redundant "Import" header. 8dp top spacing ON PURPOSE (user decision —
-            // tightened from 16dp): the lone card stays visually distinct from the
-            // Library group's 2dp seam rhythm without a wide void.
+            // Last card of the Library group: the row's own title ("Import from other
+            // apps", same string as the dialog title — consistent labeling) labels the
+            // row; the section header above owns the group. The former 8dp top spacing
+            // (lone-card treatment) is gone — the joined group's 2dp seam owns it now.
             // One tap target per row (spec tmp/settings-row-spec.md): the whole row
             // opens the import-mode dialog; value + chevron sit inside its centered
             // box. The positioned bounds feed the dialog's morph origin.
             SettingsRow(
                 modifier =
                     Modifier
-                        .padding(top = 8.dp)
                         .onGloballyPositioned { shareRowBounds = it.boundsInRoot() }
                         .semantics { testTag = "share-row" },
+                corner = SettingsCardCorner.Last,
                 onClick = { shareDialogOpen = true },
             ) {
                 RowText(
