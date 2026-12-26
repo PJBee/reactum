@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -101,6 +102,7 @@ fun KeyboardPanel(
     overlayMessage: String? = null,
     gridFillsHeight: Boolean = false,
     navigationBarInset: Boolean = false,
+    darkTheme: Boolean? = null,
     imageUri: (ImageMeta) -> Uri,
     onTagSelected: (String?) -> Unit,
     onImageTap: (ImageMeta) -> Unit,
@@ -117,14 +119,7 @@ fun KeyboardPanel(
                 images.forEach { addAll(it.smartTags) }
             }
         }
-    MaterialTheme(
-        colorScheme =
-            if (isSystemInDarkTheme()) {
-                dynamicDarkColorScheme(context)
-            } else {
-                dynamicLightColorScheme(context)
-            },
-    ) {
+    MaterialTheme(colorScheme = panelColorScheme(darkTheme)) {
         // Same tonal role as the app canvas (`surfaceContainer`) — the panel blends
         // with the page by design and the drawer's continuous handle line carries
         // the silhouette (guide §2/§5; color spec §4.1); no card/border.
@@ -346,6 +341,20 @@ private val CHIPS_BOX_HEIGHT = 8.dp + 48.dp
  * surface changes without the constant following.
  */
 val KEYBOARD_PANEL_HEIGHT_DP = 16.dp + HORIZONTAL_TILE_SIZE + CHIPS_BOX_HEIGHT
+
+/**
+ * Dynamic Material You scheme for the panel. ThemeMode seam (mvp-report gap 4): hosts
+ * that know the user's theme setting (IME service via the provider settings query, app
+ * preview via SettingsRepository) pass the resolved dark flag; null keeps the system
+ * default so inert hosts render unchanged.
+ */
+@Composable
+private fun panelColorScheme(darkTheme: Boolean?): ColorScheme =
+    if (darkTheme ?: isSystemInDarkTheme()) {
+        dynamicDarkColorScheme(LocalContext.current)
+    } else {
+        dynamicLightColorScheme(LocalContext.current)
+    }
 
 /**
  * §1: tag filter chips — horizontally scrolling row, All chip clears. Emphasis follows

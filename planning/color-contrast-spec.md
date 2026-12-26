@@ -302,6 +302,6 @@ morph. Reject any screen where a settled row from §2 is not visibly applied.
   out again so it is never a surprise.
 - **Unselected chip border** (§4.10) is a small scope addition beyond the brief's table, justified by a measured
   3:1 floor miss; everything else about unselected chips stays at component defaults.
-- **Related known bug, out of scope:** `KeyboardPanel` chooses light/dark from the system instead of the app's
-  Theme setting, so preview can mismatch the app in screenshots; it also limits dark-mode verification of the
-  chips (force system dark while the app is set dark to see it).
+- **Related known bug — FIXED (mvp-report gap 4, 2026-12-26):** `KeyboardPanel` now takes a `darkTheme` flag
+  resolved from the app's ThemeMode setting (IME service via the provider settings query; app preview via
+  `SettingsRepository`); `null` still follows the system. Preview and IME honor Light/Dark selection.

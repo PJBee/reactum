@@ -30,6 +30,9 @@ fun PreviewPanel(
     source: LocalLibrarySource,
     tags: List<String>,
     gridColumns: Int,
+    // ThemeMode seam (mvp-report gap 4): the host resolves the user's theme setting;
+    // LIGHT → false, DARK → true, SYSTEM → null (the panel follows the system then).
+    darkTheme: Boolean? = null,
     modifier: Modifier = Modifier,
 ) {
     var activeTag by remember { mutableStateOf<String?>(null) }
@@ -52,6 +55,7 @@ fun PreviewPanel(
         // row shows just the tag chips (same 56dp height — the drift guard still holds).
         showActionRow = false,
         gridFillsHeight = true,
+        darkTheme = darkTheme,
         imageUri = { LocalLibrarySource.fileUri(it.refId.toLong()) },
         onTagSelected = { activeTag = it },
         onImageTap = {},

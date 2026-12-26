@@ -17,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,6 +100,7 @@ import app.pjb.reactum.ui.components.TagChipRow
 import app.pjb.reactum.ui.ime.isReactumImeEnabled
 import app.pjb.reactum.ui.ime.keyboardSettingsIntent
 import app.pjb.reactum.ui.preview.PreviewSheet
+import app.pjb.reactum.ui.theme.darkOrNull
 import coil.compose.AsyncImage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -391,6 +393,9 @@ fun LibraryScreen(
                 // smart tags are filterable in the keyboard preview like manual tags (decision 7).
                 tags = state.tags.map { it.name },
                 gridColumns = settings.gridColumns,
+                // ThemeMode seam (mvp-report gap 4): preview honors the user's
+                // theme setting like the IME does; SYSTEM stays with the system.
+                darkTheme = settings.theme.darkOrNull(isSystemInDarkTheme()),
                 expanded = previewExpanded,
                 onExpandedChange = { expanded -> if (expanded) expandPreview() else collapsePreview() },
                 onDraggingChange = { previewDragging = it },

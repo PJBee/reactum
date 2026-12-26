@@ -11,6 +11,7 @@ import app.pjb.reactum.data.db.ImageEntityWithSmartTags
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.settingsDataStore
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.io.File
 
@@ -74,15 +75,17 @@ class LibraryProvider : ContentProvider() {
     }
 
     /**
-     * Settings query (feature A): one row exposing the user preferences the IME may read
-     * (grid column count). Same-process DataStore via the shared delegate — no Koin here,
-     * matching the provider's construction policy.
+     * Settings query (feature A + mvp-report gap 4): one row exposing the user preferences
+     * the IME may read (grid column count, ThemeMode name). Same-process DataStore via the
+     * shared delegate — no Koin here, matching the provider's construction policy.
      */
     private fun querySettings(): Cursor {
         val repository = SettingsRepository(checkNotNull(context).settingsDataStore)
-        val columns = runBlocking { repository.gridColumns() }
-        return MatrixCursor(arrayOf(LibraryContract.COL_GRID_COLUMNS)).apply {
-            addRow(arrayOf(columns))
+        val settings = runBlocking { repository.settings.first() }
+        return MatrixCursor(
+            arrayOf(LibraryContract.COL_GRID_COLUMNS, LibraryContract.COL_THEME),
+        ).apply {
+            addRow(arrayOf<Any?>(settings.gridColumns, settings.theme.name))
         }
     }
 

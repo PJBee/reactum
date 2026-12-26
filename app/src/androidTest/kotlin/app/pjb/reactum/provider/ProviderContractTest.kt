@@ -10,6 +10,7 @@ import app.pjb.reactum.data.db.MIGRATION_1_2
 import app.pjb.reactum.data.db.SmartTagEntity
 import app.pjb.reactum.data.db.SmartTagPredicate
 import app.pjb.reactum.data.prefs.SettingsRepository
+import app.pjb.reactum.data.prefs.ThemeMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -202,6 +203,34 @@ class ProviderContractTest {
         assertEquals(3, queryColumns())
         runBlocking { repository.setGridColumns(4) }
         assertEquals(4, queryColumns())
+    }
+
+    /** Gap 4: the settings query also exposes the stored ThemeMode name to the IME. */
+    @Test
+    fun settingsQueryReflectsStoredThemeMode() {
+        val repository =
+            org.koin.core.context.GlobalContext
+                .get()
+                .get<SettingsRepository>()
+
+        fun queryTheme(): String =
+            checkNotNull(
+                context.contentResolver.query(LibraryContract.SETTINGS_URI, null, null, null, null),
+            ).use { cursor ->
+                assertEquals(1, cursor.count)
+                cursor.moveToFirst()
+                cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_THEME))
+            }
+
+        try {
+            runBlocking { repository.setTheme(ThemeMode.DARK) }
+            assertEquals("DARK", queryTheme())
+            runBlocking { repository.setTheme(ThemeMode.LIGHT) }
+            assertEquals("LIGHT", queryTheme())
+        } finally {
+            runBlocking { repository.setTheme(ThemeMode.SYSTEM) }
+        }
+        assertEquals("SYSTEM", queryTheme())
     }
 
     @Test

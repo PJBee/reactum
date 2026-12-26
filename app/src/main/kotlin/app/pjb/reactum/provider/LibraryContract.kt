@@ -20,6 +20,9 @@ object LibraryContract {
 
     const val COL_ID = "_id"
     const val COL_GRID_COLUMNS = "grid_columns"
+
+    /** ThemeMode name (SYSTEM/LIGHT/DARK) — the IME resolves its scheme from this (gap 4). */
+    const val COL_THEME = "theme"
     const val COL_NAME = "name"
     const val COL_MIME = "mime_type"
     const val COL_TAGS = "tags"

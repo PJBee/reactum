@@ -58,6 +58,13 @@ class ReactumKeyboardService : InputMethodService() {
     var gridColumns by mutableStateOf(LibraryClient.DEFAULT_GRID_COLUMNS)
         private set
 
+    /**
+     * Resolved dark flag from the persisted ThemeMode (mvp-report gap 4), refreshed with
+     * the grid on each input-view start; null = SYSTEM (follow the system theme).
+     */
+    var darkTheme by mutableStateOf<Boolean?>(null)
+        private set
+
     override fun onCreateInputView(): View {
         // Compose's recomposer walk starts at the IMS panel root; tag the window tree
         // before the input view attaches so the walk finds an owner.
@@ -152,10 +159,12 @@ class ReactumKeyboardService : InputMethodService() {
         fieldState = fieldState(info?.contentMimeTypes?.toList().orEmpty(), info?.inputType ?: 0)
         serviceScope.launch {
             val columns = libraryClient.gridColumns()
+            val dark = libraryClient.darkTheme()
             val metas = gridCache.show()
             images = metas
             tags = metas.flatMapTo(mutableSetOf()) { it.tags + it.smartTags }.sorted()
             gridColumns = columns
+            darkTheme = dark
             loading = false
         }
     }
@@ -191,6 +200,7 @@ class ReactumKeyboardService : InputMethodService() {
                 }
             },
             onImageTap = { meta -> insert(service, meta) },
+            darkTheme = service.darkTheme,
             onBackspace = { currentInputConnection?.deleteSurroundingText(1, 0) },
             onOpenApp = {
                 startActivity(

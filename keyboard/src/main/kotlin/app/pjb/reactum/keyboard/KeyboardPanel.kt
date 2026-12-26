@@ -21,6 +21,7 @@ fun KeyboardPanel(
     onImageTap: (ImageMeta) -> Unit,
     onBackspace: () -> Unit,
     onOpenApp: () -> Unit,
+    darkTheme: Boolean? = null,
 ) {
     KeyboardSurface(
         images = images,
@@ -34,6 +35,9 @@ fun KeyboardPanel(
         // nav bar: pad the panel content above it (the app preview host anchors
         // above the nav area instead and leaves this off).
         navigationBarInset = true,
+        // ThemeMode seam (mvp-report gap 4): the service resolves the persisted
+        // ThemeMode setting through the provider settings query; null = system.
+        darkTheme = darkTheme,
         imageUri = { LibraryClient.fileUri(it.refId) },
         onTagSelected = onTagSelected,
         onImageTap = onImageTap,

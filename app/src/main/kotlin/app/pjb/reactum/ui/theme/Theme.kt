@@ -12,18 +12,33 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import app.pjb.reactum.data.prefs.ThemeMode
 
+/**
+ * Resolves a [ThemeMode] against the system dark state. SYSTEM follows the system
+ * (nullable result: hosts that treat "follow system" as an explicit state — the
+ * keyboard panel seam — keep null instead of resolving here).
+ */
+fun ThemeMode.resolveDark(systemDark: Boolean): Boolean =
+    when (this) {
+        ThemeMode.SYSTEM -> systemDark
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+
+/** Nullable variant for panel hosts: SYSTEM → null (panel falls back to the system). */
+fun ThemeMode.darkOrNull(systemDark: Boolean): Boolean? =
+    when (this) {
+        ThemeMode.SYSTEM -> null
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+
 /** Material You dynamic color; native at minSDK 31 (spec §10). */
 @Composable
 fun ReactumTheme(
     themeMode: ThemeMode,
     content: @Composable () -> Unit,
 ) {
-    val darkTheme =
-        when (themeMode) {
-            ThemeMode.SYSTEM -> isSystemInDarkTheme()
-            ThemeMode.LIGHT -> false
-            ThemeMode.DARK -> true
-        }
+    val darkTheme = themeMode.resolveDark(isSystemInDarkTheme())
     val context = LocalContext.current
     val view = LocalView.current
     MaterialTheme(

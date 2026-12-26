@@ -16,6 +16,13 @@ interface ImageLibrary {
 
     /** User grid column count via the provider settings query; never the app's private DataStore. */
     suspend fun gridColumns(): Int
+
+    /**
+     * User theme as a resolved dark flag (mvp-report gap 4): LIGHT → false, DARK → true,
+     * SYSTEM/unknown/unreachable → null (follow the system). Same provider settings query
+     * as [gridColumns]; never the app's private DataStore.
+     */
+    suspend fun darkTheme(): Boolean?
 }
 
 class LibraryClient(
@@ -29,6 +36,9 @@ class LibraryClient(
 
         /** Mirrors LibraryContract.COL_GRID_COLUMNS. */
         private const val COL_GRID_COLUMNS = "grid_columns"
+
+        /** Mirrors LibraryContract.COL_THEME; ThemeMode names the provider stores. */
+        private const val COL_THEME = "theme"
 
         /** Mirrors LibraryContract.COL_SMART_TAGS: criteria-driven names attached by the provider. */
         private const val COL_SMART_TAGS = "smart_tags"
@@ -53,6 +63,25 @@ class LibraryClient(
                         }
                     } ?: DEFAULT_GRID_COLUMNS
             }.getOrDefault(DEFAULT_GRID_COLUMNS)
+        }
+
+    override suspend fun darkTheme(): Boolean? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val cursor = context.contentResolver.query(Uri.parse(SETTINGS), null, null, null, null)
+                cursor
+                    ?.use {
+                        if (it.moveToFirst()) {
+                            when (it.getString(it.getColumnIndexOrThrow(COL_THEME))) {
+                                "DARK" -> true
+                                "LIGHT" -> false
+                                else -> null
+                            }
+                        } else {
+                            null
+                        }
+                    } ?: null
+            }.getOrNull()
         }
 
     override suspend fun query(
