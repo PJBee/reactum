@@ -3,13 +3,12 @@ package app.pjb.reactum.ui.library
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -172,29 +171,17 @@ class LibraryScreenTest {
         rule.onNode(hasTestTag("smart-tag-chip-GIF")).assertExists()
     }
 
+    /** User-reported bug: "Enable Reactum" rendered TWICE on the empty library (banner +
+     * hero CTA) — the hero CTA is gone; with the IME disabled exactly one copy remains
+     * (the banner's), plus the hero and import buttons. */
     @Test
-    fun emptyLibraryShowsHeroAndEnableKeyboardAndImportButtons() {
-        rule.waitForIdle()
-        rule.onNodeWithText(rule.activity.getString(app.pjb.reactum.R.string.empty_library_hero)).assertIsDisplayed()
-        rule.onNodeWithText("Enable Reactum").assertIsDisplayed()
-        rule.onNodeWithText("Import images").assertIsDisplayed()
-    }
-
-    /** User-reported bug: the empty-state enable button must respect live IME status —
-     * disabled while the IME is already enabled, enabled while it is not. */
-    @Test
-    fun emptyStateEnableButtonDisabledWhenImeEnabled() {
-        LibraryScreenHooks.imeEnabledOverride = true
-        rule.waitForIdle()
-        rule.onNodeWithText("Enable Reactum").assertIsDisplayed().assertIsNotEnabled()
+    fun emptyLibraryShowsHeroAndImportButtonsWithSingleEnableCta() {
         LibraryScreenHooks.imeEnabledOverride = false
         rule.waitForIdle()
-        // The disabled IME also shows the banner (same CTA text); the empty-state button is
-        // the matching node without the banner CTA testTag.
-        rule
-            .onNode(
-                hasText("Enable Reactum").and(hasTestTag("enable-keyboard-cta").not()),
-            ).assertIsEnabled()
+        rule.onNodeWithText(rule.activity.getString(app.pjb.reactum.R.string.empty_library_hero)).assertIsDisplayed()
+        rule.onAllNodesWithText("Enable Reactum").assertCountEquals(1)
+        rule.onNode(hasTestTag("enable-keyboard-cta")).assertIsDisplayed()
+        rule.onNodeWithText("Import images").assertIsDisplayed()
     }
 
     /** Migrated from OnboardingTest: disabled IME → inline banner with CTA on the library. */

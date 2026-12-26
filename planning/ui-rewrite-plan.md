@@ -83,7 +83,7 @@ Tests rewritten per screen, same commit as the screen (UI split classes in AGENT
 - §5/§7 selection state: selected grid cells get a non-color signal — `Icons.Filled.Check` badge (core set) overlaid on the cell, inner node `testTag = "cell-selected"` — gap: selection was conveyed by toolbar count only.
 - §1 filter chips: local `TagChipRow` replaces the `app.reactum.pickerui.TagChipRow` import; `app.reactum.pickerui.SkeletonGrid()` → `app.reactum.ui.components.SkeletonGrid()`.
 - §6/strings: `SelectionToolbar` count → string resource with plural/placeholder (currently hardcoded `"$count selected"`).
-- Empty state: keep both CTAs (`enable_keyboard` Button + import Button, intent-sink hook behavior), add a `headlineMedium` hero line via string resource — gap: no heading, bare buttons.
+- Empty state: import Button only (intent-sink hook behavior) + a `headlineMedium` hero line via string resource — gap: no heading, bare buttons. Superseded 2026-12-25: the hero's `enable_keyboard` CTA was removed (duplicate of the banner's — user-reported); the string survives in `EnableKeyboardBanner`.
 - Code hygiene (coding-standards): hoist inline fully-qualified names to imports; replace the ad-hoc `CoroutineScope(Dispatchers.Main)` preview expand/collapse with `rememberCoroutineScope()` + repository call — behavior identical.
 - Keep as-is (already guide-compliant): `CenterAlignedTopAppBar` + gear action, `ExtendedFAB` import, `OutlinedTextField` search with 300ms debounce, `LazyVerticalGrid` Adaptive 96dp + `ReorderableItem`, 20dp drag-handle strip (reorderable convention), all existing testTags (`search-field`, `image-cell`, `drag-handle`, `selection-count`, `bulk-delete`, `manage-tags`), nav graph.
 

@@ -325,7 +325,7 @@ fun LibraryScreen(
             // the hero+CTAs on the screen itself. Composed before the dismiss layer/sheet so
             // the preview strip stays on top and tappable.
             if (!state.loading && state.images.isEmpty()) {
-                EmptyState(onImport = { launchPickImages(context) }, imeEnabled = imeEnabled)
+                EmptyState(onImport = { launchPickImages(context) })
             }
             // Import FAB lives in the content Box instead of the Scaffold floatingActionButton
             // slot: the Scaffold composes its FAB slot OVER the content, which left the FAB
@@ -646,12 +646,10 @@ private fun LibraryGrid(
     }
 }
 
+// Enable/disable lives solely in the inline banner (guide §7 persistent state): the empty
+// state carries only the hero + import CTA, so "Enable Reactum" is never rendered twice.
 @Composable
-private fun EmptyState(
-    onImport: () -> Unit,
-    imeEnabled: Boolean,
-) {
-    val context = LocalContext.current
+private fun EmptyState(onImport: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center,
@@ -662,18 +660,6 @@ private fun EmptyState(
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(bottom = 16.dp),
         )
-        Button(
-            onClick = {
-                val intent = keyboardSettingsIntent()
-                val sink = LibraryScreenHooks.intentSink
-                if (sink != null) sink(intent) else context.startActivity(intent)
-            },
-            // Already-enabled convention (SettingsScreen keyboard row): the CTA is disabled
-            // once the IME is enabled, mirroring the banner's disappearance.
-            enabled = !imeEnabled,
-        ) {
-            Text(stringResource(R.string.enable_keyboard))
-        }
         Button(
             onClick = onImport,
             modifier = Modifier.padding(top = 8.dp),
