@@ -36,8 +36,9 @@ the library (quick or review mode); preview handle bar shows the grid from any a
 
 ## Capabilities and Constraints
 
-- Import: photo picker multi-select, still images only (JPEG/PNG/WebP/HEIC); animated
-  GIFs and videos rejected at pick time. Stored as original bytes + Room metadata.
+- Import: photo picker multi-select (JPEG/PNG/WebP/HEIC and animated GIF); videos
+  rejected at pick time (image/* filter). Animated GIFs play in the grid (Coil GIF
+  decoder) and carry the auto "GIF" smart tag. Stored as original bytes + Room metadata.
 - Insertion: commit-content primary; clipboard `ClipData.newUri` + prompt fallback;
   rejection toast when the field refuses images. Secure fields must not crash.
 - One global drag order (`images.position`, gap-free); single active tag filter;
