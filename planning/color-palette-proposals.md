@@ -222,7 +222,7 @@ so brand fidelity is the weakest of the four.
 ordinary "All" chip was selected — the teal tertiary exists solely on a selected smart chip.
 All P4 previews were re-taken with a smart chip selected (`tmp/previews/P4-smartsel-*.png`).*
 
-### P5 · 木賊 Moss — seed 木賊色 ≈ #3b7960 ± (千歳緑 ≈ #316745 ± family), sage tertiary (青竹色 lineage), 深川鼠-tinted surfaces
+### P5 · 木賊 Moss — seed 木賊色 ≈ #3b7960 ± (千歳緑 ≈ #316745 ± family), sage tertiary (青竹色 lineage), 深川鼠-tinted light surfaces / neutral dark
 
 The requested "green that goes with the logo": green sits at the complement pole of the mark's
 rose hue (~30° → ~155° OKLCH), held low-chroma so it reads deep moss/pine rather than Christmas.
@@ -231,7 +231,11 @@ a *genuinely* green palette: the salmon smart-chip accent is gone, replaced by a
 sage/eucalyptus tertiary (#58a484, 青竹色 ≈ #7ebeab ± lineage lightened toward 木賊) that stays
 distinct from the deep-moss primary by *lightness* rather than hue; the secondary moved from warm
 rose-gray to a neutral gray-green (岩井茶 family, hue 155 chroma 0.030); dark `on_secondary`
-followed so no warm-brown text lingers. Surfaces keep their 深川鼠 green-gray whisper.
+followed so no warm-brown text lingers. Light surfaces keep their 深川鼠 green-gray whisper
+(approved on-device); the dark ramp was neutralized in a second same-day pass — the first dark
+build read green/murky on the emulator, so dark surfaces are now a clean near-neutral gray
+(chroma 0.004, faint warm hue — M3 neutral-variant style) and the green lives entirely in the
+accents.
 **Feel:** calm, botanical, garden-shade — a monochrome-green field where the sage smart chips read
 as the *young* green against the primary's *deep* green; the most distinct-from-dynamic option
 after P4, and the one with zero warm residue.
@@ -250,14 +254,14 @@ after P4, and the one with zero warm residue.
 | `on_tertiary` | #011a13 | #011d15 |
 | `tertiary_container` | #c3e8d7 | #1b4d3a |
 | `on_tertiary_container` | #00402d | #c9e6d8 |
-| `surface` | #f6fcf8 | #1c201e |
-| `surface_container_low` | #eef3ef | #212522 |
-| `surface_container` (page) | #e4e9e5 | #262a27 |
-| `surface_container_high` | #dae0dc | #2d322f |
-| `surface_container_highest` | #d4d9d5 | #323734 |
-| `surface_bright` (cards) | #ffffff | #373c39 |
-| `surface_dim` | #cdd3cf | #0d100e |
-| `surface_variant` | #dde3df | #282d2a |
+| `surface` | #f6fcf8 | #211f1d |
+| `surface_container_low` | #eef3ef | #252422 |
+| `surface_container` (page) | #e4e9e5 | #2a2827 |
+| `surface_container_high` | #dae0dc | #32302e |
+| `surface_container_highest` | #d4d9d5 | #373533 |
+| `surface_bright` (cards) | #ffffff | #3c3a38 |
+| `surface_dim` | #cdd3cf | #110f0e |
+| `surface_variant` | #dde3df | #2d2b29 |
 | `on_surface` | #121814 | #dce3de |
 | `on_surface_variant` | #4e5851 | #aab4ad |
 | `outline` | #68726b | #7c867f |
@@ -272,13 +276,13 @@ pre-verification change, P3 dark primary hue, is noted in §2). Needed: 4.5 text
 
 | Pairing | Need | Light min | Dark min | Verdict |
 |---|---|---|---|---|
-| `onSurface` / `surfaceBright` (card text) | 4.5 | 16.52 | 8.61 | pass |
+| `onSurface` / `surfaceBright` (card text) | 4.5 | 16.52 | 8.65 | pass |
 | `onSurfaceVariant` / `surfaceBright` (supporting) | 4.5 | 6.87 | **5.23** | pass (dark tightest — same watch-item as spec §11) |
 | `primary` / page (label, chip fill) | 3 | 5.83 | 7.57 | pass |
 | `onPrimary` / `primary` (chip, FAB) | 4.5 | 7.00 | 8.39 | pass |
 | `onTertiary` / `tertiary` (smart chip) | 4.5 | **4.58** | 8.52 | pass (P4 light tightest; P5's sage chip is 6.09) |
 | `onPrimaryContainer` / `primaryContainer` (banner) | 4.5 | 8.91 | 7.14 | pass |
-| `outline` / page (chip border, spec §4.10) | 3 | 3.77 | 3.86 | pass |
+| `outline` / page (chip border, spec §4.10) | 3 | 3.77 | 3.89 | pass |
 | `onSurfaceVariant` / page (unselected chip) | 4.5 | 5.57 | 6.78 | pass |
 | `onSecondaryContainer` / `secondaryContainer` (toggle) | 4.5 | 9.65 | 7.34 | pass |
 | `primary` / `primaryContainer` (banner CTA) | 3 | 5.38 | 5.04 | pass |
