@@ -92,6 +92,10 @@ import java.text.NumberFormat
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.lerp as lerpColor
 
+// 48dp = M3 minimum interactive size. One-digit buttons paint only ~40dp wide, so
+// without this floor the touch-target reserve shows up as extra gap between buttons.
+private val GridColumnButtonMinWidth = 48.dp
+
 /**
  * Settings on the per-row card pattern measured from System Settings / Google Photos
  * (tmp/settings-row-spec.md): each row is its own rounded Surface card on the tinted
@@ -254,6 +258,7 @@ fun SettingsScreen(
                                 modifier =
                                     Modifier
                                         .minimumInteractiveComponentSize()
+                                        .widthIn(min = GridColumnButtonMinWidth)
                                         .semantics {
                                             testTag = "grid-columns-$columns"
                                             role = Role.RadioButton
