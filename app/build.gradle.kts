@@ -49,6 +49,12 @@ android {
 
     buildTypes {
         release {
+            // mvp-report gap 5: R8 + resource shrinking on release (debug untouched —
+            // debuggable + faster iteration). Keep rules: AGP/Room/KSP/Coil/Koin ship
+            // consumer rules; the only reflective access in-repo is the IME service's
+            // ViewTree*Owner tagging (androidx classes, kept by their own consumer rules).
+            isMinifyEnabled = true
+            isShrinkResources = true
             signingConfig =
                 if (keystoreProperties.isNotEmpty()) {
                     signingConfigs.getByName("release")
