@@ -24,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -201,6 +202,22 @@ fun ImageEditorSheet(
                                     },
                                     enabled = isEditing,
                                     label = { Text(tag) },
+                                    // Variant C (planning/color-contrast-spec.md §4.4/§4.10):
+                                    // selected = accent fill; unselected border = `outline`
+                                    // (default `outlineVariant` fails the 3:1 floor). Read-mode
+                                    // disabled chips keep the component defaults.
+                                    border =
+                                        FilterChipDefaults.filterChipBorder(
+                                            enabled = isEditing,
+                                            selected = tag in selected.value,
+                                            borderColor = MaterialTheme.colorScheme.outline,
+                                        ),
+                                    colors =
+                                        FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+                                        ),
                                     modifier = Modifier.semantics { testTag = "edit-tag-chip-$tag" },
                                 )
                             }

@@ -2,5 +2,13 @@
 <resources>
     <!-- NoActionBar: the platform ActionBar's decor consumes window insets, which
          starves Compose of WindowInsets (Scaffold/TopAppBar then cannot pad). -->
-    <style name="Theme.Reactum" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Reactum" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Edge-to-edge hardening (planning/color-contrast-spec.md §4.9): the inherited
+             platform theme paints opaque white system bars/window background, which shows
+             as a band under 3-button nav. Transparent bars + drawn system-bar backgrounds
+             keep the runtime enableEdgeToEdge()/appearance logic in control. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    </style>
 </resources>

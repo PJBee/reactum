@@ -1,5 +1,6 @@
 package app.pjb.reactum.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,11 +26,14 @@ import app.pjb.reactum.data.UnifiedTag
 
 /**
  * Horizontally scrollable tag chips: one FilterChip per tag + an "All" chip that clears the
- * filter. Order comes from the API (smart tags first) — never re-sort here. Smart tags
- * (criteria-driven) render with the deeper tertiary tint when selected (design decision 9),
- * carry a decorative sparkle (AutoAwesome) identity icon tinted by the chip's content color,
- * and carry a `smart-tag-chip-$name` testTag; manual chips keep the stable `tag-chip-$name`
- * contract and default styling.
+ * filter. Order comes from the API (smart tags first) — never re-sort here. Emphasis follows
+ * variant C (planning/color-contrast-spec.md §4.4/§4.5): selected chips carry a solid accent
+ * fill — ordinary `primary`/`onPrimary`, smart (criteria-driven) `tertiary`/`onTertiary` —
+ * while unselected chips keep the 1.5.0 defaults except the border, which uses `outline`
+ * (§4.10: the default `outlineVariant` border is under the 3:1 control-boundary floor).
+ * Smart tags carry a decorative sparkle (AutoAwesome) identity icon tinted by the chip's
+ * content color and a `smart-tag-chip-$name` testTag; manual chips keep the stable
+ * `tag-chip-$name` contract.
  */
 @Composable
 fun TagChipRow(
@@ -48,6 +53,8 @@ fun TagChipRow(
             selected = activeTag == null,
             onClick = { onTagSelected(null) },
             label = { Text(stringResource(R.string.all_label)) },
+            border = chipBorder(selected = activeTag == null),
+            colors = chipColors(smart = false),
         )
         tags.forEach { tag ->
             val smart = tag.kind == UnifiedTag.Kind.Smart
@@ -70,15 +77,8 @@ fun TagChipRow(
                     } else {
                         null
                     },
-                colors =
-                    if (smart) {
-                        FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        )
-                    } else {
-                        FilterChipDefaults.filterChipColors()
-                    },
+                border = chipBorder(selected = tag.name == activeTag),
+                colors = chipColors(smart = smart),
                 modifier =
                     Modifier.semantics {
                         testTag = if (smart) "smart-tag-chip-${tag.name}" else "tag-chip-${tag.name}"
@@ -87,3 +87,38 @@ fun TagChipRow(
         }
     }
 }
+
+/**
+ * Variant C chip emphasis (planning/color-contrast-spec.md §4.4/§4.5): selected chips carry
+ * a solid accent fill — ordinary `primary`/`onPrimary`, smart `tertiary`/`onTertiary` — with
+ * the leading icon tinted to match (fixes the 1.5.0 mismatch where a selected smart chip's
+ * icon was `onSecondaryContainer` on a `tertiaryContainer` fill).
+ */
+@Composable
+private fun chipColors(smart: Boolean): SelectableChipColors =
+    if (smart) {
+        FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.tertiary,
+            selectedLabelColor = MaterialTheme.colorScheme.onTertiary,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onTertiary,
+        )
+    } else {
+        FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+        )
+    }
+
+/**
+ * Unselected border override (§4.10): explicit `outline` instead of the 1.5.0 default
+ * `outlineVariant`, which fails the 3:1 control-boundary floor against the page. Selected
+ * and disabled borders keep the component defaults (transparent / faint).
+ */
+@Composable
+private fun chipBorder(selected: Boolean): BorderStroke =
+    FilterChipDefaults.filterChipBorder(
+        enabled = true,
+        selected = selected,
+        borderColor = MaterialTheme.colorScheme.outline,
+    )

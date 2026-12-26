@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Reactum" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.Reactum" parent="android:Theme.Material.NoActionBar">
+        <!-- Edge-to-edge hardening (planning/color-contrast-spec.md §4.9): transparent
+             system bars + drawn backgrounds; runtime enableEdgeToEdge()/appearance logic
+             stays in control. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    </style>
 </resources>

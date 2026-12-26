@@ -1,6 +1,7 @@
 package app.pjb.reactum.keyboardui
 
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -33,6 +34,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -107,7 +109,7 @@ fun KeyboardPanel(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    // Smart-tag names for the chips' deeper tint (smart-tags design decision 9): union of the
+    // Smart-tag names for the chips' accent tint (color spec §4.5): union of the
     // criteria-driven names the provider attached to the visible rows.
     val smartTagNames =
         remember(images) {
@@ -123,8 +125,9 @@ fun KeyboardPanel(
                 dynamicLightColorScheme(context)
             },
     ) {
-        // One tonal step above the app canvas (surfaceContainerLow) so the panel
-        // reads as its own surface (guide §2/§5 tonal roles); no card/border.
+        // Same tonal role as the app canvas (`surfaceContainer`) — the panel blends
+        // with the page by design and the drawer's continuous handle line carries
+        // the silhouette (guide §2/§5; color spec §4.1); no card/border.
         // No navigation-bar inset on the Surface itself: the app host anchors the panel
         // above the nav area via its Scaffold (padding the Surface would strand a dead
         // band), and the IME host pads its content above the nav bar via
@@ -345,11 +348,13 @@ private val CHIPS_BOX_HEIGHT = 8.dp + 48.dp
 val KEYBOARD_PANEL_HEIGHT_DP = 16.dp + HORIZONTAL_TILE_SIZE + CHIPS_BOX_HEIGHT
 
 /**
- * §1: tag filter chips — horizontally scrolling row, All chip clears. Smart-tag names
- * ([smartTags], criteria-driven) render with the deeper tertiary tint when selected
- * (smart-tags design decision 9), carry a decorative sparkle (AutoAwesome) identity icon
- * tinted by the chip's content color, and carry a `smart-tag-chip-$name` testTag; manual
- * chips keep the stable `tag-chip-$name` contract.
+ * §1: tag filter chips — horizontally scrolling row, All chip clears. Emphasis follows
+ * variant C (planning/color-contrast-spec.md §4.4/§4.5): selected chips carry a solid
+ * accent fill — ordinary `primary`/`onPrimary`, smart ([smartTags], criteria-driven)
+ * `tertiary`/`onTertiary` — while unselected chips keep the 1.5.0 defaults except the
+ * border, which uses `outline` (§4.10). Smart tags carry a decorative sparkle (AutoAwesome)
+ * identity icon tinted by the chip's content color and a `smart-tag-chip-$name` testTag;
+ * manual chips keep the stable `tag-chip-$name` contract.
  */
 @Composable
 private fun KeyboardTagChips(
@@ -371,6 +376,8 @@ private fun KeyboardTagChips(
             selected = activeTag == null,
             onClick = { onTagSelected(null) },
             label = { Text(stringResource(R.string.all_label)) },
+            border = chipBorder(selected = activeTag == null),
+            colors = chipColors(smart = false),
         )
         tags.forEach { tag ->
             val smart = tag in smartTags
@@ -393,15 +400,8 @@ private fun KeyboardTagChips(
                     } else {
                         null
                     },
-                colors =
-                    if (smart) {
-                        FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        )
-                    } else {
-                        FilterChipDefaults.filterChipColors()
-                    },
+                border = chipBorder(selected = tag == activeTag),
+                colors = chipColors(smart = smart),
                 modifier =
                     Modifier.semantics {
                         testTag = if (smart) "smart-tag-chip-$tag" else "tag-chip-$tag"
@@ -410,6 +410,41 @@ private fun KeyboardTagChips(
         }
     }
 }
+
+/**
+ * Variant C chip emphasis (planning/color-contrast-spec.md §4.4/§4.5): selected chips carry
+ * a solid accent fill — ordinary `primary`/`onPrimary`, smart `tertiary`/`onTertiary` — with
+ * the leading icon tinted to match (fixes the 1.5.0 mismatch where a selected smart chip's
+ * icon was `onSecondaryContainer` on a `tertiaryContainer` fill).
+ */
+@Composable
+private fun chipColors(smart: Boolean): SelectableChipColors =
+    if (smart) {
+        FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.tertiary,
+            selectedLabelColor = MaterialTheme.colorScheme.onTertiary,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onTertiary,
+        )
+    } else {
+        FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+        )
+    }
+
+/**
+ * Unselected border override (§4.10): explicit `outline` instead of the 1.5.0 default
+ * `outlineVariant`, which fails the 3:1 control-boundary floor against the panel. Selected
+ * and disabled borders keep the component defaults (transparent / faint).
+ */
+@Composable
+private fun chipBorder(selected: Boolean): BorderStroke =
+    FilterChipDefaults.filterChipBorder(
+        enabled = true,
+        selected = selected,
+        borderColor = MaterialTheme.colorScheme.outline,
+    )
 
 /**
  * Key-tap grid: list order IS display order; layout/scroll axis is [gridLayout] (the seam

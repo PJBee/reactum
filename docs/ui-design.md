@@ -21,14 +21,14 @@
 
 | Situation | Use |
 |---|---|
-| Screen shell | `Scaffold(containerColor, topBar, snackbarHost, floatingActionButton)`; tint the canvas `colorScheme.surfaceContainerLow` so grouped containers read as distinct surfaces |
+| Screen shell | `Scaffold(containerColor, topBar, snackbarHost, floatingActionButton)`; tint the canvas `colorScheme.surfaceContainer` so grouped containers read as distinct surfaces (variant C, `planning/color-contrast-spec.md` §2 — top bars share the canvas role, seamless) |
 | Settings-style screen, large title | `LargeTopAppBar(title, navigationIcon)` |
 | Content screen with actions | `TopAppBar(title, actions)` — small, start-aligned title; center-aligned bars only for branding-focused screens (per M3) |
-| Settings-style list | Per-row card pattern (shipped in 5f24439 after user iteration): each row is its own `Surface(color = colorScheme.surfaceContainerHigh)` on the tinted canvas; ~2dp canvas-colored gaps between cards (`Arrangement.spacedBy(2.dp)`); cards in a CONNECTED group square their gap-facing corners so the group reads as one rounded rectangle split by the hairline gaps — first card rounds top corners only, last rounds bottom corners only, middle fully square, single cards stay fully rounded (`SettingsCardCorner` + `settingsCardShape`, reusing `MaterialTheme.shapes.medium`'s radius, in `SettingsScreen.kt`); section labels OUTSIDE the cards on the canvas between groups; NO hairlines/dividers inside cards (rejected in iteration — separation reads as shape/edge, spacing-only grouping was also rejected); rows ≥72dp, 16dp side margins. Exception: a short section may share ONE card across its rows with 2–4dp internal spacing (About section). Grouped single-container lists remain for other list types where this guide names them |
+| Settings-style list | Per-row card pattern (shipped in 5f24439 after user iteration): each row is its own `Surface(color = colorScheme.surfaceBright)` on the tinted canvas (variant C, color spec §2 — cards lift one tonal step above the `surfaceContainer` page); ~2dp canvas-colored gaps between cards (`Arrangement.spacedBy(2.dp)`); cards in a CONNECTED group square their gap-facing corners so the group reads as one rounded rectangle split by the hairline gaps — first card rounds top corners only, last rounds bottom corners only, middle fully square, single cards stay fully rounded (`SettingsCardCorner` + `settingsCardShape`, reusing `MaterialTheme.shapes.medium`'s radius, in `SettingsScreen.kt`); section labels OUTSIDE the cards on the canvas between groups; NO hairlines/dividers inside cards (rejected in iteration — separation reads as shape/edge, spacing-only grouping was also rejected); rows ≥72dp, 16dp side margins. Exception: a short section may share ONE card across its rows with 2–4dp internal spacing (About section). Grouped single-container lists remain for other list types where this guide names them |
 | Settings row anatomy | headline `bodyLarge` + supporting `bodyMedium` (`onSurfaceVariant`) + trailing control; whole row is the tap target |
 | Link inside a settings card | Underlined `Text` (`colorScheme.primary`, `textDecoration = TextDecoration.Underline`, `bodyMedium`) + `Modifier.clickable`; tap target is the link, not the row (About GitHub entry) |
 | Primary contextual action | `ExtendedFloatingActionButton(onClick)` with `Icon` + `Text` |
-| Search | `OutlinedTextField(singleLine = true, label, value, onValueChange)` atop the screen |
+| Search | Filled pill (variant C, color spec §4.6): `TextField` with `surfaceBright` container, `CircleShape`, no outline/underline; `placeholder` + leading search icon (`onSurfaceVariant`); focus = 2dp `primary` border; keep the `search-field` tag, debounce, and clear button |
 | Reorderable image grid | `LazyVerticalGrid` + `itemsIndexed` + `rememberReorderableLazyGridState` / `ReorderableItem` (sh.calvin.reorderable) |
 | Destructive confirmation | `AlertDialog` with `confirmButton` / `dismissButton` = `TextButton` |
 
@@ -51,6 +51,8 @@
 - Semantic roles only (`primary`, `surface`, `surfaceContainer`, `surfaceContainerLow`, `onSurface`, `onSurfaceVariant`, `error`, …); `on-*` roles guarantee contrast against their container. No static hex in UI code.
 - Test every screen under light/dark and the user's standard/medium/high contrast; check pairings after the runtime palette resolves.
 - Never signal meaning with color alone.
+- **Variant C mapping** (`planning/color-contrast-spec.md` §2, approved 2026-12-25): page canvas `surfaceContainer`; top bars the same role (seamless); cards `surfaceBright`; emphasis elements carry accent fills — selected chips `primary`/`onPrimary` (ordinary) and `tertiary`/`onTertiary` (smart), import FAB `primary`/`onPrimary`, enable-keyboard banner `primaryContainer`, section labels `primary`; unselected chips keep 1.5.0 defaults with an explicit `outline` border (the default `outlineVariant` fails 3:1). Same mapping in dark.
+- **Emphasis rule:** emphasis = accent color + emphasized type together (`titleLargeEmphasized` / `headlineMediumEmphasized`, weight 500) on screen titles and accent-filled controls; hierarchy still comes from tonal surface steps, never from hex or shadows.
 
 ## 6. Typography
 
