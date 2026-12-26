@@ -19,10 +19,11 @@ import androidx.compose.ui.unit.dp
 import app.pjb.reactum.R
 
 /**
- * Inline first-run prompt (replaces the deleted onboarding screen): a full-bleed tonal band
- * edge-to-edge on the library canvas, shown while the Reactum IME is not enabled and gone
- * once it is (guide §7 persistent state). Enabling an IME is a privileged system action, so
- * the CTA opens input-method settings instead of faking a toggle.
+ * Inline first-run prompt (replaces the deleted onboarding screen): a full-bleed accent band
+ * (primaryContainer, variant C §2) edge-to-edge on the library canvas, shown while the
+ * Reactum IME is not enabled and gone once it is (guide §7 persistent state). Enabling an
+ * IME is a privileged system action, so the CTA opens input-method settings instead of
+ * faking a toggle.
  */
 @Composable
 internal fun EnableKeyboardBanner(
@@ -30,7 +31,10 @@ internal fun EnableKeyboardBanner(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        // Variant C §2: accent band — primaryContainer fill, onPrimaryContainer copy; the
+        // CTA Button below keeps M3's default primary fill.
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         // Zero radius: a full-bleed band with rounded corners would notch the page
         // background at both screen edges and read as an artifact, not a design.
         shape = RoundedCornerShape(0.dp),

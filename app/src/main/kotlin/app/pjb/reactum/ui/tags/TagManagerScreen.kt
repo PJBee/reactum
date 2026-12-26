@@ -24,6 +24,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -95,11 +96,22 @@ fun TagManagerScreen(onBack: () -> Unit) {
     }
 
     Scaffold(
-        // Guide §2: tinted canvas; grouped container reads as a distinct surface.
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        // Guide §2 / variant C: surfaceContainer canvas + matching large bar (seamless);
+        // surfaceBright cards and the primary section label lift off the page.
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
             LargeTopAppBar(
-                title = { Text(stringResource(R.string.tag_manager_title)) },
+                // Variant C §4.8: resting bar color = page canvas (seamless).
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ),
+                title = {
+                    Text(
+                        stringResource(R.string.tag_manager_title),
+                        style = MaterialTheme.typography.headlineMediumEmphasized,
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -127,7 +139,8 @@ fun TagManagerScreen(onBack: () -> Unit) {
                     Text(
                         text = stringResource(R.string.tag_section_smart),
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // Variant C §2: section labels carry the accent color.
+                        color = MaterialTheme.colorScheme.primary,
                         modifier =
                             Modifier
                                 .padding(top = 8.dp, bottom = 4.dp)
@@ -137,7 +150,9 @@ fun TagManagerScreen(onBack: () -> Unit) {
                 // Decision 9: the deeper tertiary tint marks the criteria-driven section.
                 item {
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        // Variant C §2: card lifts to surfaceBright; smart rows inside keep
+                        // their tertiaryContainer tint (unchanged).
+                        color = MaterialTheme.colorScheme.surfaceBright,
                         shape = MaterialTheme.shapes.medium,
                     ) {
                         Column {
@@ -152,7 +167,8 @@ fun TagManagerScreen(onBack: () -> Unit) {
             // Guide §2 grouped list: ONE rounded container, dividers between rows.
             item {
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    // Variant C §2: card lifts to surfaceBright off the page canvas.
+                    color = MaterialTheme.colorScheme.surfaceBright,
                     shape = MaterialTheme.shapes.medium,
                 ) {
                     Column {

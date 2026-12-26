@@ -1,3 +1,6 @@
+// Cohesive library screen at the function cap: the variant C §4.6 search-pill palette helper is the 12th.
+@file:Suppress("TooManyFunctions")
+
 package app.pjb.reactum.ui.library
 
 import android.content.Context
@@ -9,9 +12,11 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +40,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.AlertDialog
@@ -45,13 +51,16 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -225,11 +234,22 @@ fun LibraryScreen(
     }
 
     Scaffold(
-        // Guide §2: tinted canvas so grouped surfaces read as distinct.
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        // Guide §2 / variant C: the page canvas is surfaceContainer; the top bar matches it
+        // (seamless) and surfaceBright surfaces (search pill, cards) lift off the page.
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                // Variant C §4.8: resting bar color = page canvas; emphasized title (§4.7).
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ),
+                title = {
+                    Text(
+                        stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                    )
+                },
                 actions = {
                     if (BuildConfig.DEBUG) {
                         // Debug-only menu: seed quick-toggle (same flag + seeder path as the
@@ -349,6 +369,10 @@ fun LibraryScreen(
                     Modifier
                         .align(Alignment.BottomEnd)
                         .padding(FAB_EDGE_SPACING),
+                // Variant C §2: the import action is an accent element — primary fill with
+                // onPrimary icon/label instead of the default tonal container.
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null)
                 Text(stringResource(R.string.import_fab))
@@ -492,6 +516,14 @@ private fun toggleSeedDemo(
     }
 }
 
+/**
+ * Library search — variant C §4.6: a filled `surfaceBright` pill (CircleShape) with a
+ * placeholder + leading search icon instead of a floating label. Rest shows no outline or
+ * underline; focus adds a 2dp `primary` ring around the pill (the only focus signal besides
+ * the caret). The component's own container and indicator stay transparent so the
+ * parent-drawn fill + ring are the only visible surface treatment. The `search-field` test
+ * tag, `clear_search` description, 300ms debounce, and single-line behavior are unchanged.
+ */
 @Composable
 private fun SearchField(
     query: String,
@@ -502,7 +534,10 @@ private fun SearchField(
         delay(SEARCH_DEBOUNCE_MS)
         onQueryChange(text)
     }
-    OutlinedTextField(
+    val searchHint = stringResource(R.string.search_hint)
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    TextField(
         value = text,
         onValueChange = { text = it },
         modifier =
@@ -511,21 +546,65 @@ private fun SearchField(
                 // Tightened app-bar → search rhythm (user report: too much padding above
                 // the search bar): 24dp → 8dp, matching the grid's 8dp content padding.
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
-                .semantics { testTag = "search-field" },
-        label = { Text(stringResource(R.string.search_hint)) },
-        singleLine = true,
+                // Fill first, then the focus ring: draw order puts the ring over the fill
+                // (the transparent TextField container draws over both), so the 2dp border
+                // stays visible at the pill edge. Transparent when unfocused = no outline
+                // at rest (§4.6).
+                .background(MaterialTheme.colorScheme.surfaceBright, CircleShape)
+                .border(
+                    width = 2.dp,
+                    color = if (focused) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    shape = CircleShape,
+                ).semantics {
+                    testTag = "search-field"
+                    // Persistent accessible name for TalkBack once the field is filled
+                    // (the placeholder alone is not announced as the field name, §6).
+                    contentDescription = searchHint
+                },
+        shape = CircleShape,
+        placeholder = { Text(searchHint) },
+        leadingIcon = {
+            Icon(
+                Icons.Filled.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
         trailingIcon = {
             if (text.isNotEmpty()) {
                 IconButton(onClick = { text = "" }) {
                     Icon(
                         Icons.Filled.Close,
                         contentDescription = stringResource(R.string.clear_search),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         },
+        interactionSource = interactionSource,
+        singleLine = true,
+        colors = searchFieldColors(),
     )
 }
+
+/** Variant C §4.6 search-pill palette: the component's container and indicator stay
+ * transparent (the parent modifier chain draws the surfaceBright fill and the 2dp focus
+ * ring), entered text is onSurface, placeholder/icons onSurfaceVariant. */
+@Composable
+private fun searchFieldColors(): TextFieldColors =
+    TextFieldDefaults.colors(
+        focusedContainerColor = Color.Transparent,
+        unfocusedContainerColor = Color.Transparent,
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+        focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        focusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        // No underline at rest or on focus (§4.6): the focus ring replaces it.
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+    )
 
 @Composable
 @Suppress("LongMethod") // Compose grid: single scrollable surface

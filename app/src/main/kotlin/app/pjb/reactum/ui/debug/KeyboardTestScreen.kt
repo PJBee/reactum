@@ -32,6 +32,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -81,10 +82,22 @@ fun KeyboardTestScreen(onBack: () -> Unit) {
     val committed = remember { mutableStateListOf<CommittedImage>() }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        // Variant C §2: surfaceContainer canvas + matching small bar (seamless); the drop
+        // target below lifts to surfaceBright.
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.keyboard_test_title)) },
+                // Variant C §4.8: resting bar color = page canvas.
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ),
+                title = {
+                    Text(
+                        stringResource(R.string.keyboard_test_title),
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -328,7 +341,8 @@ private fun ImageField(
                 // ≥4 lines at bodyLarge line height (~24dp) + 32dp vertical padding, so
                 // the field reads as a drop target, not a single-line input.
                 .heightIn(min = FIELD_MIN_HEIGHT_DP.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
+                // Variant C §2: surfaceBright so the drop target reads on the page canvas.
+                .background(MaterialTheme.colorScheme.surfaceBright, MaterialTheme.shapes.medium)
                 .semantics {
                     testTag = "keyboard-test-field"
                     contentDescription = hint

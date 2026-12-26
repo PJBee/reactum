@@ -44,6 +44,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -152,10 +153,22 @@ fun SettingsScreen(
         )
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        // Variant C §2: page canvas and the large bar share surfaceContainer (seamless);
+        // surfaceBright cards lift off the page.
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
             LargeTopAppBar(
-                title = { Text(stringResource(R.string.action_settings)) },
+                // Variant C §4.8: resting bar color = page canvas (seamless).
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ),
+                title = {
+                    Text(
+                        stringResource(R.string.action_settings),
+                        style = MaterialTheme.typography.headlineMediumEmphasized,
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -356,7 +369,8 @@ fun SettingsScreen(
             val githubUrl = stringResource(R.string.about_github_url)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                // Variant C §2: card lifts to surfaceBright off the page canvas.
+                color = MaterialTheme.colorScheme.surfaceBright,
                 shape = MaterialTheme.shapes.medium,
             ) {
                 Column(
@@ -451,7 +465,8 @@ fun SettingsScreen(
  * (position + size, layout-driven so on-screen bounds track the animation) is
  * interpolated between [anchorBounds] (the row card's on-screen rect) and the
  * surface's own settled rect, measured on first layout. Corner radius interpolates
- * card → dialog, surface color card → dialog, and the dialog content crossfades in
+ * card → dialog, surface color surfaceBright (row card) → surfaceContainerHigh
+ * (variant C §4.2), and the dialog content crossfades in
  * from the morph midpoint (the slab carries the row card's identity early). Local
  * standard() motion (§3): damped spatial spec — no overshoot — for the rect, the
  * effects spec for the independently-fading backdrop scrim. The overlay stays
@@ -563,8 +578,11 @@ private fun ShareModeDialog(
                         },
                 color =
                     lerpColor(
+                        // Variant C §4.2: morph starts at surfaceBright — equal to the row
+                        // card it grows from, so the first frame is invisible — and settles
+                        // at surfaceContainerHigh (both ends changed together).
+                        MaterialTheme.colorScheme.surfaceBright,
                         MaterialTheme.colorScheme.surfaceContainerHigh,
-                        MaterialTheme.colorScheme.surfaceContainerHighest,
                         t,
                     ),
                 shape = morphShape,
@@ -629,15 +647,16 @@ private fun ShareModeDialog(
 }
 
 /**
- * Section label on the canvas, outside the cards: small caps-quiet heading between groups,
- * matching the system Settings group-header rhythm (top padding keeps group spacing).
+ * Section label on the canvas, outside the cards: small heading between groups, matching
+ * the system Settings group-header rhythm (top padding keeps group spacing). Variant C §2:
+ * labels carry the accent color on the page.
  */
 @Composable
 private fun SectionHeader(label: String) {
     Text(
         text = label,
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.primary,
         // Horizontal padding comes from the screen column (16dp) — headers align with
         // the card edges; only the group rhythm (top/bottom) lives here.
         modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
@@ -646,7 +665,7 @@ private fun SectionHeader(label: String) {
 
 /**
  * One row as its own rounded card (per-row card pattern, tmp/settings-row-spec.md):
- * Surface(surfaceContainerHigh) on the tinted canvas, ≥72dp, whole-row tap target when
+ * Surface(surfaceBright) on the surfaceContainer canvas (variant C §2), ≥72dp, whole-row tap target when
  * [onClick], headline/supporting/trailing. [corner] squares the corners facing the group
  * gap ([settingsCardShape]) so connected cards read as one rounded rectangle;
  * separator-free within the card — separation between cards is shape/edge plus the ~2dp
@@ -661,7 +680,8 @@ private fun SettingsRow(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        // Variant C §2: row cards lift to surfaceBright off the page canvas.
+        color = MaterialTheme.colorScheme.surfaceBright,
         shape = settingsCardShape(corner),
     ) {
         SettingsRowContent(onClick = onClick, content = content)
