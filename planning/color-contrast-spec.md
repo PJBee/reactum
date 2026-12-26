@@ -1,6 +1,6 @@
 # Color contrast spec — variant C "Surfaces + accents"
 
-Status: **spec approved by user; implementation gated on this document.**
+Status: **spec approved by user; implementation gated on this document. Final open question (title weight) resolved 2026-12-25: weight 500 on the emphasized tokens — §11.**
 Author of decisions: user (variant C chosen from four mockups; mockup = `tmp/light-theme-preview.html`).
 This document stands alone: an implementer needs nothing beyond it, `AGENTS.md`, and `docs/ui-design.md`.
 
@@ -15,7 +15,7 @@ Verification notes (how facts below were checked, 2026-12-25):
   emphasized styles and the 1.5.0 chip tokens — always verify against the 1.5.0 aar specifically.
 - **The brief's claim that emphasized title styles exist in 1.5.0 is CORRECT** (`titleLargeEmphasized`,
   `headlineMediumEmphasized`, … all 15 present; runtime probe: base weight 400, **emphasized weight 500**).
-  The mockup drew 700; see §4.7 and §11 for the adopted weight.
+  The mockup drew 700 as an approximation; the user confirmed weight 500 (§4.7, §11).
 - Verified 1.5.0 component defaults used below: `FilterChip` flat **unselected** = transparent container +
   `OutlineVariant` border + `onSurfaceVariant` label + `primary` leading icon; **selected** = `secondaryContainer` /
   `onSecondaryContainer` (label and leading icon). `ExtendedFloatingActionButton` = `primaryContainer` /
@@ -54,7 +54,7 @@ issue and test limitation, §11, not fixed here); no new scroll behaviors; no co
 |---|---|---|---|---|---|
 | Page canvas | `ui/library/LibraryScreen.kt`, `ui/settings/SettingsScreen.kt`, `ui/tags/TagManagerScreen.kt`, `ui/debug/KeyboardTestScreen.kt` | `surfaceContainerLow` | `surfaceContainer` | `onSurface` | none |
 | Top bars (small: library, keyboard-test; large: settings, tags) | same four files | `surface` (component default) | `surfaceContainer` (explicit `containerColor`; seamless with page) | title `onSurface`; icons `onSurfaceVariant` | none (no scroll behavior today — §4.8) |
-| Screen titles | same four files | regular weight (`titleLarge` small bars / `headlineMedium` large bars' expanded title, 400) | **emphasized** versions: `titleLargeEmphasized` / `headlineMediumEmphasized` (weight 500; exist in 1.5.0) | `onSurface` | none |
+| Screen titles | same four files | regular weight (`titleLarge` small bars / `headlineMedium` large bars' expanded title, 400) | **emphasized** versions: `titleLargeEmphasized` / `headlineMediumEmphasized` (weight 500, user-confirmed; exist in 1.5.0) | `onSurface` | none |
 | Settings cards (rows + About card) | `ui/settings/SettingsScreen.kt` | `surfaceContainerHigh` | `surfaceBright` | `onSurface` headline, `onSurfaceVariant` supporting | none |
 | Settings section labels | `ui/settings/SettingsScreen.kt` | `onSurfaceVariant` | `primary` | — | none |
 | Import-mode (share-mode) dialog surface | `ui/settings/SettingsScreen.kt` | morph `surfaceContainerHigh` → `surfaceContainerHighest` | morph `surfaceBright` → `surfaceContainerHigh` (both ends together) | `onSurface` | open/dismiss morph |
@@ -148,11 +148,11 @@ filled look is reserved for the library search only).
    (`searchFieldSitsBelowTopAppBar` test).
 7. **Title weight.** The emphasized styles exist in 1.5.0 (verified against the artifact and Context7): use
    `titleLargeEmphasized` for small bars and `headlineMediumEmphasized` for the large bars' expanded title.
-   **Actual weight is 500**, not the mockup's 700 (runtime probe of the 1.5.0 `Typography`). Adopt the token (user
-   default: "the emphasized version of each top bar's existing text style"); the mockup's 700 was an approximation.
+   **Actual weight is 500**, not the mockup's 700 (runtime probe of the 1.5.0 `Typography`). Adopt the token; the
+   user has **confirmed weight 500** on the emphasized tokens (2026-12-25), and the 700 `copy(fontWeight = Bold)`
+   deviation is explicitly NOT taken — the mockup's 700 was an approximation (§11).
    The collapsed large state is unreachable today (no scroll behavior wired, §4.8); if one is ever added, the same
-   emphasized style applies to the collapsed `titleLarge` row. The 500-vs-700 visual question is the single open
-   item in §11.
+   emphasized style applies to the collapsed `titleLarge` row.
 8. **Top bar on scroll.** Resting color `surfaceContainer` on every bar. No bar has a scroll behavior today
    (verified: no `scrollBehavior` argument anywhere; settings/tags scroll their content past an unpinned bar).
    Do not add one. M3's default small-bar scrolled color is `surfaceContainer` — the same role as the new resting
@@ -286,12 +286,12 @@ morph. Reject any screen where a settled row from §2 is not visibly applied.
   "deeper tertiary tint" doc. Update wording, keep the geometry comments.
 - No `TODO.md` / `IDEAS.md` change for the spec itself; the accent-color-picker idea stays deferred in `IDEAS.md`.
 
-## 11. Risks and open questions
+## 11. Risks and resolved questions
 
-- **Open question (the only one):** title weight. The 1.5.0 emphasized tokens are weight **500**; the mockup drew
-  **700**. Recommendation: keep 500 (semantic token, matches M3, applies uniformly in both modes); if the settled
-  look wants the mockup's heavier ink, a `copy(fontWeight = Bold)` on the same styles is a one-line deviation —
-  user's call.
+- **RESOLVED (2026-12-25, user decision):** title weight. The 1.5.0 emphasized tokens are weight **500**; the
+  mockup drew **700** as an approximation. The user **confirmed weight 500** on the emphasized tokens
+  (`titleLargeEmphasized` / `headlineMediumEmphasized`) — the semantic token, matching M3, applied uniformly in
+  both modes. The 700 `copy(fontWeight = Bold)` deviation is explicitly NOT taken. No open questions remain.
 - **Dark supporting text is tight:** `onSurfaceVariant` on `surfaceBright` = 4.56:1 in dark (light 6.03). A
   different wallpaper could drop it under 4.5. Mitigation already in the design: card *headlines* use `onSurface`;
   if a palette fails, raise supporting text rather than change the settled card role.
