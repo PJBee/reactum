@@ -20,7 +20,8 @@ import app.pjb.reactum.keyboardui.KeyboardPanel
  * row, exactly as [app.pjb.reactum.keyboard.KeyboardPanel] renders it): live library
  * images from [LocalLibrarySource], tag chips filter the grid through the source query,
  * tile taps are no-ops (the grid renders unobstructed — no preview-only overlay); the
- * action row's backspace/open-app are inert no-ops here. Height comes from the host
+ * action row's delete/open-app buttons are hidden here (inert in the preview — the row
+ * keeps its height via the chips-only bar, CHIPS_BOX_HEIGHT). Height comes from the host
  * [PreviewSheet], which derives the panel area from [app.pjb.reactum.keyboardui.KEYBOARD_PANEL_HEIGHT_DP]
  * so the preview IS the keyboard's height; the panel has no header row.
  */
@@ -47,7 +48,9 @@ fun PreviewPanel(
         // VerticalGrid seam path (the setting still drives the library screen).
         gridColumns = gridColumns,
         loading = !loaded,
-        showActionRow = true,
+        // Chips-only bar: the delete/open-app buttons are inert in the preview, so the
+        // row shows just the tag chips (same 56dp height — the drift guard still holds).
+        showActionRow = false,
         gridFillsHeight = true,
         imageUri = { LocalLibrarySource.fileUri(it.refId.toLong()) },
         onTagSelected = { activeTag = it },

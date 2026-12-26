@@ -74,10 +74,10 @@ private const val OVERLAY_GRID_ALPHA = 0.4f
  * path. No user-facing setting exists for it, and the strip ignores [gridColumns].
  *
  * Single source of truth for the IME ([showActionRow] = true) and the companion app's
- * keyboard preview (same surface with the action row, tiles inert). Image URIs
- * come from the caller (hexagonal port): the keyboard maps provider string ids, the app
- * maps its own library ids. [gridFillsHeight] picks the grid sizing per host: the IME's
- * wrap-content window wraps the grid up to [KEY_GRID_MAX_HEIGHT]; a fixed-height host
+ * keyboard preview (same surface, tiles inert, chips-only bar instead of the action row).
+ * Image URIs come from the caller (hexagonal port): the keyboard maps provider string ids,
+ * the app maps its own library ids. [gridFillsHeight] picks the grid sizing per host: the
+ * IME's wrap-content window wraps the grid up to [KEY_GRID_MAX_HEIGHT]; a fixed-height host
  * (the app preview) lets the grid fill the space above the chips bar — the preview's
  * panel height derives from [KEYBOARD_PANEL_HEIGHT_DP], so the strip exactly fills the
  * area and the flag is a no-op there. [navigationBarInset] pads the content above the

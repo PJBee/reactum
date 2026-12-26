@@ -568,4 +568,15 @@ class PreviewPanelTest {
             2f,
         )
     }
+
+    /** User-reported fact: the preview's action row hides the delete and open-app buttons
+     * (inert there); the row reduces to the chips-only bar and the panel height is unchanged
+     * (the drift guard above still passes on the same surface). */
+    @Test
+    fun previewHidesDeleteAndOpenAppButtons() {
+        collapseIfOpen()
+        expandViaTap()
+        rule.onNode(hasTestTag("action-backspace")).assertDoesNotExist()
+        rule.onNode(hasTestTag("action-open-app")).assertDoesNotExist()
+    }
 }
