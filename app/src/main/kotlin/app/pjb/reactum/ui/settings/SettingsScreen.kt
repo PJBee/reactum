@@ -277,10 +277,12 @@ fun SettingsScreen(
 
             if (BuildConfig.DEBUG) {
                 SectionHeader(stringResource(R.string.developer_title))
+                // Two-row connected group: First + Last square the gap-facing corners
+                // so the pair reads as one rounded rectangle split by the 2dp seam.
                 // Switch row: ON seeds the demo images + tags (idempotent seeder),
                 // OFF removes exactly them; the persisted flag drives the action so a
                 // crash between write and seed self-heals on the next launch.
-                SettingsRow {
+                SettingsRow(corner = SettingsCardCorner.First) {
                     RowText(
                         headline = stringResource(R.string.seed_demo),
                         supporting = stringResource(R.string.seed_demo_supporting),
@@ -313,6 +315,7 @@ fun SettingsScreen(
                 }
                 SettingsRow(
                     modifier = Modifier.semantics { testTag = "keyboard-test-entry" },
+                    corner = SettingsCardCorner.Last,
                     onClick = onOpenKeyboardTest,
                 ) {
                     RowText(
@@ -647,7 +650,8 @@ private fun SettingsRow(
 /**
  * Corner treatment for a row card within its connected group: cards separated by the
  * ~2dp canvas gap read as one rounded rectangle split by hairlines, so only the group's
- * outer corners stay rounded. [Single] keeps today's fully-rounded card.
+ * outer corners stay rounded. [Single] is the fully-rounded card for a section whose
+ * rows stand alone (one row per section, or a deliberately separate card).
  */
 private enum class SettingsCardCorner {
     /** Standalone card: all four corners rounded. */
