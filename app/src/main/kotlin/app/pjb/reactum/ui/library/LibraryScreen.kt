@@ -45,7 +45,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -346,10 +345,10 @@ fun LibraryScreen(
             // Empty state is a full-area overlay OUTSIDE the content column: centered there it
             // would sit in the space left under the banner/search/tag rows (center below screen
             // center → visual drift toward the bottom). Filling the whole content Box centers
-            // the hero+CTAs on the screen itself. Composed before the dismiss layer/sheet so
+            // the hero on the screen itself. Composed before the dismiss layer/sheet so
             // the preview strip stays on top and tappable.
             if (!state.loading && state.images.isEmpty()) {
-                EmptyState(onImport = { launchPickImages(context) })
+                EmptyState()
             }
             // Import FAB lives in the content Box instead of the Scaffold floatingActionButton
             // slot: the Scaffold composes its FAB slot OVER the content, which left the FAB
@@ -736,9 +735,10 @@ private fun LibraryGrid(
 }
 
 // Enable/disable lives solely in the inline banner (guide §7 persistent state): the empty
-// state carries only the hero + import CTA, so "Enable Reactum" is never rendered twice.
+// state carries only the hero, so "Enable Reactum" is never rendered twice. Importing is
+// offered solely by the persistent Import FAB (user decision 2026-12-27).
 @Composable
-private fun EmptyState(onImport: () -> Unit) {
+private fun EmptyState() {
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center,
@@ -747,14 +747,7 @@ private fun EmptyState(onImport: () -> Unit) {
         Text(
             text = stringResource(R.string.empty_library_hero),
             style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(bottom = 16.dp),
         )
-        Button(
-            onClick = onImport,
-            modifier = Modifier.padding(top = 8.dp),
-        ) {
-            Text(stringResource(R.string.import_images))
-        }
     }
 }
 

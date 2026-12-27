@@ -10,7 +10,6 @@
     <string name="keyboard_status_disabled">Not enabled</string>
     <string name="developer_title">Developer</string>
     <string name="about_title">About</string>
-    <string name="import_images">Import images</string>
     <string name="import_confirm">Import</string>
     <string name="manage_tags">Manage tags</string>
     <string name="edit_name_label">Name</string>

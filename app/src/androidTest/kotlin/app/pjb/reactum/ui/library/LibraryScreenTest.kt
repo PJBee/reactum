@@ -173,15 +173,15 @@ class LibraryScreenTest {
 
     /** User-reported bug: "Enable Reactum" rendered TWICE on the empty library (banner +
      * hero CTA) — the hero CTA is gone; with the IME disabled exactly one copy remains
-     * (the banner's), plus the hero and import buttons. */
+     * (the banner's), plus the hero. The hero's import CTA was dropped 2026-12-27 in
+     * favour of the persistent Import FAB, so the empty state carries no import button. */
     @Test
-    fun emptyLibraryShowsHeroAndImportButtonsWithSingleEnableCta() {
+    fun emptyLibraryShowsHeroWithSingleEnableCta() {
         LibraryScreenHooks.imeEnabledOverride = false
         rule.waitForIdle()
         rule.onNodeWithText(rule.activity.getString(app.pjb.reactum.R.string.empty_library_hero)).assertIsDisplayed()
         rule.onAllNodesWithText("Enable Reactum").assertCountEquals(1)
         rule.onNode(hasTestTag("enable-keyboard-cta")).assertIsDisplayed()
-        rule.onNodeWithText("Import images").assertIsDisplayed()
     }
 
     /** Migrated from OnboardingTest: disabled IME → inline banner with CTA on the library. */

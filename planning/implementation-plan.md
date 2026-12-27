@@ -230,7 +230,7 @@ User taps image ──► keyboard: mime check (from onStartInputView cache)
 - **Search/filter**: free-text name search + SINGLE active tag filter; chip row mirrors the keyboard exactly (§6); multi-tag AND/OR deferred to `IDEAS.md`.
 - **Storage**: original bytes copied to private storage; Coil downsamples for display; **no size cap in v1** (noted); delete = DB record + copied file; source file never touched.
 - **Private-storage durability rationale**: picker URIs are transient grants and source media can be deleted/moved by the user; copying into app-private storage makes the library immune to source deletion and avoids re-permission flows. Private storage also needs no runtime permission.
-- **Empty state**: "Import images" button. Enable/disable is the inline banner's job (guide §7 persistent state; deduped 2026-12-25 — the hero's second "Enable Reactum" CTA was removed as redundant with the banner).
+- **Empty state**: hero copy only; importing lives solely in the persistent Import FAB (user decision 2026-12-27 — the hero's "Import images" button was dropped as redundant with the FAB). Enable/disable is the inline banner's job (guide §7 persistent state; deduped 2026-12-25 — the hero's second "Enable Reactum" CTA was removed as redundant with the banner).
 - **Owner of everything**: `:app` owns the Room DB and image files (decision 2); the keyboard never writes.
 
 ---
