@@ -115,7 +115,7 @@ Per-app results:
 | Google Messages — RCS compose box | **Commit Content accepted**: tapped image landed in the composer as an attachment chip ("Add text" + armed send). Draft removed afterwards; nothing was sent. | grid `phone-02-gmessages-grid.png`, landed `phone-03-gmessages-after-tap.png`, cleared `phone-04-gmessages-draft-cleared.png` |
 | Google Messages — fallback paste | Long-press on the composer offered **Paste**; pasting the fallback clip landed the image as a composer attachment. This closes the emulator run's open item "fallback paste landing an image". | menu `phone-08b-gmsg-lp.png`, landed `phone-09-gmsg-after-paste.png`, cleaned `phone-14-gmsg-final-check.png` |
 | Chrome — omnibox (text-only URL bar) | Grid renders; image tap → commit refused → **"Copied." toast** (this build's fallback UX is the `CopiedWithPrompt` toast, not an in-keyboard chip); nothing entered in the bar, as expected for a text-only field. | grid `phone-05-chrome-omnibox-grid.png`, fallback `phone-06-chrome-after-tap.png` |
-| github.com/login in Chrome — web password field | **Negative finding:** Reactum rendered the full grid instead of the disabled state — the field was not classified hostile at `onStartInputView` (`FieldState.Disabled` expected). No insertion occurred (field stayed empty). Needs investigation of the `inputType` Chrome reports for web password fields. | grid-on-password `phone-12-github-password-disabled.png`, tap-no-effect `phone-13-github-password-tap.png` |
+| github.com/login in Chrome — web password field | **Negative finding (2026-12-27): FIXED same day.** Reactum rendered the full grid instead of the disabled state — root cause: `fieldState` exact-matched a fixed set of raw `inputType` ints, but Chrome's `ImeUtils.computeEditorInfo` emits `TYPE_TEXT_VARIATION_VISIBLE_PASSWORD` (shown-password) and ORs `TYPE_TEXT_FLAG_*` bits into web inputTypes, defeating exact match. Predicate is now mask-based (class + variation); covered by `FieldStateTest` web cases. Awaiting on-device re-verification. | grid-on-password `phone-12-github-password-disabled.png`, tap-no-effect `phone-13-github-password-tap.png` |
 | Bitwarden — master-password field | Field is FLAG_SECURE: `screencap` returns black, so the disabled state could not be captured. Native-app password classification remains unverified visually (covered only by instrumented `FieldStateTest`). | black capture `phone-11-bitwarden-passwordfield.png` |
 | Telegram | Skipped — not signed in (onboarding screen only), no composer reachable. | `phone-01-telegram-launch.png` |
 
@@ -133,8 +133,9 @@ a text-only field.
 
 **What remains unproven / found:**
 
-- Web password fields are **misclassified** on this device (grid shown where the
-  disabled message belongs) — a bug to chase, not a verification gap.
+- Web password fields were **misclassified** on this device (grid shown where the
+  disabled message belongs) — root-caused and fixed 2026-12-27 (mask-based
+  classification in `FieldState.kt`); device re-verification pending.
 - Native password-field disabled state — unobserved (Bitwarden blocks capture).
 - GIF-specific commit — not tested as a distinct subtype (same `image/*` commit path as
   the proven JPEG/PNG case).
