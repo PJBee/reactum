@@ -19,9 +19,9 @@ import java.util.Base64
 import java.util.UUID
 
 /**
- * v1 → v2 upgrade test: builds a real v1 file database (DDL + identity hash from the exported
- * 1.json schema), opens it through Room with [MIGRATION_1_2], and asserts the migration plus
- * the [LibraryStartup] backfill over real image files.
+ * Upgrade tests: build real older-schema file databases (DDL + identity hash from the exported
+ * 1.json / 2.json schemas), open them through Room with the migrations, and assert the
+ * transformations plus the [LibraryStartup] backfill over real image files.
  */
 @RunWith(AndroidJUnit4::class)
 class LibraryMigrationTest {
@@ -48,7 +48,7 @@ class LibraryMigrationTest {
             val db =
                 Room
                     .databaseBuilder(context, LibraryDatabase::class.java, dbName)
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
 
             // Migration: built-in GIF smart tag seeded; legacy rows default to isAnimated = 0.
@@ -95,6 +95,32 @@ class LibraryMigrationTest {
             db.close()
         }
 
+    /**
+     * Settled tag-manager spec (v2 → v3): `tags.sortOrder` backfills to the ALPHABETICAL rank
+     * the old `ORDER BY name` listing produced, so an upgrade never reshuffles a library that
+     * was never reordered — and the new column is queryable through the DAO.
+     */
+    @Test
+    fun v2MigratesToV3BackfillingAlphabeticalSortOrder() =
+        runBlocking {
+            val dbName = "migration23-test-${UUID.randomUUID()}"
+            createV2Database(
+                dbName,
+                legacyTags = listOf("zeta", "alpha", "Beta"),
+            )
+            val db =
+                Room
+                    .databaseBuilder(context, LibraryDatabase::class.java, dbName)
+                    .addMigrations(MIGRATION_2_3)
+                    .build()
+
+            val tags = db.tagDao().observeAll().first()
+            // BINARY-collation ranks: uppercase sorts before lowercase (SQLite default).
+            assertEquals(listOf("Beta", "alpha", "zeta"), tags.map { it.name })
+            assertEquals(listOf(1, 2, 3), tags.map { it.sortOrder })
+            db.close()
+        }
+
     @Test
     fun freshInstallSeedsBuiltInSmartTagOnStartup() =
         runBlocking {
@@ -120,6 +146,26 @@ class LibraryMigrationTest {
             assertEquals("{}", gif.params)
             db.close()
         }
+
+    /** Creates a v2-schema file database: DDL + identity hash mirror the exported 2.json. */
+    private fun createV2Database(
+        name: String,
+        legacyTags: List<String>,
+    ) {
+        context.deleteDatabase(name)
+        SQLiteDatabase
+            .openDatabase(
+                context.getDatabasePath(name).absolutePath,
+                null,
+                SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.CREATE_IF_NECESSARY,
+            ).use { db ->
+                V2_SCHEMA.forEach(db::execSQL)
+                legacyTags.forEach { tagName ->
+                    db.execSQL("INSERT INTO tags (name) VALUES ('$tagName')")
+                }
+                db.version = 2
+            }
+    }
 
     /** Creates a v1-schema file database: DDL + identity hash mirror the exported 1.json. */
     private fun createV1Database(
@@ -147,6 +193,30 @@ class LibraryMigrationTest {
 
     private companion object {
         const val V1_IDENTITY_HASH = "cc039144d3ea6ef78094d96ef5b31de2"
+
+        /** 2.json identity hash: the v2 database the migration test upgrades from. */
+        const val V2_IDENTITY_HASH = "d31f98818a5e0ab387c424c23d47dc96"
+
+        val V2_SCHEMA =
+            listOf(
+                "CREATE TABLE IF NOT EXISTS `images` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, `relPath` TEXT NOT NULL, `mimeType` TEXT NOT NULL, `widthPx` INTEGER, " +
+                    "`heightPx` INTEGER, `sizeBytes` INTEGER NOT NULL, `position` INTEGER NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `isAnimated` INTEGER NOT NULL DEFAULT 0)",
+                "CREATE TABLE IF NOT EXISTS `tags` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL)",
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_tags_name` ON `tags` (`name`)",
+                "CREATE TABLE IF NOT EXISTS `image_tags` (`imageId` INTEGER NOT NULL, `tagId` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`imageId`, `tagId`), " +
+                    "FOREIGN KEY(`imageId`) REFERENCES `images`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                    "FOREIGN KEY(`tagId`) REFERENCES `tags`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                "CREATE INDEX IF NOT EXISTS `index_image_tags_imageId` ON `image_tags` (`imageId`)",
+                "CREATE INDEX IF NOT EXISTS `index_image_tags_tagId` ON `image_tags` (`tagId`)",
+                "CREATE TABLE IF NOT EXISTS `smart_tags` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, `predicate` TEXT NOT NULL, `params` TEXT NOT NULL)",
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_smart_tags_name` ON `smart_tags` (`name`)",
+                "CREATE TABLE room_master_table (id INTEGER PRIMARY KEY, identity_hash TEXT)",
+                "INSERT INTO room_master_table (id, identity_hash) VALUES (42, '$V2_IDENTITY_HASH')",
+            )
 
         val V1_SCHEMA =
             listOf(

@@ -23,3 +23,23 @@ val MIGRATION_1_2 =
             db.execSQL("INSERT INTO smart_tags (name, predicate, params) VALUES ('GIF', 'ANIMATED', '{}')")
         }
     }
+
+/**
+ * v2 → v3 (settled tag-manager spec, planning/tag-design-2026-12-27.md): adds `tags.sortOrder`
+ * so manual order is the user's (drag in the tag manager; chip rows follow). Legacy rows
+ * backfill to their alphabetical rank (BINARY collation — the same order the old
+ * `ORDER BY name` listing and Kotlin's case-sensitive sort produced), so an upgrade never
+ * reshuffles a library that was never reordered.
+ */
+val MIGRATION_2_3 =
+    object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE tags ADD COLUMN sortOrder INTEGER NOT NULL DEFAULT 0")
+            // Rank each tag by its alphabetical position: 1-based rank = number of names
+            // that sort at or before it (COUNT over the <= self-join).
+            db.execSQL(
+                "UPDATE tags SET sortOrder = " +
+                    "(SELECT COUNT(*) FROM tags AS t2 WHERE t2.name <= tags.name)",
+            )
+        }
+    }

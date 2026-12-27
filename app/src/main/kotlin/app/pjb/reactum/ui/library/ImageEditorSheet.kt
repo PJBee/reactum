@@ -7,6 +7,8 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +54,9 @@ import app.pjb.reactum.R
 import app.pjb.reactum.data.UnifiedTag
 import app.pjb.reactum.keyboardui.ExpressiveChipShapes
 import app.pjb.reactum.keyboardui.ReactumImageLoader
+import app.pjb.reactum.ui.ime.ImeHelperStrip
+import app.pjb.reactum.ui.ime.isReactumImeDefault
+import app.pjb.reactum.ui.ime.openImePicker
 import coil.compose.AsyncImage
 
 /**
@@ -61,7 +66,7 @@ import coil.compose.AsyncImage
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@Suppress("LongMethod") // Compose surface: cohesive by design; splitting fragments the morph-in-place state
+@Suppress("LongMethod", "CyclomaticComplexMethod") // Compose surface: cohesive morph-in-place sheet by design
 fun ImageEditorSheet(
     mode: ImageEditorMode,
     previewUri: Uri,
@@ -76,6 +81,10 @@ fun ImageEditorSheet(
     var editing by remember(mode) { mutableStateOf(mode == ImageEditorMode.CREATE) }
     var name by remember(mode) { mutableStateOf(initialName) }
     var newTag by remember(mode) { mutableStateOf("") }
+    // Settled spec: the + field validates inline (trim/non-empty/case-insensitive dup against
+    // the manual chips AND the reserved smart names) before appending; persistence still routes
+    // through the repository's ONE entry point via onConfirm → setTags → createTag.
+    var newTagError by remember(mode) { mutableStateOf<String?>(null) }
     val selected = remember(mode) { mutableStateOf(initialTags.toMutableSet()) }
     // Decision 6: smart-tag names are reserved (criteria-driven membership) — hidden from the
     // picker. The + field still creates manual tags. Locally mutable list: the + button
@@ -84,6 +93,10 @@ fun ImageEditorSheet(
         mutableStateOf(existingTags.filter { it.kind == UnifiedTag.Kind.Manual }.map { it.name })
     }
     var confirmDelete by remember { mutableStateOf(false) }
+    val newTagInteractionSource = remember { MutableInteractionSource() }
+    // Settled spec decision 7: BOTH editor-sheet text fields (name + new tag) track focus —
+    // the IME helper strip shows above whichever is focused under the Reactum-default paradox.
+    val nameInteractionSource = remember { MutableInteractionSource() }
 
     if (confirmDelete && onDelete != null) {
         AlertDialog(
@@ -150,6 +163,21 @@ fun ImageEditorSheet(
                     },
                 ) { isEditing ->
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        val context = LocalContext.current
+                        val nameFocused by nameInteractionSource.collectIsFocusedAsState()
+                        if (isEditing &&
+                            nameFocused &&
+                            (LibraryScreenHooks.imeDefaultOverride ?: context.isReactumImeDefault()) == true
+                        ) {
+                            // Settled spec decision 8: strip above the FOCUSED field (the name
+                            // field), not page-top.
+                            ImeHelperStrip(
+                                onPick = {
+                                    val sink = LibraryScreenHooks.imePickerSink
+                                    if (sink != null) sink() else context.openImePicker()
+                                },
+                            )
+                        }
                         // Name slot: fixed 64dp (measured OutlinedTextField height) in BOTH modes so the
                         // morph keeps the rhythm — info shows the name text in the same slot.
                         Box(
@@ -169,6 +197,7 @@ fun ImageEditorSheet(
                                             .semantics { testTag = "edit-name" },
                                     label = { Text(stringResource(R.string.edit_name_label)) },
                                     singleLine = true,
+                                    interactionSource = nameInteractionSource,
                                 )
                             } else {
                                 // Anchored read-only name: label above the value, same 64dp slot.
@@ -225,9 +254,36 @@ fun ImageEditorSheet(
                             }
                         }
                         if (isEditing) {
+                            // Settled spec decision 8: IME-helper strip above the focused field
+                            // (the + new-tag field); `context` comes from the column scope above.
+                            val newTagFocused by newTagInteractionSource.collectIsFocusedAsState()
+                            if (newTagFocused &&
+                                (LibraryScreenHooks.imeDefaultOverride ?: context.isReactumImeDefault()) == true
+                            ) {
+                                ImeHelperStrip(
+                                    onPick = {
+                                        val sink = LibraryScreenHooks.imePickerSink
+                                        if (sink != null) sink() else context.openImePicker()
+                                    },
+                                )
+                            }
                             OutlinedTextField(
                                 value = newTag,
-                                onValueChange = { newTag = it },
+                                onValueChange = {
+                                    newTag = it
+                                    newTagError = null
+                                },
+                                interactionSource = newTagInteractionSource,
+                                isError = newTagError != null,
+                                supportingText =
+                                    newTagError?.let { error ->
+                                        {
+                                            Text(
+                                                error,
+                                                modifier = Modifier.semantics { testTag = "edit-new-tag-error" },
+                                            )
+                                        }
+                                    },
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
@@ -236,13 +292,31 @@ fun ImageEditorSheet(
                                 singleLine = true,
                                 trailingIcon = {
                                     IconButton(
-                                        enabled = newTag.isNotBlank(),
                                         onClick = {
                                             val added = newTag.trim()
-                                            if (added.isNotEmpty()) {
-                                                tags = tags + added
-                                                selected.value = selected.value.toMutableSet().apply { add(added) }
-                                                newTag = ""
+                                            val reserved =
+                                                existingTags.any {
+                                                    it.kind == UnifiedTag.Kind.Smart &&
+                                                        it.name.equals(added, ignoreCase = true)
+                                                }
+                                            val duplicate =
+                                                added.isNotEmpty() &&
+                                                    (tags.any { it.equals(added, ignoreCase = true) } || reserved)
+                                            when {
+                                                added.isEmpty() ->
+                                                    newTagError =
+                                                        context.resources.getString(R.string.tag_error_blank)
+                                                reserved ->
+                                                    newTagError =
+                                                        context.resources.getString(R.string.tag_error_reserved)
+                                                duplicate ->
+                                                    newTagError =
+                                                        context.resources.getString(R.string.tag_error_duplicate, added)
+                                                else -> {
+                                                    tags = tags + added
+                                                    selected.value = selected.value.toMutableSet().apply { add(added) }
+                                                    newTag = ""
+                                                }
                                             }
                                         },
                                         modifier = Modifier.semantics { testTag = "add-tag" },

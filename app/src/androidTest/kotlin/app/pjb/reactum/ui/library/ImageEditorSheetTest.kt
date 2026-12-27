@@ -107,6 +107,31 @@ class ImageEditorSheetTest {
         assertEquals(listOf("alpha", "beta"), pollTags(id, listOf("alpha", "beta")))
     }
 
+    /** Settled spec decision 7: BOTH editor-sheet fields (name + new tag) drive the
+     * IME-helper strip when Reactum is the forced default IME. */
+    @Test
+    fun imeHelperStripTracksBothEditorFields() {
+        UiTestFixtures.seedImage(db, "a.png")
+        LibraryScreenHooks.imeDefaultOverride = true
+        try {
+            openInfoSheet()
+            morphToEdit()
+            rule.onNode(hasTestTag("edit-name")).performClick()
+            rule.waitUntil(timeoutMillis = 5_000) {
+                rule.onAllNodes(hasTestTag("ime-helper-strip")).fetchSemanticsNodes().isNotEmpty()
+            }
+            rule.onNode(hasTestTag("edit-new-tag")).performClick()
+            // Focus moved to the + field: strip follows it (still exactly one instance).
+            rule.waitForIdle()
+            assertEquals(
+                1,
+                rule.onAllNodes(hasTestTag("ime-helper-strip")).fetchSemanticsNodes().size,
+            )
+        } finally {
+            LibraryScreenHooks.imeDefaultOverride = null
+        }
+    }
+
     @Test
     fun deleteFromInfoSheetRemovesTheImage() {
         val id = UiTestFixtures.seedImageWithFile(db, "a.png", 1)

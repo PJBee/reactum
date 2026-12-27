@@ -34,8 +34,9 @@ class GridCache(
         cached = metas
         // Smart-tag names join the chips (design decision 8): the "GIF" chip appears with
         // zero criteria logic here — the provider already attached the name to matching rows.
-        // Order routes through [TagOrdering] (smart first, then manual, each alphabetical)
-        // so the IME chip row matches the library's unified listing exactly.
+        // Order routes through [TagOrdering] (smart first alphabetical, then manual in the
+        // GIVEN order — the provider sorts by tags.sortOrder) so the IME chip row matches
+        // the library's unified listing exactly.
         cachedTags =
             TagOrdering.unified(
                 smart = metas.flatMap { it.smartTags },

@@ -3,21 +3,24 @@ package app.pjb.reactum.core
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 
-/** Chip-order rule (2026-12-27 fix): smart tags first alphabetical, then manual alphabetical. */
+/**
+ * Chip-order rule (2026-12-27 fix + settled tag-manager spec): smart tags first
+ * alphabetical, then manual in the GIVEN order (persisted `tags.sortOrder` — the DAO
+ * pre-sorts; this function must not re-sort).
+ */
 class TagOrderingTest :
     StringSpec({
-        "smart tags come first alphabetically then manual" {
+        "smart tags come first alphabetically then manual in given order" {
             TagOrdering.unified(
                 smart = listOf("ZED", "GIF"),
                 manual = listOf("zeta", "alpha"),
-            ) shouldBe listOf("GIF", "ZED", "alpha", "zeta")
+            ) shouldBe listOf("GIF", "ZED", "zeta", "alpha")
         }
 
-        "case-sensitive alphabetical within each group" {
-            // Uppercase-before-lowercase (SQLite BINARY collation and Kotlin natural order
-            // agree), and smart names precede manual names regardless of case.
+        "manual order is preserved verbatim, case and all" {
+            // No alphabetical re-sort: the caller hands over the persisted order.
             TagOrdering.unified(smart = listOf("GIF"), manual = listOf("apple", "Beta")) shouldBe
-                listOf("GIF", "Beta", "apple")
+                listOf("GIF", "apple", "Beta")
         }
 
         "duplicates collapse and manual shadowed by a smart name is dropped" {

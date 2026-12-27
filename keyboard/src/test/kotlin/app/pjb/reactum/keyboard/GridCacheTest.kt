@@ -59,10 +59,11 @@ class GridCacheTest {
             assertEquals(listOf("GIF"), cache.tags())
         }
 
-    /** 2026-12-27 fix: chip order matches the library's unified listing — smart first, then
-     * manual, each alphabetical (the old flat `.sorted()` merged the groups by case). */
+    /** Settled tag-manager spec (2026-12-27): chip order matches the library's unified
+     * listing — smart first (alphabetical), then manual in the GIVEN order (the provider
+     * hands rows over in `tags.sortOrder`, so GridCache must not re-sort). */
     @Test
-    fun chipsOrderPutsSmartTagsBeforeManualRegardlessOfCase() =
+    fun chipsOrderPutsSmartFirstThenManualInProviderOrder() =
         runTest {
             val cache =
                 GridCache(
@@ -76,7 +77,7 @@ class GridCacheTest {
                     scope = backgroundScope,
                 )
             cache.show()
-            assertEquals(listOf("GIF", "ZED", "Beta", "alpha", "zeta"), cache.tags())
+            assertEquals(listOf("GIF", "ZED", "zeta", "alpha", "Beta"), cache.tags())
         }
 
     @Test

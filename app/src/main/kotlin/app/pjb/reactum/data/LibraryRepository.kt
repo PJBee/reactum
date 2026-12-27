@@ -19,6 +19,27 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+
+/** Outcome of the ONE tag-creation entry point (settled tag-manager spec §"all creation
+ * paths"): trim → non-empty → case-insensitive duplicate → reserved smart name. */
+sealed interface TagCreateResult {
+    /** Created (or, for an existing manual tag, that tag) — the caller owns the junction. */
+    data class Created(
+        val tag: TagEntity,
+    ) : TagCreateResult
+
+    /** Blank or whitespace-only after trim: never persisted, surface inline. */
+    data object Blank : TagCreateResult
+
+    /** Case-insensitive twin already exists; carries the EXISTING name for the message. */
+    data class Duplicate(
+        val existingName: String,
+    ) : TagCreateResult
+
+    /** Smart (criteria-driven) names are reserved; membership is not per-tag editable. */
+    data object Reserved : TagCreateResult
+}
 
 /** Single owner of library data: DB rows + copied files move together. */
 @Suppress("TooManyFunctions") // cohesive data-layer facade: every library operation lives here by design
@@ -74,21 +95,83 @@ class LibraryRepository(
         }
     }
 
-    /** Replaces the image's tag set; missing tags are created on the fly. Smart-tag names are reserved: ignored. */
+    /**
+     * The ONE tag-creation entry point (settled tag-manager spec): every path — tag-manager
+     * FAB, editor sheet, import — routes here so validation cannot diverge. Trim → non-empty
+     * → case-insensitive duplicate (manual AND reserved smart names) → append at max+1.
+     */
+    @Suppress("ReturnCount") // guard-clause validation is the idiomatic shape for a single entry point
+    suspend fun createTag(rawName: String): TagCreateResult {
+        val name = rawName.trim()
+        if (name.isEmpty()) return TagCreateResult.Blank
+        if (smartTagDao.findByNameIgnoreCase(name) != null) return TagCreateResult.Reserved
+        tagDao.findByNameIgnoreCase(name)?.let { return TagCreateResult.Duplicate(it.name) }
+        // Rank computed ONCE: the returned entity reports exactly what was persisted
+        // (re-reading maxSortOrder() after the insert could race a concurrent append).
+        val order = tagDao.maxSortOrder() + 1
+        val id = tagDao.insert(TagEntity(name = name, sortOrder = order))
+        return if (id == INSERT_IGNORED) {
+            // Lost an insert race (unique index): treat as duplicate of what won.
+            TagCreateResult.Duplicate(tagDao.findByNameIgnoreCase(name)?.name ?: name)
+        } else {
+            TagCreateResult.Created(TagEntity(id = id, name = name, sortOrder = order))
+        }
+    }
+
+    /**
+     * Rename with the SAME invariants as [createTag] — trim → non-empty → reserved smart
+     * name → no case-insensitive twin on ANOTHER manual tag (the unique index on
+     * `tags.name` would otherwise throw, and an empty name would persist). `sortOrder` is
+     * kept: renaming never reorders.
+     */
+    @Suppress("ReturnCount") // guard-clause validation mirrors createTag
+    suspend fun renameTag(
+        id: Long,
+        rawName: String,
+    ): TagCreateResult {
+        val name = rawName.trim()
+        if (name.isEmpty()) return TagCreateResult.Blank
+        val existing = tagDao.getById(id) ?: return TagCreateResult.Blank
+        if (name == existing.name) return TagCreateResult.Created(existing) // no-op, still valid
+        if (smartTagDao.findByNameIgnoreCase(name) != null) return TagCreateResult.Reserved
+        tagDao
+            .findByNameIgnoreCase(name)
+            ?.takeIf { it.id != id }
+            ?.let { return TagCreateResult.Duplicate(it.name) }
+        tagDao.rename(id, name)
+        return TagCreateResult.Created(existing.copy(name = name))
+    }
+
+    /** Replaces the image's tag set; missing tags are created via [createTag].
+     * Smart-tag names are reserved: ignored. */
     suspend fun setTags(
         id: Long,
         tags: List<String>,
     ) {
         imageDao.clearJunctions(id)
         tags.distinct().forEach { name ->
-            if (smartTagDao.getByName(name) != null) return@forEach // reserved: criteria-driven, never manual
             val tagId =
-                tagDao.insert(TagEntity(name = name)).takeIf { it != INSERT_IGNORED }
-                    ?: tagDao.getByName(name)?.id
-                    ?: return@forEach
+                when (val result = createTag(name)) {
+                    is TagCreateResult.Created -> result.tag.id
+                    is TagCreateResult.Duplicate -> tagDao.findByNameIgnoreCase(name)?.id
+                    TagCreateResult.Blank,
+                    TagCreateResult.Reserved,
+                    -> null
+                } ?: return@forEach
             imageDao.insertJunction(ImageTagCrossRef(imageId = id, tagId = tagId))
         }
     }
+
+    /** Manual order is the user's: renumber sortOrder 1..n in the given order (drag settle). */
+    suspend fun reorderTags(orderedIds: List<Long>) {
+        transaction {
+            orderedIds.forEachIndexed { index, tagId -> tagDao.setSortOrder(tagId, index + 1) }
+        }
+    }
+
+    /** tagId → image count for the manager rows' "name + count". */
+    fun observeTagUsageCounts(): Flow<Map<Long, Int>> =
+        tagDao.observeUsageCounts().map { rows -> rows.associate { it.tagId to it.count } }
 
     suspend fun delete(ids: List<Long>) {
         ids.mapNotNull { imageDao.getById(it) }.forEach { storage.delete(it.relPath) }
@@ -119,9 +202,10 @@ class LibraryRepository(
     fun observeTags(): Flow<List<TagEntity>> = tagDao.observeAll()
 
     /**
-     * Unified tag listing for the UI: smart tags first (alphabetical), then manual tags
-     * (alphabetical) — order via [TagOrdering], the same rule the IME chip row applies to
-     * provider rows (2026-12-27 fix: the two sides had diverged). By default, smart tags
+     * Unified tag listing for the UI: smart tags first (alphabetical), then manual tags in
+     * the PERSISTED manual order (`tags.sortOrder` — drag in the tag manager; settled
+     * tag-manager spec 2026-12-27) — order via [TagOrdering], the same rule the IME chip
+     * row applies to provider rows (2026-12-27 fix: the two sides had diverged). By default, smart tags
      * with ZERO matching images are omitted — the chip/filter row must not advertise a
      * criteria that currently matches nothing (e.g. GIF on an empty library). Pass
      * [includeEmptySmartTags] = true for the management view, which lists criteria even when
@@ -150,14 +234,6 @@ class LibraryRepository(
                     manual = manual.map { it.name },
                 ).map { byName.getValue(it) }
         }
-
-    /** Renames a manual tag; renaming onto a reserved smart-tag name is ignored. */
-    suspend fun renameTag(
-        id: Long,
-        name: String,
-    ) {
-        if (smartTagDao.getByName(name) == null) tagDao.rename(id, name)
-    }
 
     suspend fun deleteTag(id: Long) = tagDao.delete(id)
 

@@ -84,6 +84,27 @@ class LibraryScreenTest {
         assertEquals(listOf("c.png", "a.png", "b.png"), cellNames())
     }
 
+    /** Settled spec decision 7/8: with Reactum forced as default IME, focusing the search
+     * field shows the helper strip above it; "Pick another" routes through the test sink. */
+    @Test
+    fun imeHelperStripShowsAboveFocusedSearchField() {
+        UiTestFixtures.seedImage(db, "cat.png", 1)
+        var picked = 0
+        LibraryScreenHooks.imeDefaultOverride = true
+        LibraryScreenHooks.imePickerSink = { picked++ }
+        try {
+            rule.onNode(hasTestTag("search-field")).performClick()
+            rule.waitUntil(timeoutMillis = 5_000) {
+                rule.onAllNodes(hasTestTag("ime-helper-strip")).fetchSemanticsNodes().isNotEmpty()
+            }
+            rule.onNode(hasTestTag("ime-helper-pick")).performClick()
+            assertEquals(1, picked)
+        } finally {
+            LibraryScreenHooks.imeDefaultOverride = null
+            LibraryScreenHooks.imePickerSink = null
+        }
+    }
+
     @Test
     fun typingSearchFiltersByName() {
         UiTestFixtures.seedImage(db, "cat.png", 1)

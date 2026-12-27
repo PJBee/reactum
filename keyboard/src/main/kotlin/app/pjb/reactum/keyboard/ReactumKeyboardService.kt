@@ -179,9 +179,9 @@ class ReactumKeyboardService : InputMethodService() {
             val heightStep = libraryClient.keyboardHeightStep()
             val metas = gridCache.show()
             images = metas
-            // Chip order via [GridCache.tags] (TagOrdering: smart first, then manual, each
-            // alphabetical) — 2026-12-27 fix: the service used to re-derive the list with a
-            // flat `.sorted()`, diverging from the library chip row's order.
+            // Chip order via [GridCache.tags] (TagOrdering: smart first alphabetical, then
+            // manual in the persisted sortOrder) — 2026-12-27 fix: the service used to
+            // re-derive the list with a flat `.sorted()`, diverging from the library chip row.
             tags = gridCache.tags()
             gridColumns = columns
             darkTheme = dark

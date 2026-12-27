@@ -146,7 +146,8 @@ class ProviderContractTest {
      * chip row must list tags in the SAME order for the same library. Library side =
      * [LibraryRepository.observeAllTagsUnified]; IME side = provider rows through
      * [GridCache] (the exact pipeline [LibraryClient] feeds the keyboard). Both route through
-     * `TagOrdering`: smart first alphabetical, then manual alphabetical.
+     * `TagOrdering`: smart first alphabetical, then manual in the persisted `sortOrder`
+     * (settled tag-manager spec: insertion/drag order — NOT alphabetical).
      */
     @Test
     fun libraryOrderMatchesImeChipOrderForSeededLibrary() =
@@ -160,6 +161,7 @@ class ProviderContractTest {
                     .first()
                     .map { it.name },
             )
+            // Insertion order drives sortOrder: "zeta" first ⇒ chip order zeta, alpha.
             seed("anim.gif", 1, tags = listOf("zeta", "alpha"), isAnimated = true)
             val repository =
                 LibraryRepository(context, ImageStorage(context), db.imageDao(), db.tagDao(), db.smartTagDao(), db)
@@ -168,7 +170,7 @@ class ProviderContractTest {
             val cache = GridCache(LibraryClient(context), this)
             cache.show()
             val imeOrder = cache.tags()
-            assertEquals(listOf("GIF", "alpha", "zeta"), libraryOrder)
+            assertEquals(listOf("GIF", "zeta", "alpha"), libraryOrder)
             assertEquals(libraryOrder, imeOrder)
             db.tagDao().deleteByName(listOf("zeta", "alpha"))
         }

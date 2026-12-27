@@ -30,6 +30,10 @@ data class ImageEntity(
 data class TagEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String, // flat tags; no hierarchy/colors
+    // Settled tag-manager spec (planning/tag-design-2026-12-27.md): manual order is the
+    // user's — drag in the tag manager renumbers this, and chip rows (library + IME) follow.
+    // Legacy rows backfill to alphabetical rank (MIGRATION_2_3); new tags append at max+1.
+    val sortOrder: Int = 0,
 )
 
 @Entity(

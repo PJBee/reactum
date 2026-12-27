@@ -21,14 +21,17 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -73,6 +76,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -96,8 +100,11 @@ import app.pjb.reactum.data.source.LocalLibrarySource
 import app.pjb.reactum.keyboardui.ReactumImageLoader
 import app.pjb.reactum.ui.components.SkeletonGrid
 import app.pjb.reactum.ui.components.TagChipRow
+import app.pjb.reactum.ui.ime.ImeHelperStrip
+import app.pjb.reactum.ui.ime.isReactumImeDefault
 import app.pjb.reactum.ui.ime.isReactumImeEnabled
 import app.pjb.reactum.ui.ime.keyboardSettingsIntent
+import app.pjb.reactum.ui.ime.openImePicker
 import app.pjb.reactum.ui.preview.PreviewSheet
 import app.pjb.reactum.ui.theme.darkOrNull
 import coil.compose.AsyncImage
@@ -158,6 +165,16 @@ object LibraryScreenHooks {
 
     @Volatile
     var imeStatusPollTicks: Int = 0
+
+    /** Settled spec decision 8: forces the "Reactum is the default IME" state so the
+     * helper-strip tests are deterministic (mirrors [imeEnabledOverride]). */
+    var imeDefaultOverride by mutableStateOf<Boolean?>(null)
+
+    /** Settled tag-manager spec decision 8: captures the IME-helper strip's "Pick another"
+     * (the real path calls InputMethodManager.showInputMethodPicker() — a method call, not
+     * an Intent — hence a sink instead of reusing [intentSink]). */
+    @Volatile
+    var imePickerSink: (() -> Unit)? = null
 }
 
 /**
@@ -174,6 +191,8 @@ fun LibraryScreen(
     val context = LocalContext.current
     val activity = checkNotNull(LocalActivity.current)
     val imeEnabled = liveImeEnabled(context)
+    // Search-field focus drives the IME-helper strip (settled spec decision 8).
+    var searchFocused by remember { mutableStateOf(false) }
     val koin = activity.getKoin()
     val viewModel: LibraryViewModel =
         viewModel(
@@ -300,26 +319,66 @@ fun LibraryScreen(
                         },
                     )
                 }
+                // Settled tag-manager spec decision 8: Reactum-as-default-IME helper above
+                // the focused search field (typing is impossible while Reactum eats keys).
+                if (searchFocused && (LibraryScreenHooks.imeDefaultOverride ?: context.isReactumImeDefault()) == true) {
+                    ImeHelperStrip(
+                        onPick = {
+                            val sink = LibraryScreenHooks.imePickerSink
+                            if (sink != null) sink() else context.openImePicker()
+                        },
+                    )
+                }
                 SearchField(
                     query = state.query,
                     onQueryChange = viewModel::onSearch,
+                    onFocusedChange = { searchFocused = it },
                 )
-                Row(modifier = Modifier.fillMaxWidth()) {
+                // Settled spec decision 6: the pencil lives in a FIXED 48dp seat OUTSIDE the
+                // scrolling chip row (never clipped); a surfaceContainer gradient fade lets
+                // chips slide under it instead of hitting a hard edge.
+                // IntrinsicSize.Min: the fade/seat fillMaxHeight children must size to the
+                // CHIP row's height — against the Column's remaining-space constraint they
+                // would stretch the row over the grid and push cells off-screen.
+                Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                     Box(Modifier.weight(1f)) {
                         TagChipRow(
                             tags = state.tags,
                             activeTag = state.activeTag,
                             onTagSelected = viewModel::onTagSelected,
                         )
-                    }
-                    IconButton(
-                        onClick = onOpenTags,
-                        modifier = Modifier.semantics { testTag = "manage-tags" },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Edit,
-                            contentDescription = stringResource(R.string.manage_tags),
+                        Box(
+                            modifier =
+                                Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .fillMaxHeight()
+                                    // Fade width = the seat's 48dp so the gradient ends
+                                    // exactly where the opaque seat begins (no seam).
+                                    .width(TAG_FADE_WIDTH_DP.dp)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(Color.Transparent, MaterialTheme.colorScheme.surfaceContainer),
+                                        ),
+                                    ),
                         )
+                    }
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(TAG_SEAT_WIDTH_DP.dp)
+                                .fillMaxHeight()
+                                .background(MaterialTheme.colorScheme.surfaceContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        IconButton(
+                            onClick = onOpenTags,
+                            modifier = Modifier.semantics { testTag = "manage-tags" },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Edit,
+                                contentDescription = stringResource(R.string.manage_tags),
+                            )
+                        }
                     }
                 }
                 if (state.multiSelect) {
@@ -538,6 +597,7 @@ private fun toggleSeedDemo(
 private fun SearchField(
     query: String,
     onQueryChange: (String) -> Unit,
+    onFocusedChange: (Boolean) -> Unit = {},
 ) {
     var text by rememberSaveable { mutableStateOf(query) }
     LaunchedEffect(text) {
@@ -547,6 +607,8 @@ private fun SearchField(
     val searchHint = stringResource(R.string.search_hint)
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
+    // Settled spec decision 8: focus drives the IME-helper strip above the field.
+    LaunchedEffect(focused) { onFocusedChange(focused) }
     TextField(
         value = text,
         onValueChange = { text = it },
@@ -755,6 +817,12 @@ private fun EmptyState() {
 }
 
 internal const val SEARCH_DEBOUNCE_MS = 300L
+
+// Settled tag-manager spec decision 6: the manage-tags pencil sits in a fixed seat OUTSIDE
+// the scrolling chip row. 48dp = M3 minimum interactive component size (guide §8); the
+// gradient fade matches the seat width so it ends exactly where the opaque seat begins.
+internal const val TAG_SEAT_WIDTH_DP = 48
+internal const val TAG_FADE_WIDTH_DP = 48
 
 /** Cadence of the live IME-status poll behind the enable-keyboard banner. */
 internal const val IME_STATUS_POLL_INTERVAL_MS = 500L

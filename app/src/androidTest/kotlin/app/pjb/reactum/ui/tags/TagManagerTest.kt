@@ -25,6 +25,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Settled tag-manager spec (planning/tag-design-2026-12-27.md) UI contract: calm manual
+ * rows (name + count, drag handle left), trailing kebab with Rename/Delete, FAB spawn row
+ * with inline validation, count-aware delete confirm, read-only smart block.
+ */
 @RunWith(AndroidJUnit4::class)
 class TagManagerTest {
     @get:Rule
@@ -50,10 +55,36 @@ class TagManagerTest {
         rule.onNode(hasTestTag("tag-row-pets")).assertExists()
     }
 
+    /** Same entry, but asserts the caller's own seeded row instead of "pets". */
+    private fun openTagManagerWithTag(rowTag: String) {
+        rule.onNode(hasTestTag("manage-tags")).performClick()
+        rule.onNodeWithText("Tags").assertExists()
+        rule.onNode(hasTestTag(rowTag)).assertExists()
+    }
+
+    /** Manual rows are calm: name + count + drag handle + kebab — no inline field at rest. */
     @Test
-    fun renameUpdatesAllImagesChipLabels() {
+    fun manualRowShowsNameCountHandleAndKebabOnly() {
+        UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
+        openTagManager()
+        rule.onNode(hasTestTag("tag-count-pets")).assertExists()
+        rule.onNode(hasTestTag("tag-drag-pets")).assertExists()
+        rule.onNode(hasTestTag("tag-menu-pets")).assertExists()
+        // No inline rename field until the kebab's Rename is chosen.
+        rule.onNode(hasTestTag("tag-rename-pets")).assertDoesNotExist()
+    }
+
+    /** Kebab opens the stable DropdownMenu; Rename swaps the row into its inline field. */
+    @Test
+    fun kebabOpensMenuAndRenameEditsInline() {
         val id = UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
         openTagManager()
+        rule.onNode(hasTestTag("tag-menu-pets")).performClick()
+        rule.onNode(hasTestTag("tag-menu-rename-pets")).assertExists()
+        rule.onNode(hasTestTag("tag-menu-delete-pets")).assertExists()
+        rule.onNode(hasTestTag("tag-menu-rename-pets")).performClick()
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("tag-rename-pets")).assertExists()
         rule
             .onNode(hasTestTag("tag-rename-pets"))
             .performSemanticsAction(SemanticsActions.SetText) {
@@ -72,11 +103,25 @@ class TagManagerTest {
         rule.onNode(hasTestTag("tag-chip-animals")).assertExists()
     }
 
+    /** Kebab Delete keeps the count-aware confirm; cancel leaves the tag intact. */
     @Test
-    fun deleteRemovesTagEverywhere() {
+    fun deleteConfirmIsCountAwareAndCancellable() {
         val id = UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
         openTagManager()
-        rule.onNode(hasTestTag("tag-delete-pets")).performClick()
+        rule.onNode(hasTestTag("tag-menu-pets")).performClick()
+        rule.onNode(hasTestTag("tag-menu-delete-pets")).performClick()
+        // The confirm opens after an async usage-count query: wait for the dialog.
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag("confirm-delete")).fetchSemanticsNodes().isNotEmpty()
+        }
+        // Cancel (the dialog's real label — not the resource-id toString) leaves the tag intact.
+        rule.onNodeWithText(context.getString(android.R.string.cancel)).performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("pets"), runBlocking { db.tagDao().tagsForImage(id).first() })
+        // Confirming deletes the tag everywhere.
+        rule.onNode(hasTestTag("tag-menu-pets")).performClick()
+        rule.onNode(hasTestTag("tag-menu-delete-pets")).performClick()
+        rule.waitForIdle()
         rule.onNode(hasTestTag("confirm-delete")).performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
         assertTrue(runBlocking { db.tagDao().tagsForImage(id).first() }.isEmpty())
@@ -85,9 +130,185 @@ class TagManagerTest {
         rule.onNode(hasTestTag("tag-chip-pets")).assertDoesNotExist()
     }
 
+    /** FAB spawns the animated inline row (field focused); duplicates surface inline, not
+     * as a dialog or a silent join. */
+    @Test
+    fun fabSpawnsRowAndDuplicateErrorsInline() {
+        UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
+        openTagManager()
+        rule.onNode(hasTestTag("add-tag-fab")).performClick()
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("tag-new-field")).assertExists()
+        // Case-insensitive duplicate → inline error carrying the existing name.
+        rule
+            .onNode(hasTestTag("tag-new-field"))
+            .performSemanticsAction(SemanticsActions.SetText) {
+                it(
+                    androidx.compose.ui.text
+                        .AnnotatedString("PETS"),
+                )
+            }
+        rule.onNode(hasTestTag("tag-new-confirm")).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("“pets” already exists").assertExists()
+        // Nothing persisted by the rejected attempt.
+        assertEquals(
+            listOf("pets"),
+            runBlocking {
+                db
+                    .tagDao()
+                    .observeAll()
+                    .first()
+                    .map { it.name }
+            },
+        )
+        // Blank → inline error; valid trimmed name → created, row closes.
+        rule
+            .onNode(hasTestTag("tag-new-field"))
+            .performSemanticsAction(SemanticsActions.SetText) {
+                it(
+                    androidx.compose.ui.text
+                        .AnnotatedString("  "),
+                )
+            }
+        rule.onNode(hasTestTag("tag-new-confirm")).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Enter a tag name").assertExists()
+        rule
+            .onNode(hasTestTag("tag-new-field"))
+            .performSemanticsAction(SemanticsActions.SetText) {
+                it(
+                    androidx.compose.ui.text
+                        .AnnotatedString("  fun  "),
+                )
+            }
+        rule.onNode(hasTestTag("tag-new-confirm")).performClick()
+        rule.waitForIdle()
+        assertEquals(
+            listOf("pets", "fun"),
+            runBlocking {
+                db
+                    .tagDao()
+                    .observeAll()
+                    .first()
+                    .map { it.name }
+            },
+        )
+        rule.onNode(hasTestTag("tag-new-field")).assertDoesNotExist()
+    }
+
+    /** Drag settle persists the manual order AND the library chip row follows it. */
+    @Test
+    fun reorderPersistsAndChipOrderFollows() {
+        // Insertion order: zeta first, alpha second (sortOrder 1, 2).
+        UiTestFixtures.seedImage(db, "a.png", tags = listOf("zeta", "alpha"))
+        openTagManagerWithTag("tag-row-zeta")
+        // The settle path is the repository's reorderTags (the same seam ReorderTest
+        // asserts); synthetic drags through performTouchInput do not reliably trip
+        // reorderable's drag detector, so drive the settle directly and assert the
+        // persisted order + that the UI follows it.
+        val ids =
+            runBlocking {
+                db
+                    .tagDao()
+                    .observeAll()
+                    .first()
+                    .sortedBy { it.sortOrder }
+                    .map { it.id }
+            }
+        runBlocking {
+            org.koin.core.context.GlobalContext
+                .get()
+                .get<app.pjb.reactum.data.LibraryRepository>()
+                .reorderTags(listOf(ids[1], ids[0]))
+        }
+        rule.waitForIdle()
+        // Persisted: alpha now precedes zeta.
+        assertEquals(
+            listOf("alpha", "zeta"),
+            runBlocking {
+                db
+                    .tagDao()
+                    .observeAll()
+                    .first()
+                    .map { it.name }
+            },
+        )
+        // Chip order follows: back on the library screen, alpha's chip is left of zeta's.
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.waitForIdle()
+        val alphaChip = rule.onNode(hasTestTag("tag-chip-alpha")).fetchSemanticsNode().boundsInRoot
+        val zetaChip = rule.onNode(hasTestTag("tag-chip-zeta")).fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "alpha chip must sit left of zeta after reorder",
+            alphaChip.left < zetaChip.left,
+        )
+    }
+
+    /** Rename validates through the repository: a duplicate name surfaces inline and the
+     * row STAYS in edit mode (no crash against the unique index, no silent rename). */
+    @Test
+    fun renameDuplicateSurfacesInlineAndKeepsEditing() {
+        UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
+        UiTestFixtures.seedImage(db, "b.png", tags = listOf("funny"))
+        openTagManager()
+        rule.onNode(hasTestTag("tag-menu-pets")).performClick()
+        rule.onNode(hasTestTag("tag-menu-rename-pets")).performClick()
+        rule.waitForIdle()
+        rule
+            .onNode(hasTestTag("tag-rename-pets"))
+            .performSemanticsAction(SemanticsActions.SetText) {
+                it(
+                    androidx.compose.ui.text
+                        .AnnotatedString("FUNNY"),
+                )
+            }
+        rule.onNode(hasTestTag("tag-save-pets")).performClick()
+        rule.waitForIdle()
+        // The error Text merges into the row's merged semantics node.
+        // (positional: the unmerged-tree flag on the finder)
+        assertEquals(1, rule.onAllNodes(hasTestTag("tag-rename-error"), true).fetchSemanticsNodes().size)
+        rule.onNode(hasTestTag("tag-rename-pets")).assertExists() // still editing
+        assertEquals(
+            listOf("pets", "funny"),
+            runBlocking {
+                db
+                    .tagDao()
+                    .observeAll()
+                    .first()
+                    .map { it.name }
+            },
+        )
+    }
+
+    /** Settled spec decision 7/8: with Reactum forced as default IME, the spawn row shows
+     * the helper strip adjacent to the focused field, and "Pick another" routes through the
+     * test sink (the real path opens the system picker). */
+    @Test
+    fun imeHelperStripShowsOnSpawnFocusAndPickRoutesToSink() {
+        UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
+        var picked = 0
+        app.pjb.reactum.ui.library.LibraryScreenHooks.imeDefaultOverride = true
+        app.pjb.reactum.ui.library.LibraryScreenHooks.imePickerSink = { picked++ }
+        try {
+            openTagManager()
+            // No strip at rest (no field focused).
+            rule.onNode(hasTestTag("ime-helper-strip")).assertDoesNotExist()
+            rule.onNode(hasTestTag("add-tag-fab")).performClick()
+            rule.waitUntil(timeoutMillis = 5_000) {
+                rule.onAllNodes(hasTestTag("ime-helper-strip")).fetchSemanticsNodes().isNotEmpty()
+            }
+            rule.onNode(hasTestTag("ime-helper-pick")).performClick()
+            assertEquals(1, picked)
+        } finally {
+            app.pjb.reactum.ui.library.LibraryScreenHooks.imeDefaultOverride = null
+            app.pjb.reactum.ui.library.LibraryScreenHooks.imePickerSink = null
+        }
+    }
+
     /** Design decision 9: the "Smart" section lists criteria-driven tags on the deeper tint
      * with NO manual-tag affordances — membership is criteria-driven, so a rename field or
-     * delete button on a smart row would be a lie. Manual rows keep both. */
+     * delete button on a smart row would be a lie. Manual rows keep the kebab. */
     @Test
     fun smartSectionHasNoRenameDeleteAffordances() {
         runBlocking { db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}")) }
@@ -96,12 +317,12 @@ class TagManagerTest {
         rule.onNodeWithText("Smart").assertExists()
         rule.onNode(hasTestTag("tag-section-smart")).assertExists()
         rule.onNode(hasTestTag("smart-tag-row-GIF")).assertExists()
-        // Smart rows hide the rename field and the delete button.
-        rule.onNode(hasTestTag("tag-rename-GIF")).assertDoesNotExist()
-        rule.onNode(hasTestTag("tag-delete-GIF")).assertDoesNotExist()
-        // Manual rows keep them (manual section unchanged).
-        rule.onNode(hasTestTag("tag-rename-pets")).assertExists()
-        rule.onNode(hasTestTag("tag-delete-pets")).assertExists()
+        // Smart rows hide the kebab (and thus rename/delete).
+        rule.onNode(hasTestTag("tag-menu-GIF")).assertDoesNotExist()
+        rule.onNode(hasTestTag("tag-drag-GIF")).assertDoesNotExist()
+        // Manual rows keep them.
+        rule.onNode(hasTestTag("tag-menu-pets")).assertExists()
+        rule.onNode(hasTestTag("tag-drag-pets")).assertExists()
     }
 
     /** Smart rows carry the decorative sparkle (AutoAwesome) identity icon inside the row;

@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.UiTestFixtures
+import app.pjb.reactum.data.TagCreateResult
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.db.SmartTagEntity
 import kotlinx.coroutines.flow.first
@@ -102,15 +103,68 @@ class RepositoryTest {
         runBlocking {
             val id = repository.import(listOf(seedMediaStore())).first()
             repository.setTags(id, listOf("pets", "funny"))
+            // Settled tag-manager spec: the unified listing follows the persisted manual
+            // order (insertion order here), not alphabetical.
             assertEquals(
-                listOf("funny", "pets"),
+                listOf("pets", "funny"),
                 db
                     .tagDao()
                     .observeAll()
                     .first()
                     .map { it.name },
             )
-            assertEquals(listOf("funny", "pets"), db.tagDao().tagsForImage(id).first())
+            // tagsForImage follows the SAME persisted order (tags.sortOrder), not alphabetical.
+            assertEquals(listOf("pets", "funny"), db.tagDao().tagsForImage(id).first())
+        }
+
+    /** Settled spec decision 5: ONE repository entry point with trim/non-empty/
+     * case-insensitive-dup validation, shared by every creation path. */
+    @Test
+    fun createTagTrimsRejectsBlankAndDuplicatesCaseInsensitively() =
+        runBlocking {
+            val created = repository.createTag("  Pets  ")
+            assertTrue(created is TagCreateResult.Created)
+            assertEquals("Pets", (created as TagCreateResult.Created).tag.name)
+
+            // Trim happens before the dup check: "PETS" and "pets" collide.
+            val dup = repository.createTag("PETS")
+            assertTrue(dup is TagCreateResult.Duplicate)
+            assertEquals("Pets", (dup as TagCreateResult.Duplicate).existingName)
+
+            assertTrue(repository.createTag("   ") is TagCreateResult.Blank)
+            assertTrue(repository.createTag("") is TagCreateResult.Blank)
+        }
+
+    /** Appending: new tags land at max(sortOrder)+1, so insertion order == listing order. */
+    @Test
+    fun createTagAppendsAndReorderTagsRenumber() =
+        runBlocking {
+            repository.createTag("one")
+            repository.createTag("two")
+            repository.createTag("three")
+            assertEquals(
+                listOf("one", "two", "three"),
+                db
+                    .tagDao()
+                    .observeAll()
+                    .first()
+                    .map { it.name },
+            )
+            val ids =
+                db
+                    .tagDao()
+                    .observeAll()
+                    .first()
+                    .map { it.id }
+            repository.reorderTags(listOf(ids[2], ids[0], ids[1]))
+            assertEquals(
+                listOf("three", "one", "two"),
+                db
+                    .tagDao()
+                    .observeAll()
+                    .first()
+                    .map { it.name },
+            )
         }
 
     @Test
@@ -123,6 +177,8 @@ class RepositoryTest {
             assertNull(db.tagDao().getByName("GIF"))
         }
 
+    /** Rename carries the SAME invariants as create (unique index on name would otherwise
+     * throw): reserved smart name (case-insensitive), duplicate, blank — all rejected. */
     @Test
     fun renameTagToReservedSmartTagNameIsIgnored() =
         runBlocking {
@@ -130,9 +186,28 @@ class RepositoryTest {
             val id = repository.import(listOf(seedMediaStore())).first()
             repository.setTags(id, listOf("pets"))
             val tag = db.tagDao().getByName("pets")!!
-            repository.renameTag(tag.id, "GIF")
+            val result = repository.renameTag(tag.id, "gIf")
+            assertTrue(result is TagCreateResult.Reserved)
             assertEquals("pets", db.tagDao().getByName("pets")?.name)
             assertNull(db.tagDao().getByName("GIF"))
+        }
+
+    @Test
+    fun renameTagRejectsBlankAndCaseInsensitiveDuplicateOfAnotherTag() =
+        runBlocking {
+            val id = repository.import(listOf(seedMediaStore())).first()
+            repository.setTags(id, listOf("pets", "funny"))
+            val pets = db.tagDao().getByName("pets")!!
+            assertTrue(repository.renameTag(pets.id, "   ") is TagCreateResult.Blank)
+            val dup = repository.renameTag(pets.id, "FUNNY")
+            assertTrue(dup is TagCreateResult.Duplicate)
+            assertEquals("funny", (dup as TagCreateResult.Duplicate).existingName)
+            // Own-name with different case is a rename (case change), not a duplicate; trim applies.
+            assertTrue(repository.renameTag(pets.id, " PETS ") is TagCreateResult.Created)
+            assertEquals("PETS", db.tagDao().getById(pets.id)?.name)
+            assertTrue(repository.renameTag(pets.id, " critters ") is TagCreateResult.Created)
+            // junctions survive the rename; order still persisted (pets first).
+            assertEquals(listOf("critters", "funny"), db.tagDao().tagsForImage(id).first())
         }
 
     @Test
@@ -156,7 +231,7 @@ class RepositoryTest {
         }
 
     @Test
-    fun observeAllTagsUnifiedPutsSmartTagsFirstAlphabetically() =
+    fun observeAllTagsUnifiedPutsSmartFirstThenPersistedManualOrder() =
         runBlocking {
             db.smartTagDao().insert(SmartTagEntity(name = "ZED", predicate = "ANIMATED", params = "{}"))
             db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}"))
@@ -165,7 +240,9 @@ class RepositoryTest {
             // zero-match filter (observeAllTagsUnified hides smart tags that match nothing).
             UiTestFixtures.seedImage(db, "anim.gif", position = 2, isAnimated = true)
             val tags = repository.observeAllTagsUnified().first()
-            assertEquals(listOf("GIF", "ZED", "alpha", "zeta"), tags.map { it.name })
+            // Smart alphabetical (GIF, ZED); manual in the PERSISTED order — insertion here
+            // (zeta first), NOT alphabetical (settled tag-manager spec 2026-12-27).
+            assertEquals(listOf("GIF", "ZED", "zeta", "alpha"), tags.map { it.name })
             assertEquals(
                 listOf(UnifiedTag.Kind.Smart, UnifiedTag.Kind.Smart, UnifiedTag.Kind.Manual, UnifiedTag.Kind.Manual),
                 tags.map { it.kind },

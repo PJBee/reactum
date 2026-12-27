@@ -170,8 +170,11 @@ object UiTestFixtures {
                     ),
                 )
             tags.forEach { tag ->
+                // Rank by insertion order (same rule as LibraryRepository.createTag): a
+                // default-0 sortOrder would tie and the name tie-break would alphabetize.
+                val order = db.tagDao().maxSortOrder() + 1
                 val tagId =
-                    db.tagDao().insert(TagEntity(name = tag)).takeIf { it != -1L }
+                    db.tagDao().insert(TagEntity(name = tag, sortOrder = order)).takeIf { it != -1L }
                         ?: db.tagDao().getByName(tag)!!.id
                 db.imageDao().insertJunction(ImageTagCrossRef(id, tagId))
             }

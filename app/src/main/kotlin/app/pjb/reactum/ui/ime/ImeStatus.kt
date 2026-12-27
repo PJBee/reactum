@@ -66,3 +66,13 @@ internal fun Context.currentImePackage(): String? =
 /** System input-method settings — where the user enables the Reactum IME. */
 internal fun keyboardSettingsIntent(): Intent =
     Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+/**
+ * The system input-method PICKER (verified against the platform docs: this is the API that
+ * opens the chooser dialog; ACTION_INPUT_METHOD_SETTINGS only opens the settings screen).
+ * The IME helper strip's "Pick another" button calls this so the user can switch away
+ * without leaving the app.
+ */
+internal fun Context.openImePicker() {
+    getSystemService(InputMethodManager::class.java)?.showInputMethodPicker()
+}

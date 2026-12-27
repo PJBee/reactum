@@ -15,6 +15,11 @@ interface SmartTagDao {
     @Query("SELECT * FROM smart_tags WHERE name = :name LIMIT 1")
     suspend fun getByName(name: String): SmartTagEntity?
 
+    /** Case-insensitive lookup: manual creation/rename rejects reserved smart names
+     * regardless of case (settled tag-manager spec). */
+    @Query("SELECT * FROM smart_tags WHERE name = :name COLLATE NOCASE LIMIT 1")
+    suspend fun findByNameIgnoreCase(name: String): SmartTagEntity?
+
     @Query("SELECT * FROM smart_tags ORDER BY name ASC")
     fun observeAll(): Flow<List<SmartTagEntity>>
 

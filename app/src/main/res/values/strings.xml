@@ -12,6 +12,15 @@
     <string name="about_title">About</string>
     <string name="import_confirm">Import</string>
     <string name="manage_tags">Manage tags</string>
+    <string name="tag_menu">Tag options</string>
+    <string name="tag_action_rename">Rename</string>
+    <string name="tag_add">New tag</string>
+    <string name="tag_name_hint">Tag name</string>
+    <string name="tag_error_blank">Enter a tag name</string>
+    <string name="tag_error_duplicate">“%1$s” already exists</string>
+    <string name="tag_error_reserved">That name belongs to a smart tag</string>
+    <string name="ime_helper_text">Reactum is your keyboard — pick another to type</string>
+    <string name="ime_helper_action">Pick another</string>
     <string name="edit_name_label">Name</string>
     <string name="edit_new_tag_label">New tag</string>
     <string name="add_tag">Add tag</string>

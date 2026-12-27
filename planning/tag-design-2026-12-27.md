@@ -2,7 +2,8 @@
 
 Date: 2026-12-27
 Status: SETTLED (user-confirmed via grilling rounds 1–2, 2026-12-27)
-Implementation: PENDING — a worker will follow this spec; nothing here is built yet.
+Implementation: IMPLEMENTED (2026-12-27) — see the workstream commit; stable-M3 motion (spring on
+the kebab anchor + AnimatedVisibility spawn), no morphing-menu API exists in material3 1.5.0.
 
 ## Settled decisions
 

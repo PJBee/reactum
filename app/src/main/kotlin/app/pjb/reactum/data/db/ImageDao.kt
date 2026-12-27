@@ -25,7 +25,8 @@ abstract class ImageDao {
 
     @Query(
         "SELECT images.*, (SELECT group_concat(t.name, char(31)) FROM image_tags jt " +
-            "JOIN tags t ON t.id = jt.tagId WHERE jt.imageId = images.id) AS tagsCsv " +
+            "JOIN tags t ON t.id = jt.tagId WHERE jt.imageId = images.id " +
+            "ORDER BY t.sortOrder ASC, t.name ASC) AS tagsCsv " +
             "FROM images ORDER BY images.position ASC LIMIT :limit OFFSET :offset",
     )
     abstract suspend fun page(
@@ -41,7 +42,8 @@ abstract class ImageDao {
     @Query(
         "SELECT images.*, " +
             "(SELECT group_concat(t.name, char(31)) FROM image_tags jt " +
-            "JOIN tags t ON t.id = jt.tagId WHERE jt.imageId = images.id) AS tagsCsv, " +
+            "JOIN tags t ON t.id = jt.tagId WHERE jt.imageId = images.id " +
+            "ORDER BY t.sortOrder ASC, t.name ASC) AS tagsCsv, " +
             "(SELECT group_concat(st.name, char(31)) FROM smart_tags st " +
             "WHERE CASE st.predicate WHEN 'ANIMATED' THEN images.isAnimated = 1 ELSE 0 END) AS smartTagsCsv " +
             "FROM images ORDER BY images.position ASC LIMIT :limit OFFSET :offset",
@@ -55,7 +57,8 @@ abstract class ImageDao {
     @Query(
         "SELECT images.*, " +
             "(SELECT group_concat(t.name, char(31)) FROM image_tags jt " +
-            "JOIN tags t ON t.id = jt.tagId WHERE jt.imageId = images.id) AS tagsCsv, " +
+            "JOIN tags t ON t.id = jt.tagId WHERE jt.imageId = images.id " +
+            "ORDER BY t.sortOrder ASC, t.name ASC) AS tagsCsv, " +
             "(SELECT group_concat(st.name, char(31)) FROM smart_tags st " +
             "WHERE CASE st.predicate WHEN 'ANIMATED' THEN images.isAnimated = 1 ELSE 0 END) AS smartTagsCsv " +
             "FROM images WHERE images.id = :id",
@@ -93,21 +96,24 @@ abstract class ImageDao {
 
     @Query(
         "SELECT images.*, (SELECT group_concat(t.name, char(31)) FROM image_tags jt " +
-            "JOIN tags t ON t.id = jt.tagId WHERE jt.imageId = images.id) AS tagsCsv " +
+            "JOIN tags t ON t.id = jt.tagId WHERE jt.imageId = images.id " +
+            "ORDER BY t.sortOrder ASC, t.name ASC) AS tagsCsv " +
             "FROM images ORDER BY images.position ASC",
     )
     abstract fun observeAll(): Flow<List<ImageEntityWithTags>>
 
     @Query(
         "SELECT images.*, (SELECT group_concat(t.name, char(31)) FROM image_tags jt " +
-            "JOIN tags t ON t.id = jt.tagId WHERE jt.imageId = images.id) AS tagsCsv " +
+            "JOIN tags t ON t.id = jt.tagId WHERE jt.imageId = images.id " +
+            "ORDER BY t.sortOrder ASC, t.name ASC) AS tagsCsv " +
             "FROM images WHERE images.name LIKE '%' || :q || '%' ORDER BY images.position ASC",
     )
     abstract fun search(q: String): Flow<List<ImageEntityWithTags>>
 
     @Query(
         "SELECT images.*, (SELECT group_concat(t2.name, char(31)) FROM image_tags jt " +
-            "JOIN tags t2 ON t2.id = jt.tagId WHERE jt.imageId = images.id) AS tagsCsv " +
+            "JOIN tags t2 ON t2.id = jt.tagId WHERE jt.imageId = images.id " +
+            "ORDER BY t2.sortOrder ASC, t2.name ASC) AS tagsCsv " +
             "FROM images JOIN image_tags jt ON jt.imageId = images.id " +
             "JOIN tags t ON t.id = jt.tagId WHERE t.name = :tag ORDER BY images.position ASC",
     )
@@ -115,7 +121,8 @@ abstract class ImageDao {
 
     @Query(
         "SELECT images.*, (SELECT group_concat(t2.name, char(31)) FROM image_tags jt " +
-            "JOIN tags t2 ON t2.id = jt.tagId WHERE jt.imageId = images.id) AS tagsCsv " +
+            "JOIN tags t2 ON t2.id = jt.tagId WHERE jt.imageId = images.id " +
+            "ORDER BY t2.sortOrder ASC, t2.name ASC) AS tagsCsv " +
             "FROM images WHERE images.isAnimated = 1 ORDER BY images.position ASC",
     )
     abstract fun byAnimated(): Flow<List<ImageEntityWithTags>>
