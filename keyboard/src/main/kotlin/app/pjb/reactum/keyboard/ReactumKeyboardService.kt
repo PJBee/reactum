@@ -43,7 +43,14 @@ class ReactumKeyboardService : InputMethodService() {
     private lateinit var insertion: InsertionController
 
     private var editorInfo: EditorInfo? = null
-    private var fieldState: FieldState = FieldState.ClipboardFallback
+
+    // Compose state, not a plain var: onStartInputView's other updates are
+    // structurally equal on a field-to-field switch (same image list, same tags,
+    // loading already false), so nothing else invalidates the panel — a plain var
+    // froze the surface at the first focus's classification (2026-12-27 device
+    // pass: grid stayed up on a web password field after the omnibox focused it).
+    var fieldState by mutableStateOf<FieldState>(FieldState.ClipboardFallback)
+        private set
 
     // Panel state lives on the service so every onStartInputView re-triggers a load
     // (post-eviction re-shows must refresh, review finding 1).
