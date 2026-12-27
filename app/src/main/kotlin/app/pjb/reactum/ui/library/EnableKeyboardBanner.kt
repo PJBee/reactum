@@ -11,10 +11,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.R
 
@@ -23,7 +25,10 @@ import app.pjb.reactum.R
  * (primaryContainer, variant C §2) edge-to-edge on the library canvas, shown while the
  * Reactum IME is not enabled and gone once it is (guide §7 persistent state). Enabling an
  * IME is a privileged system action, so the CTA opens input-method settings instead of
- * faking a toggle.
+ * faking a toggle. Copy + CTA are centered (2026-12-27 user decision): the one-line copy
+ * centers cleanly, and the first-run prompt is the library's hero moment — same centered
+ * text+CTA language as the keyboard panel's empty state; left alignment is the M3 Banner
+ * component's default, not this custom band's.
  */
 @Composable
 internal fun EnableKeyboardBanner(
@@ -46,10 +51,12 @@ internal fun EnableKeyboardBanner(
             // former outer horizontal margin.
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = stringResource(R.string.onboarding_supporting),
                 style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
             )
             Button(
                 onClick = onEnableClick,
