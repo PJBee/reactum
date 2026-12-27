@@ -397,6 +397,7 @@ private fun KeyboardTagChips(
             selected = activeTag == null,
             onClick = { onTagSelected(null) },
             label = { Text(stringResource(R.string.all_label)) },
+            shapes = ExpressiveChipShapes,
             border = chipBorder(selected = activeTag == null),
             colors = chipColors(smart = false),
         )
@@ -421,6 +422,7 @@ private fun KeyboardTagChips(
                     } else {
                         null
                     },
+                shapes = ExpressiveChipShapes,
                 border = chipBorder(selected = tag == activeTag),
                 colors = chipColors(smart = smart),
                 modifier =

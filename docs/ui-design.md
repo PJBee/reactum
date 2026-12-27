@@ -11,8 +11,8 @@
 | Mutually exclusive, 2–3 short options, all visible at once (settings trailing slot) | Connected `ToggleButton` group | `ToggleButton(checked, onCheckedChange, shapes)` in `Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween))`; shapes from `ButtonGroupDefaults.connectedLeadingButtonShapes()` / `connectedMiddleButtonShapes()` / `connectedTrailingButtonShapes()` (return `ToggleButtonShapes`); opt in `ExperimentalMaterial3Api`; tag each button `role = Role.RadioButton` |
 | Mutually exclusive, >3 options or long labels | Radio list | `RadioButton(selected, onClick = null)` in a clickable `Row` with `semantics(mergeDescendants = true) { role = Role.RadioButton }` |
 | Single-choice nested inside a settings row | Radio dialog | `AlertDialog(onDismissRequest, confirmButton = {}, title, text)` — select-to-apply-and-close, no confirm button |
-| Filter / tag toggles | Chips | `FilterChip(selected, onClick, label)` in a horizontally scrollable `Row` |
-| Choice inside an edit form | Chips in a sheet | `ModalBottomSheet(onDismissRequest)` containing `FilterChip`s |
+| Filter / tag toggles | Chips | `FilterChip(selected, onClick, label, shapes)` in a horizontally scrollable `Row`; `shapes` = `ExpressiveChipShapes` (`:keyboard-ui`) — 12dp rest, pill selected, 8dp pressed |
+| Choice inside an edit form | Chips in a sheet | `ModalBottomSheet(onDismissRequest)` containing `FilterChip`s (same `ExpressiveChipShapes`) |
 
 - Segmented buttons are deprecated in Expressive → connected `ToggleButton` groups. Nav rails are for app-level navigation, never in-page selection.
 - Keep sizes/shapes uniform within a group; vary only for hero moments.
@@ -52,6 +52,7 @@
 - Test every screen under light/dark and the user's standard/medium/high contrast; check pairings after the runtime palette resolves.
 - Never signal meaning with color alone.
 - **Variant C mapping** (`planning/color-contrast-spec.md` §2, approved 2026-12-25): page canvas `surfaceContainer`; top bars the same role (seamless); cards `surfaceBright`; emphasis elements carry accent fills — selected chips `primary`/`onPrimary` (ordinary) and `tertiary`/`onTertiary` (smart), import FAB `primary`/`onPrimary`, enable-keyboard banner `primaryContainer`, section labels `primary`; unselected chips keep 1.5.0 defaults with an explicit `outline` border (the default `outlineVariant` fails 3:1). Same mapping in dark.
+- **Chip shape morph** (2026-12-27, option b — M3 Expressive selection morph, `tmp/m3-chip-shape-research.md`): every tag chip (keyboard panel, library filter bar, editor sheet) uses `ExpressiveChipShapes` (`keyboard-ui/.../ExpressiveChipShapes.kt`) via the material3 1.5.0 `FilterChip(shapes = …)` overload — unselected 12dp rounded rectangle (`RoundedCornerShape(12.dp)`, Expressive raised the 8dp baseline), selected fully-rounded pill (`CircleShape` = CornerFull), pressed 8dp (`RoundedCornerShape(8.dp)`). The overload is not `@ExperimentalMaterial3ExpressiveApi`-gated in the resolved 1.5.0 artifact, so no opt-in. Emphasis fills/borders above are unchanged.
 - **Emphasis rule:** emphasis = accent color + emphasized type together (`titleLargeEmphasized` / `headlineMediumEmphasized`, weight 500) on screen titles and accent-filled controls; hierarchy still comes from tonal surface steps, never from hex or shadows.
 
 ## 6. Typography
@@ -85,6 +86,6 @@ Feedback hierarchy (skill): inline state < component state < transient message <
 | Share-mode radio dialog (select-to-apply-and-close) | same |
 | Brand palette (default) + dynamic-color opt-in branch + `MotionScheme.expressive()` theme | `app/src/main/kotlin/app/pjb/reactum/ui/theme/Theme.kt` + `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/BrandPalette.kt` |
 | Import `ExtendedFloatingActionButton`, search field, bulk-delete confirm | `app/src/main/kotlin/app/pjb/reactum/ui/library/LibraryScreen.kt` |
-| Tag `FilterChip` row | `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/KeyboardPanel.kt` (panel chips) + `app/src/main/kotlin/app/pjb/reactum/ui/components/TagChipRow.kt` (library filter bar) |
+| Tag `FilterChip` row | `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/KeyboardPanel.kt` (panel chips) + `app/src/main/kotlin/app/pjb/reactum/ui/components/TagChipRow.kt` (library filter bar); shape morph shared via `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/ExpressiveChipShapes.kt` |
 | Edit `ModalBottomSheet` + destructive `AlertDialog` confirm | `app/src/main/kotlin/app/pjb/reactum/ui/library/EditSheet.kt` |
 | Disabled-state CTA + status footnote | `app/src/main/kotlin/app/pjb/reactum/ui/onboarding/OnboardingScreen.kt` |

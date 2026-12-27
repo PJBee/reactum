@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.R
 import app.pjb.reactum.data.UnifiedTag
+import app.pjb.reactum.keyboardui.ExpressiveChipShapes
 import app.pjb.reactum.keyboardui.ReactumImageLoader
 import coil.compose.AsyncImage
 
@@ -202,6 +203,7 @@ fun ImageEditorSheet(
                                     },
                                     enabled = isEditing,
                                     label = { Text(tag) },
+                                    shapes = ExpressiveChipShapes,
                                     // Variant C (planning/color-contrast-spec.md §4.4/§4.10):
                                     // selected = accent fill; unselected border = `outline`
                                     // (default `outlineVariant` fails the 3:1 floor). Read-mode

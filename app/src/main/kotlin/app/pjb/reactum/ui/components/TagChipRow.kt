@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.R
 import app.pjb.reactum.data.UnifiedTag
+import app.pjb.reactum.keyboardui.ExpressiveChipShapes
 
 /**
  * Horizontally scrollable tag chips: one FilterChip per tag + an "All" chip that clears the
@@ -53,6 +54,7 @@ fun TagChipRow(
             selected = activeTag == null,
             onClick = { onTagSelected(null) },
             label = { Text(stringResource(R.string.all_label)) },
+            shapes = ExpressiveChipShapes,
             border = chipBorder(selected = activeTag == null),
             colors = chipColors(smart = false),
         )
@@ -77,6 +79,7 @@ fun TagChipRow(
                     } else {
                         null
                     },
+                shapes = ExpressiveChipShapes,
                 border = chipBorder(selected = tag.name == activeTag),
                 colors = chipColors(smart = smart),
                 modifier =
