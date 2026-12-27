@@ -47,7 +47,7 @@
 
 ## 5. Color
 
-- **Brand palette is the default** (2026-12-26, `planning/color-palette-proposals.md` P1 · 蘇芳香 Terracotta): static `BrandPalette.light`/`.dark` in `:keyboard-ui`; the only file allowed to carry palette hex. Dynamic (Material You) is a user opt-in ("Wallpaper colors" setting → `dynamicLightColorScheme(context)` / `dynamicDarkColorScheme(context)`, native at minSdk 31) honored by the app theme, the preview, and the IME alike.
+- **Brand palette is the default** (2026-12-26, `planning/color-palette-proposals.md` P1 · 蘇芳香 Terracotta): static `BrandPalette.light`/`.dark` in `:keyboard-ui`; the only file allowed to carry palette hex. Dynamic (Material You) is a user opt-in ("Material You" setting → `dynamicLightColorScheme(context)` / `dynamicDarkColorScheme(context)`, native at minSdk 31) honored by the app theme, the preview, and the IME alike.
 - Semantic roles only (`primary`, `surface`, `surfaceContainer`, `surfaceContainerLow`, `onSurface`, `onSurfaceVariant`, `error`, …); `on-*` roles guarantee contrast against their container. No static hex in UI code outside `BrandPalette.kt`.
 - Test every screen under light/dark and the user's standard/medium/high contrast; check pairings after the runtime palette resolves.
 - Never signal meaning with color alone.

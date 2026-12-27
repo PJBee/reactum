@@ -2,7 +2,7 @@
 
 Status: **IMPLEMENTED 2026-12-26 — P1 · 蘇芳香 Terracotta is the shipped brand default** (static
 `BrandPalette` in `:keyboard-ui`, hexes in `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/BrandPalette.kt`);
-Material You dynamic color remains a user opt-in ("Wallpaper colors" setting, default OFF). P2–P5
+Material You dynamic color remains a user opt-in ("Material You" setting, default OFF). P2–P5
 below stay proposals; swapping to one later = replacing the hexes in that one file (§6).
 Author: 2026-12-26. Builds directly on the shipped variant-C treatment
 (`planning/color-contrast-spec.md` §2/§5, `docs/ui-design.md` §5): the surface *structure*
@@ -320,7 +320,7 @@ constraint (5.23–5.63) exactly as in the dynamic-color spec §11 — if a futu
 
 > **LANDED 2026-12-26 (P1):** implemented as sketched below, with two deviations — the palette
 > file lives in `:keyboard-ui` (`BrandPalette.kt`, so `:keyboard`/the IME share the tokens without
-> depending on `:app`), and the setting is a boolean Material You opt-in ("Wallpaper colors",
+> depending on `:app`), and the setting is a boolean Material You opt-in ("Material You",
 > default OFF = brand) rather than a P1–P5 picker; the picker stays deferred (`IDEAS.md`).
 > Swapping P1 → P2–P5 later: replace the hexes in
 > `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/BrandPalette.kt` with that palette's
