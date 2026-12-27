@@ -35,7 +35,7 @@
 
 ## 2a. Keyboard size (derived geometry)
 
-- **Setting** (2026-12-27, settled after 3 grill rounds): "Keyboard" section in Settings → "Keyboard size" stepped slider, Short..Tall, step s ∈ {0,1,2,3}, default **2**; testTag `keyboard-height-step`. Persisted as DataStore key `keyboard_height_step`, surfaced to the IME through the provider settings query column `keyboard_height_step` (same seam as `gridColumns`).
+- **Setting** (2026-12-27, settled after 3 grill rounds): "Keyboard" section in Settings → "Size" row (stepped slider), Short..Tall, step s ∈ {0,1,2,3}, default **2**; testTag `keyboard-height-step`. Persisted as DataStore key `keyboard_height_step`, surfaced to the IME through the provider settings query column `keyboard_height_step` (same seam as `gridColumns`).
 - **Formula** (single source of truth: `keyboard-ui/.../KeyboardGeometry.kt` — `keyboardTilesAcross`/`keyboardTileSize`/`keyboardContentHeight`/`keyboardSurfaceHeight`): n(s) = 5.4 − s tiles visible across, peek included; tileW(s, screenW) = (screenW − 16dp gutter − 4dp × ⌈n−1⌉ gaps) / n; content height = tileW / ASPECT + 56dp chips + 16dp padding = tileW + 72dp (`KEYBOARD_TILE_ASPECT = 1f`, square today).
 - **Clamps**: 48dp tap-target floor on tileW; total height capped at 45% of the CURRENT window height (runtime `LocalConfiguration`, never a baked constant — tracks split-screen/rotation). Neither fires on emulator portrait at any step.
 - **Peek rationale**: n ≥ 2.4 at s=3 always shows ≥ 40% of the third tile — the peek stays an affordance, never a sliver. Replaces the fixed 152dp tile / 224dp surface of 6862bd5.

@@ -198,12 +198,11 @@ private fun CommittedSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
+            val insertedCount = committed.size
             Text(
                 text =
-                    stringResource(
-                        R.string.keyboard_test_inserted_count,
-                        committed.size,
-                    ),
+                    LocalContext.current.resources
+                        .getQuantityString(R.plurals.keyboard_test_inserted_count, insertedCount, insertedCount),
                 style = MaterialTheme.typography.bodyMedium,
             )
             OutlinedButton(
@@ -408,7 +407,7 @@ private class ImageEditText(
                                             description.label
                                                 ?.toString()
                                                 ?.ifBlank { null }
-                                                ?: DEFAULT_IMAGE_LABEL,
+                                                ?: context.getString(R.string.keyboard_test_default_image_label),
                                         // ClipDescription exposes mimes by index, not as an array.
                                         mimeType =
                                             if (description.mimeTypeCount > 0) {
@@ -449,5 +448,4 @@ private const val COMMITTED_THUMBNAIL_DP = 72
 
 private const val FIELD_MIN_HEIGHT_DP = 160
 private const val FIELD_PADDING_DP = 16
-private const val DEFAULT_IMAGE_LABEL = "Inserted image"
 private const val UNKNOWN_MIME = "unknown"

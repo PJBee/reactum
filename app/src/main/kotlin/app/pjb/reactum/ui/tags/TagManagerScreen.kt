@@ -537,7 +537,7 @@ private fun ManualTagRow(
             TextButton(
                 modifier = Modifier.semantics { testTag = "tag-save-${tag.name}" },
                 onClick = { onRename(text.trim()) },
-            ) { Text(stringResource(R.string.tag_save)) }
+            ) { Text(stringResource(R.string.action_save)) }
             TextButton(onClick = onRenameCancel) { Text(stringResource(android.R.string.cancel)) }
         } else {
             Icon(

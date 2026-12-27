@@ -3,14 +3,13 @@
     <string name="app_name">Reactum</string>
     <string name="action_settings">Settings</string>
     <string name="action_back">Back</string>
-    <string name="import_fab">Import</string>
+    <string name="import_action">Import</string>
     <string name="search_hint">Search</string>
     <string name="enable_keyboard">Enable Reactum</string>
     <string name="keyboard_status_enabled">Enabled</string>
     <string name="keyboard_status_disabled">Not enabled</string>
     <string name="developer_title">Developer</string>
     <string name="about_title">About</string>
-    <string name="import_confirm">Import</string>
     <string name="manage_tags">Manage tags</string>
     <string name="tag_menu">Tag options</string>
     <string name="tag_action_rename">Rename</string>
@@ -24,12 +23,9 @@
     <string name="edit_name_label">Name</string>
     <string name="edit_new_tag_label">New tag</string>
     <string name="add_tag">Add tag</string>
-    <string name="edit_confirm">Save</string>
+    <string name="action_save">Save</string>
     <string name="edit_action">Edit</string>
-    <string name="edit_delete">Delete</string>
     <string name="tag_manager_title">Tags</string>
-    <string name="tag_save">Save</string>
-    <string name="tag_delete">Delete tag</string>
     <string name="selection_exit">Exit selection</string>
     <string name="selection_delete">Delete selected</string>
     <string name="theme_title">Theme</string>
@@ -50,7 +46,7 @@
     <string name="settings_section_keyboard">Keyboard</string>
     <string name="settings_section_library">Library</string>
     <string name="keyboard_size_title">Size</string>
-    <string name="keyboard_size_supporting">Tile size of the keyboard strip</string>
+    <string name="keyboard_size_supporting">Keyboard height and image size</string>
     <string name="keyboard_size_short">Short</string>
     <string name="keyboard_size_tall">Tall</string>
     <string name="about_github" translatable="false">PJBee/Reactum</string>
@@ -61,11 +57,8 @@
     <string name="seed_demo_supporting">Show sample images and tags in the library</string>
     <string name="seed_demo_result">Seeded %1$d images</string>
     <string name="seed_demo_removed">Removed %1$d demo images</string>
-    <string name="seed_demo_quick">Seed demo images</string>
     <string name="developer_options">Developer options</string>
-    <string name="debug_menu_test_keyboard">Test Reactum</string>
     <string name="keyboard_test_title">Test keyboard</string>
-    <string name="keyboard_test_entry">Test keyboard</string>
     <string name="keyboard_test_entry_supporting">Open the image-insertion test field</string>
     <string name="keyboard_test_supporting">Images tapped in the real keyboard land in the field below via Commit Content. This screen inserts nothing itself.</string>
     <string name="keyboard_test_enabled_label">Reactum</string>
@@ -81,7 +74,11 @@
     <string name="keyboard_test_open_settings">Open input method settings</string>
     <string name="keyboard_test_field_hint">Tap here, then tap an image with Reactum</string>
     <string name="keyboard_test_empty">No images inserted yet.</string>
-    <string name="keyboard_test_inserted_count">%1$d image(s) inserted</string>
+    <plurals name="keyboard_test_inserted_count">
+        <item quantity="one">%1$d image inserted</item>
+        <item quantity="other">%1$d images inserted</item>
+    </plurals>
+    <string name="keyboard_test_default_image_label">Inserted image</string>
     <string name="keyboard_test_last_inserted">Last: %1$s (%2$s)</string>
     <string name="keyboard_test_clear">Clear</string>
     <plurals name="delete_confirm_bulk">
@@ -90,14 +87,14 @@
     </plurals>
     <string name="delete_confirm_one">Delete this image?</string>
     <plurals name="delete_confirm_tag">
-        <item quantity="one">Remove "%1$s"? It is used by %2$d image.</item>
-        <item quantity="other">Remove "%1$s"? It is used by %2$d images.</item>
+        <item quantity="one">Delete \u201C%1$s\u201D? It is used by %2$d image.</item>
+        <item quantity="other">Delete \u201C%1$s\u201D? It is used by %2$d images.</item>
     </plurals>
     <string name="import_result">Imported %1$d · skipped %2$d</string>
     <string name="clear_search">Clear search</string>
     <string name="action_delete">Delete</string>
     <string name="all_label">All</string>
-    <string name="onboarding_supporting">Drop a reaction into any app with Reactum.</string>
+    <string name="onboarding_supporting">Drop a reaction into any app with Reactum</string>
     <string name="empty_library_hero">Your library is empty</string>
     <string name="cell_selected">Selected</string>
     <string name="gif_badge">GIF</string>

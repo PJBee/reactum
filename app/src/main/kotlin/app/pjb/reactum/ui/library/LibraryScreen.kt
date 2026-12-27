@@ -443,7 +443,7 @@ fun LibraryScreen(
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null)
-                Text(stringResource(R.string.import_fab))
+                Text(stringResource(R.string.import_action))
             }
             // Preview drawer: drag-driven continuous progress between the collapsed bar and
             // the expanded panel (guide §3: MotionScheme.standard, no overshoot).
@@ -546,7 +546,7 @@ private fun DebugMenuAction(
                 modifier = Modifier.semantics { testTag = "debug-menu-seed" },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.debug_menu_test_keyboard)) },
+                text = { Text(stringResource(R.string.keyboard_test_title)) },
                 onClick = {
                     menuOpen = false
                     onOpenKeyboardTest()

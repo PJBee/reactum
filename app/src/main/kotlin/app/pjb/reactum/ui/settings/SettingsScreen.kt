@@ -476,7 +476,7 @@ fun SettingsScreen(
                         onClick = onOpenKeyboardTest,
                     ) {
                         RowText(
-                            headline = stringResource(R.string.keyboard_test_entry),
+                            headline = stringResource(R.string.keyboard_test_title),
                             supporting = stringResource(R.string.keyboard_test_entry_supporting),
                         )
                         RowTrailingValue()

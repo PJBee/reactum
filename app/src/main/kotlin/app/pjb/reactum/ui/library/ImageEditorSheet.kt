@@ -374,9 +374,9 @@ fun ImageEditorSheet(
                             Text(
                                 stringResource(
                                     if (mode == ImageEditorMode.CREATE) {
-                                        R.string.import_confirm
+                                        R.string.import_action
                                     } else {
-                                        R.string.edit_confirm
+                                        R.string.action_save
                                     },
                                 ),
                             )
@@ -400,7 +400,7 @@ fun ImageEditorSheet(
                                         .minimumInteractiveComponentSize()
                                         .semantics { testTag = "info-delete" },
                             ) {
-                                Text(stringResource(R.string.edit_delete))
+                                Text(stringResource(R.string.action_delete))
                             }
                         }
                         Spacer(Modifier.weight(1f))
