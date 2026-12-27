@@ -84,11 +84,15 @@ when the role is used — smart chips take their tertiary fill **only while sele
 teal/salmon at all and makes a duotone palette look flat; preview captures must have one smart
 chip selected. The mockup below renders a selected smart chip for that reason.
 
-### P1 · 蘇芳香 Terracotta — seed `#9d4d4b` (蘇芳香 ≈ #A96360 ±, d=10.9; Wada-adjacent Ochre Red #AB544D)
+### P1 · 蘇芳香 Terracotta — seed `#9d4d4b` (蘇芳香 ≈ #A96360 ±, d=10.9; Wada-adjacent Ochre Red #AB544D), salmon-tinted light surfaces / true-neutral dark
 
 The closest read of the mark: burgundy-rose primary off the petals, salmon-warm page, coral-salmon
-tertiary for smart chips. **Feel:** the app finally looks like its icon — warm, earthy, immediately
-recognizable; the salmon-tinted surfaces do the "terracotta" work without a colored background.
+tertiary for smart chips. Light surfaces keep the warm salmon-gray tint; the **dark ramp was
+neutralized 2026-12-26 on user approval of the same treatment shipped for P5**: OKLCH chroma 0.0,
+pure grays (rendered pixels exactly R=G=B; M3-neutral style), with the terracotta warmth living
+entirely in the accents. **Feel:** the app finally looks like its icon — warm, earthy, immediately
+recognizable by day; at night the pure-gray surfaces let the rose and salmon accents read richer,
+the same clean-dark finish P5 proved on-device.
 
 | Token | Light | Dark |
 |---|---|---|
@@ -104,14 +108,14 @@ recognizable; the salmon-tinted surfaces do the "terracotta" work without a colo
 | `on_tertiary` | #211201 | #23140a |
 | `tertiary_container` | #f9d6bf | #5f371b |
 | `on_tertiary_container` | #542800 | #f4d8c5 |
-| `surface` | #fff8f7 | #261d1b |
-| `surface_container_low` | #fbefec | #2a2220 |
-| `surface_container` (page) | #f1e5e2 | #2f2625 |
-| `surface_container_high` | #e7dbd9 | #372e2c |
-| `surface_container_highest` | #e1d4d2 | #3c3331 |
-| `surface_bright` (cards) | #ffffff | #423836 |
-| `surface_dim` | #dacecc | #150d0c |
-| `surface_variant` | #eadedc | #322927 |
+| `surface` | #fff8f7 | #1f1f1f |
+| `surface_container_low` | #fbefec | #242424 |
+| `surface_container` (page) | #f1e5e2 | #292929 |
+| `surface_container_high` | #e7dbd9 | #303030 |
+| `surface_container_highest` | #e1d4d2 | #353535 |
+| `surface_bright` (cards) | #ffffff | #3a3a3a |
+| `surface_dim` | #dacecc | #0f0f0f |
+| `surface_variant` | #eadedc | #2b2b2b |
 | `on_surface` | #231715 | #ece2e0 |
 | `on_surface_variant` | #655350 | #c1b0ad |
 | `outline` | #7d6d6b | #92827f |
