@@ -39,7 +39,8 @@ not separate.
 
 **Goal.** Variant C ("Surfaces + accents"): move the page up one tonal step to `surfaceContainer`, lift cards to
 `surfaceBright`, keep the top bar seamless with the page, and use accent color (`primary`, `primaryContainer`,
-`tertiary`) plus emphasized type for the elements that carry emphasis (selected chips, import FAB, banner, section
+`tertiary` — see the §4.3 override: smart accents moved back to `primary`) plus emphasized type for the elements
+that carry emphasis (selected chips, import FAB, banner, section
 labels, screen titles). Same role mapping in dark mode. Keep dynamic color and semantic roles only.
 
 **Non-goals.** Accent color picker / custom palettes / theme settings; layout or motion redesign; the known
@@ -63,11 +64,11 @@ issue and test limitation, §11, not fixed here); no new scroll behaviors; no co
 | Library search field | `ui/library/LibraryScreen.kt` | `OutlinedTextField`, 4dp corners, floating label | **filled pill**: `surfaceBright` container, `CircleShape`, no outline/underline; placeholder + leading search icon (§4.6) | entered text `onSurface`; placeholder/icon/clear `onSurfaceVariant`; focus 2dp `primary` border | empty / focused / filled / (disabled unused) |
 | Selected ordinary tag chip | `ui/components/TagChipRow.kt`, `keyboard-ui/.../KeyboardPanel.kt`, `ui/library/ImageEditorSheet.kt` | 1.5.0 default `secondaryContainer` / `onSecondaryContainer` | `primary` / `onPrimary` (selected leading icon `onPrimary` too) | unselected per next row | selected |
 | Unselected tag chip | same three files | 1.5.0 default: transparent container, `OutlineVariant` border, `onSurfaceVariant` label (`primary` leading icon on smart chips) | same defaults **except border → `outline`** (§4.10: default border 1.83:1 vs the new page, under the 3:1 control floor) | label `onSurfaceVariant` | focus keeps default focus outline |
-| Selected smart tag chip | `ui/components/TagChipRow.kt`, `keyboard-ui/.../KeyboardPanel.kt` | `tertiaryContainer` / `onTertiaryContainer`, icon `onSecondaryContainer` (mismatch) | `tertiary` / `onTertiary`, **icon `onTertiary`** | unselected per row above | selected |
+| Selected smart tag chip | `ui/components/TagChipRow.kt`, `keyboard-ui/.../KeyboardPanel.kt` | `tertiaryContainer` / `onTertiaryContainer`, icon `onSecondaryContainer` (mismatch) | `primary` / `onPrimary`, **icon `onPrimary`** (2026-12-27 override: no tertiary tint; sparkle icon is the smart identity) | unselected per row above | selected |
 | Import floating button | `ui/library/LibraryScreen.kt` | default `primaryContainer` / `onPrimaryContainer` | `primary` / `onPrimary` | — | none |
 | Tag manager cards | `ui/tags/TagManagerScreen.kt` | `surfaceContainer` | `surfaceBright` | `onSurface` | none |
 | Tag manager section labels | `ui/tags/TagManagerScreen.kt` | `onSurfaceVariant` | `primary` | — | none |
-| Tag manager smart rows | `ui/tags/TagManagerScreen.kt` | `tertiaryContainer` / `onTertiaryContainer` | **unchanged** | — | none |
+| Tag manager smart rows | `ui/tags/TagManagerScreen.kt` | `tertiaryContainer` / `onTertiaryContainer` | `primaryContainer` / `onPrimaryContainer` (2026-12-27 override) | — | none |
 | Keyboard-test field container | `ui/debug/KeyboardTestScreen.kt` | `surfaceContainer` | `surfaceBright` | `onSurface` | none |
 | Preview drawer panel + handle | `ui/preview/HandleBar.kt`, `ui/preview/PreviewSheet.kt`, `keyboard-ui/.../KeyboardPanel.kt` | `surfaceContainer` | **unchanged** (`surfaceContainer`) — now equal to the page; silhouette carried by the existing continuous `onSurfaceVariant` handle line (§4.1) | chevron/line `onSurfaceVariant` | collapsed / mid-drag / expanded |
 | Real keyboard panel | `keyboard-ui/.../KeyboardPanel.kt` | `surfaceContainer` | **unchanged** | — | — |
@@ -85,7 +86,7 @@ supporting text, layout, copy, navigation, motion. Dynamic color stays (`ui/them
 **Library** (`LibraryScreen.kt`, `EnableKeyboardBanner.kt`, `components/TagChipRow.kt`, `SkeletonGrid.kt`).
 Empty state: hero + import CTA on the `surfaceContainer` page; banner (when IME disabled) is a `primaryContainer`
 band with `onPrimaryContainer` copy and the default primary CTA button. Populated: grid on page color; search pill
-`surfaceBright`; chip row; selected chips primary/tertiary with matching icons. Selected (multi-select): toolbar
+`surfaceBright`; chip row; selected chips `primary` (smart included, 2026-12-27 override) with matching icons. Selected (multi-select): toolbar
 text and badges unchanged; per-cell check badge already `primary`/`onPrimary` (non-color signal kept).
 Drawer-open: panel and handle stay `surfaceContainer`, so they blend with the page by design; the continuous
 `onSurfaceVariant` line and the tab silhouette remain the only edge — accepted (§4.1). Scrolled: no scroll
@@ -100,8 +101,8 @@ from, so no flash) and settles at `surfaceContainerHigh`; in dark the dialog end
 (`#1d1f26` vs `#292c34`) — an intentional tonal settle; text ≥ 11:1 at both ends.
 
 **Tag manager** (`TagManagerScreen.kt`) — not in the mockup; extended to C: page + top bar `surfaceContainer`,
-emphasized title, cards `surfaceBright`, section label `primary`. Smart rows keep
-`tertiaryContainer`/`onTertiaryContainer` (unchanged, per brief). Rename `OutlinedTextField`s stay outlined on
+emphasized title, cards `surfaceBright`, section label `primary`. Smart rows use
+`primaryContainer`/`onPrimaryContainer` (2026-12-27 override; the "Smart" section label is gone). Rename `OutlinedTextField`s stay outlined on
 `surfaceBright` cards (their outline/label contrast is unchanged and adequate).
 
 **Keyboard test** (`KeyboardTestScreen.kt`) — not in the mockup; page + top bar `surfaceContainer`, emphasized
@@ -126,18 +127,19 @@ filled look is reserved for the library search only).
 2. **Import-mode dialog flash.** Both morph ends change together: start `surfaceBright` (equals the new card, so
    the first frame is invisible), end `surfaceContainerHigh` (user's default). Dark checked: start `#292c34`, end
    `#1d1f26`; text ≥ 11:1 at both ends. Scrim and crossfade timing untouched.
-3. **Smart tags.** Selected smart chips become `tertiary` / `onTertiary` (user default) — distinct hue from
-   ordinary chips' `primary` while matching the new emphasis level. Smart rows in the tag manager stay
-   `tertiaryContainer` (unchanged, per brief).
-4. **Keyboard chips.** Same selected colors as the library chips: ordinary `primary`/`onPrimary`, smart
-   `tertiary`/`onTertiary`. **This changes the real keyboard**, not just the in-app preview — both draw
-   `KeyboardPanel`. Accepted: preview and keyboard must agree, and the real keyboard's chip row sits on its own
-   `surfaceContainer` panel where the fills read ≥ 5.5:1 against it.
-5. **Chip icons.** Selected smart chips: leading sparkle icon tinted `onTertiary` (set the selected leading-icon
-   color alongside container/label). Selected ordinary chips: `onPrimary` (no icon today, but the override is set
-   so the state is complete). This also fixes the 1.5.0 mismatch where a selected smart chip's icon was
-   `onSecondaryContainer` on a `tertiaryContainer` fill. Unselected smart icon stays the 1.5.0 default `primary`
-   (5.5:1 vs the new page — passes).
+3. **Smart tags.** ~~Selected smart chips become `tertiary` / `onTertiary`~~ **OVERRIDDEN 2026-12-27 (user):**
+   no tertiary tint anywhere — selected smart chips use `primary` / `onPrimary` like ordinary chips, and the smart
+   identity is the sparkle icon alone. Smart rows in the tag manager move from `tertiaryContainer` to
+   `primaryContainer` / `onPrimaryContainer` (same contrast pair as the banner, §5: 6.06 / 6.07 — still passes).
+   The tag manager's inert "Smart" section label was removed the same day.
+4. **Keyboard chips.** Same selected colors as the library chips: `primary`/`onPrimary` for ALL selected chips,
+   smart included (per the 2026-12-27 override above). **This changes the real keyboard**, not just the in-app
+   preview — both draw `KeyboardPanel`. Accepted: preview and keyboard must agree, and the real keyboard's chip
+   row sits on its own `surfaceContainer` panel where the fills read ≥ 5.5:1 against it.
+5. **Chip icons.** Selected smart chips: leading sparkle icon tinted `onPrimary` alongside the container/label
+   (was `onTertiary` before the override). Selected ordinary chips: `onPrimary`. This also fixes the 1.5.0
+   mismatch where a selected smart chip's icon was `onSecondaryContainer` on a `tertiaryContainer` fill.
+   Unselected smart icon stays the 1.5.0 default `primary` (5.5:1 vs the new page — passes).
 6. **Search label.** Pill + floating label don't mix: use **placeholder** (existing `search_hint` string) plus a
    leading search icon. States: *empty* — placeholder + icon in `onSurfaceVariant` on `surfaceBright`; *focused* —
    same fill plus a 2dp `primary` border around the pill (the only focus signal besides the caret; no outline or
@@ -198,7 +200,7 @@ Needed: text 4.5:1 (3:1 large), non-text/control 3:1. "decor" = accepted decorat
 | search focus border `primary` vs pill / vs page | 6.07 / 5.50 | 8.21 / 10.33 | 3 | pass |
 | selected chip `onPrimary` on `primary` | 6.06 | 6.13 | 4.5 | pass |
 | selected chip `primary` fill vs page | 5.50 | 10.33 | 3 | pass |
-| selected smart chip `onTertiary` on `tertiary` (label+icon) | 6.02 | 6.09 | 4.5 / 3 | pass |
+| selected smart chip `onPrimary` on `primary` (label+icon; 2026-12-27 override — same pair as the selected ordinary chip row above) | 6.06 | 6.13 | 4.5 / 3 | pass |
 | unselected chip label `onSurfaceVariant` on page (transparent container) | 5.46 | 5.74 | 4.5 | pass |
 | unselected chip border: 1.5.0 default `outlineVariant` vs page | 1.83 | 1.92 | 3 | **fail — pre-existing; §4.10 fixes** |
 | unselected chip border after §4.10 (`outline`) vs page | 3.67 | 3.83 | 3 | pass |
@@ -209,15 +211,15 @@ Needed: text 4.5:1 (3:1 large), non-text/control 3:1. "decor" = accepted decorat
 | unselected toggle `onSecondaryContainer` on `secondaryContainer` (unchanged) | 6.12 | 6.08 | 4.5 | pass |
 | toggle fill vs card (decorative) | 1.22 | 1.25 | decor | improved from 1.05 |
 | tag-manager card vs `onSurface` | 12.13 | 11.15 | 4.5 | pass |
-| tag-manager smart row (unchanged; container hex approximated) | 7.88 | 7.88 | 4.5 | pass |
+| tag-manager smart row `onPrimaryContainer` on `primaryContainer` (2026-12-27 override; same pair as the banner row) | 6.06 | 6.07 | 4.5 | pass |
 | keyboard panel / drawer line `onSurfaceVariant` on `surfaceContainer` | 5.46 | 5.74 | 4.5 / 3 | pass |
 | emphasized title `onSurface` on page | 10.98 | 14.03 | 4.5 (large 3) | pass |
 | skeleton cell vs page | 1.05 | 1.06 | decor | unchanged placeholder |
 
 Current-state verification rows: page-vs-card 1.11, page-vs-topbar 1.05, page-vs-banner 1.05, card-vs-toggle 1.05
 (light) — the brief's numbers reproduce. No settled decision misses a required threshold; the single failing row is
-the pre-existing unselected-chip border, fixed by §4.10. `tertiaryContainer` hex is not in the captured palette;
-the two rows using it are approximated and unchanged-by-decision either way.
+the pre-existing unselected-chip border, fixed by §4.10. (Historical: `tertiaryContainer` hex was not in the
+captured palette and two rows approximated it; the 2026-12-27 smart override removed both tertiary rows.)
 
 ## 6. Accessibility
 
@@ -248,8 +250,8 @@ the two rows using it are approximated and unchanged-by-decision either way.
 4. **Search pill** — `LibraryScreen.kt` `SearchField`: filled `surfaceBright` `CircleShape`, placeholder + leading
    icon, focus border, semantics hint; keep test tag/debounce/clear. Verify: `LibraryScreenTest`
    (`typingSearchFiltersByName`, `searchFieldSitsBelowTopAppBar`) still green; manual TalkBack pass on name.
-5. **Chips** — `TagChipRow.kt`, `KeyboardPanel.kt`, `ImageEditorSheet.kt`: selected ordinary `primary`/`onPrimary`
-   (+icon), selected smart `tertiary`/`onTertiary` (+icon `onTertiary`), unselected border → `outline` (§4.10).
+5. **Chips** — `TagChipRow.kt`, `KeyboardPanel.kt`, `ImageEditorSheet.kt`: selected chips `primary`/`onPrimary`
+   (+icon) for ordinary AND smart (2026-12-27 override), unselected border → `outline` (§4.10).
    Verify: chip tests green; library + preview + real keyboard screenshots.
 6. **FAB** — `LibraryScreen.kt`: `primary`/`onPrimary`. Verify: library screenshot light/dark.
 7. **Tag manager + keyboard test extension** — `TagManagerScreen.kt` (cards `surfaceBright`, label `primary`),

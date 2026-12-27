@@ -8,7 +8,7 @@ the kebab anchor + AnimatedVisibility spawn), no morphing-menu API exists in mat
 ## Settled decisions
 
 1. Manual tag rows: calm cards — name + image count; drag handle left; trailing kebab menu (Rename / Delete) with a stable-M3-1.5.0-API spring/morph open animation. No always-visible inline field or trash icon anymore.
-2. Smart tags: pinned block at top of the list, read-only (tertiary tint, sparkle icon), NO handle/menu/rename/delete (existing design decision 9 reaffirmed). No control to move the block.
+2. Smart tags: pinned block at top of the list, read-only (sparkle icon; **user override 2026-12-27:** `primaryContainer` tint instead of tertiary — no orange accent anywhere; the sparkle icon alone carries smart identity), NO handle/menu/rename/delete (existing design decision 9 reaffirmed). No control to move the block. **Override 2026-12-27 (same day):** the inert "Smart" section label was removed (block pinned at top with a little top padding reads intentional); smart and manual row titles align column-to-column (same leading seat: 8dp row padding + 24dp icon padded 8dp + 8dp gap); the kebab DropdownMenu is anchored UNDER its icon (own Box), not the row's top-start.
 3. Manual order persists and DRIVES chip order in library + keyboard chip rows (smart block first, then manual order). Reorder handles exist only in the tag manager.
 4. New tag: FAB spawns an inline editable row with an animated spawn (row materializes with field focused); rules: trim whitespace, reject empty, reject case-insensitive duplicates with inline error. New tags append to end of manual list.
 5. ALL tag-creation paths (tag manager, editor sheet, import flow) must route through ONE repository entry point carrying the validation above.

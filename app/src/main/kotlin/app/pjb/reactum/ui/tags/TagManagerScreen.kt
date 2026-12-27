@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -235,28 +236,19 @@ fun TagManagerScreen(onBack: () -> Unit) {
                 state = listState,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                // Guide §2: section labels sit on the canvas, outside the cards.
+                // User override 2026-12-27: no "Smart" section label — the pinned smart card
+                // reads on its own (top padding keeps it intentional at the list head).
                 if (smartTags.isNotEmpty()) {
-                    item {
-                        Text(
-                            text = stringResource(R.string.tag_section_smart),
-                            style = MaterialTheme.typography.labelLarge,
-                            // Variant C §2: section labels carry the accent color.
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier =
-                                Modifier
-                                    .padding(top = 8.dp, bottom = 4.dp)
-                                    .semantics { testTag = "tag-section-smart" },
-                        )
-                    }
-                    // Decision 9: the deeper tertiary tint marks the criteria-driven section;
+                    // Decision 9: the primaryContainer tint marks the criteria-driven section;
                     // pinned read-only block (no drag, no kebab).
                     item {
                         Surface(
                             // Variant C §2: card lifts to surfaceBright; smart rows inside keep
-                            // their tertiaryContainer tint (unchanged).
+                            // their primaryContainer tint (user override 2026-12-27: no
+                            // tertiary tint).
                             color = MaterialTheme.colorScheme.surfaceBright,
                             shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.padding(top = 8.dp),
                         ) {
                             Column {
                                 smartTags.forEachIndexed { index, tag ->
@@ -432,8 +424,11 @@ fun TagManagerScreen(onBack: () -> Unit) {
 }
 
 /**
- * Smart-tag row: name on the deeper tertiary tint with a decorative sparkle (AutoAwesome)
- * identity icon, no drag/kebab — criteria-driven membership cannot be edited per row.
+ * Smart-tag row: name on the primaryContainer tint (user override 2026-12-27: no tertiary
+ * tint — the sparkle IS the smart identity) with a decorative sparkle (AutoAwesome) icon,
+ * no drag/kebab — criteria-driven membership cannot be edited per row. Leading seat matches
+ * [ManualTagRow] exactly (row padding 8 + 24dp icon padded 8 + 8 gap → title at 56dp) so
+ * smart and manual titles align column-to-column.
  */
 @Composable
 private fun SmartTagRow(tag: UnifiedTag.Smart) {
@@ -441,10 +436,10 @@ private fun SmartTagRow(tag: UnifiedTag.Smart) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.tertiaryContainer)
+                .background(MaterialTheme.colorScheme.primaryContainer)
                 // Guide §2/§8: rows ≥72dp.
                 .heightIn(min = 72.dp)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 8.dp)
                 .semantics { testTag = "smart-tag-row-${tag.name}" },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -452,13 +447,17 @@ private fun SmartTagRow(tag: UnifiedTag.Smart) {
         Icon(
             Icons.Filled.AutoAwesome,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onTertiaryContainer,
-            modifier = Modifier.semantics { testTag = "smart-icon" },
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier =
+                Modifier
+                    .padding(8.dp)
+                    .semantics { testTag = "smart-icon" },
         )
         Text(
             text = tag.name,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onTertiaryContainer,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.semantics { testTag = "tag-title-${tag.name}" },
         )
     }
 }
@@ -553,7 +552,10 @@ private fun ManualTagRow(
             Text(
                 text = tag.name,
                 style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .semantics { testTag = "tag-title-${tag.name}" },
             )
             Text(
                 text = count.toString(),
@@ -561,37 +563,42 @@ private fun ManualTagRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.semantics { testTag = "tag-count-${tag.name}" },
             )
-            IconButton(
-                onClick = { menuOpen = true },
-                modifier =
-                    Modifier
-                        .graphicsLayer {
-                            scaleX = anchorScale
-                            scaleY = anchorScale
-                        }.semantics { testTag = "tag-menu-${tag.name}" },
-            ) {
-                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.tag_menu))
-            }
-            DropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-            ) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.tag_action_rename)) },
-                    onClick = {
-                        menuOpen = false
-                        onRenameStart()
-                    },
-                    modifier = Modifier.semantics { testTag = "tag-menu-rename-${tag.name}" },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_delete)) },
-                    onClick = {
-                        menuOpen = false
-                        onDelete()
-                    },
-                    modifier = Modifier.semantics { testTag = "tag-menu-delete-${tag.name}" },
-                )
+            // Box anchor: the DropdownMenu pops up UNDER the kebab icon instead of the row's
+            // top-start (a direct Row child anchors to the row's left edge, dropping over
+            // the next row's drag handle). The popup itself clamps inside the window.
+            Box {
+                IconButton(
+                    onClick = { menuOpen = true },
+                    modifier =
+                        Modifier
+                            .graphicsLayer {
+                                scaleX = anchorScale
+                                scaleY = anchorScale
+                            }.semantics { testTag = "tag-menu-${tag.name}" },
+                ) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.tag_menu))
+                }
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.tag_action_rename)) },
+                        onClick = {
+                            menuOpen = false
+                            onRenameStart()
+                        },
+                        modifier = Modifier.semantics { testTag = "tag-menu-rename-${tag.name}" },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.action_delete)) },
+                        onClick = {
+                            menuOpen = false
+                            onDelete()
+                        },
+                        modifier = Modifier.semantics { testTag = "tag-menu-delete-${tag.name}" },
+                    )
+                }
             }
         }
     }

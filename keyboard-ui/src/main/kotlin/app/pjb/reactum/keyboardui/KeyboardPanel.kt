@@ -360,11 +360,12 @@ private fun panelColorScheme(
 /**
  * §1: tag filter chips — horizontally scrolling row, All chip clears. Emphasis follows
  * variant C (planning/color-contrast-spec.md §4.4/§4.5): selected chips carry a solid
- * accent fill — ordinary `primary`/`onPrimary`, smart ([smartTags], criteria-driven)
- * `tertiary`/`onTertiary` — while unselected chips keep the 1.5.0 defaults except the
- * border, which uses `outline` (§4.10). Smart tags carry a decorative sparkle (AutoAwesome)
- * identity icon tinted by the chip's content color and a `smart-tag-chip-$name` testTag;
- * manual chips keep the stable `tag-chip-$name` contract.
+ * accent fill — `primary`/`onPrimary` for ALL selected chips, smart ([smartTags],
+ * criteria-driven) included (user override 2026-12-27: no tertiary tint) — while
+ * unselected chips keep the 1.5.0 defaults except the border, which uses `outline` (§4.10).
+ * Smart tags carry a decorative sparkle (AutoAwesome) identity icon tinted by the chip's
+ * content color and a `smart-tag-chip-$name` testTag; manual chips keep the stable
+ * `tag-chip-$name` contract.
  */
 @Composable
 private fun KeyboardTagChips(
@@ -388,7 +389,7 @@ private fun KeyboardTagChips(
             label = { Text(stringResource(R.string.all_label)) },
             shapes = ExpressiveChipShapes,
             border = chipBorder(selected = activeTag == null),
-            colors = chipColors(smart = false),
+            colors = chipColors(),
         )
         tags.forEach { tag ->
             val smart = tag in smartTags
@@ -413,7 +414,7 @@ private fun KeyboardTagChips(
                     },
                 shapes = ExpressiveChipShapes,
                 border = chipBorder(selected = tag == activeTag),
-                colors = chipColors(smart = smart),
+                colors = chipColors(),
                 modifier =
                     Modifier.semantics {
                         testTag = if (smart) "smart-tag-chip-$tag" else "tag-chip-$tag"
@@ -424,26 +425,18 @@ private fun KeyboardTagChips(
 }
 
 /**
- * Variant C chip emphasis (planning/color-contrast-spec.md §4.4/§4.5): selected chips carry
- * a solid accent fill — ordinary `primary`/`onPrimary`, smart `tertiary`/`onTertiary` — with
- * the leading icon tinted to match (fixes the 1.5.0 mismatch where a selected smart chip's
- * icon was `onSecondaryContainer` on a `tertiaryContainer` fill).
+ * Variant C chip emphasis (planning/color-contrast-spec.md §4.4/§4.5, user override
+ * 2026-12-27: no tertiary tint — the smart identity is the sparkle icon alone): selected
+ * chips carry a solid `primary`/`onPrimary` fill with the leading icon tinted to match
+ * (also fixes the 1.5.0 mismatch where a selected chip's icon could be `onSecondaryContainer`).
  */
 @Composable
-private fun chipColors(smart: Boolean): SelectableChipColors =
-    if (smart) {
-        FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.tertiary,
-            selectedLabelColor = MaterialTheme.colorScheme.onTertiary,
-            selectedLeadingIconColor = MaterialTheme.colorScheme.onTertiary,
-        )
-    } else {
-        FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primary,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
-        )
-    }
+private fun chipColors(): SelectableChipColors =
+    FilterChipDefaults.filterChipColors(
+        selectedContainerColor = MaterialTheme.colorScheme.primary,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+    )
 
 /**
  * Unselected border override (§4.10): explicit `outline` instead of the 1.5.0 default

@@ -28,7 +28,6 @@
     <string name="edit_action">Edit</string>
     <string name="edit_delete">Delete</string>
     <string name="tag_manager_title">Tags</string>
-    <string name="tag_section_smart">Smart</string>
     <string name="tag_save">Save</string>
     <string name="tag_delete">Delete tag</string>
     <string name="selection_exit">Exit selection</string>

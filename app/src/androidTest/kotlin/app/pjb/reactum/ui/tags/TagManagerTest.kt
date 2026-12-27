@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.MainActivity
+import app.pjb.reactum.R
 import app.pjb.reactum.UiTestFixtures
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.db.SmartTagEntity
@@ -306,16 +307,18 @@ class TagManagerTest {
         }
     }
 
-    /** Design decision 9: the "Smart" section lists criteria-driven tags on the deeper tint
-     * with NO manual-tag affordances — membership is criteria-driven, so a rename field or
-     * delete button on a smart row would be a lie. Manual rows keep the kebab. */
+    /** Design decision 9 + user override 2026-12-27: the pinned smart block lists
+     * criteria-driven tags with NO manual-tag affordances — membership is criteria-driven, so
+     * a rename field or delete button on a smart row would be a lie — and NO "Smart" section
+     * label (the block reads on its own). Manual rows keep the kebab. */
     @Test
     fun smartSectionHasNoRenameDeleteAffordances() {
         runBlocking { db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}")) }
         UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
         openTagManager()
-        rule.onNodeWithText("Smart").assertExists()
-        rule.onNode(hasTestTag("tag-section-smart")).assertExists()
+        // User override 2026-12-27: the inert "Smart" section header is gone.
+        rule.onNode(hasTestTag("tag-section-smart")).assertDoesNotExist()
+        rule.onNodeWithText("Smart").assertDoesNotExist()
         rule.onNode(hasTestTag("smart-tag-row-GIF")).assertExists()
         // Smart rows hide the kebab (and thus rename/delete).
         rule.onNode(hasTestTag("tag-menu-GIF")).assertDoesNotExist()
@@ -338,5 +341,61 @@ class TagManagerTest {
         assertTrue("sparkle icon must sit inside the smart row", smartRow.contains(icon.boundsInRoot.center))
         val petsRow = rule.onNode(hasTestTag("tag-row-pets")).fetchSemanticsNode().boundsInRoot
         assertFalse("manual row must not carry the sparkle icon", petsRow.contains(icon.boundsInRoot.center))
+    }
+
+    /** User override 2026-12-27 (C): the kebab DropdownMenu anchors UNDER its icon, not the
+     * row's top-start (the old direct-Row-child placement dropped the menu over the next
+     * row's drag handle at the left edge). The menu lives in a separate popup window, so its
+     * bounds come from uiautomator screen coordinates; the fullscreen activity's Compose
+     * boundsInRoot coordinates sit in the same space, so kebab/row bounds come from Compose. */
+    @Test
+    fun kebabMenuOpensBelowItsIconNotAtRowLeft() {
+        UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
+        openTagManager()
+        val kebab = rule.onNode(hasTestTag("tag-menu-pets")).fetchSemanticsNode().boundsInRoot
+        val row = rule.onNode(hasTestTag("tag-row-pets")).fetchSemanticsNode().boundsInRoot
+        rule.onNode(hasTestTag("tag-menu-pets")).performClick()
+        val device =
+            androidx.test.uiautomator.UiDevice
+                .getInstance(InstrumentationRegistry.getInstrumentation())
+        val renameText = context.getString(R.string.tag_action_rename)
+        var menuBounds: android.graphics.Rect? = null
+        rule.waitUntil(timeoutMillis = 5_000) {
+            menuBounds =
+                device
+                    .findObject(
+                        androidx.test.uiautomator.By
+                            .text(renameText),
+                    )?.visibleBounds
+            menuBounds != null
+        }
+        assertTrue("menu item must appear after tapping the kebab", menuBounds != null)
+        val menu = checkNotNull(menuBounds)
+        // Below the icon (popup shadow/rounding allowance), and horizontally over the icon's
+        // side of the row — never anchored at the row's left edge where the handle lives.
+        assertTrue(
+            "menu must open below the kebab icon, got menu=$menu icon=$kebab",
+            menu.top >= kebab.bottom - 16,
+        )
+        assertTrue(
+            "menu must sit under the icon's side of the row, got menu=$menu icon=$kebab row=$row",
+            menu.left <= kebab.right &&
+                menu.right >= kebab.left &&
+                menu.left > row.left + row.width / 2,
+        )
+    }
+
+    /** User override 2026-12-27 (D): smart and manual titles align column-to-column — both
+     * rows give the title the same leading seat (row padding + 24dp icon padded 8dp + 8dp
+     * gap), so the title text starts at the same x. */
+    @Test
+    fun smartAndManualTitlesAlign() {
+        runBlocking { db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}")) }
+        UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
+        openTagManager()
+        val smartTitle = rule.onNode(hasTestTag("tag-title-GIF")).fetchSemanticsNode().boundsInRoot
+        val manualTitle = rule.onNode(hasTestTag("tag-title-pets")).fetchSemanticsNode().boundsInRoot
+        val delta = kotlin.math.abs(smartTitle.left - manualTitle.left)
+        assertTrue("smart/manual titles must start at the same x (within 2px), delta=$delta", delta <= 2)
     }
 }
