@@ -335,6 +335,58 @@ fun SettingsScreen(
                 )
             }
 
+            // Keyboard-size section (2026-12-27 decision, reversed by user: sits ABOVE
+            // the Developer block): stepped slider over the four settled size steps
+            // (0 = Short … 3 = Tall, default 2). Material3 Slider with steps = 2 over
+            // 0f..3f yields exactly 4 endpoint-inclusive stops (resolved 1.5.0:
+            // tickFractions = steps + 2 ticks at i/(steps+1)). The step feeds the
+            // provider settings query → IME derived strip geometry; the preview drawer
+            // derives from the same function, so preview == IME. The old "below
+            // Developer" placement only existed to keep the debug seed switch clear of
+            // the bottom snackbar band; with About below it, the seed row is no longer
+            // the last row, and the seed test scrolls the row into view before tapping.
+            SectionHeader(stringResource(R.string.settings_section_keyboard))
+            SettingsRow {
+                RowText(
+                    headline = stringResource(R.string.keyboard_size_title),
+                    supporting = stringResource(R.string.keyboard_size_supporting),
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(KeyboardSizeLabelGap),
+                    modifier = Modifier.weight(KEYBOARD_SIZE_SLIDER_WEIGHT),
+                ) {
+                    Text(
+                        stringResource(R.string.keyboard_size_short),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    // rememberSliderState(initialValue, steps, trackRange): 4 stops
+                    // total — steps counts values BETWEEN the endpoints, so 2
+                    // intermediate stops + 2 endpoints = 4 (0, 1, 2, 3).
+                    val sliderState =
+                        rememberSliderState(settings.keyboardHeightStep.toFloat(), 2, 0f..3f)
+                    // DataStore is the source of truth: an out-of-band write (another
+                    // surface, restored backup) must move the thumb too.
+                    LaunchedEffect(settings.keyboardHeightStep) {
+                        sliderState.value = settings.keyboardHeightStep.toFloat()
+                    }
+                    Slider(
+                        state = sliderState,
+                        onValueChange = { viewModel.setKeyboardHeightStep(it.roundToInt()) },
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .semantics { testTag = "keyboard-height-step" },
+                    )
+                    Text(
+                        stringResource(R.string.keyboard_size_tall),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
             if (BuildConfig.DEBUG) {
                 SectionHeader(stringResource(R.string.developer_title))
                 // Two-row connected group: First + Last square the gap-facing corners
@@ -383,58 +435,6 @@ fun SettingsScreen(
                         supporting = stringResource(R.string.keyboard_test_entry_supporting),
                     )
                     RowTrailingValue()
-                }
-            }
-
-            // Keyboard-size section (2026-12-27 decision): stepped slider over the four
-            // settled size steps (0 = Short … 3 = Tall, default 2). Material3 Slider with
-            // steps = 2 over 0f..3f yields exactly 4 endpoint-inclusive stops (resolved
-            // 1.5.0: tickFractions = steps + 2 ticks at i/(steps+1)). The step feeds the
-            // provider settings query → IME derived strip geometry; the preview drawer
-            // derives from the same function, so preview == IME.
-            // Sits BELOW the Developer block on purpose: inserting rows above the debug
-            // seed switch pushed it under the bottom snackbar, which swallowed the
-            // seeder test's second tap (verified 2026-12-27: onCheckedChange fired
-            // once, never for the OFF toggle).
-            SectionHeader(stringResource(R.string.settings_section_keyboard))
-            SettingsRow {
-                RowText(
-                    headline = stringResource(R.string.keyboard_size_title),
-                    supporting = stringResource(R.string.keyboard_size_supporting),
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(KeyboardSizeLabelGap),
-                    modifier = Modifier.weight(KEYBOARD_SIZE_SLIDER_WEIGHT),
-                ) {
-                    Text(
-                        stringResource(R.string.keyboard_size_short),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    // rememberSliderState(initialValue, steps, trackRange): 4 stops
-                    // total — steps counts values BETWEEN the endpoints, so 2
-                    // intermediate stops + 2 endpoints = 4 (0, 1, 2, 3).
-                    val sliderState =
-                        rememberSliderState(settings.keyboardHeightStep.toFloat(), 2, 0f..3f)
-                    // DataStore is the source of truth: an out-of-band write (another
-                    // surface, restored backup) must move the thumb too.
-                    LaunchedEffect(settings.keyboardHeightStep) {
-                        sliderState.value = settings.keyboardHeightStep.toFloat()
-                    }
-                    Slider(
-                        state = sliderState,
-                        onValueChange = { viewModel.setKeyboardHeightStep(it.roundToInt()) },
-                        modifier =
-                            Modifier
-                                .weight(1f)
-                                .semantics { testTag = "keyboard-height-step" },
-                    )
-                    Text(
-                        stringResource(R.string.keyboard_size_tall),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
 

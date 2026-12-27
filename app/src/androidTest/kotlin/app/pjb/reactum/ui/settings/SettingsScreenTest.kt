@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.pjb.reactum.BuildConfig
@@ -47,9 +48,11 @@ class SettingsScreenTest {
                 .get()
         settingsRepository = koin.get()
         libraryRepository = koin.get()
-        // The switch is OFF by default: start from a clean library state.
+        // The switch is OFF by default: start from a clean library state. (Wallpaper
+        // colors likewise reset: an interrupted earlier run can leave it ON.)
         runBlocking {
             settingsRepository.setSeededImages(false)
+            settingsRepository.setWallpaperColors(false)
             DebugSeeder.remove(UiTestFixtures.context, libraryRepository)
         }
         rule.activityRule.scenario.recreate()
@@ -74,7 +77,7 @@ class SettingsScreenTest {
         assertEquals(false, pollSeedDemo(false))
         assertEquals(emptySet<String>(), demoNames())
         // Toggle ON → the switch persists ON and the demo images + tags appear.
-        rule.onNode(hasTestTag("seed-demo-switch")).performClick()
+        tapSeedSwitch()
         rule.waitForIdle()
         assertEquals(true, pollSeedDemo(true))
         rule.waitUntil(timeoutMillis = 5_000) { demoNames().isNotEmpty() }
@@ -88,7 +91,7 @@ class SettingsScreenTest {
             }
         assertEquals(true, doge.tags.containsAll(listOf("Meme", "Classic")))
         // Toggle OFF → the switch persists OFF and exactly the demo rows are removed.
-        rule.onNode(hasTestTag("seed-demo-switch")).performClick()
+        tapSeedSwitch()
         rule.waitForIdle()
         assertEquals(false, pollSeedDemo(false))
         rule.waitUntil(timeoutMillis = 5_000) { demoNames().isEmpty() }
@@ -97,7 +100,7 @@ class SettingsScreenTest {
     @Test
     fun seedDemoStatePersistsAcrossRecreation() {
         UiTestFixtures.openSettings(rule)
-        rule.onNode(hasTestTag("seed-demo-switch")).performClick()
+        tapSeedSwitch()
         rule.waitForIdle()
         assertEquals(true, pollSeedDemo(true))
         // Recreate: the switch must come back ON from the persisted flag. Nav state
@@ -266,6 +269,21 @@ class SettingsScreenTest {
             .onNode(hasTestTag("about-github"))
             .performSemanticsAction(SemanticsActions.OnClick)
         assertEquals("https://github.com/PJBee/reactum", data?.toString())
+    }
+
+    /**
+     * Scrolls the seed switch into view, then taps through the registered click action
+     * instead of an injected touch: the seed toggle raises a bottom snackbar, and a
+     * just-toggled row can sit under the snackbar band, where the injected tap is
+     * swallowed (verified 2026-12-27 when the Keyboard section sat above Developer and
+     * pushed the switch to the bottom — and again on the re-order back above it). The
+     * semantics action is deterministic; the production layout stays clean.
+     */
+    private fun tapSeedSwitch() {
+        rule
+            .onNode(hasTestTag("seed-demo-switch"))
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
     }
 
     /** Polls the persisted wallpaper-colors flag until it reaches [expected] (DataStore write is async). */
