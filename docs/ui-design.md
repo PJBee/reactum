@@ -31,6 +31,15 @@
 | Search | Filled pill (variant C, color spec §4.6): `TextField` with `surfaceBright` container, `CircleShape`, no outline/underline; `placeholder` + leading search icon (`onSurfaceVariant`); focus = 2dp `primary` border; keep the `search-field` tag, debounce, and clear button |
 | Reorderable image grid | `LazyVerticalGrid` + `itemsIndexed` + `rememberReorderableLazyGridState` / `ReorderableItem` (sh.calvin.reorderable) |
 | Destructive confirmation | `AlertDialog` with `confirmButton` / `dismissButton` = `TextButton` |
+| Stepped setting (4 stops) | `Slider(value, onValueChange, valueRange, steps)` — material3 1.5.0 `steps` counts values BETWEEN the endpoints, so 4 endpoint-inclusive stops = `steps = 2` (verified against the resolved artifact: `tickFractions = steps + 2` ticks at `i/(steps+1)`) |
+
+## 2a. Keyboard size (derived geometry)
+
+- **Setting** (2026-12-27, settled after 3 grill rounds): "Keyboard" section in Settings → "Keyboard size" stepped slider, Short..Tall, step s ∈ {0,1,2,3}, default **2**; testTag `keyboard-height-step`. Persisted as DataStore key `keyboard_height_step`, surfaced to the IME through the provider settings query column `keyboard_height_step` (same seam as `gridColumns`).
+- **Formula** (single source of truth: `keyboard-ui/.../KeyboardGeometry.kt` — `keyboardTilesAcross`/`keyboardTileSize`/`keyboardContentHeight`/`keyboardSurfaceHeight`): n(s) = 5.4 − s tiles visible across, peek included; tileW(s, screenW) = (screenW − 16dp gutter − 4dp × ⌈n−1⌉ gaps) / n; content height = tileW / ASPECT + 56dp chips + 16dp padding = tileW + 72dp (`KEYBOARD_TILE_ASPECT = 1f`, square today).
+- **Clamps**: 48dp tap-target floor on tileW; total height capped at 45% of the CURRENT window height (runtime `LocalConfiguration`, never a baked constant — tracks split-screen/rotation). Neither fires on emulator portrait at any step.
+- **Peek rationale**: n ≥ 2.4 at s=3 always shows ≥ 40% of the third tile — the peek stays an affordance, never a sliver. Replaces the fixed 152dp tile / 224dp surface of 6862bd5.
+- **Preview == IME**: the preview drawer (`PreviewSheet`) derives its panel height from the same `keyboardSurfaceHeight` function at the user's step; drift guards parameterized over s ∈ {0..3} pin both sides (`KeyboardPanelTest.renderedSurfaceHeightMatchesKeyboardHeightConstant`, `PreviewPanelTest.previewPanelHeightEqualsRealKeyboardHeight`).
 
 ## 3. Motion
 
@@ -87,5 +96,6 @@ Feedback hierarchy (skill): inline state < component state < transient message <
 | Brand palette (default) + dynamic-color opt-in branch + `MotionScheme.expressive()` theme | `app/src/main/kotlin/app/pjb/reactum/ui/theme/Theme.kt` + `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/BrandPalette.kt` |
 | Import `ExtendedFloatingActionButton`, search field, bulk-delete confirm | `app/src/main/kotlin/app/pjb/reactum/ui/library/LibraryScreen.kt` |
 | Tag `FilterChip` row | `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/KeyboardPanel.kt` (panel chips) + `app/src/main/kotlin/app/pjb/reactum/ui/components/TagChipRow.kt` (library filter bar); shape morph shared via `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/ExpressiveChipShapes.kt` |
+| Keyboard-size derived geometry (§2a) + stepped slider | `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/KeyboardPanel.kt` (formula) + `app/src/main/kotlin/app/pjb/reactum/ui/settings/SettingsScreen.kt` (slider) + seam: `LibraryContract.COL_KEYBOARD_HEIGHT_STEP` → `LibraryClient.keyboardHeightStep()` |
 | Edit `ModalBottomSheet` + destructive `AlertDialog` confirm | `app/src/main/kotlin/app/pjb/reactum/ui/library/EditSheet.kt` |
 | Disabled-state CTA + status footnote | `app/src/main/kotlin/app/pjb/reactum/ui/onboarding/OnboardingScreen.kt` |

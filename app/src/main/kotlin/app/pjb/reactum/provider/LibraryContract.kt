@@ -26,6 +26,9 @@ object LibraryContract {
 
     /** Material You opt-in as 0/1 (AppSettings.wallpaperColors); 0 = Reactum brand palette. */
     const val COL_WALLPAPER_COLORS = "wallpaper_colors"
+
+    /** Keyboard-size step 0..3 (AppSettings.keyboardHeightStep, 2026-12-27 decision); drives the IME strip geometry. */
+    const val COL_KEYBOARD_HEIGHT_STEP = "keyboard_height_step"
     const val COL_NAME = "name"
     const val COL_MIME = "mime_type"
     const val COL_TAGS = "tags"

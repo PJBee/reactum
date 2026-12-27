@@ -29,6 +29,13 @@ interface ImageLibrary {
      * [darkTheme]; unknown/unreachable → false (brand — the app default).
      */
     suspend fun wallpaperColors(): Boolean
+
+    /**
+     * Keyboard-size step 0..3 (2026-12-27 decision), same provider settings query as
+     * [gridColumns]; missing column/unreachable → [DEFAULT_KEYBOARD_HEIGHT_STEP] (the
+     * app default of 2, tolerant of an older provider).
+     */
+    suspend fun keyboardHeightStep(): Int
 }
 
 class LibraryClient(
@@ -49,11 +56,17 @@ class LibraryClient(
         /** Mirrors LibraryContract.COL_WALLPAPER_COLORS; provider stores 0/1. */
         private const val COL_WALLPAPER_COLORS = "wallpaper_colors"
 
+        /** Mirrors LibraryContract.COL_KEYBOARD_HEIGHT_STEP; provider stores 0..3. */
+        private const val COL_KEYBOARD_HEIGHT_STEP = "keyboard_height_step"
+
         /** Mirrors LibraryContract.COL_SMART_TAGS: criteria-driven names attached by the provider. */
         private const val COL_SMART_TAGS = "smart_tags"
 
         /** Fallback when the provider is unreachable or returns no row; matches the app default of 3. */
         const val DEFAULT_GRID_COLUMNS = 3
+
+        /** Fallback when the provider is unreachable or returns no row; matches the app default of 2. */
+        const val DEFAULT_KEYBOARD_HEIGHT_STEP = 2
 
         /** String mapping only (spec §8): no provider round-trip to build the file URI. */
         fun fileUri(refId: String): Uri = Uri.parse("$BASE/$refId/file")
@@ -109,6 +122,24 @@ class LibraryClient(
                         }
                     } ?: false
             }.getOrDefault(false)
+        }
+
+    override suspend fun keyboardHeightStep(): Int =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val cursor = context.contentResolver.query(Uri.parse(SETTINGS), null, null, null, null)
+                cursor
+                    ?.use {
+                        if (it.moveToFirst()) {
+                            // Tolerant lookup: an older provider without the column simply
+                            // yields the app default (2).
+                            val index = it.getColumnIndex(COL_KEYBOARD_HEIGHT_STEP)
+                            if (index >= 0) it.getInt(index) else DEFAULT_KEYBOARD_HEIGHT_STEP
+                        } else {
+                            DEFAULT_KEYBOARD_HEIGHT_STEP
+                        }
+                    } ?: DEFAULT_KEYBOARD_HEIGHT_STEP
+            }.getOrDefault(DEFAULT_KEYBOARD_HEIGHT_STEP)
         }
 
     override suspend fun query(

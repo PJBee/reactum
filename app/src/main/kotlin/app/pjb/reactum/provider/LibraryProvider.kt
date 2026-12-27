@@ -87,6 +87,7 @@ class LibraryProvider : ContentProvider() {
                 LibraryContract.COL_GRID_COLUMNS,
                 LibraryContract.COL_THEME,
                 LibraryContract.COL_WALLPAPER_COLORS,
+                LibraryContract.COL_KEYBOARD_HEIGHT_STEP,
             ),
         ).apply {
             addRow(
@@ -96,6 +97,9 @@ class LibraryProvider : ContentProvider() {
                     // 0/1 int: MatrixCursor carries no Boolean column type; the IME
                     // reads it back with getInt (same seam as the grid column count).
                     if (settings.wallpaperColors) 1 else 0,
+                    // Keyboard-size step 0..3 (2026-12-27 decision): same int seam
+                    // as the grid column count.
+                    settings.keyboardHeightStep,
                 ),
             )
         }

@@ -21,9 +21,12 @@ import app.pjb.reactum.UiTestFixtures
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.prefs.DEFAULT_GRID_COLUMNS
+import app.pjb.reactum.data.prefs.DEFAULT_KEYBOARD_HEIGHT_STEP
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.settingsDataStore
-import app.pjb.reactum.keyboardui.KEYBOARD_PANEL_HEIGHT_DP
+import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MAX
+import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MIN
+import app.pjb.reactum.keyboardui.keyboardSurfaceHeight
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -54,7 +57,23 @@ class PreviewPanelTest {
         UiTestFixtures.ensureReady()
         runBlocking {
             SettingsRepository(context.settingsDataStore).setPreviewExpanded(false)
+            // Range-based tests below measure at the DEFAULT size step; pin it (the
+            // parameterized drift guard sets its own steps and tearDown restores).
+            SettingsRepository(context.settingsDataStore).setKeyboardHeightStep(DEFAULT_KEYBOARD_HEIGHT_STEP)
         }
+    }
+
+    /**
+     * The sheet's derived panel height (dp) at the default step and this device's window:
+     * same formula PreviewSheet uses (previewPanelDp), never a hardcoded number.
+     */
+    private fun defaultPreviewPanelDp(): Float {
+        val configuration = context.resources.configuration
+        return previewPanelDp(
+            DEFAULT_KEYBOARD_HEIGHT_STEP,
+            configuration.screenWidthDp.toFloat(),
+            configuration.screenHeightDp.toFloat(),
+        )
     }
 
     @After
@@ -63,6 +82,7 @@ class PreviewPanelTest {
             val settings = SettingsRepository(context.settingsDataStore)
             settings.setPreviewExpanded(false)
             settings.setGridColumns(DEFAULT_GRID_COLUMNS)
+            settings.setKeyboardHeightStep(DEFAULT_KEYBOARD_HEIGHT_STEP)
         }
         // Real-DB rows leak into later classes/runs otherwise (ShareReceiveTest pattern).
         clearLibrary()
@@ -214,7 +234,7 @@ class PreviewPanelTest {
         val handle = handleNode.fetchSemanticsNode().boundsInRoot
         val panel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
         // The handle bar rose with the drawer by the open range (panel height - strip height).
-        val rangePx = dragPx((PREVIEW_PANEL_DP - HANDLE_STRIP_DP).toInt())
+        val rangePx = (defaultPreviewPanelDp() - HANDLE_STRIP_DP) * context.resources.displayMetrics.density
         assertTrue(collapsedTop - handle.top >= rangePx - 2f)
         // The panel renders below the handle's grab strip: the panel's top sits at/below the
         // handle's vertical center (its pill), so the handle stays in the top bar.
@@ -307,7 +327,7 @@ class PreviewPanelTest {
     }
 
     /**
-     * Drag travel maps 1:1 to sheet progress (range = PREVIEW_PANEL_DP − strip = the real
+     * Drag travel maps 1:1 to sheet progress (range = derived panel height − strip = the real
      * IME surface height, derived; minus the gesture slop), so the settle boundary sits at
      * half the range: a release below it collapses and above it expands. Travel amounts are
      * fractions of the derived range, never hardcoded dp. The compose test harness settles
@@ -317,7 +337,7 @@ class PreviewPanelTest {
      */
     @Test
     fun dragTravelMapsOneToOneToSheetProgress() {
-        val range = PREVIEW_PANEL_DP - HANDLE_STRIP_DP
+        val range = defaultPreviewPanelDp() - HANDLE_STRIP_DP
         collapseIfOpen()
         // 30% of range — safely below the 0.5 snap threshold even with gesture slop.
         dragAndSettle(-dragPx((range * 0.3f).toInt()))
@@ -355,7 +375,10 @@ class PreviewPanelTest {
         rule.waitForIdle()
         val panel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
         // Expanded sheet = strip + panel: the panel fills the sheet below the handle bar.
-        assertTrue(abs(panel.height - dragPx((PREVIEW_PANEL_DP - HANDLE_STRIP_DP).toInt())) <= 2f)
+        val expectedPanelPx =
+            (defaultPreviewPanelDp() - HANDLE_STRIP_DP) *
+                context.resources.displayMetrics.density
+        assertTrue(abs(panel.height - expectedPanelPx) <= 2f)
         // Shared :keyboard-ui panel: the tag chip row renders inside the opened sheet
         // (the library filter bar repeats the tag, so pick the chip inside the panel bounds;
         // poll — the tag flow lands a beat after the image flow).
@@ -548,11 +571,13 @@ class PreviewPanelTest {
     }
 
     /**
-     * Drift guard (preview side): the preview panel must BE the keyboard's height — its
-     * bounds equal [KEYBOARD_PANEL_HEIGHT_DP], the constant the sheet's panel area derives
-     * from. The rendered side is pinned in :keyboard's KeyboardPanelTest
+     * Drift guard (preview side), parameterized over the keyboard-size step
+     * s ∈ [KEYBOARD_HEIGHT_STEP_MIN, KEYBOARD_HEIGHT_STEP_MAX] (2026-12-27 decision): the
+     * preview panel must BE the keyboard's height at EVERY step — its bounds equal
+     * [keyboardSurfaceHeight] at the stored step, the same derived formula the sheet's
+     * panel area uses. The rendered side is pinned in :keyboard's KeyboardPanelTest
      * (renderedSurfaceHeightMatchesKeyboardHeightConstant): together the two halves fail on
-     * any IME surface change that does not move the constant, instead of silently
+     * any IME surface change that does not move the formula, instead of silently
      * mismatching the preview. A single rendered-vs-preview comparison is impossible in one
      * test here: Compose forbids a second ComposeTestRule inside an active ComposeUiTest
      * scope (MainActivity's rule owns this test's environment).
@@ -561,16 +586,27 @@ class PreviewPanelTest {
     fun previewPanelHeightEqualsRealKeyboardHeight() {
         collapseIfOpen()
         UiTestFixtures.seedImage(db, "height.png", 1)
-        expandViaTap()
-        awaitNode(previewTileMatcher)
-        val previewPanel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
-        assertEquals(
-            "preview panel is not the keyboard's height: " +
-                "panel=${previewPanel.height}px expected=${dragPx(KEYBOARD_PANEL_HEIGHT_DP.value.toInt())}px",
-            dragPx(KEYBOARD_PANEL_HEIGHT_DP.value.toInt()),
-            previewPanel.height,
-            2f,
-        )
+        val configuration = context.resources.configuration
+        for (s in KEYBOARD_HEIGHT_STEP_MIN..KEYBOARD_HEIGHT_STEP_MAX) {
+            runBlocking { SettingsRepository(context.settingsDataStore).setKeyboardHeightStep(s) }
+            collapseIfOpen()
+            expandViaTap()
+            awaitNode(previewTileMatcher)
+            val expected =
+                keyboardSurfaceHeight(
+                    s,
+                    configuration.screenWidthDp.toFloat(),
+                    configuration.screenHeightDp.toFloat(),
+                )
+            val previewPanel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
+            assertEquals(
+                "preview panel is not the keyboard's height at step $s: " +
+                    "panel=${previewPanel.height}px expected=${expected.value * context.resources.displayMetrics.density}px",
+                expected.value * context.resources.displayMetrics.density,
+                previewPanel.height,
+                2f,
+            )
+        }
     }
 
     /** User-reported fact: the preview's action row hides the delete and open-app buttons

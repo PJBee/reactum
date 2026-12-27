@@ -24,6 +24,12 @@ val GRID_COLUMN_OPTIONS = listOf(2, 3, 4, 5)
 /** Column count used when nothing is stored yet (fresh install). */
 const val DEFAULT_GRID_COLUMNS = 3
 
+/** Keyboard-size step bounds (2026-12-27 decision): 0 = Short … 3 = Tall. */
+val KEYBOARD_HEIGHT_STEP_RANGE = 0..3
+
+/** Keyboard-size step used when nothing is stored yet (fresh install). */
+const val DEFAULT_KEYBOARD_HEIGHT_STEP = 2
+
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     // Material You opt-in ("Wallpaper colors"); false (default) = Reactum brand palette.
@@ -31,6 +37,9 @@ data class AppSettings(
     val shareInMode: ShareInMode = ShareInMode.QUICK,
     val previewExpanded: Boolean = false,
     val gridColumns: Int = DEFAULT_GRID_COLUMNS,
+    // Keyboard-size step 0..3 (2026-12-27 decision): drives the IME strip geometry
+    // through the provider settings query; 2 = the settled default.
+    val keyboardHeightStep: Int = DEFAULT_KEYBOARD_HEIGHT_STEP,
     val seededImages: Boolean = false,
 )
 
@@ -45,6 +54,9 @@ class SettingsRepository(
                 shareInMode = prefs[KEY_SHARE_IN_MODE].toEnumOrNull<ShareInMode>() ?: ShareInMode.QUICK,
                 previewExpanded = prefs[KEY_PREVIEW_EXPANDED] ?: false,
                 gridColumns = prefs[KEY_GRID_COLUMNS]?.takeIf { it in GRID_COLUMN_OPTIONS } ?: DEFAULT_GRID_COLUMNS,
+                keyboardHeightStep =
+                    prefs[KEY_KEYBOARD_HEIGHT_STEP]?.takeIf { it in KEYBOARD_HEIGHT_STEP_RANGE }
+                        ?: DEFAULT_KEYBOARD_HEIGHT_STEP,
                 seededImages = prefs[KEY_SEEDED_IMAGES] ?: false,
             )
         }
@@ -73,6 +85,11 @@ class SettingsRepository(
         dataStore.edit { it[KEY_GRID_COLUMNS] = bounded }
     }
 
+    suspend fun setKeyboardHeightStep(step: Int) {
+        val bounded = step.coerceIn(KEYBOARD_HEIGHT_STEP_RANGE.first(), KEYBOARD_HEIGHT_STEP_RANGE.last())
+        dataStore.edit { it[KEY_KEYBOARD_HEIGHT_STEP] = bounded }
+    }
+
     suspend fun setSeededImages(seeded: Boolean) {
         dataStore.edit { it[KEY_SEEDED_IMAGES] = seeded }
     }
@@ -83,6 +100,7 @@ class SettingsRepository(
         val KEY_SHARE_IN_MODE = stringPreferencesKey("shareInMode")
         val KEY_PREVIEW_EXPANDED = booleanPreferencesKey("previewExpanded")
         val KEY_GRID_COLUMNS = intPreferencesKey("gridColumns")
+        val KEY_KEYBOARD_HEIGHT_STEP = intPreferencesKey("keyboard_height_step")
         val KEY_SEEDED_IMAGES = booleanPreferencesKey("seededImages")
     }
 }

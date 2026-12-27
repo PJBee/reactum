@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -56,6 +57,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.core.ImageMeta
 import coil.compose.AsyncImage
@@ -82,11 +84,11 @@ private const val OVERLAY_GRID_ALPHA = 0.4f
  * the app maps its own library ids. [gridFillsHeight] picks the grid sizing per host: the
  * IME's wrap-content window wraps the grid up to [KEY_GRID_MAX_HEIGHT]; a fixed-height host
  * (the app preview) lets the grid fill the space above the chips bar — the preview's
- * panel height derives from [KEYBOARD_PANEL_HEIGHT_DP], so the strip exactly fills the
- * area and the flag is a no-op there. [navigationBarInset] pads the content above the
- * navigation bar: the IME window's bottom edge sits at the screen bottom (under the
- * system bar), while the app preview host already anchors the panel above the nav area
- * via its Scaffold.
+ * panel height derives from [keyboardSurfaceHeight] at the user's size step, so the
+ * strip exactly fills the area and the flag is a no-op there. [navigationBarInset] pads
+ * the content above the navigation bar: the IME window's bottom edge sits at the screen
+ * bottom (under the system bar), while the app preview host already anchors the panel
+ * above the nav area via its Scaffold.
  */
 @Composable
 @Suppress("LongMethod") // Compose surface: chips + grid + actions in one cohesive panel
@@ -95,6 +97,12 @@ fun KeyboardPanel(
     tags: List<String>,
     activeTag: String?,
     gridColumns: Int,
+    /**
+     * Keyboard-size step (2026-12-27 decision): 0 = Short … 3 = Tall, default
+     * [KEYBOARD_HEIGHT_STEP_DEFAULT]. Drives the derived strip geometry
+     * ([keyboardTileSize] / [keyboardSurfaceHeight]); the VerticalGrid path ignores it.
+     */
+    keyboardHeightStep: Int = KEYBOARD_HEIGHT_STEP_DEFAULT,
     gridLayout: KeyboardGridLayout = KeyboardGridLayout.HorizontalRow,
     fieldState: FieldState = FieldState.AcceptsImages,
     loading: Boolean = false,
@@ -112,6 +120,19 @@ fun KeyboardPanel(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    // Derived strip geometry (2026-12-27 decision): tile size from the user's size step
+    // and the CURRENT screen width; the 45% cap uses the current window height so it
+    // tracks split-screen/rotation instead of a baked constant.
+    val configuration = LocalConfiguration.current
+    val screenWidthDp = configuration.screenWidthDp.toFloat()
+    // The 45% window clamp rides on the TILE (keyboardTileSizeCapped), never on a
+    // Column height cap: a column cap clips the chips row once the cap binds.
+    val tileSize =
+        keyboardTileSizeCapped(
+            keyboardHeightStep,
+            screenWidthDp,
+            configuration.screenHeightDp.toFloat(),
+        )
     // Smart-tag names for the chips' accent tint (color spec §4.5): union of the
     // criteria-driven names the provider attached to the visible rows.
     val smartTagNames =
@@ -194,6 +215,7 @@ fun KeyboardPanel(
                         KeyboardSkeleton(
                             gridColumns = gridColumns,
                             gridLayout = gridLayout,
+                            tileSize = tileSize,
                             modifier =
                                 if (gridFillsHeight) {
                                     Modifier.weight(1f)
@@ -221,6 +243,7 @@ fun KeyboardPanel(
                                 onImageTap = onImageTap,
                                 gridColumns = gridColumns,
                                 gridLayout = gridLayout,
+                                tileSize = tileSize,
                                 imageUri = imageUri,
                                 tilesEnabled = overlayMessage == null,
                                 modifier =
@@ -309,45 +332,11 @@ fun KeyboardPanel(
  * The IME window is wrap-content height: an unbounded (weighted) grid expands the window to
  * the full screen, hiding the action row behind the nav bar. Cap the grid so the panel wraps
  * to a keyboard-sized surface and scrolls beyond the cap. Sized for the [VerticalGrid] path
- * (multi-row, scrolls); the default [HorizontalRow] strip is a single [HORIZONTAL_TILE_SIZE]
- * row, far below the cap, so it never clips — the cap only binds if a caller opts back into
- * the grid.
+ * (multi-row, scrolls); the default [HorizontalRow] strip is a single derived-tile row
+ * ([keyboardTileSize]), far below the cap at typical phone widths, so it never clips —
+ * the cap only binds if a caller opts back into the grid.
  */
 private val KEY_GRID_MAX_HEIGHT = 320.dp
-
-/**
- * Cell side of the [KeyboardGridLayout.HorizontalRow] sticker strip. 152dp = the strip
- * row of the 224dp total surface budget: [KEYBOARD_PANEL_HEIGHT_DP] (224) − column
- * vertical padding (16) − [CHIPS_BOX_HEIGHT] (56). Square tiles clear the 48dp minimum
- * tap target (guide §8) with margin; aspect and clip behavior are unchanged from the
- * earlier 88dp strip.
- */
-private val HORIZONTAL_TILE_SIZE = 152.dp
-
-/**
- * Chips box height inside the bottom row: 4dp chip padding x2 + the 48dp FilterChip
- * (M3 chip container height) = 56dp — the row's tallest child (the 48dp IconButton
- * minimum target is shorter), so the action row / chips-only bar measures 56dp.
- */
-private val CHIPS_BOX_HEIGHT = 8.dp + 48.dp
-
-/**
- * Content height of the shipping IME surface with the panel's defaults — the single
- * source of truth for "keyboard height". Formula: column vertical padding (8dp top +
- * 8dp bottom = 16dp) + the HorizontalRow strip (one [HORIZONTAL_TILE_SIZE] = 152dp row,
- * any image count) + the bottom row ([CHIPS_BOX_HEIGHT] = 56dp, the chips box
- * dominating the 48dp icon-button targets) = 224dp, the user's 2026-12-27 decision
- * (one row of 152dp square tiles; replaces the 88dp/160dp strip of commit 5cf88d9).
- * Excludes [KeyboardPanel.navigationBarInset]: the
- * inset is host chrome — the IME window sits under the system nav bar and pads
- * itself, while the app preview anchors above the nav area via its own Scaffold. The
- * app's preview drawer derives its panel height from this constant
- * ([app.pjb.reactum.ui.preview.PreviewSheet]'s PREVIEW_PANEL_DP); the drift-guard
- * pair (KeyboardPanelTest.renderedSurfaceHeightMatchesKeyboardHeightConstant +
- * PreviewPanelTest.previewPanelHeightEqualsRealKeyboardHeight) fails if the IME
- * surface changes without the constant following.
- */
-val KEYBOARD_PANEL_HEIGHT_DP = 16.dp + HORIZONTAL_TILE_SIZE + CHIPS_BOX_HEIGHT
 
 /**
  * Panel color scheme. ThemeMode seam (mvp-report gap 4): hosts that know the user's
@@ -482,6 +471,7 @@ private fun KeyboardGrid(
     onImageTap: (ImageMeta) -> Unit,
     gridColumns: Int,
     gridLayout: KeyboardGridLayout,
+    tileSize: Dp,
     imageUri: (ImageMeta) -> Uri,
     tilesEnabled: Boolean,
     modifier: Modifier = Modifier,
@@ -521,8 +511,9 @@ private fun KeyboardGrid(
                         imageUri = imageUri,
                         tilesEnabled = tilesEnabled,
                         onImageTap = onImageTap,
-                        // Fixed-size sticker cells; LazyRow scrolls horizontally.
-                        sizing = Modifier.size(HORIZONTAL_TILE_SIZE),
+                        // Derived sticker cells (2026-12-27 decision); LazyRow scrolls
+                        // horizontally. Height = width / ASPECT (square today).
+                        sizing = Modifier.size(width = tileSize, height = tileSize / KEYBOARD_TILE_ASPECT),
                     )
                 }
             }
@@ -570,6 +561,7 @@ private fun KeyboardTile(
 private fun KeyboardSkeleton(
     gridColumns: Int,
     gridLayout: KeyboardGridLayout,
+    tileSize: Dp,
     modifier: Modifier = Modifier,
 ) {
     val skeletonModifier =
@@ -595,7 +587,11 @@ private fun KeyboardSkeleton(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 items(SKELETON_CELL_COUNT) {
-                    SkeletonCell(Modifier.size(HORIZONTAL_TILE_SIZE).padding(2.dp))
+                    SkeletonCell(
+                        Modifier
+                            .size(width = tileSize, height = tileSize / KEYBOARD_TILE_ASPECT)
+                            .padding(2.dp),
+                    )
                 }
             }
     }

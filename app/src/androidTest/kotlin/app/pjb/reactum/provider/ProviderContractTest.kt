@@ -233,6 +233,36 @@ class ProviderContractTest {
         }
     }
 
+    /** 2026-12-27 keyboard-size seam: the settings query exposes the stored step to the IME. */
+    @Test
+    fun settingsQueryReflectsStoredKeyboardHeightStep() {
+        val repository =
+            org.koin.core.context.GlobalContext
+                .get()
+                .get<SettingsRepository>()
+
+        fun queryStep(): Int =
+            checkNotNull(
+                context.contentResolver.query(LibraryContract.SETTINGS_URI, null, null, null, null),
+            ).use { cursor ->
+                assertEquals(1, cursor.count)
+                cursor.moveToFirst()
+                cursor.getInt(cursor.getColumnIndexOrThrow(LibraryContract.COL_KEYBOARD_HEIGHT_STEP))
+            }
+
+        try {
+            // Default is the settled middle stop (2).
+            runBlocking { repository.setKeyboardHeightStep(2) }
+            assertEquals(2, queryStep())
+            runBlocking { repository.setKeyboardHeightStep(0) }
+            assertEquals(0, queryStep())
+            runBlocking { repository.setKeyboardHeightStep(3) }
+            assertEquals(3, queryStep())
+        } finally {
+            runBlocking { repository.setKeyboardHeightStep(2) }
+        }
+    }
+
     /** Gap 4: the settings query also exposes the stored ThemeMode name to the IME. */
     @Test
     fun settingsQueryReflectsStoredThemeMode() {

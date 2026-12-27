@@ -4,6 +4,9 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -16,8 +19,11 @@ import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.core.ImageMeta
 import app.pjb.reactum.keyboardui.FieldState
-import app.pjb.reactum.keyboardui.KEYBOARD_PANEL_HEIGHT_DP
+import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_DEFAULT
+import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MAX
+import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MIN
 import app.pjb.reactum.keyboardui.KeyboardGridLayout
+import app.pjb.reactum.keyboardui.keyboardSurfaceHeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -335,22 +341,27 @@ class KeyboardPanelTest {
     }
 
     /**
-     * Drift guard (rendered side): the SHARED surface with the IME's content arguments must
-     * render at exactly [KEYBOARD_PANEL_HEIGHT_DP]. Deliberately NOT the
+     * Drift guard (rendered side), parameterized over the keyboard-size step
+     * s ∈ [KEYBOARD_HEIGHT_STEP_MIN, KEYBOARD_HEIGHT_STEP_MAX] (2026-12-27 decision): the
+     * SHARED surface with the IME's content arguments must render at exactly
+     * [keyboardSurfaceHeight] for EVERY step. Deliberately NOT the
      * app.pjb.reactum.keyboard.KeyboardPanel wrapper: it adds navigationBarInset = true,
      * host chrome (the IME window pads under the system nav bar; the app preview anchors
      * above it) that is not part of the keyboard's content height — measured at 48dp on
      * this emulator's nav bar. The wrap-content probe Box measures the panel's own height.
      * Paired with :app's PreviewPanelTest (previewPanelHeightEqualsRealKeyboardHeight): an
-     * IME surface change that does not move the constant fails here instead of silently
-     * mismatching the app preview.
+     * IME surface change that does not move the derived formula fails here instead of
+     * silently mismatching the app preview.
      */
     @Test
     fun renderedSurfaceHeightMatchesKeyboardHeightConstant() {
-        val density =
+        val target =
             InstrumentationRegistry
                 .getInstrumentation()
-                .targetContext.resources.displayMetrics.density
+                .targetContext
+        val density = target.resources.displayMetrics.density
+        val configuration = target.resources.configuration
+        var step by mutableStateOf(KEYBOARD_HEIGHT_STEP_DEFAULT)
         rule.setContent {
             Box(modifier = Modifier.semantics { testTag = "surface-height-probe" }) {
                 KeyboardSurface(
@@ -358,6 +369,7 @@ class KeyboardPanelTest {
                     tags = emptyList(),
                     activeTag = null,
                     gridColumns = 4,
+                    keyboardHeightStep = step,
                     fieldState = FieldState.AcceptsImages,
                     loading = false,
                     imageUri = { Uri.EMPTY },
@@ -368,25 +380,37 @@ class KeyboardPanelTest {
                 )
             }
         }
-        // The formula's largest term first (named cause): the chips box dominates the bottom
-        // row — a chip-height change fails here instead of only via the total.
-        val chipsRow = rule.onNode(hasTestTag("tag-chip-row")).fetchSemanticsNode().boundsInRoot
-        assertEquals(
-            "chips box drifted from 56dp (CHIPS_BOX_HEIGHT): ${chipsRow.height}px",
-            56f * density,
-            chipsRow.height,
-            2f,
-        )
-        // The wrap-content probe Box measures exactly the panel's height (no production
-        // tag needed — the probe wraps the surface and nothing else).
-        val probe = rule.onNode(hasTestTag("surface-height-probe")).fetchSemanticsNode().boundsInRoot
-        org.junit.Assert.assertEquals(
-            "rendered IME surface drifted from KEYBOARD_PANEL_HEIGHT_DP: probe=$probe " +
-                "expected=${KEYBOARD_PANEL_HEIGHT_DP.value * density}px",
-            KEYBOARD_PANEL_HEIGHT_DP.value * density,
-            probe.height,
-            2f,
-        )
+        for (s in KEYBOARD_HEIGHT_STEP_MIN..KEYBOARD_HEIGHT_STEP_MAX) {
+            step = s
+            rule.waitForIdle()
+            // The formula's largest term first (named cause): the chips box dominates the
+            // bottom row at every step — a chip-height change fails here instead of only
+            // via the total.
+            val chipsRow = rule.onNode(hasTestTag("tag-chip-row")).fetchSemanticsNode().boundsInRoot
+            assertEquals(
+                "chips box drifted from 56dp (CHIPS_BOX_HEIGHT) at step $s: ${chipsRow.height}px",
+                56f * density,
+                chipsRow.height,
+                2f,
+            )
+            // The wrap-content probe Box measures exactly the panel's height (no
+            // production tag needed — the probe wraps the surface and nothing else).
+            // No clamp fires on emulator portrait at any step; the expected value is
+            // still taken through the capped formula (same source of truth as the panel).
+            val expected =
+                keyboardSurfaceHeight(
+                    s,
+                    configuration.screenWidthDp.toFloat(),
+                    configuration.screenHeightDp.toFloat(),
+                )
+            val probe = rule.onNode(hasTestTag("surface-height-probe")).fetchSemanticsNode().boundsInRoot
+            org.junit.Assert.assertEquals(
+                "rendered IME surface drifted at step $s: probe=$probe expected=${expected.value * density}px",
+                expected.value * density,
+                probe.height,
+                2f,
+            )
+        }
     }
 
     /** Harness probe: a plain wrap-content Box in this host must measure its 24dp content,

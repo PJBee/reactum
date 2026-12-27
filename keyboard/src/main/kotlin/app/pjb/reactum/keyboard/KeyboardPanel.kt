@@ -3,6 +3,7 @@ package app.pjb.reactum.keyboard
 import androidx.compose.runtime.Composable
 import app.pjb.reactum.core.ImageMeta
 import app.pjb.reactum.keyboardui.FieldState
+import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_DEFAULT
 import app.pjb.reactum.keyboardui.KeyboardPanel as KeyboardSurface
 
 /**
@@ -17,6 +18,9 @@ fun KeyboardPanel(
     fieldState: FieldState,
     loading: Boolean,
     gridColumns: Int,
+    // Keyboard-size step 0..3 (2026-12-27 decision), from the provider settings
+    // query; drives the derived strip geometry on the shared surface.
+    keyboardHeightStep: Int = KEYBOARD_HEIGHT_STEP_DEFAULT,
     onTagSelected: (String?) -> Unit,
     onImageTap: (ImageMeta) -> Unit,
     onBackspace: () -> Unit,
@@ -29,6 +33,7 @@ fun KeyboardPanel(
         tags = tags,
         activeTag = activeTag,
         gridColumns = gridColumns,
+        keyboardHeightStep = keyboardHeightStep,
         fieldState = fieldState,
         loading = loading,
         showActionRow = true,

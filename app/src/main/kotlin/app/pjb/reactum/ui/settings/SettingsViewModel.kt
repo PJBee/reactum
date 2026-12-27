@@ -27,5 +27,7 @@ class SettingsViewModel(
 
     fun setGridColumns(columns: Int) = viewModelScope.launch { repository.setGridColumns(columns) }
 
+    fun setKeyboardHeightStep(step: Int) = viewModelScope.launch { repository.setKeyboardHeightStep(step) }
+
     fun setSeedDemo(seeded: Boolean) = viewModelScope.launch { repository.setSeededImages(seeded) }
 }

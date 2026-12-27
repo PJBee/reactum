@@ -392,6 +392,9 @@ fun LibraryScreen(
                 // smart tags are filterable in the keyboard preview like manual tags (decision 7).
                 tags = state.tags.map { it.name },
                 gridColumns = settings.gridColumns,
+                // Keyboard-size step seam (2026-12-27 decision): preview drawer height
+                // derives from the same geometry the IME uses, at the user's step.
+                keyboardHeightStep = settings.keyboardHeightStep,
                 // ThemeMode seam (mvp-report gap 4): preview honors the user's
                 // theme setting like the IME does; SYSTEM stays with the system.
                 darkTheme = settings.theme.darkOrNull(isSystemInDarkTheme()),

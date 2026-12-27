@@ -25,11 +25,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.data.source.LocalLibrarySource
-import app.pjb.reactum.keyboardui.KEYBOARD_PANEL_HEIGHT_DP
+import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_DEFAULT
+import app.pjb.reactum.keyboardui.keyboardSurfaceHeight
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -40,12 +42,38 @@ internal const val HANDLE_STRIP_DP = 48f
 
 /**
  * Expanded extreme of the sheet: the full drawer height — handle strip plus panel (dp).
- * The panel area is the REAL IME surface height ([KEYBOARD_PANEL_HEIGHT_DP] = padding +
- * strip + action row, wrap-content), not an arbitrary number: the preview must be the
- * height of the actual keyboard. Derived, never hardcoded; PreviewPanelTest's
- * IME-height-equivalence test pins the two surfaces together.
+ * The panel area is the REAL IME surface height ([keyboardSurfaceHeight] at the user's
+ * keyboard-size step and current window — the same derived geometry the IME panel uses),
+ * not an arbitrary number: the preview must be the height of the actual keyboard at the
+ * user's step. Derived, never hardcoded; PreviewPanelTest's IME-height-equivalence test
+ * pins the two surfaces together.
  */
-internal val PREVIEW_PANEL_DP: Float = HANDLE_STRIP_DP + KEYBOARD_PANEL_HEIGHT_DP.value
+internal fun previewPanelDp(
+    keyboardHeightStep: Int,
+    screenWidthDp: Float,
+    screenHeightDp: Float,
+): Float = HANDLE_STRIP_DP + keyboardSurfaceHeight(keyboardHeightStep, screenWidthDp, screenHeightDp).value
+
+/**
+ * The sheet's two working pixel lengths at [keyboardHeightStep]: the collapsed handle
+ * strip and the open range (panel height − strip) the drag/snap animates over. Window
+ * size comes from [LocalConfiguration] — the same runtime source PreviewSheet reads.
+ */
+@Composable
+private fun sheetRangePx(keyboardHeightStep: Int): Pair<Float, Float> {
+    val density = LocalDensity.current
+    val configuration = LocalConfiguration.current
+    val stripPx = with(density) { HANDLE_STRIP_DP.dp.toPx() }
+    val panelPx =
+        with(density) {
+            previewPanelDp(
+                keyboardHeightStep,
+                configuration.screenWidthDp.toFloat(),
+                configuration.screenHeightDp.toFloat(),
+            ).dp.toPx()
+        }
+    return stripPx to (panelPx - stripPx)
+}
 
 /** Release velocity (dp/s) whose direction commits the snap, ignoring progress. */
 private const val SNAP_FLING_DP_PER_SEC = 200f
@@ -84,6 +112,9 @@ fun PreviewSheet(
     source: LocalLibrarySource,
     tags: List<String>,
     gridColumns: Int,
+    // Keyboard-size step 0..3 (2026-12-27 decision): the sheet's expanded height derives
+    // from the SAME geometry function the IME uses, at the user's step — preview == IME.
+    keyboardHeightStep: Int = KEYBOARD_HEIGHT_STEP_DEFAULT,
     darkTheme: Boolean? = null,
     wallpaperColors: Boolean = false,
     expanded: Boolean,
@@ -92,9 +123,7 @@ fun PreviewSheet(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val stripPx = with(density) { HANDLE_STRIP_DP.dp.toPx() }
-    val panelPx = with(density) { PREVIEW_PANEL_DP.dp.toPx() }
-    val rangePx = panelPx - stripPx
+    val (stripPx, rangePx) = sheetRangePx(keyboardHeightStep)
     // 70% of MotionScheme.standard() stiffness (700f, damping 0.9f): ~30% slower tap/snap, no overshoot.
     val sheetSpring = spring<Float>(stiffness = 490f, dampingRatio = 0.9f)
 
@@ -150,6 +179,7 @@ fun PreviewSheet(
                     source = source,
                     tags = tags,
                     gridColumns = gridColumns,
+                    keyboardHeightStep = keyboardHeightStep,
                     darkTheme = darkTheme,
                     wallpaperColors = wallpaperColors,
                     modifier =

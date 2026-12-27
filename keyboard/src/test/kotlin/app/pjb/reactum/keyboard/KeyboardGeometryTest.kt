@@ -1,0 +1,117 @@
+package app.pjb.reactum.keyboard
+
+import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_DEFAULT
+import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MAX
+import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MIN
+import app.pjb.reactum.keyboardui.KEYBOARD_TILE_ASPECT
+import app.pjb.reactum.keyboardui.KEYBOARD_TILE_MIN_DP
+import app.pjb.reactum.keyboardui.MAX_KEYBOARD_HEIGHT_FRACTION
+import app.pjb.reactum.keyboardui.keyboardContentHeight
+import app.pjb.reactum.keyboardui.keyboardSurfaceHeight
+import app.pjb.reactum.keyboardui.keyboardTileSizeDp
+import app.pjb.reactum.keyboardui.keyboardTilesAcross
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Math unit test for the derived keyboard-size geometry (2026-12-27 decision): the
+ * n(s) = 5.4 − s tiles-across curve, the tile-width formula
+ * (screenW − 16 gutter − 4·⌈n−1⌉ gaps)/n, content height tileW/ASPECT + 72dp, and
+ * both clamps (48dp tap floor; 45%-of-window cap). Pure JVM — no device.
+ */
+class KeyboardGeometryTest {
+    /** n(s): 5.4 at s=0 shrinking by 1/step to 2.4 at s=3 — the ≥40% peek invariant. */
+    @Test
+    fun tilesAcrossFollowsFivePointFourCurve() {
+        for (s in KEYBOARD_HEIGHT_STEP_MIN..KEYBOARD_HEIGHT_STEP_MAX) {
+            assertEquals(5.4f - s.toFloat(), keyboardTilesAcross(s), 1e-4f)
+        }
+        // Peek rationale: n ≥ 2.4 always shows ≥ 40% of the third tile, never a sliver.
+        assertTrue(keyboardTilesAcross(KEYBOARD_HEIGHT_STEP_MAX) >= 2.4f)
+        // Out-of-range steps coerce into the bounds (provider is an untrusted seam).
+        assertEquals(keyboardTilesAcross(KEYBOARD_HEIGHT_STEP_MAX), keyboardTilesAcross(99))
+        assertEquals(keyboardTilesAcross(KEYBOARD_HEIGHT_STEP_MIN), keyboardTilesAcross(-1))
+    }
+
+    /** tileW(s, screenW) on typical widths — hand-computed from the formula. */
+    @Test
+    fun tileSizeMatchesFormulaOnTypicalWidths() {
+        // Phone portrait, 411dp (emulator-5554 class): n=3.4 at s=2 → 3 whole gaps.
+        // (411 − 16 − 4·3)/3.4 = 383/3.4 ≈ 112.65dp — no clamp fires.
+        assertEquals((411f - 16f - 12f) / 3.4f, keyboardTileSizeDp(2, 411f), 1e-3f)
+        // 360dp width at s=0: n=5.4 → 5 gaps: (360 − 16 − 20)/5.4 = 324/5.4 = 60dp.
+        assertEquals(60f, keyboardTileSizeDp(0, 360f), 1e-3f)
+        // 360dp at s=3: n=2.4 → 2 gaps: (360 − 16 − 8)/2.4 = 336/2.4 = 140dp.
+        assertEquals(140f, keyboardTileSizeDp(3, 360f), 1e-3f)
+        // Monotonic: taller step → strictly larger tile at the same width.
+        for (screenW in listOf(320f, 411f, 600f, 900f)) {
+            for (s in KEYBOARD_HEIGHT_STEP_MIN until KEYBOARD_HEIGHT_STEP_MAX) {
+                assertTrue(
+                    "step $s not taller than ${s + 1} at $screenW dp",
+                    keyboardTileSizeDp(s + 1, screenW) > keyboardTileSizeDp(s, screenW),
+                )
+            }
+        }
+    }
+
+    /** The 48dp tap floor fires on absurdly narrow windows — never on phones. */
+    @Test
+    fun tileFloorFiresOnTinyWindows() {
+        // 200dp window at s=3: raw = (200 − 24)/2.4 ≈ 73dp — floor must NOT fire.
+        assertEquals((200f - 24f) / 2.4f, keyboardTileSizeDp(3, 200f), 1e-3f)
+        // 120dp window at s=0: raw = (120 − 36)/5.4 ≈ 15.6dp — floor wins.
+        assertEquals(KEYBOARD_TILE_MIN_DP, keyboardTileSizeDp(0, 120f), 1e-4f)
+    }
+
+    /** Content height = tileW / ASPECT + 56dp chips + 16dp padding = tileW + 72dp. */
+    @Test
+    fun contentHeightIsTilePlusSeventyTwo() {
+        for (s in KEYBOARD_HEIGHT_STEP_MIN..KEYBOARD_HEIGHT_STEP_MAX) {
+            for (screenW in listOf(320f, 411f, 840f)) {
+                assertEquals(
+                    keyboardTileSizeDp(s, screenW) / KEYBOARD_TILE_ASPECT + 72f,
+                    keyboardContentHeight(s, screenW).value,
+                    1e-3f,
+                )
+            }
+        }
+    }
+
+    /**
+     * The 45% cap fires only on short windows (split-screen/landscape/rotation) — it
+     * never fires on emulator portrait (45% × ~900dp ≈ 405dp > the tallest s=3 surface
+     * ≈ 212dp) and never fires at the default step on phones.
+     */
+    @Test
+    fun surfaceHeightCapFiresOnShortWindowsOnly() {
+        // Emulator portrait, 411×952dp: cap 428.4dp — every step uncapped.
+        for (s in KEYBOARD_HEIGHT_STEP_MIN..KEYBOARD_HEIGHT_STEP_MAX) {
+            assertEquals(
+                "cap fired at step $s on portrait",
+                keyboardContentHeight(s, 411f).value,
+                keyboardSurfaceHeight(s, 411f, 952f).value,
+                1e-4f,
+            )
+        }
+        // Short 411×400dp window (split-screen): cap 180dp < the s=3 surface (≈233dp).
+        assertEquals(
+            400f * MAX_KEYBOARD_HEIGHT_FRACTION,
+            keyboardSurfaceHeight(3, 411f, 400f).value,
+            1e-4f,
+        )
+        // …but the shortest surface (s=0, ≈141dp) still sits below the cap.
+        assertEquals(
+            keyboardContentHeight(0, 411f).value,
+            keyboardSurfaceHeight(0, 411f, 400f).value,
+            1e-4f,
+        )
+    }
+
+    /** Default step is the middle-tall stop (settled 2026-12-27), inside the bounds. */
+    @Test
+    fun defaultStepInsideBounds() {
+        assertTrue(KEYBOARD_HEIGHT_STEP_DEFAULT in KEYBOARD_HEIGHT_STEP_MIN..KEYBOARD_HEIGHT_STEP_MAX)
+        assertEquals(2, KEYBOARD_HEIGHT_STEP_DEFAULT)
+    }
+}

@@ -39,7 +39,12 @@
     <string name="share_review_supporting">Open the editor first so you can name and tag before importing</string>
     <string name="about_version">Version %1$s</string>
     <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_keyboard">Keyboard</string>
     <string name="settings_section_library">Library</string>
+    <string name="keyboard_size_title">Keyboard size</string>
+    <string name="keyboard_size_supporting">Tile size of the keyboard strip</string>
+    <string name="keyboard_size_short">Short</string>
+    <string name="keyboard_size_tall">Tall</string>
     <string name="about_github" translatable="false">PJBee/Reactum</string>
     <string name="default_image_name">image</string>
     <string name="about_github_url" translatable="false">https://github.com/PJBee/reactum</string>

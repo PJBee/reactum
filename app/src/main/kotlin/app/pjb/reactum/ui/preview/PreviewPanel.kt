@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import app.pjb.reactum.core.SourceQuery
 import app.pjb.reactum.data.source.LocalLibrarySource
+import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_DEFAULT
 import app.pjb.reactum.keyboardui.KeyboardPanel
 
 /**
@@ -22,14 +23,19 @@ import app.pjb.reactum.keyboardui.KeyboardPanel
  * tile taps are no-ops (the grid renders unobstructed — no preview-only overlay); the
  * action row's delete/open-app buttons are hidden here (inert in the preview — the row
  * keeps its height via the chips-only bar, CHIPS_BOX_HEIGHT). Height comes from the host
- * [PreviewSheet], which derives the panel area from [app.pjb.reactum.keyboardui.KEYBOARD_PANEL_HEIGHT_DP]
- * so the preview IS the keyboard's height; the panel has no header row.
+ * [PreviewSheet], which derives the panel area from the same
+ * [app.pjb.reactum.keyboardui.keyboardSurfaceHeight] geometry the IME panel uses, at the
+ * user's [keyboardHeightStep], so the preview IS the keyboard's height; the panel has no
+ * header row.
  */
 @Composable
 fun PreviewPanel(
     source: LocalLibrarySource,
     tags: List<String>,
     gridColumns: Int,
+    // Keyboard-size step 0..3 (2026-12-27 decision): the shared surface derives its strip
+    // geometry from this — same function and step as the IME, so preview == IME.
+    keyboardHeightStep: Int = KEYBOARD_HEIGHT_STEP_DEFAULT,
     // ThemeMode seam (mvp-report gap 4): the host resolves the user's theme setting;
     // LIGHT → false, DARK → true, SYSTEM → null (the panel follows the system then).
     darkTheme: Boolean? = null,
@@ -52,6 +58,7 @@ fun PreviewPanel(
         // Ignored by the panel's default horizontal strip; kept for the retained
         // VerticalGrid seam path (the setting still drives the library screen).
         gridColumns = gridColumns,
+        keyboardHeightStep = keyboardHeightStep,
         loading = !loaded,
         // Chips-only bar: the delete/open-app buttons are inert in the preview, so the
         // row shows just the tag chips (same 56dp height — the drift guard still holds).

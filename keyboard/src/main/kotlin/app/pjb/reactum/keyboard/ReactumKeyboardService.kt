@@ -65,6 +65,10 @@ class ReactumKeyboardService : InputMethodService() {
     var gridColumns by mutableStateOf(LibraryClient.DEFAULT_GRID_COLUMNS)
         private set
 
+    /** Keyboard-size step 0..3 (2026-12-27 decision), refreshed with the grid on each input-view start. */
+    var keyboardHeightStep by mutableStateOf(LibraryClient.DEFAULT_KEYBOARD_HEIGHT_STEP)
+        private set
+
     /**
      * Resolved dark flag from the persisted ThemeMode (mvp-report gap 4), refreshed with
      * the grid on each input-view start; null = SYSTEM (follow the system theme).
@@ -172,12 +176,14 @@ class ReactumKeyboardService : InputMethodService() {
             val columns = libraryClient.gridColumns()
             val dark = libraryClient.darkTheme()
             val wallpaper = libraryClient.wallpaperColors()
+            val heightStep = libraryClient.keyboardHeightStep()
             val metas = gridCache.show()
             images = metas
             tags = metas.flatMapTo(mutableSetOf()) { it.tags + it.smartTags }.sorted()
             gridColumns = columns
             darkTheme = dark
             wallpaperColors = wallpaper
+            keyboardHeightStep = heightStep
             loading = false
         }
     }
@@ -199,6 +205,7 @@ class ReactumKeyboardService : InputMethodService() {
             fieldState = fieldState,
             loading = service.loading,
             gridColumns = service.gridColumns,
+            keyboardHeightStep = service.keyboardHeightStep,
             onTagSelected = { tag ->
                 activeTag = tag
                 scope.launch {
