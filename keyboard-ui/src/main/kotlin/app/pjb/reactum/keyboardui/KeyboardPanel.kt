@@ -309,16 +309,19 @@ fun KeyboardPanel(
  * The IME window is wrap-content height: an unbounded (weighted) grid expands the window to
  * the full screen, hiding the action row behind the nav bar. Cap the grid so the panel wraps
  * to a keyboard-sized surface and scrolls beyond the cap. Sized for the [VerticalGrid] path
- * (multi-row, scrolls); the default [HorizontalRow] strip is a single 64dp row, far below
- * the cap, so it never clips — the cap only binds if a caller opts back into the grid.
+ * (multi-row, scrolls); the default [HorizontalRow] strip is a single [HORIZONTAL_TILE_SIZE]
+ * row, far below the cap, so it never clips — the cap only binds if a caller opts back into
+ * the grid.
  */
 private val KEY_GRID_MAX_HEIGHT = 320.dp
 
 /**
- * Cell side of the [KeyboardGridLayout.HorizontalRow] sticker strip: 64dp matches the
- * settled strip mockup and clears the 48dp minimum tap target (guide §8).
+ * Cell side of the [KeyboardGridLayout.HorizontalRow] sticker strip. 88dp = the strip row
+ * of the 160dp total surface budget: [KEYBOARD_PANEL_HEIGHT_DP] (160) − column vertical
+ * padding (16) − [CHIPS_BOX_HEIGHT] (56). Square tiles clear the 48dp minimum tap target
+ * (guide §8) with margin; aspect and clip behavior are unchanged from the 64dp strip.
  */
-private val HORIZONTAL_TILE_SIZE = 64.dp
+private val HORIZONTAL_TILE_SIZE = 88.dp
 
 /**
  * Chips box height inside the bottom row: 4dp chip padding x2 + the 48dp FilterChip
@@ -330,9 +333,10 @@ private val CHIPS_BOX_HEIGHT = 8.dp + 48.dp
 /**
  * Content height of the shipping IME surface with the panel's defaults — the single
  * source of truth for "keyboard height". Formula: column vertical padding (8dp top +
- * 8dp bottom) + the HorizontalRow strip (one [HORIZONTAL_TILE_SIZE] = 64dp row, any
- * image count) + the bottom row ([CHIPS_BOX_HEIGHT] = 56dp, the chips box dominating
- * the 48dp icon-button targets). Excludes [KeyboardPanel.navigationBarInset]: the
+ * 8dp bottom = 16dp) + the HorizontalRow strip (one [HORIZONTAL_TILE_SIZE] = 88dp row,
+ * any image count) + the bottom row ([CHIPS_BOX_HEIGHT] = 56dp, the chips box
+ * dominating the 48dp icon-button targets) = 160dp, the top of the user's 144–160dp
+ * total-surface decision (2026-12-26). Excludes [KeyboardPanel.navigationBarInset]: the
  * inset is host chrome — the IME window sits under the system nav bar and pads
  * itself, while the app preview anchors above the nav area via its own Scaffold. The
  * app's preview drawer derives its panel height from this constant

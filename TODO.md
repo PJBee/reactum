@@ -19,3 +19,4 @@
 - [x] Unify grid columns: library screen and keyboard IME grid share one column-count setting (2/3/4/5 columns, user-selectable)
 - [x] Round the corners of grid images in the library screen and keyboard IME grid (clip tiles to a shape token)
 - [x] Consolidate to ONE installable APK (user decision: user must never install two apps): `:keyboard` → Android library merged into `:app` (package `app.pjb.reactum`); signature-permission guard degraded to an internal seam (same UID/cert — permission kept as documented boundary, plan §4); IME id `app.pjb.reactum/.keyboard.ReactumKeyboardService`; keyboard debug harness activities merge into the app debug APK
+- [ ] Keyboard: user-selectable two-row (column-major) grid + size setting — post-first-release (decided 2026-12-26: one row, 144–160dp total surface; column-major keeps order→horizontal position stable across scroll)
