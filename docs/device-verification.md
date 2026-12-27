@@ -4,7 +4,7 @@ Manual-style pass of the core loop: enable the Reactum IME, focus a text field i
 third-party app, insert an image from the grid, observe which insertion path the field
 took. Run 2026-12-26 by an automation agent (adb-driven; no human in the loop for taps).
 
-## Target device: physical phone — UNREACHABLE
+## Target device: physical phone — UNREACHABLE (historical; resolved 2026-12-27, see the Real-device pass below)
 
 The intended target was the owner's Samsung phone over wireless ADB. It could not be
 reached despite repeated attempts (all from this workstation, 2026-12-26 ~12:20–13:00
@@ -20,7 +20,9 @@ local):
 
 Diagnosis: wireless-ADB authorization on the phone has lapsed (locked screen and/or the
 RSA fingerprint prompt was not accepted), which is exactly the state that requires
-touching the device. **What remains manual for the owner:**
+touching the device. The owner re-paired on 2026-12-27 and the pass below was run the
+same day; the manual steps that follow are kept for the record. **What had remained
+manual for the owner:**
 
 1. Unlock the phone → Developer options → Wireless debugging → confirm/Re-pair (or
    toggle it off/on), accept the RSA fingerprint prompt on the workstation.
@@ -29,11 +31,12 @@ touching the device. **What remains manual for the owner:**
    Check whether the image lands in the field (Commit Content) or the
    "Image copied — long-press the field and tap Paste." prompt appears (fallback).
 
-## Emulator substitute run (sdk_gphone64_arm64, Android 16 / API 36)
+## Emulator substitute run (sdk_gphone64_arm64, Android 16 / API 36) — historical
 
-Run on `emulator-5554` because the phone was unreachable. **This is NOT the real-device
-proof Gap #1 asks for** — it demonstrates the same code paths on a different device and
-must be repeated on the phone before release. Results below.
+Run on `emulator-5554` because the phone was unreachable. **This was NOT the real-device
+proof Gap #1 asks for** — it demonstrates the same code paths on a different device.
+The phone repeat it asked for was performed 2026-12-27; see the Real-device pass below.
+Results below.
 
 - Device: `sdk_gphone64_arm64` emulator, Android 16 (API 36).
 - Build: debug APK installed on the emulator at run time (BuildConfig.DEBUG, required
@@ -90,6 +93,51 @@ fallback with a real clipboard clip when the field refuses Commit Content.
   offline; covered only by instrumented `FieldStateTest`, not by this manual pass.
 - **Fallback paste landing an image** — needs an app that pastes image URIs (e.g. a
   chat compose box); not available on this emulator.
+
+## Real-device pass (Samsung <device-model>, 2026-12-27)
+
+Run overnight 2026-12-26→27 by an automation agent (adb-driven, no human for taps) once
+wireless ADB was re-paired.
+
+- Device: Samsung <device-model>, **Android 17 (API 37)**, firmware
+  `<firmware-build>`; tests on the cover display (1248×1972), fold closed.
+- App: `app.pjb.reactum` 1.0.0, DEBUGGABLE debug build (installed by the owner). The
+  library was **already populated with the owner's real memes/GIFs** — no seeding needed
+  (`phone-00-library-state.png`).
+- Previous default IME (restored after the pass):
+  `org.futo.inputmethod.latin/.LatinIME`. Reactum was already in the enabled-IME list
+  before the run and was left enabled.
+
+Per-app results:
+
+| App / field | Path taken | Evidence (tmp/phone-proof/, gitignored) |
+|---|---|---|
+| Google Messages — RCS compose box | **Commit Content accepted**: tapped image landed in the composer as an attachment chip ("Add text" + armed send). Draft removed afterwards; nothing was sent. | grid `phone-02-gmessages-grid.png`, landed `phone-03-gmessages-after-tap.png`, cleared `phone-04-gmessages-draft-cleared.png` |
+| Google Messages — fallback paste | Long-press on the composer offered **Paste**; pasting the fallback clip landed the image as a composer attachment. This closes the emulator run's open item "fallback paste landing an image". | menu `phone-08b-gmsg-lp.png`, landed `phone-09-gmsg-after-paste.png`, cleaned `phone-14-gmsg-final-check.png` |
+| Chrome — omnibox (text-only URL bar) | Grid renders; image tap → commit refused → **"Copied." toast** (this build's fallback UX is the `CopiedWithPrompt` toast, not an in-keyboard chip); nothing entered in the bar, as expected for a text-only field. | grid `phone-05-chrome-omnibox-grid.png`, fallback `phone-06-chrome-after-tap.png` |
+| github.com/login in Chrome — web password field | **Negative finding:** Reactum rendered the full grid instead of the disabled state — the field was not classified hostile at `onStartInputView` (`FieldState.Disabled` expected). No insertion occurred (field stayed empty). Needs investigation of the `inputType` Chrome reports for web password fields. | grid-on-password `phone-12-github-password-disabled.png`, tap-no-effect `phone-13-github-password-tap.png` |
+| Bitwarden — master-password field | Field is FLAG_SECURE: `screencap` returns black, so the disabled state could not be captured. Native-app password classification remains unverified visually (covered only by instrumented `FieldStateTest`). | black capture `phone-11-bitwarden-passwordfield.png` |
+| Telegram | Skipped — not signed in (onboarding screen only), no composer reachable. | `phone-01-telegram-launch.png` |
+
+Clipboard contents could not be read back on Android 17 (`dumpsys clipboard` /
+`cmd clipboard` are restricted for shell), so the clip was verified indirectly: the
+Messages Paste menu appeared and pasted the right image.
+
+Operational note: the wireless-ADB link dropped several times mid-run and needed
+`adb connect` re-establishing between commands; no effect on the device or the pass.
+
+**What this pass proves:** Commit Content success in a real image-accepting field
+(Google Messages), the fallback clipboard round-trip landing an image via a real app's
+Paste menu, grid rendering in third-party text fields, and correct refusal behaviour on
+a text-only field.
+
+**What remains unproven / found:**
+
+- Web password fields are **misclassified** on this device (grid shown where the
+  disabled message belongs) — a bug to chase, not a verification gap.
+- Native password-field disabled state — unobserved (Bitwarden blocks capture).
+- GIF-specific commit — not tested as a distinct subtype (same `image/*` commit path as
+  the proven JPEG/PNG case).
 
 ## Commands used (reproducible)
 
