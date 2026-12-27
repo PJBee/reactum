@@ -316,12 +316,13 @@ fun KeyboardPanel(
 private val KEY_GRID_MAX_HEIGHT = 320.dp
 
 /**
- * Cell side of the [KeyboardGridLayout.HorizontalRow] sticker strip. 88dp = the strip row
- * of the 160dp total surface budget: [KEYBOARD_PANEL_HEIGHT_DP] (160) − column vertical
- * padding (16) − [CHIPS_BOX_HEIGHT] (56). Square tiles clear the 48dp minimum tap target
- * (guide §8) with margin; aspect and clip behavior are unchanged from the 64dp strip.
+ * Cell side of the [KeyboardGridLayout.HorizontalRow] sticker strip. 152dp = the strip
+ * row of the 224dp total surface budget: [KEYBOARD_PANEL_HEIGHT_DP] (224) − column
+ * vertical padding (16) − [CHIPS_BOX_HEIGHT] (56). Square tiles clear the 48dp minimum
+ * tap target (guide §8) with margin; aspect and clip behavior are unchanged from the
+ * earlier 88dp strip.
  */
-private val HORIZONTAL_TILE_SIZE = 88.dp
+private val HORIZONTAL_TILE_SIZE = 152.dp
 
 /**
  * Chips box height inside the bottom row: 4dp chip padding x2 + the 48dp FilterChip
@@ -333,10 +334,11 @@ private val CHIPS_BOX_HEIGHT = 8.dp + 48.dp
 /**
  * Content height of the shipping IME surface with the panel's defaults — the single
  * source of truth for "keyboard height". Formula: column vertical padding (8dp top +
- * 8dp bottom = 16dp) + the HorizontalRow strip (one [HORIZONTAL_TILE_SIZE] = 88dp row,
+ * 8dp bottom = 16dp) + the HorizontalRow strip (one [HORIZONTAL_TILE_SIZE] = 152dp row,
  * any image count) + the bottom row ([CHIPS_BOX_HEIGHT] = 56dp, the chips box
- * dominating the 48dp icon-button targets) = 160dp, the top of the user's 144–160dp
- * total-surface decision (2026-12-26). Excludes [KeyboardPanel.navigationBarInset]: the
+ * dominating the 48dp icon-button targets) = 224dp, the user's 2026-12-27 decision
+ * (one row of 152dp square tiles; replaces the 88dp/160dp strip of commit 5cf88d9).
+ * Excludes [KeyboardPanel.navigationBarInset]: the
  * inset is host chrome — the IME window sits under the system nav bar and pads
  * itself, while the app preview anchors above the nav area via its own Scaffold. The
  * app's preview drawer derives its panel height from this constant
