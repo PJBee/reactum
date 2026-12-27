@@ -166,6 +166,16 @@ filled look is reserved for the library search only).
    `android:windowDrawsSystemBarBackgrounds` true in both `values/themes.xml` and `values-night/themes.xml`
    (no hex), keeping the runtime appearance logic. If a current build still shows a band under 3-button nav on a
    real device, that is the system bar's own surface and is escalated, not papered over.
+   - **RESOLVED 2026-12-27 (residual case escalated, then fixed).** The theme XML above was not the cause: the
+     band is `enableEdgeToEdge()`'s default 3-button navigation-bar protection scrim — androidx.activity
+     `SystemBarStyle.auto()` installs `#E6FFFFFF` (light) / `#801B1B1B` (dark) as the bar color plus
+     `setNavigationBarContrastEnforced(true)`, painting an opaque band over the page canvas (verified on
+     emulator-5554, API 36: bottom rows `#FEFCFC` light / near-black dark, page `#F1E5E2` / `#292929` stopping
+     ~144 px above the bottom edge = the nav-bar inset frame). Fix: `enableEdgeToEdge(navigationBarStyle =
+     SystemBarStyle.dark(Color.TRANSPARENT))` in `MainActivity` — transparent scrim in both night modes and
+     contrast enforcement off; per-theme glyph appearance still comes from `Theme.kt`'s appearance flags.
+     Verified all 8 mode×theme×screen combos (library + settings, light/dark, 3-button/gestural): bottom-row
+     pixels equal the page role hex; nav glyphs overlay the surface.
 10. **Unselected chip border (found during verification, not in the brief).** The 1.5.0 flat chip's unselected
     border is `OutlineVariant` — 1.93:1 against today's page and 1.83:1 against the new page, under the 3:1
     control-boundary floor, so unselected chips are already near-invisible outlines. Fix in this work: set the
@@ -295,9 +305,11 @@ morph. Reject any screen where a settled row from §2 is not visibly applied.
 - **Dark supporting text is tight:** `onSurfaceVariant` on `surfaceBright` = 4.56:1 in dark (light 6.03). A
   different wallpaper could drop it under 4.5. Mitigation already in the design: card *headlines* use `onSurface`;
   if a palette fails, raise supporting text rather than change the settled card role.
-- **3-button band uncertainty:** the captured screenshot predates the current layout, so the band may not reproduce
-  on a current build; step 8's theme hardening is cheap either way, and the residual case (system-drawn opaque
-  bar) is escalated, not hidden.
+- **3-button band — RESOLVED (2026-12-27):** the band reproduced on a current build; the residual case was the
+  mechanism. `enableEdgeToEdge()`'s default navigation style installs a 3-button protection scrim
+  (`#E6FFFFFF` light / `#801B1B1B` dark + contrast enforcement) over the page canvas. Fixed in `MainActivity`
+  with `navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)`; verified light/dark × 3-button/gestural ×
+  library/settings on emulator-5554 (bottom-row pixels = page role hex). See §4.9.
 - **Real keyboard changes** (§4.4) — the only settled row that alters a surface outside the companion app; called
   out again so it is never a surprise.
 - **Unselected chip border** (§4.10) is a small scope addition beyond the brief's table, justified by a measured

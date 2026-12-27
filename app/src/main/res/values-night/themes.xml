@@ -3,7 +3,8 @@
     <style name="Theme.Reactum" parent="android:Theme.Material.NoActionBar">
         <!-- Edge-to-edge hardening (planning/color-contrast-spec.md §4.9): transparent
              system bars + drawn backgrounds; runtime enableEdgeToEdge()/appearance logic
-             stays in control. -->
+             stays in control. (The 3-button band was enableEdgeToEdge()'s default nav
+            protection scrim, not this theme — fixed in MainActivity.) -->
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
