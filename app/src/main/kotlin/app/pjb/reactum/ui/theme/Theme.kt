@@ -11,6 +11,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import app.pjb.reactum.data.prefs.ThemeMode
+import app.pjb.reactum.keyboardui.BrandPalette
 
 /**
  * Resolves a [ThemeMode] against the system dark state. SYSTEM follows the system
@@ -32,10 +33,15 @@ fun ThemeMode.darkOrNull(systemDark: Boolean): Boolean? =
         ThemeMode.DARK -> true
     }
 
-/** Material You dynamic color; native at minSDK 31 (spec §10). */
+/**
+ * App theme: the Reactum brand palette ([BrandPalette], P1 Terracotta) by default, or
+ * Material You dynamic color when the user opts in ("Wallpaper colors" setting,
+ * `AppSettings.wallpaperColors`). Dynamic color is native at minSDK 31 (spec §10).
+ */
 @Composable
 fun ReactumTheme(
     themeMode: ThemeMode,
+    wallpaperColors: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val darkTheme = themeMode.resolveDark(isSystemInDarkTheme())
@@ -43,10 +49,11 @@ fun ReactumTheme(
     val view = LocalView.current
     MaterialTheme(
         colorScheme =
-            if (darkTheme) {
-                dynamicDarkColorScheme(context)
-            } else {
-                dynamicLightColorScheme(context)
+            when {
+                wallpaperColors && darkTheme -> dynamicDarkColorScheme(context)
+                wallpaperColors -> dynamicLightColorScheme(context)
+                darkTheme -> BrandPalette.dark
+                else -> BrandPalette.light
             },
         // Explicit motion scheme per docs/ui-design.md: expressive (project direction).
         motionScheme = MotionScheme.expressive(),

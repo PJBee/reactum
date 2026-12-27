@@ -22,6 +22,7 @@ fun KeyboardPanel(
     onBackspace: () -> Unit,
     onOpenApp: () -> Unit,
     darkTheme: Boolean? = null,
+    wallpaperColors: Boolean = false,
 ) {
     KeyboardSurface(
         images = images,
@@ -37,7 +38,9 @@ fun KeyboardPanel(
         navigationBarInset = true,
         // ThemeMode seam (mvp-report gap 4): the service resolves the persisted
         // ThemeMode setting through the provider settings query; null = system.
+        // Wallpaper colors seam: same provider settings query; false = Reactum brand.
         darkTheme = darkTheme,
+        wallpaperColors = wallpaperColors,
         imageUri = { LibraryClient.fileUri(it.refId) },
         onTagSelected = onTagSelected,
         onImageTap = onImageTap,

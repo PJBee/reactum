@@ -33,6 +33,8 @@ fun PreviewPanel(
     // ThemeMode seam (mvp-report gap 4): the host resolves the user's theme setting;
     // LIGHT → false, DARK → true, SYSTEM → null (the panel follows the system then).
     darkTheme: Boolean? = null,
+    // Material You opt-in (Wallpaper colors setting); false = Reactum brand palette.
+    wallpaperColors: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     var activeTag by remember { mutableStateOf<String?>(null) }
@@ -56,6 +58,7 @@ fun PreviewPanel(
         showActionRow = false,
         gridFillsHeight = true,
         darkTheme = darkTheme,
+        wallpaperColors = wallpaperColors,
         imageUri = { LocalLibrarySource.fileUri(it.refId.toLong()) },
         onTagSelected = { activeTag = it },
         onImageTap = {},

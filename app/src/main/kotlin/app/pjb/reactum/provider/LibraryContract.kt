@@ -23,6 +23,9 @@ object LibraryContract {
 
     /** ThemeMode name (SYSTEM/LIGHT/DARK) — the IME resolves its scheme from this (gap 4). */
     const val COL_THEME = "theme"
+
+    /** Material You opt-in as 0/1 (AppSettings.wallpaperColors); 0 = Reactum brand palette. */
+    const val COL_WALLPAPER_COLORS = "wallpaper_colors"
     const val COL_NAME = "name"
     const val COL_MIME = "mime_type"
     const val COL_TAGS = "tags"

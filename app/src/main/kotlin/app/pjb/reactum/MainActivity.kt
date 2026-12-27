@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val settings by settingsRepository.settings.collectAsState(initial = AppSettings())
-            ReactumTheme(settings.theme) {
+            ReactumTheme(settings.theme, settings.wallpaperColors) {
                 ReactumNav()
             }
         }

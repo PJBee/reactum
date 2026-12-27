@@ -23,6 +23,12 @@ interface ImageLibrary {
      * as [gridColumns]; never the app's private DataStore.
      */
     suspend fun darkTheme(): Boolean?
+
+    /**
+     * Material You opt-in (brand palette otherwise), same provider settings query as
+     * [darkTheme]; unknown/unreachable → false (brand — the app default).
+     */
+    suspend fun wallpaperColors(): Boolean
 }
 
 class LibraryClient(
@@ -39,6 +45,9 @@ class LibraryClient(
 
         /** Mirrors LibraryContract.COL_THEME; ThemeMode names the provider stores. */
         private const val COL_THEME = "theme"
+
+        /** Mirrors LibraryContract.COL_WALLPAPER_COLORS; provider stores 0/1. */
+        private const val COL_WALLPAPER_COLORS = "wallpaper_colors"
 
         /** Mirrors LibraryContract.COL_SMART_TAGS: criteria-driven names attached by the provider. */
         private const val COL_SMART_TAGS = "smart_tags"
@@ -82,6 +91,24 @@ class LibraryClient(
                         }
                     } ?: null
             }.getOrNull()
+        }
+
+    override suspend fun wallpaperColors(): Boolean =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val cursor = context.contentResolver.query(Uri.parse(SETTINGS), null, null, null, null)
+                cursor
+                    ?.use {
+                        if (it.moveToFirst()) {
+                            // Tolerant lookup: an older provider without the column simply
+                            // yields the app default (brand).
+                            val index = it.getColumnIndex(COL_WALLPAPER_COLORS)
+                            index >= 0 && it.getInt(index) != 0
+                        } else {
+                            false
+                        }
+                    } ?: false
+            }.getOrDefault(false)
         }
 
     override suspend fun query(

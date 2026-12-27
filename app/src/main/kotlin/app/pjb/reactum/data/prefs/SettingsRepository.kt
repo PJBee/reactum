@@ -26,6 +26,8 @@ const val DEFAULT_GRID_COLUMNS = 3
 
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
+    // Material You opt-in ("Wallpaper colors"); false (default) = Reactum brand palette.
+    val wallpaperColors: Boolean = false,
     val shareInMode: ShareInMode = ShareInMode.QUICK,
     val previewExpanded: Boolean = false,
     val gridColumns: Int = DEFAULT_GRID_COLUMNS,
@@ -39,6 +41,7 @@ class SettingsRepository(
         dataStore.data.map { prefs ->
             AppSettings(
                 theme = prefs[KEY_THEME].toEnumOrNull<ThemeMode>() ?: ThemeMode.SYSTEM,
+                wallpaperColors = prefs[KEY_WALLPAPER_COLORS] ?: false,
                 shareInMode = prefs[KEY_SHARE_IN_MODE].toEnumOrNull<ShareInMode>() ?: ShareInMode.QUICK,
                 previewExpanded = prefs[KEY_PREVIEW_EXPANDED] ?: false,
                 gridColumns = prefs[KEY_GRID_COLUMNS]?.takeIf { it in GRID_COLUMN_OPTIONS } ?: DEFAULT_GRID_COLUMNS,
@@ -51,6 +54,10 @@ class SettingsRepository(
 
     suspend fun setTheme(theme: ThemeMode) {
         dataStore.edit { it[KEY_THEME] = theme.name }
+    }
+
+    suspend fun setWallpaperColors(enabled: Boolean) {
+        dataStore.edit { it[KEY_WALLPAPER_COLORS] = enabled }
     }
 
     suspend fun setShareInMode(mode: ShareInMode) {
@@ -72,6 +79,7 @@ class SettingsRepository(
 
     private companion object {
         val KEY_THEME = stringPreferencesKey("theme")
+        val KEY_WALLPAPER_COLORS = booleanPreferencesKey("wallpaperColors")
         val KEY_SHARE_IN_MODE = stringPreferencesKey("shareInMode")
         val KEY_PREVIEW_EXPANDED = booleanPreferencesKey("previewExpanded")
         val KEY_GRID_COLUMNS = intPreferencesKey("gridColumns")

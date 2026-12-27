@@ -28,6 +28,8 @@ class GridCacheTest {
         override suspend fun gridColumns(): Int = LibraryClient.DEFAULT_GRID_COLUMNS
 
         override suspend fun darkTheme(): Boolean? = null
+
+        override suspend fun wallpaperColors(): Boolean = false
     }
 
     private fun meta(

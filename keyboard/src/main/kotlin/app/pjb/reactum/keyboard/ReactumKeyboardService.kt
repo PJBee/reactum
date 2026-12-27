@@ -65,6 +65,10 @@ class ReactumKeyboardService : InputMethodService() {
     var darkTheme by mutableStateOf<Boolean?>(null)
         private set
 
+    /** Material You opt-in from the provider settings query; false = Reactum brand palette. */
+    var wallpaperColors by mutableStateOf(false)
+        private set
+
     override fun onCreateInputView(): View {
         // Compose's recomposer walk starts at the IMS panel root; tag the window tree
         // before the input view attaches so the walk finds an owner.
@@ -160,11 +164,13 @@ class ReactumKeyboardService : InputMethodService() {
         serviceScope.launch {
             val columns = libraryClient.gridColumns()
             val dark = libraryClient.darkTheme()
+            val wallpaper = libraryClient.wallpaperColors()
             val metas = gridCache.show()
             images = metas
             tags = metas.flatMapTo(mutableSetOf()) { it.tags + it.smartTags }.sorted()
             gridColumns = columns
             darkTheme = dark
+            wallpaperColors = wallpaper
             loading = false
         }
     }
@@ -201,6 +207,7 @@ class ReactumKeyboardService : InputMethodService() {
             },
             onImageTap = { meta -> insert(service, meta) },
             darkTheme = service.darkTheme,
+            wallpaperColors = service.wallpaperColors,
             onBackspace = { currentInputConnection?.deleteSurroundingText(1, 0) },
             onOpenApp = {
                 startActivity(

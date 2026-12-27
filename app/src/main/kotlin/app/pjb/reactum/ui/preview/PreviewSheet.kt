@@ -85,6 +85,7 @@ fun PreviewSheet(
     tags: List<String>,
     gridColumns: Int,
     darkTheme: Boolean? = null,
+    wallpaperColors: Boolean = false,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onDraggingChange: (Boolean) -> Unit,
@@ -150,6 +151,7 @@ fun PreviewSheet(
                     tags = tags,
                     gridColumns = gridColumns,
                     darkTheme = darkTheme,
+                    wallpaperColors = wallpaperColors,
                     modifier =
                         Modifier
                             .fillMaxWidth()

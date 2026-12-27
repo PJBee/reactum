@@ -192,7 +192,9 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             SectionHeader(stringResource(R.string.settings_section_appearance))
-            SettingsRow {
+            // Appearance = connected two-row group (Theme + Wallpaper colors): First
+            // squares the bottom corners so the pair reads as one rounded rectangle.
+            SettingsRow(corner = SettingsCardCorner.First) {
                 RowText(headline = stringResource(R.string.theme_title))
                 // §1: connected ToggleButton group for 3 fixed options; §3: local
                 // standard() motion damps the expressive shape-morph overshoot.
@@ -234,6 +236,22 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+            // Material You opt-in: ON = dynamic wallpaper colors, OFF (default) =
+            // Reactum brand palette (BrandPalette P1; planning/color-palette-proposals.md).
+            SettingsRow(corner = SettingsCardCorner.Last) {
+                RowText(
+                    headline = stringResource(R.string.wallpaper_colors_title),
+                    supporting = stringResource(R.string.wallpaper_colors_supporting),
+                )
+                Switch(
+                    checked = settings.wallpaperColors,
+                    onCheckedChange = { viewModel.setWallpaperColors(it) },
+                    modifier =
+                        Modifier.semantics {
+                            testTag = "wallpaper-colors-switch"
+                        },
+                )
             }
             SectionHeader(stringResource(R.string.settings_section_library))
             // Two-row connected group (Grid columns + Import below): First squares the

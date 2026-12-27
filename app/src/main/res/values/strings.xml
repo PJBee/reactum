@@ -30,6 +30,8 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="wallpaper_colors_title">Wallpaper colors</string>
+    <string name="wallpaper_colors_supporting">Use your wallpaper\u2019s Material You colors instead of the Reactum palette</string>
     <string name="share_title">Import from other apps</string>
     <string name="share_quick">Quick</string>
     <string name="share_review">Edit</string>

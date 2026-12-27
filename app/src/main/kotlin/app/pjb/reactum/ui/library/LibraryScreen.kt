@@ -396,6 +396,9 @@ fun LibraryScreen(
                 // ThemeMode seam (mvp-report gap 4): preview honors the user's
                 // theme setting like the IME does; SYSTEM stays with the system.
                 darkTheme = settings.theme.darkOrNull(isSystemInDarkTheme()),
+                // Wallpaper colors seam: preview honors the Material You opt-in
+                // like the IME does; OFF = Reactum brand palette.
+                wallpaperColors = settings.wallpaperColors,
                 expanded = previewExpanded,
                 onExpandedChange = { expanded -> if (expanded) expandPreview() else collapsePreview() },
                 onDraggingChange = { previewDragging = it },

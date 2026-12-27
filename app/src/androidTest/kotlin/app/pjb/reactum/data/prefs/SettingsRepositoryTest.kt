@@ -33,9 +33,34 @@ class SettingsRepositoryTest {
             val settings = SettingsRepository(dataStore("defaults")).settings.first()
             assertEquals(AppSettings(), settings)
             assertEquals(ThemeMode.SYSTEM, settings.theme)
+            // Brand palette is the default; Material You is opt-in.
+            assertEquals(false, settings.wallpaperColors)
             assertEquals(ShareInMode.QUICK, settings.shareInMode)
             assertEquals(false, settings.previewExpanded)
             assertEquals(DEFAULT_GRID_COLUMNS, settings.gridColumns)
+        }
+
+    /** Brand/Wallpaper toggle: the flag round-trips and survives repository recreation. */
+    @Test
+    fun setWallpaperColorsPersistsAcrossRepositoryRecreation() =
+        runTest {
+            val firstScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+            SettingsRepository(
+                PreferenceDataStoreFactory.create(scope = firstScope) { File(tmp.root, "wallpaper.preferences_pb") },
+            ).apply { setWallpaperColors(true) }
+            firstScope.cancel() // DataStore singleton rule: cancel before recreating on the same file
+            val recreated = SettingsRepository(dataStore("wallpaper")).settings.first()
+            assertEquals(true, recreated.wallpaperColors)
+            // Toggling back off persists too (brand is the stored-false state).
+            val scope2 = CoroutineScope(Dispatchers.IO + SupervisorJob())
+            SettingsRepository(
+                PreferenceDataStoreFactory.create(scope = scope2) { File(tmp.root, "wallpaper2.preferences_pb") },
+            ).apply {
+                setWallpaperColors(true)
+                setWallpaperColors(false)
+            }
+            scope2.cancel()
+            assertEquals(false, SettingsRepository(dataStore("wallpaper2")).settings.first().wallpaperColors)
         }
 
     /** Feature A: out-of-range writes are coerced into the selectable set. */

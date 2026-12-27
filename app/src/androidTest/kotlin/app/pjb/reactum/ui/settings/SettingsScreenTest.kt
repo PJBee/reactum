@@ -134,6 +134,21 @@ class SettingsScreenTest {
         assertEquals(ToggleableState.On, toggle)
     }
 
+    /** Brand palette task: the Wallpaper colors switch flips the persisted Material You opt-in. */
+    @Test
+    fun wallpaperColorsSwitchTogglesAndPersists() {
+        UiTestFixtures.openSettings(rule)
+        val toggle = rule.onNode(hasTestTag("wallpaper-colors-switch"))
+        assertEquals(ToggleableState.Off, toggle.fetchSemanticsNode().config[SemanticsProperties.ToggleableState])
+        toggle.performClick()
+        rule.waitForIdle()
+        assertEquals(true, pollWallpaperColors(true))
+        assertEquals(ToggleableState.On, toggle.fetchSemanticsNode().config[SemanticsProperties.ToggleableState])
+        toggle.performClick()
+        rule.waitForIdle()
+        assertEquals(false, pollWallpaperColors(false))
+    }
+
     @Test
     fun shareModeRoundTrips() {
         UiTestFixtures.openSettings(rule)
@@ -251,6 +266,17 @@ class SettingsScreenTest {
             .onNode(hasTestTag("about-github"))
             .performSemanticsAction(SemanticsActions.OnClick)
         assertEquals("https://github.com/PJBee/reactum", data?.toString())
+    }
+
+    /** Polls the persisted wallpaper-colors flag until it reaches [expected] (DataStore write is async). */
+    private fun pollWallpaperColors(expected: Boolean): Boolean {
+        repeat(50) {
+            val value = runBlocking { settingsRepository.settings.first().wallpaperColors }
+            if (value == expected) return value
+            rule.waitForIdle()
+            Thread.sleep(100)
+        }
+        return runBlocking { settingsRepository.settings.first().wallpaperColors }
     }
 
     private fun pollTheme(): ThemeMode {

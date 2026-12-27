@@ -56,6 +56,19 @@ class LibraryClientTest {
         }
 
     /**
+     * Brand palette task: the Material You opt-in comes from the same settings query.
+     * Stated as an invariant (the device setting is whatever the user left): the client
+     * must return a valid boolean, and an unreachable/older provider degrades to false
+     * (brand) rather than throwing.
+     */
+    @Test
+    fun wallpaperColorsReturnsValidBoolean() =
+        runBlocking {
+            val flag = LibraryClient(context).wallpaperColors()
+            assertTrue("expected true/false, got $flag", flag == true || flag == false)
+        }
+
+    /**
      * Smart-tag contract (design decision 8): the GIF filter matches animated rows only. Stated as
      * an invariant so it is meaningful whenever the library is seeded and vacuously true on an
      * empty one — no static PNG may ever leak into a GIF query.

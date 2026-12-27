@@ -83,9 +83,21 @@ class LibraryProvider : ContentProvider() {
         val repository = SettingsRepository(checkNotNull(context).settingsDataStore)
         val settings = runBlocking { repository.settings.first() }
         return MatrixCursor(
-            arrayOf(LibraryContract.COL_GRID_COLUMNS, LibraryContract.COL_THEME),
+            arrayOf(
+                LibraryContract.COL_GRID_COLUMNS,
+                LibraryContract.COL_THEME,
+                LibraryContract.COL_WALLPAPER_COLORS,
+            ),
         ).apply {
-            addRow(arrayOf<Any?>(settings.gridColumns, settings.theme.name))
+            addRow(
+                arrayOf<Any?>(
+                    settings.gridColumns,
+                    settings.theme.name,
+                    // 0/1 int: MatrixCursor carries no Boolean column type; the IME
+                    // reads it back with getInt (same seam as the grid column count).
+                    if (settings.wallpaperColors) 1 else 0,
+                ),
+            )
         }
     }
 

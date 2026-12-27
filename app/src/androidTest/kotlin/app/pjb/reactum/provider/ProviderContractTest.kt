@@ -205,6 +205,34 @@ class ProviderContractTest {
         assertEquals(4, queryColumns())
     }
 
+    /** Brand palette task: the settings query exposes the Material You opt-in (0/1) to the IME. */
+    @Test
+    fun settingsQueryReflectsStoredWallpaperColors() {
+        val repository =
+            org.koin.core.context.GlobalContext
+                .get()
+                .get<SettingsRepository>()
+
+        fun queryFlag(): Int =
+            checkNotNull(
+                context.contentResolver.query(LibraryContract.SETTINGS_URI, null, null, null, null),
+            ).use { cursor ->
+                assertEquals(1, cursor.count)
+                cursor.moveToFirst()
+                cursor.getInt(cursor.getColumnIndexOrThrow(LibraryContract.COL_WALLPAPER_COLORS))
+            }
+
+        try {
+            // Default is brand (0); the stored flag must surface verbatim.
+            runBlocking { repository.setWallpaperColors(false) }
+            assertEquals(0, queryFlag())
+            runBlocking { repository.setWallpaperColors(true) }
+            assertEquals(1, queryFlag())
+        } finally {
+            runBlocking { repository.setWallpaperColors(false) }
+        }
+    }
+
     /** Gap 4: the settings query also exposes the stored ThemeMode name to the IME. */
     @Test
     fun settingsQueryReflectsStoredThemeMode() {
