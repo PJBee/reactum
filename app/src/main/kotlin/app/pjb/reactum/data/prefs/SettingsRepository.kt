@@ -18,6 +18,9 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 enum class ShareInMode { QUICK, REVIEW }
 
+/** Share-in mode used when nothing is stored yet (fresh install): review before import. */
+val DEFAULT_SHARE_IN_MODE = ShareInMode.REVIEW
+
 /** User-selectable grid column counts; the settings UI offers exactly these, in order. */
 val GRID_COLUMN_OPTIONS = listOf(2, 3, 4, 5)
 
@@ -34,7 +37,7 @@ data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     // Material You opt-in ("Wallpaper colors"); false (default) = Reactum brand palette.
     val wallpaperColors: Boolean = false,
-    val shareInMode: ShareInMode = ShareInMode.QUICK,
+    val shareInMode: ShareInMode = DEFAULT_SHARE_IN_MODE,
     val previewExpanded: Boolean = false,
     val gridColumns: Int = DEFAULT_GRID_COLUMNS,
     // Keyboard-size step 0..3 (2026-12-27 decision): drives the IME strip geometry
@@ -51,7 +54,7 @@ class SettingsRepository(
             AppSettings(
                 theme = prefs[KEY_THEME].toEnumOrNull<ThemeMode>() ?: ThemeMode.SYSTEM,
                 wallpaperColors = prefs[KEY_WALLPAPER_COLORS] ?: false,
-                shareInMode = prefs[KEY_SHARE_IN_MODE].toEnumOrNull<ShareInMode>() ?: ShareInMode.QUICK,
+                shareInMode = prefs[KEY_SHARE_IN_MODE].toEnumOrNull<ShareInMode>() ?: DEFAULT_SHARE_IN_MODE,
                 previewExpanded = prefs[KEY_PREVIEW_EXPANDED] ?: false,
                 gridColumns = prefs[KEY_GRID_COLUMNS]?.takeIf { it in GRID_COLUMN_OPTIONS } ?: DEFAULT_GRID_COLUMNS,
                 keyboardHeightStep =

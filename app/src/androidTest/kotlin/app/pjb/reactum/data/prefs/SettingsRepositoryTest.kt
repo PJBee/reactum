@@ -28,14 +28,14 @@ class SettingsRepositoryTest {
         }
 
     @Test
-    fun defaultSettingsAreSystemQuickCollapsed() =
+    fun defaultSettingsAreSystemReviewCollapsed() =
         runTest {
             val settings = SettingsRepository(dataStore("defaults")).settings.first()
             assertEquals(AppSettings(), settings)
             assertEquals(ThemeMode.SYSTEM, settings.theme)
             // Brand palette is the default; Material You is opt-in.
             assertEquals(false, settings.wallpaperColors)
-            assertEquals(ShareInMode.QUICK, settings.shareInMode)
+            assertEquals(ShareInMode.REVIEW, settings.shareInMode)
             assertEquals(false, settings.previewExpanded)
             assertEquals(DEFAULT_GRID_COLUMNS, settings.gridColumns)
         }
