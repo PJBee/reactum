@@ -149,6 +149,31 @@ class ProviderContractTest {
      * `TagOrdering`: smart first alphabetical, then manual alphabetical.
      */
     @Test
+    fun libraryOrderMatchesImeChipOrderForSeededLibrary() =
+        runBlocking {
+            // Hermetic manual-tag slate: earlier runs leave tag rows behind (only images are
+            // cleared), and the unified listing never filters manual tags.
+            db.tagDao().deleteByName(
+                db
+                    .tagDao()
+                    .observeAll()
+                    .first()
+                    .map { it.name },
+            )
+            seed("anim.gif", 1, tags = listOf("zeta", "alpha"), isAnimated = true)
+            val repository =
+                LibraryRepository(context, ImageStorage(context), db.imageDao(), db.tagDao(), db.smartTagDao(), db)
+            val libraryOrder = repository.observeAllTagsUnified().first().map { it.name }
+            // The IME side exactly as the keyboard runs it: provider rows → GridCache → tags().
+            val cache = GridCache(LibraryClient(context), this)
+            cache.show()
+            val imeOrder = cache.tags()
+            assertEquals(listOf("GIF", "alpha", "zeta"), libraryOrder)
+            assertEquals(libraryOrder, imeOrder)
+            db.tagDao().deleteByName(listOf("zeta", "alpha"))
+        }
+
+    @Test
     fun singleRowQueryIncludesSmartTagsColumn() {
         val id = seed("anim.png", 1, isAnimated = true)
         checkNotNull(
