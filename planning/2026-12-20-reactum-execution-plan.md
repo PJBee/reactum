@@ -241,7 +241,7 @@ Input classes the spec implies but no single task's unit tests fully exercise �
 
 **Interfaces:**
 - Consumes: Task 5 `SettingsRepository`/`AppSettings`.
-- Produces (§9): theme selector (System/Light/Dark) → live `ReactumTheme`; share-in mode (Quick/Review); "Enable keyboard" shortcut → `ACTION_INPUT_METHOD_SETTINGS`; about/version (BuildConfig). No preview control here (§9).
+- Produces (§9): theme selector (System/Light/Dark) → live `ReactumTheme`; share-in mode (Quick/Review); "Enable keyboard" shortcut → `ACTION_INPUT_METHOD_SETTINGS`; about/version (BuildConfig). No preview control here (§9) — superseded 2026-12-27: the Settings screen now hosts the shared preview drawer (live updates from its controls).
 
 - [ ] **Step 1: RED** — "changing theme persists to DataStore and reflects in composition"; "share-in mode round-trips"; "enable-keyboard row fires the settings intent". Run; Expected: FAIL.
 - [ ] **Step 2: Implement**.

@@ -50,9 +50,12 @@ class SettingsScreenTest {
         libraryRepository = koin.get()
         // The switch is OFF by default: start from a clean library state. (Wallpaper
         // colors likewise reset: an interrupted earlier run can leave it ON.)
+        // Preview drawer state resets too: a prior class can leave it expanded (the sheet
+        // is hosted on this screen now).
         runBlocking {
             settingsRepository.setSeededImages(false)
             settingsRepository.setWallpaperColors(false)
+            settingsRepository.setPreviewExpanded(false)
             DebugSeeder.remove(UiTestFixtures.context, libraryRepository)
         }
         rule.activityRule.scenario.recreate()

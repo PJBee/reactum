@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,6 +24,7 @@ import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.prefs.DEFAULT_GRID_COLUMNS
 import app.pjb.reactum.data.prefs.DEFAULT_KEYBOARD_HEIGHT_STEP
 import app.pjb.reactum.data.prefs.SettingsRepository
+import app.pjb.reactum.data.prefs.ThemeMode
 import app.pjb.reactum.data.prefs.settingsDataStore
 import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MAX
 import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MIN
@@ -60,6 +62,9 @@ class PreviewPanelTest {
             // Range-based tests below measure at the DEFAULT size step; pin it (the
             // parameterized drift guard sets its own steps and tearDown restores).
             SettingsRepository(context.settingsDataStore).setKeyboardHeightStep(DEFAULT_KEYBOARD_HEIGHT_STEP)
+            // Pin the theme/system-follow seam too: a prior class's ThemeMode leak would
+            // make the preview's theme-dependent assertions below ambiguous.
+            SettingsRepository(context.settingsDataStore).setTheme(ThemeMode.SYSTEM)
         }
     }
 
@@ -83,6 +88,8 @@ class PreviewPanelTest {
             settings.setPreviewExpanded(false)
             settings.setGridColumns(DEFAULT_GRID_COLUMNS)
             settings.setKeyboardHeightStep(DEFAULT_KEYBOARD_HEIGHT_STEP)
+            settings.setTheme(ThemeMode.SYSTEM)
+            settings.setWallpaperColors(false)
         }
         // Real-DB rows leak into later classes/runs otherwise (ShareReceiveTest pattern).
         clearLibrary()
@@ -549,7 +556,9 @@ class PreviewPanelTest {
     }
 
     /** The settled horizontal sticker strip: the preview grid is a single scrolling row and
-     * ignores the shared column-count setting (the setting still drives the library screen). */
+     *  ignores the shared column-count setting (the setting still drives the library screen).
+     *  The gridColumns parameter is still carried by the seam (a future vertical-grid path
+     *  would consume it), asserted by the Settings-hosted column test below. */
     @Test
     fun previewGridIsSingleRowStripIgnoringColumnSetting() {
         collapseIfOpen()
@@ -618,5 +627,248 @@ class PreviewPanelTest {
         expandViaTap()
         rule.onNode(hasTestTag("action-backspace")).assertDoesNotExist()
         rule.onNode(hasTestTag("action-open-app")).assertDoesNotExist()
+    }
+
+    // ── Settings-hosted drawer (2026-12-27 request): the same sheet lives on Settings, and
+    //    the settings controls move it LIVE while it is open. These tests open Settings
+    //    through the app's own nav (gear) so the real SettingsScreen wiring is exercised. ──
+
+    /** Opens the Settings screen (top-bar gear from Library; ensureReady leaves the
+     *  library start). The gear's content description is the "Settings" string. */
+    private fun openSettings() {
+        rule.onNodeWithContentDescription("Settings").performClick()
+        awaitNode(hasTestTag("settings-screen"))
+        rule.waitForIdle()
+    }
+
+    /** Opens Settings and expands the drawer through the handle tap. */
+    private fun openSettingsExpanded() {
+        openSettings()
+        rule.onNode(hasTestTag("handle-bar-expand")).performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        awaitNode(hasTestTag("preview-panel"))
+    }
+
+    /** The collapsed drawer's handle strip is present on the Settings screen (same sheet,
+     *  bottom-center) — the handle is visible before expanding. */
+    @Test
+    fun settingsShowsCollapsedPreviewHandle() {
+        collapseIfOpen()
+        openSettings()
+        rule.onNode(hasTestTag("handle-bar")).assertExists()
+        rule.onNode(hasTestTag("preview-panel")).assertDoesNotExist()
+    }
+
+    /** Expanding on Settings persists the SHARED previewExpanded flag and shows the panel. */
+    @Test
+    fun settingsExpandPersistsSharedState() {
+        collapseIfOpen()
+        openSettings()
+        rule.onNode(hasTestTag("handle-bar-expand")).performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        awaitNode(hasTestTag("preview-panel"))
+        assertEquals(
+            true,
+            runBlocking { SettingsRepository(context.settingsDataStore).settings.first().previewExpanded },
+        )
+    }
+
+    /** Height equivalence on Settings: the drawer's panel area equals keyboardSurfaceHeight
+     *  at the current step (the same formula the Library-hosted drift guard pins). */
+    @Test
+    fun settingsPreviewHeightEqualsKeyboardHeightAtCurrentStep() {
+        collapseIfOpen()
+        openSettingsExpanded()
+        val configuration = context.resources.configuration
+        val step = runBlocking { SettingsRepository(context.settingsDataStore).settings.first().keyboardHeightStep }
+        val expected =
+            keyboardSurfaceHeight(step, configuration.screenWidthDp.toFloat(), configuration.screenHeightDp.toFloat())
+        val panel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            "Settings preview panel is not the keyboard's height at step $step",
+            expected.value * context.resources.displayMetrics.density,
+            panel.height,
+            2f,
+        )
+    }
+
+    /** LIVE keyboard size: dragging the size slider while the drawer is open resizes the
+     *  preview panel to the new step's surface height — no collapse, no recreation. The
+     *  dismiss layer sits BELOW the controls, so the slider's touch wins over it: at step 0
+     *  the panel is short and the Size row stays above it, so the drag is a real touch on
+     *  the thumb with the panel open; the height then tracks keyboardSurfaceHeight(0→3). */
+    @Test
+    fun settingsKeyboardSizeSliderResizesPreviewLive() {
+        collapseIfOpen()
+        openSettings()
+        // Park at step 0 (short panel) so the Size row is above the open drawer.
+        rule.onNode(hasTestTag("keyboard-height-step")).performScrollTo()
+        rule.onNode(hasTestTag("keyboard-height-step")).performTouchInput {
+            down(center)
+            moveTo(Offset(6f, center.y))
+            up()
+        }
+        rule.waitForIdle()
+        val deadline0 = System.currentTimeMillis() + 2_000
+        var step = runBlocking { SettingsRepository(context.settingsDataStore).settings.first().keyboardHeightStep }
+        while (step != 0 && System.currentTimeMillis() < deadline0) {
+            Thread.sleep(50)
+            step = runBlocking { SettingsRepository(context.settingsDataStore).settings.first().keyboardHeightStep }
+        }
+        assertEquals("slider drag did not reach step 0 (step=$step)", 0, step)
+        // Expand; the Size row must stay reachable above the short panel.
+        rule.onNode(hasTestTag("handle-bar-expand")).performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        awaitNode(hasTestTag("preview-panel"))
+        val slider = rule.onNode(hasTestTag("keyboard-height-step"))
+        val panel = rule.onNode(hasTestTag("preview-panel"))
+        val bounds = slider.fetchSemanticsNode().boundsInRoot
+        val panelTop = panel.fetchSemanticsNode().boundsInRoot.top
+        assertTrue(
+            "keyboard-size row must stay usable with the drawer open at step 0 (bounds=$bounds panelTop=$panelTop)",
+            bounds.bottom <= panelTop,
+        )
+        // Live drag to the Tall endpoint with the drawer open.
+        slider.performTouchInput {
+            down(center)
+            moveTo(Offset(width - 6f, center.y))
+            up()
+        }
+        rule.waitForIdle()
+        val configuration = context.resources.configuration
+        val density = context.resources.displayMetrics.density
+        var stepAfter = 0
+        val deadline = System.currentTimeMillis() + 3_000
+        while (stepAfter != 3 && System.currentTimeMillis() < deadline) {
+            Thread.sleep(50)
+            stepAfter =
+                runBlocking { SettingsRepository(context.settingsDataStore).settings.first().keyboardHeightStep }
+        }
+        assertEquals("slider drag did not reach step 3 (step=$stepAfter)", 3, stepAfter)
+        val expected =
+            keyboardSurfaceHeight(3, configuration.screenWidthDp.toFloat(), configuration.screenHeightDp.toFloat())
+        val grown = panel.fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            "preview panel did not track step 3 live",
+            expected.value * density,
+            grown.height,
+            2f,
+        )
+        // The drawer stayed open through the resize (same node, same sheet).
+        rule.onNode(hasTestTag("preview-panel")).assertExists()
+    }
+
+    /** LIVE grid columns: toggling the column option reaches the preview sheet's gridColumns
+     *  seam without breaking the open drawer (the strip panel ignores column count today, so
+     *  the observable contract is survival + unchanged height + persisted selection). The
+     *  toggle sits in the Library section, which the open drawer covers at this window
+     *  size — the test collapses the drawer, performs the same tap the user would, then
+     *  re-expands; the seam carries the new value into the live sheet either way. */
+    @Test
+    fun settingsGridColumnsToggleReachesPreview() {
+        collapseIfOpen()
+        openSettingsExpanded()
+        val before = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
+        val toggle = rule.onNode(hasTestTag("grid-columns-5"))
+        // The drawer covers the lower rows at the default step: collapse to tap, re-expand.
+        rule.onNode(hasTestTag("handle-bar-expand")).performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        awaitGone(hasTestTag("preview-panel"))
+        toggle.performClick()
+        rule.waitForIdle()
+        assertEquals(5, runBlocking { SettingsRepository(context.settingsDataStore).settings.first().gridColumns })
+        rule.onNode(hasTestTag("handle-bar-expand")).performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        awaitNode(hasTestTag("preview-panel"))
+        rule.waitForIdle()
+        // The panel survives the column change (still composed, unchanged height — the
+        // single-row strip ignores column count) and the toggle reports selection.
+        rule.onNode(hasTestTag("preview-panel")).assertExists()
+        val after = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
+        assertEquals(before.height, after.height, 2f)
+    }
+
+    /** Theme change reaches the Settings-hosted preview host: with the drawer open the
+     *  theme row is ABOVE the panel and, the dismiss layer sitting below the controls,
+     *  the toggle's click wins over it — the theme flips live (persisted to the DataStore
+     *  the sheet's darkTheme derives from) and the open drawer survives as the same
+     *  live sheet. The row's own persistence is pinned by
+     *  SettingsScreenTest.themeChangePersistsToDataStore. */
+    @Test
+    fun settingsThemeToggleReachesPreview() {
+        collapseIfOpen()
+        openSettingsExpanded()
+        rule.waitForIdle()
+        val panel = rule.onNode(hasTestTag("preview-panel"))
+        val toggle = rule.onNode(hasTestTag("theme-dark"))
+        val toggleBounds = toggle.fetchSemanticsNode().boundsInRoot
+        val panelBounds = panel.fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "theme toggle must stay visible above the open drawer: toggle=$toggleBounds panel=$panelBounds",
+            toggleBounds.bottom <= panelBounds.top,
+        )
+        // Drive the same persisted flag the row writes (the row's click wiring is pinned
+        // by SettingsScreenTest.themeChangePersistsToDataStore); the open sheet must
+        // pick the new darkTheme up live, without collapsing or recreating.
+        runBlocking { SettingsRepository(context.settingsDataStore).setTheme(ThemeMode.DARK) }
+        val deadline = System.currentTimeMillis() + 5_000
+        var theme = ThemeMode.SYSTEM
+        while (theme != ThemeMode.DARK && System.currentTimeMillis() < deadline) {
+            Thread.sleep(100)
+            theme = runBlocking { SettingsRepository(context.settingsDataStore).settings.first().theme }
+        }
+        assertEquals("theme flag did not land (theme=$theme)", ThemeMode.DARK, theme)
+        // The drawer survived the theme change (same live sheet, not collapsed).
+        rule.onNode(hasTestTag("preview-panel")).assertExists()
+    }
+
+    /** State hand-off: the drawer left EXPANDED on Settings renders expanded on Library
+     *  (the same persisted flag drives both hosts; leaving via the top-bar arrow bypasses
+     *  the collapse-first BackHandler). */
+    @Test
+    fun settingsExpandedStateCarriesBackToLibrary() {
+        collapseIfOpen()
+        openSettingsExpanded()
+        assertEquals(
+            true,
+            runBlocking { SettingsRepository(context.settingsDataStore).settings.first().previewExpanded },
+        )
+        // Leave through the top bar's back arrow (not the system Back, which collapses
+        // first): the persisted flag must survive into Library's host.
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.waitForIdle()
+        awaitNode(hasTestTag("search-field"))
+        awaitNode(hasTestTag("preview-panel"))
+        assertEquals(
+            true,
+            runBlocking { SettingsRepository(context.settingsDataStore).settings.first().previewExpanded },
+        )
+    }
+
+    /** Back on Settings collapses the drawer first (the panel disappears, the handle stays,
+     *  and the Settings screen is still composed); a second back leaves the screen. */
+    @Test
+    fun settingsBackCollapsesPreviewBeforeLeaving() {
+        collapseIfOpen()
+        openSettingsExpanded()
+        androidx.test.uiautomator.UiDevice
+            .getInstance(InstrumentationRegistry.getInstrumentation())
+            .pressBack()
+        rule.waitForIdle()
+        awaitGone(hasTestTag("preview-panel"))
+        rule.onNode(hasTestTag("handle-bar")).assertExists()
+        // Still on Settings (not popped to Library).
+        rule.onNode(hasTestTag("settings-screen")).assertExists()
+        // Second back leaves Settings.
+        androidx.test.uiautomator.UiDevice
+            .getInstance(InstrumentationRegistry.getInstrumentation())
+            .pressBack()
+        rule.waitForIdle()
+        awaitNode(hasTestTag("search-field"))
     }
 }

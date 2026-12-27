@@ -13,7 +13,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -105,6 +104,7 @@ import app.pjb.reactum.ui.ime.isReactumImeDefault
 import app.pjb.reactum.ui.ime.isReactumImeEnabled
 import app.pjb.reactum.ui.ime.keyboardSettingsIntent
 import app.pjb.reactum.ui.ime.openImePicker
+import app.pjb.reactum.ui.preview.PreviewDismissLayer
 import app.pjb.reactum.ui.preview.PreviewSheet
 import app.pjb.reactum.ui.theme.darkOrNull
 import coil.compose.AsyncImage
@@ -212,7 +212,6 @@ fun LibraryScreen(
     val expandPreview: () -> Unit = { scope.launch { settingsRepository.setPreviewExpanded(true) } }
     val collapsePreview: () -> Unit = { scope.launch { settingsRepository.setPreviewExpanded(false) } }
     BackHandler(enabled = previewExpanded) { collapsePreview() }
-    var previewDragging by remember { mutableStateOf(false) }
     val pickLauncher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.OpenMultipleDocuments(),
@@ -300,6 +299,15 @@ fun LibraryScreen(
                     .padding(padding)
                     .fillMaxSize(),
         ) {
+            // Invisible dismiss layer (shared with Settings' preview), composed BELOW the
+            // content so interactive controls and scroll gestures win over it: taps that
+            // land on nothing interactive fall through to it and collapse the drawer
+            // through the committed path (same spring as handle tap). Gated on the
+            // COMMITTED state only (not mid-drag): the sheet's own drag must win.
+            PreviewDismissLayer(
+                active = previewExpanded,
+                onDismiss = collapsePreview,
+            )
             Column(
                 modifier =
                     Modifier
@@ -437,12 +445,6 @@ fun LibraryScreen(
                 Icon(Icons.Filled.Add, contentDescription = null)
                 Text(stringResource(R.string.import_fab))
             }
-            // Invisible dismiss layer: taps outside the drawer collapse it through the
-            // committed path (same spring as handle tap).
-            PreviewDismissLayer(
-                active = previewExpanded || previewDragging,
-                onDismiss = collapsePreview,
-            )
             // Preview drawer: drag-driven continuous progress between the collapsed bar and
             // the expanded panel (guide §3: MotionScheme.standard, no overshoot).
             PreviewSheet(
@@ -462,7 +464,6 @@ fun LibraryScreen(
                 wallpaperColors = settings.wallpaperColors,
                 expanded = previewExpanded,
                 onExpandedChange = { expanded -> if (expanded) expandPreview() else collapsePreview() },
-                onDraggingChange = { previewDragging = it },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
@@ -852,30 +853,6 @@ private fun liveImeEnabled(context: Context): Boolean {
         }
     }
     return enabled
-}
-
-/**
- * Invisible dismiss layer for the preview drawer: a tap anywhere outside the sheet
- * collapses it through the committed path (no scrim — the grid stays visible). Gated on
- * the drawer being open or mid-drag so the library grid stays fully tappable when
- * collapsed.
- */
-@Composable
-private fun PreviewDismissLayer(
-    active: Boolean,
-    onDismiss: () -> Unit,
-) {
-    if (!active) return
-    Box(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .semantics { testTag = "preview-dismiss-layer" }
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { onDismiss() },
-    )
 }
 
 /** Edge spacing of the Import FAB inside the content Box — matches Material3 Scaffold's

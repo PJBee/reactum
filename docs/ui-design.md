@@ -40,6 +40,7 @@
 - **Clamps**: 48dp tap-target floor on tileW; total height capped at 45% of the CURRENT window height (runtime `LocalConfiguration`, never a baked constant — tracks split-screen/rotation). Neither fires on emulator portrait at any step.
 - **Peek rationale**: n ≥ 2.4 at s=3 always shows ≥ 40% of the third tile — the peek stays an affordance, never a sliver. Replaces the fixed 152dp tile / 224dp surface of 6862bd5.
 - **Preview == IME**: the preview drawer (`PreviewSheet`) derives its panel height from the same `keyboardSurfaceHeight` function at the user's step; drift guards parameterized over s ∈ {0..3} pin both sides (`KeyboardPanelTest.renderedSurfaceHeightMatchesKeyboardHeightConstant`, `PreviewPanelTest.previewPanelHeightEqualsRealKeyboardHeight`).
+- **Hosted on two screens** (2026-12-27): the same `PreviewSheet` (collapsed handle strip + expandable drawer) is hosted bottom-center on BOTH Library and Settings, driven by the same persisted `previewExpanded` flag — expanding on one screen opens expanded on the other. On Settings the drawer is the live feedback surface for the screen's own controls (keyboard-size slider resizes it, theme/Material You re-theme it, grid columns reach it) while it is open; Back collapses the drawer before popping.
 
 ## 3. Motion
 
@@ -97,5 +98,6 @@ Feedback hierarchy (skill): inline state < component state < transient message <
 | Import `ExtendedFloatingActionButton`, search field, bulk-delete confirm | `app/src/main/kotlin/app/pjb/reactum/ui/library/LibraryScreen.kt` |
 | Tag `FilterChip` row | `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/KeyboardPanel.kt` (panel chips) + `app/src/main/kotlin/app/pjb/reactum/ui/components/TagChipRow.kt` (library filter bar); shape morph shared via `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/ExpressiveChipShapes.kt` |
 | Keyboard-size derived geometry (§2a) + stepped slider | `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/KeyboardPanel.kt` (formula) + `app/src/main/kotlin/app/pjb/reactum/ui/settings/SettingsScreen.kt` (slider) + seam: `LibraryContract.COL_KEYBOARD_HEIGHT_STEP` → `LibraryClient.keyboardHeightStep()` |
+| Preview drawer host wiring (Library + Settings, shared `previewExpanded`) | `app/src/main/kotlin/app/pjb/reactum/ui/library/LibraryScreen.kt` + `app/src/main/kotlin/app/pjb/reactum/ui/settings/SettingsScreen.kt`; sheet + dismiss layer in `app/src/main/kotlin/app/pjb/reactum/ui/preview/PreviewSheet.kt` |
 | Edit `ModalBottomSheet` + destructive `AlertDialog` confirm | `app/src/main/kotlin/app/pjb/reactum/ui/library/EditSheet.kt` |
 | Disabled-state CTA + status footnote | `app/src/main/kotlin/app/pjb/reactum/ui/onboarding/OnboardingScreen.kt` |

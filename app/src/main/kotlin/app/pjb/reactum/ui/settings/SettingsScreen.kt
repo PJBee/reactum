@@ -8,6 +8,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,6 +90,9 @@ import app.pjb.reactum.data.prefs.GRID_COLUMN_OPTIONS
 import app.pjb.reactum.data.prefs.ShareInMode
 import app.pjb.reactum.data.prefs.ThemeMode
 import app.pjb.reactum.data.seed.DebugSeeder
+import app.pjb.reactum.ui.preview.PreviewDismissLayer
+import app.pjb.reactum.ui.preview.PreviewSheet
+import app.pjb.reactum.ui.theme.darkOrNull
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
 import java.text.NumberFormat
@@ -104,6 +108,11 @@ private val KeyboardSizeLabelGap = 8.dp
 
 /** Slider-row share of the keyboard-size row: the text column keeps 1.0, the slider gets 1.4. */
 private const val KEYBOARD_SIZE_SLIDER_WEIGHT = 1.4f
+
+/** Bottom content clearance for the preview drawer's collapsed handle strip: the strip is
+ *  [app.pjb.reactum.ui.preview.HANDLE_STRIP_DP] = 48dp tall, so an exactly-48dp scroll
+ *  margin lets a scrolled-to-bottom row sit flush above the strip — never under it. */
+private val PreviewStripClearance = 48.dp
 
 /**
  * Settings on the per-row card pattern measured from System Settings / Google Photos
@@ -132,7 +141,8 @@ fun SettingsScreen(
             factory =
                 object : ViewModelProvider.Factory {
                     @Suppress("UNCHECKED_CAST")
-                    override fun <T : ViewModel> create(modelClass: Class<T>): T = SettingsViewModel(koin.get()) as T
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                        SettingsViewModel(koin.get(), koin.get()) as T
                 },
         )
     val settings by viewModel.settings.collectAsState()
@@ -148,6 +158,17 @@ fun SettingsScreen(
     LaunchedEffect(shareDialogOpen) {
         if (shareDialogOpen) shareDialogHosted = true
     }
+
+    // Live preview drawer (2026-12-27 request): the SAME persisted previewExpanded state
+    // and the SAME PreviewSheet as Library — expand here, Library opens expanded, and the
+    // settings controls (theme, Material You, grid columns, keyboard size) move the preview
+    // live while it is open. Back collapses the drawer before popping to Library.
+    val previewExpanded = settings.previewExpanded
+    val previewTags by viewModel.previewTags.collectAsState()
+    val scope = rememberCoroutineScope()
+    val expandPreview: () -> Unit = { scope.launch { viewModel.setPreviewExpanded(true) } }
+    val collapsePreview: () -> Unit = { scope.launch { viewModel.setPreviewExpanded(false) } }
+    BackHandler(enabled = previewExpanded) { collapsePreview() }
 
     // One unselected-affordance pattern for every selection group below (theme, grid
     // columns): the UNSELECTED button carries a tonal container (secondaryContainer)
@@ -189,332 +210,372 @@ fun SettingsScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
-        Column(
+        Box(
             modifier =
                 Modifier
                     .padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .fillMaxWidth()
-                    .semantics { testTag = "settings-screen" }
-                    .padding(PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+                    .fillMaxSize(),
         ) {
-            SectionHeader(stringResource(R.string.settings_section_appearance))
-            // Appearance = connected two-row group (Theme + Wallpaper colors): First
-            // squares the bottom corners so the pair reads as one rounded rectangle.
-            SettingsRow(corner = SettingsCardCorner.First) {
-                RowText(headline = stringResource(R.string.theme_title))
-                // §1: connected ToggleButton group for 3 fixed options; §3: local
-                // standard() motion damps the expressive shape-morph overshoot.
-                MaterialTheme(
-                    colorScheme = MaterialTheme.colorScheme,
-                    motionScheme = MotionScheme.standard(),
-                    shapes = MaterialTheme.shapes,
-                    typography = MaterialTheme.typography,
-                ) {
-                    Row(
-                        horizontalArrangement =
-                            Arrangement.spacedBy(
-                                ButtonGroupDefaults.ConnectedSpaceBetween,
-                            ),
-                    ) {
-                        ThemeMode.entries.forEachIndexed { index, mode ->
-                            ToggleButton(
-                                checked = settings.theme == mode,
-                                onCheckedChange = { viewModel.setTheme(mode) },
-                                colors = toggleColors,
-                                shapes =
-                                    when (index) {
-                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                        ThemeMode.entries.lastIndex ->
-                                            ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                        else ->
-                                            ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                    },
-                                modifier =
-                                    Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .semantics {
-                                            testTag = "theme-${mode.name.lowercase()}"
-                                            role = Role.RadioButton
-                                        },
-                            ) {
-                                Text(stringResource(mode.labelRes()))
-                            }
-                        }
-                    }
-                }
-            }
-            // Material You opt-in: ON = dynamic wallpaper colors, OFF (default) =
-            // Reactum brand palette (BrandPalette P1; planning/color-palette-proposals.md).
-            SettingsRow(corner = SettingsCardCorner.Last) {
-                RowText(
-                    headline = stringResource(R.string.wallpaper_colors_title),
-                    supporting = stringResource(R.string.wallpaper_colors_supporting),
-                )
-                Switch(
-                    checked = settings.wallpaperColors,
-                    onCheckedChange = { viewModel.setWallpaperColors(it) },
-                    modifier =
-                        Modifier.semantics {
-                            testTag = "wallpaper-colors-switch"
-                        },
-                )
-            }
-            SectionHeader(stringResource(R.string.settings_section_library))
-            // Two-row connected group (Grid columns + Import below): First squares the
-            // bottom corners so the pair reads as one rounded rectangle split by the
-            // 2dp seam.
-            SettingsRow(corner = SettingsCardCorner.First) {
-                RowText(headline = stringResource(R.string.grid_columns_title))
-                // §1: connected ToggleButton group for the fixed column counts (feature A);
-                // same damped standard() motion as the theme row (§3).
-                MaterialTheme(
-                    colorScheme = MaterialTheme.colorScheme,
-                    motionScheme = MotionScheme.standard(),
-                    shapes = MaterialTheme.shapes,
-                    typography = MaterialTheme.typography,
-                ) {
-                    Row(
-                        horizontalArrangement =
-                            Arrangement.spacedBy(
-                                ButtonGroupDefaults.ConnectedSpaceBetween,
-                            ),
-                    ) {
-                        GRID_COLUMN_OPTIONS.forEachIndexed { index, columns ->
-                            ToggleButton(
-                                checked = settings.gridColumns == columns,
-                                onCheckedChange = { viewModel.setGridColumns(columns) },
-                                colors = toggleColors,
-                                shapes =
-                                    when (index) {
-                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                        GRID_COLUMN_OPTIONS.lastIndex ->
-                                            ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                        else ->
-                                            ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                    },
-                                modifier =
-                                    Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .widthIn(min = GridColumnButtonMinWidth)
-                                        .semantics {
-                                            testTag = "grid-columns-$columns"
-                                            role = Role.RadioButton
-                                        },
-                            ) {
-                                Text(NumberFormat.getIntegerInstance().format(columns))
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Last card of the Library group: the row's own title ("Import from other
-            // apps", same string as the dialog title — consistent labeling) labels the
-            // row; the section header above owns the group. The former 8dp top spacing
-            // (lone-card treatment) is gone — the joined group's 2dp seam owns it now.
-            // One tap target per row (spec tmp/settings-row-spec.md): the whole row
-            // opens the import-mode dialog; value + chevron sit inside its centered
-            // box. The positioned bounds feed the dialog's morph origin.
-            SettingsRow(
+            // Invisible dismiss layer (shared with Library's preview), composed BELOW the
+            // content so interactive controls and scroll gestures win over it: taps that
+            // land on nothing interactive fall through to it and collapse the drawer
+            // through the committed path. Gated on the COMMITTED state only (not mid-drag):
+            // the sheet's own drag must win.
+            PreviewDismissLayer(
+                active = previewExpanded,
+                onDismiss = collapsePreview,
+            )
+            Column(
                 modifier =
                     Modifier
-                        .onGloballyPositioned { shareRowBounds = it.boundsInRoot() }
-                        .semantics { testTag = "share-row" },
-                corner = SettingsCardCorner.Last,
-                onClick = { shareDialogOpen = true },
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .semantics { testTag = "settings-screen" }
+                        // Bottom clearance for the preview handle strip (48dp, collapsed
+                        // state): a scrolled-to-bottom row must not sit under the strip —
+                        // the strip overlays only this band, so the About card can always
+                        // be scrolled fully clear of it.
+                        .padding(
+                            PaddingValues(
+                                start = 16.dp,
+                                end = 16.dp,
+                                bottom = PreviewStripClearance,
+                            ),
+                        ),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                RowText(
-                    headline = stringResource(R.string.share_title),
-                    supporting = stringResource(R.string.share_supporting),
-                )
-                RowTrailingValue(
-                    value = stringResource(settings.shareInMode.labelRes()),
-                    testTag = "share-indicator",
-                )
-            }
-
-            // Keyboard-size section (2026-12-27 decision, reversed by user: sits ABOVE
-            // the Developer block): stepped slider over the four settled size steps
-            // (0 = Short … 3 = Tall, default 2). Material3 Slider with steps = 2 over
-            // 0f..3f yields exactly 4 endpoint-inclusive stops (resolved 1.5.0:
-            // tickFractions = steps + 2 ticks at i/(steps+1)). The step feeds the
-            // provider settings query → IME derived strip geometry; the preview drawer
-            // derives from the same function, so preview == IME. The old "below
-            // Developer" placement only existed to keep the debug seed switch clear of
-            // the bottom snackbar band; with About below it, the seed row is no longer
-            // the last row, and the seed test scrolls the row into view before tapping.
-            SectionHeader(stringResource(R.string.settings_section_keyboard))
-            SettingsRow {
-                RowText(
-                    headline = stringResource(R.string.keyboard_size_title),
-                    supporting = stringResource(R.string.keyboard_size_supporting),
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(KeyboardSizeLabelGap),
-                    modifier = Modifier.weight(KEYBOARD_SIZE_SLIDER_WEIGHT),
-                ) {
-                    Text(
-                        stringResource(R.string.keyboard_size_short),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    // rememberSliderState(initialValue, steps, trackRange): 4 stops
-                    // total — steps counts values BETWEEN the endpoints, so 2
-                    // intermediate stops + 2 endpoints = 4 (0, 1, 2, 3).
-                    val sliderState =
-                        rememberSliderState(settings.keyboardHeightStep.toFloat(), 2, 0f..3f)
-                    // DataStore is the source of truth: an out-of-band write (another
-                    // surface, restored backup) must move the thumb too.
-                    LaunchedEffect(settings.keyboardHeightStep) {
-                        sliderState.value = settings.keyboardHeightStep.toFloat()
-                    }
-                    Slider(
-                        state = sliderState,
-                        onValueChange = { viewModel.setKeyboardHeightStep(it.roundToInt()) },
-                        modifier =
-                            Modifier
-                                .weight(1f)
-                                .semantics { testTag = "keyboard-height-step" },
-                    )
-                    Text(
-                        stringResource(R.string.keyboard_size_tall),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            if (BuildConfig.DEBUG) {
-                SectionHeader(stringResource(R.string.developer_title))
-                // Two-row connected group: First + Last square the gap-facing corners
-                // so the pair reads as one rounded rectangle split by the 2dp seam.
-                // Switch row: ON seeds the demo images + tags (idempotent seeder),
-                // OFF removes exactly them; the persisted flag drives the action so a
-                // crash between write and seed self-heals on the next launch.
+                SectionHeader(stringResource(R.string.settings_section_appearance))
+                // Appearance = connected two-row group (Theme + Wallpaper colors): First
+                // squares the bottom corners so the pair reads as one rounded rectangle.
                 SettingsRow(corner = SettingsCardCorner.First) {
+                    RowText(headline = stringResource(R.string.theme_title))
+                    // §1: connected ToggleButton group for 3 fixed options; §3: local
+                    // standard() motion damps the expressive shape-morph overshoot.
+                    MaterialTheme(
+                        colorScheme = MaterialTheme.colorScheme,
+                        motionScheme = MotionScheme.standard(),
+                        shapes = MaterialTheme.shapes,
+                        typography = MaterialTheme.typography,
+                    ) {
+                        Row(
+                            horizontalArrangement =
+                                Arrangement.spacedBy(
+                                    ButtonGroupDefaults.ConnectedSpaceBetween,
+                                ),
+                        ) {
+                            ThemeMode.entries.forEachIndexed { index, mode ->
+                                ToggleButton(
+                                    checked = settings.theme == mode,
+                                    onCheckedChange = { viewModel.setTheme(mode) },
+                                    colors = toggleColors,
+                                    shapes =
+                                        when (index) {
+                                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                            ThemeMode.entries.lastIndex ->
+                                                ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                            else ->
+                                                ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                        },
+                                    modifier =
+                                        Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .semantics {
+                                                testTag = "theme-${mode.name.lowercase()}"
+                                                role = Role.RadioButton
+                                            },
+                                ) {
+                                    Text(stringResource(mode.labelRes()))
+                                }
+                            }
+                        }
+                    }
+                }
+                // Material You opt-in: ON = dynamic wallpaper colors, OFF (default) =
+                // Reactum brand palette (BrandPalette P1; planning/color-palette-proposals.md).
+                SettingsRow(corner = SettingsCardCorner.Last) {
                     RowText(
-                        headline = stringResource(R.string.seed_demo),
-                        supporting = stringResource(R.string.seed_demo_supporting),
+                        headline = stringResource(R.string.wallpaper_colors_title),
+                        supporting = stringResource(R.string.wallpaper_colors_supporting),
                     )
                     Switch(
-                        checked = settings.seededImages,
-                        onCheckedChange = { enabled ->
-                            viewModel.setSeedDemo(enabled)
-                            seedScope.launch {
-                                val repository = koin.get<LibraryRepository>()
-                                val count =
-                                    if (enabled) {
-                                        DebugSeeder.seed(activity, repository)
-                                    } else {
-                                        DebugSeeder.remove(activity, repository)
-                                    }
-                                snackbarHostState.showSnackbar(
-                                    activity.getString(
-                                        if (enabled) R.string.seed_demo_result else R.string.seed_demo_removed,
-                                        count,
-                                    ),
-                                )
-                            }
-                        },
+                        checked = settings.wallpaperColors,
+                        onCheckedChange = { viewModel.setWallpaperColors(it) },
                         modifier =
                             Modifier.semantics {
-                                testTag = "seed-demo-switch"
+                                testTag = "wallpaper-colors-switch"
                             },
                     )
                 }
+                SectionHeader(stringResource(R.string.settings_section_library))
+                // Two-row connected group (Grid columns + Import below): First squares the
+                // bottom corners so the pair reads as one rounded rectangle split by the
+                // 2dp seam.
+                SettingsRow(corner = SettingsCardCorner.First) {
+                    RowText(headline = stringResource(R.string.grid_columns_title))
+                    // §1: connected ToggleButton group for the fixed column counts (feature A);
+                    // same damped standard() motion as the theme row (§3).
+                    MaterialTheme(
+                        colorScheme = MaterialTheme.colorScheme,
+                        motionScheme = MotionScheme.standard(),
+                        shapes = MaterialTheme.shapes,
+                        typography = MaterialTheme.typography,
+                    ) {
+                        Row(
+                            horizontalArrangement =
+                                Arrangement.spacedBy(
+                                    ButtonGroupDefaults.ConnectedSpaceBetween,
+                                ),
+                        ) {
+                            GRID_COLUMN_OPTIONS.forEachIndexed { index, columns ->
+                                ToggleButton(
+                                    checked = settings.gridColumns == columns,
+                                    onCheckedChange = { viewModel.setGridColumns(columns) },
+                                    colors = toggleColors,
+                                    shapes =
+                                        when (index) {
+                                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                            GRID_COLUMN_OPTIONS.lastIndex ->
+                                                ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                            else ->
+                                                ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                        },
+                                    modifier =
+                                        Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .widthIn(min = GridColumnButtonMinWidth)
+                                            .semantics {
+                                                testTag = "grid-columns-$columns"
+                                                role = Role.RadioButton
+                                            },
+                                ) {
+                                    Text(NumberFormat.getIntegerInstance().format(columns))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Last card of the Library group: the row's own title ("Import from other
+                // apps", same string as the dialog title — consistent labeling) labels the
+                // row; the section header above owns the group. The former 8dp top spacing
+                // (lone-card treatment) is gone — the joined group's 2dp seam owns it now.
+                // One tap target per row (spec tmp/settings-row-spec.md): the whole row
+                // opens the import-mode dialog; value + chevron sit inside its centered
+                // box. The positioned bounds feed the dialog's morph origin.
                 SettingsRow(
-                    modifier = Modifier.semantics { testTag = "keyboard-test-entry" },
+                    modifier =
+                        Modifier
+                            .onGloballyPositioned { shareRowBounds = it.boundsInRoot() }
+                            .semantics { testTag = "share-row" },
                     corner = SettingsCardCorner.Last,
-                    onClick = onOpenKeyboardTest,
+                    onClick = { shareDialogOpen = true },
                 ) {
                     RowText(
-                        headline = stringResource(R.string.keyboard_test_entry),
-                        supporting = stringResource(R.string.keyboard_test_entry_supporting),
+                        headline = stringResource(R.string.share_title),
+                        supporting = stringResource(R.string.share_supporting),
                     )
-                    RowTrailingValue()
+                    RowTrailingValue(
+                        value = stringResource(settings.shareInMode.labelRes()),
+                        testTag = "share-indicator",
+                    )
                 }
-            }
 
-            SectionHeader(stringResource(R.string.about_title))
-            // One compact card for the whole section (user-approved relayout): app name
-            // top-left with the GitHub link trailing on the same row, version identifier
-            // underneath left-aligned. Separation inside the card is spacing only —
-            // hairlines were rejected. The GitHub entry is an underlined link (tap
-            // target = the link), not a whole-row tap.
-            val githubUrl = stringResource(R.string.about_github_url)
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                // Variant C §2: card lifts to surfaceBright off the page canvas.
-                color = MaterialTheme.colorScheme.surfaceBright,
-                shape = MaterialTheme.shapes.medium,
-            ) {
-                Column(
-                    // Asymmetric top padding ON PURPOSE — the card's top/bottom inner
-                    // gaps are measured ink-to-edge, not padding-to-edge. The GitHub
-                    // link's minimumInteractiveComponentSize() inflates the row above to
-                    // 48dp with its text centered inside, so CenterVertically leaves
-                    // (48−24)/2 = 12dp of slack above the bodyLarge line box, plus ~6dp
-                    // of line-box inset above the "Reactum" ink (Compose puts extra
-                    // line-height below the baseline). Measured on emulator-5554
-                    // (480dpi, font scale 1.0): top gap = top padding + 54px, bottom gap
-                    // = bottom padding + 5px (the bodySmall version ink sits ~1.7dp above
-                    // its line-box bottom). Zero top padding equalizes the ink gaps at
-                    // 54px vs 53px (Δ1px, within the 2px tolerance) at the default font
-                    // scale; the 48dp link touch target is kept (a11y floor).
-                    modifier =
-                        Modifier.padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 0.dp,
-                            bottom = 16.dp,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
+                // Keyboard-size section (2026-12-27 decision, reversed by user: sits ABOVE
+                // the Developer block): stepped slider over the four settled size steps
+                // (0 = Short … 3 = Tall, default 2). Material3 Slider with steps = 2 over
+                // 0f..3f yields exactly 4 endpoint-inclusive stops (resolved 1.5.0:
+                // tickFractions = steps + 2 ticks at i/(steps+1)). The step feeds the
+                // provider settings query → IME derived strip geometry; the preview drawer
+                // derives from the same function, so preview == IME. The old "below
+                // Developer" placement only existed to keep the debug seed switch clear of
+                // the bottom snackbar band; with About below it, the seed row is no longer
+                // the last row, and the seed test scrolls the row into view before tapping.
+                SectionHeader(stringResource(R.string.settings_section_keyboard))
+                SettingsRow {
+                    RowText(
+                        headline = stringResource(R.string.keyboard_size_title),
+                        supporting = stringResource(R.string.keyboard_size_supporting),
+                    )
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(KeyboardSizeLabelGap),
+                        modifier = Modifier.weight(KEYBOARD_SIZE_SLIDER_WEIGHT),
                     ) {
                         Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.weight(1f),
+                            stringResource(R.string.keyboard_size_short),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Text(
-                            text = stringResource(R.string.about_github),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            textDecoration = TextDecoration.Underline,
+                        // rememberSliderState(initialValue, steps, trackRange): 4 stops
+                        // total — steps counts values BETWEEN the endpoints, so 2
+                        // intermediate stops + 2 endpoints = 4 (0, 1, 2, 3).
+                        val sliderState =
+                            rememberSliderState(settings.keyboardHeightStep.toFloat(), 2, 0f..3f)
+                        // DataStore is the source of truth: an out-of-band write (another
+                        // surface, restored backup) must move the thumb too.
+                        LaunchedEffect(settings.keyboardHeightStep) {
+                            sliderState.value = settings.keyboardHeightStep.toFloat()
+                        }
+                        Slider(
+                            state = sliderState,
+                            onValueChange = { viewModel.setKeyboardHeightStep(it.roundToInt()) },
                             modifier =
                                 Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .semantics { testTag = "about-github" }
-                                    .clickable {
-                                        val intent =
-                                            Intent(
-                                                Intent.ACTION_VIEW,
-                                                Uri.parse(githubUrl),
-                                            )
-                                        val sink = SettingsScreenHooks.intentSink
-                                        if (sink != null) sink(intent) else activity.startActivity(intent)
-                                    },
+                                    .weight(1f)
+                                    .semantics { testTag = "keyboard-height-step" },
+                        )
+                        Text(
+                            stringResource(R.string.keyboard_size_tall),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Text(
-                        text =
-                            stringResource(
-                                R.string.about_version,
-                                BuildConfig.VERSION_NAME,
+                }
+
+                if (BuildConfig.DEBUG) {
+                    SectionHeader(stringResource(R.string.developer_title))
+                    // Two-row connected group: First + Last square the gap-facing corners
+                    // so the pair reads as one rounded rectangle split by the 2dp seam.
+                    // Switch row: ON seeds the demo images + tags (idempotent seeder),
+                    // OFF removes exactly them; the persisted flag drives the action so a
+                    // crash between write and seed self-heals on the next launch.
+                    SettingsRow(corner = SettingsCardCorner.First) {
+                        RowText(
+                            headline = stringResource(R.string.seed_demo),
+                            supporting = stringResource(R.string.seed_demo_supporting),
+                        )
+                        Switch(
+                            checked = settings.seededImages,
+                            onCheckedChange = { enabled ->
+                                viewModel.setSeedDemo(enabled)
+                                seedScope.launch {
+                                    val repository = koin.get<LibraryRepository>()
+                                    val count =
+                                        if (enabled) {
+                                            DebugSeeder.seed(activity, repository)
+                                        } else {
+                                            DebugSeeder.remove(activity, repository)
+                                        }
+                                    snackbarHostState.showSnackbar(
+                                        activity.getString(
+                                            if (enabled) R.string.seed_demo_result else R.string.seed_demo_removed,
+                                            count,
+                                        ),
+                                    )
+                                }
+                            },
+                            modifier =
+                                Modifier.semantics {
+                                    testTag = "seed-demo-switch"
+                                },
+                        )
+                    }
+                    SettingsRow(
+                        modifier = Modifier.semantics { testTag = "keyboard-test-entry" },
+                        corner = SettingsCardCorner.Last,
+                        onClick = onOpenKeyboardTest,
+                    ) {
+                        RowText(
+                            headline = stringResource(R.string.keyboard_test_entry),
+                            supporting = stringResource(R.string.keyboard_test_entry_supporting),
+                        )
+                        RowTrailingValue()
+                    }
+                }
+
+                SectionHeader(stringResource(R.string.about_title))
+                // One compact card for the whole section (user-approved relayout): app name
+                // top-left with the GitHub link trailing on the same row, version identifier
+                // underneath left-aligned. Separation inside the card is spacing only —
+                // hairlines were rejected. The GitHub entry is an underlined link (tap
+                // target = the link), not a whole-row tap.
+                val githubUrl = stringResource(R.string.about_github_url)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    // Variant C §2: card lifts to surfaceBright off the page canvas.
+                    color = MaterialTheme.colorScheme.surfaceBright,
+                    shape = MaterialTheme.shapes.medium,
+                ) {
+                    Column(
+                        // Asymmetric top padding ON PURPOSE — the card's top/bottom inner
+                        // gaps are measured ink-to-edge, not padding-to-edge. The GitHub
+                        // link's minimumInteractiveComponentSize() inflates the row above to
+                        // 48dp with its text centered inside, so CenterVertically leaves
+                        // (48−24)/2 = 12dp of slack above the bodyLarge line box, plus ~6dp
+                        // of line-box inset above the "Reactum" ink (Compose puts extra
+                        // line-height below the baseline). Measured on emulator-5554
+                        // (480dpi, font scale 1.0): top gap = top padding + 54px, bottom gap
+                        // = bottom padding + 5px (the bodySmall version ink sits ~1.7dp above
+                        // its line-box bottom). Zero top padding equalizes the ink gaps at
+                        // 54px vs 53px (Δ1px, within the 2px tolerance) at the default font
+                        // scale; the 48dp link touch target is kept (a11y floor).
+                        modifier =
+                            Modifier.padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 0.dp,
+                                bottom = 16.dp,
                             ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.semantics { testTag = "about-version" },
-                    )
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = stringResource(R.string.about_github),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                textDecoration = TextDecoration.Underline,
+                                modifier =
+                                    Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .semantics { testTag = "about-github" }
+                                        .clickable {
+                                            val intent =
+                                                Intent(
+                                                    Intent.ACTION_VIEW,
+                                                    Uri.parse(githubUrl),
+                                                )
+                                            val sink = SettingsScreenHooks.intentSink
+                                            if (sink != null) sink(intent) else activity.startActivity(intent)
+                                        },
+                            )
+                        }
+                        Text(
+                            text =
+                                stringResource(
+                                    R.string.about_version,
+                                    BuildConfig.VERSION_NAME,
+                                ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.semantics { testTag = "about-version" },
+                        )
+                    }
                 }
             }
+            PreviewSheet(
+                source = viewModel.previewSource,
+                // Same chip-name contract as Library's drawer (unified tags, empty smart
+                // tags excluded — the ViewModel applies the same observeAllTagsUnified rule).
+                tags = previewTags,
+                gridColumns = settings.gridColumns,
+                // Keyboard-size seam: the drawer height derives from the same geometry the
+                // IME uses, at the user's step — moving the slider resizes the open preview.
+                keyboardHeightStep = settings.keyboardHeightStep,
+                darkTheme = settings.theme.darkOrNull(isSystemInDarkTheme()),
+                wallpaperColors = settings.wallpaperColors,
+                expanded = previewExpanded,
+                onExpandedChange = { expanded -> if (expanded) expandPreview() else collapsePreview() },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
 

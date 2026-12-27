@@ -5,6 +5,8 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +29,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.data.source.LocalLibrarySource
@@ -58,6 +62,9 @@ internal fun previewPanelDp(
  * The sheet's two working pixel lengths at [keyboardHeightStep]: the collapsed handle
  * strip and the open range (panel height − strip) the drag/snap animates over. Window
  * size comes from [LocalConfiguration] — the same runtime source PreviewSheet reads.
+ * Pure derivation from [keyboardHeightStep]: when the step changes while the drawer is
+ * OPEN (e.g. the Settings keyboard-size slider), the open range — and with it the sheet's
+ * height and the panel area — recomputes live, no collapse/recreate needed.
  */
 @Composable
 private fun sheetRangePx(keyboardHeightStep: Int): Pair<Float, Float> {
@@ -78,6 +85,31 @@ private fun sheetRangePx(keyboardHeightStep: Int): Pair<Float, Float> {
 /** Release velocity (dp/s) whose direction commits the snap, ignoring progress. */
 private const val SNAP_FLING_DP_PER_SEC = 200f
 
+/**
+ * Invisible dismiss layer for the preview drawer: a tap anywhere outside the sheet
+ * collapses it through the committed path (no scrim — the host content stays visible).
+ * Gated on the drawer being open or mid-drag so the host content stays fully tappable
+ * when collapsed. Shared by every host (Library, Settings) so both keep one dismiss
+ * contract.
+ */
+@Composable
+fun PreviewDismissLayer(
+    active: Boolean,
+    onDismiss: () -> Unit,
+) {
+    if (!active) return
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .semantics { testTag = "preview-dismiss-layer" }
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) { onDismiss() },
+    )
+}
+
 /** Slow-release snap point: at or above this progress the sheet settles expanded. */
 private const val SNAP_THRESHOLD = 0.5f
 
@@ -96,7 +128,7 @@ private const val LINE_STROKE_DP = 1f
  * boundary (the host's Scaffold pads content above the system nav bar). The handle sits at
  * the drawer's top edge (rising as the drawer opens), with the preview panel below it.
  * Committed state changes from
- * outside the drag (tap, back press, recreation) animate the progress. [onDraggingChange]
+ * outside the drag (tap, back press, recreation) animate the progress.
  * reports the drag state so the host can gate its outside-tap dismiss layer on the drawer
  * being open or mid-drag.
  *
@@ -119,7 +151,6 @@ fun PreviewSheet(
     wallpaperColors: Boolean = false,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
-    onDraggingChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -138,7 +169,6 @@ fun PreviewSheet(
         }
     }
     // Drag-state reporting for the host's dismiss layer (gate: open or mid-drag).
-    LaunchedEffect(dragging.value) { onDraggingChange(dragging.value) }
 
     Box(
         modifier =
