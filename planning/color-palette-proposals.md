@@ -1,6 +1,9 @@
 # Color palette proposals — brand-anchored accents for Reactum
 
-Status: **PROPOSAL — nothing here is implemented. The user picks (or rejects all) before any code changes.**
+Status: **IMPLEMENTED 2026-12-26 — P1 · 蘇芳香 Terracotta is the shipped brand default** (static
+`BrandPalette` in `:keyboard-ui`, hexes in `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/BrandPalette.kt`);
+Material You dynamic color remains a user opt-in ("Wallpaper colors" setting, default OFF). P2–P5
+below stay proposals; swapping to one later = replacing the hexes in that one file (§6).
 Author: 2026-12-26. Builds directly on the shipped variant-C treatment
 (`planning/color-contrast-spec.md` §2/§5, `docs/ui-design.md` §5): the surface *structure*
 (page `surfaceContainer`, cards `surfaceBright`, accent fills + weight-500 emphasized titles)
@@ -314,6 +317,15 @@ constraint (5.23–5.63) exactly as in the dynamic-color spec §11 — if a futu
   All five keep the variant-C structure, so switching palettes is a token swap, not a redesign.
 
 ## 6. Integration notes (for whoever implements the user's pick)
+
+> **LANDED 2026-12-26 (P1):** implemented as sketched below, with two deviations — the palette
+> file lives in `:keyboard-ui` (`BrandPalette.kt`, so `:keyboard`/the IME share the tokens without
+> depending on `:app`), and the setting is a boolean Material You opt-in ("Wallpaper colors",
+> default OFF = brand) rather than a P1–P5 picker; the picker stays deferred (`IDEAS.md`).
+> Swapping P1 → P2–P5 later: replace the hexes in
+> `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/BrandPalette.kt` with that palette's
+> `tmp/palettes.json` table (light/dark blocks map 1:1 to `lightColorScheme`/`darkColorScheme`
+> args) and re-run `tmp/contrast.py` if any token moves.
 
 - **`Theme.kt`:** today it unconditionally builds `dynamicLight/DarkColorScheme(context)`. A chosen
   palette becomes a static `ColorScheme(...)` (the §3 hexes, error/inverse roles filled from the

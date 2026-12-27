@@ -1,7 +1,7 @@
 # UI design — Compose component selection guide
 
 **Source of truth:** `.omp/skills/material-expressive-skill` (`SKILL.md` + `references/components-and-patterns.md`, `design-foundations.md`, `motion-and-feedback.md`, `compose-recipes.md`, `api-version-matrix.md`, `accessibility-and-internationalization.md`), cross-checked via Context7 / m3.material.io. Task before treatment: pick components by behavior and semantics, not novelty.
-**Stack:** `androidx.compose.material3:material3` **1.5.0** stable (via Compose BOM `2026.12.00`). Project direction: Material You dynamic color + `MotionScheme.expressive()`.
+**Stack:** `androidx.compose.material3:material3` **1.5.0** stable (via Compose BOM `2026.12.00`). Project direction: Reactum brand palette (default) + optional Material You dynamic color + `MotionScheme.expressive()`.
 **Rules:** every API named below is used in this repo (see §9) or verified against the resolved 1.5.0 artifact. Never invent APIs. Stable over experimental: `LoadingIndicator`, `MaterialShapes`, `AppBarWithSearch`, and `Wavy*` indicators are experimental in 1.5.0 — opt in and verify before use.
 
 ## 1. Selection controls
@@ -47,8 +47,8 @@
 
 ## 5. Color
 
-- Dynamic (Material You): `dynamicLightColorScheme(context)` / `dynamicDarkColorScheme(context)`; native at minSdk 31.
-- Semantic roles only (`primary`, `surface`, `surfaceContainer`, `surfaceContainerLow`, `onSurface`, `onSurfaceVariant`, `error`, …); `on-*` roles guarantee contrast against their container. No static hex in UI code.
+- **Brand palette is the default** (2026-12-26, `planning/color-palette-proposals.md` P1 · 蘇芳香 Terracotta): static `BrandPalette.light`/`.dark` in `:keyboard-ui`; the only file allowed to carry palette hex. Dynamic (Material You) is a user opt-in ("Wallpaper colors" setting → `dynamicLightColorScheme(context)` / `dynamicDarkColorScheme(context)`, native at minSdk 31) honored by the app theme, the preview, and the IME alike.
+- Semantic roles only (`primary`, `surface`, `surfaceContainer`, `surfaceContainerLow`, `onSurface`, `onSurfaceVariant`, `error`, …); `on-*` roles guarantee contrast against their container. No static hex in UI code outside `BrandPalette.kt`.
 - Test every screen under light/dark and the user's standard/medium/high contrast; check pairings after the runtime palette resolves.
 - Never signal meaning with color alone.
 - **Variant C mapping** (`planning/color-contrast-spec.md` §2, approved 2026-12-25): page canvas `surfaceContainer`; top bars the same role (seamless); cards `surfaceBright`; emphasis elements carry accent fills — selected chips `primary`/`onPrimary` (ordinary) and `tertiary`/`onTertiary` (smart), import FAB `primary`/`onPrimary`, enable-keyboard banner `primaryContainer`, section labels `primary`; unselected chips keep 1.5.0 defaults with an explicit `outline` border (the default `outlineVariant` fails 3:1). Same mapping in dark.
@@ -83,7 +83,7 @@ Feedback hierarchy (skill): inline state < component state < transient message <
 | Per-row card settings list (tinted canvas, 2dp gaps, labels on canvas; About = one shared card with underlined link) | `app/src/main/kotlin/app/pjb/reactum/ui/settings/SettingsScreen.kt` |
 | Connected `ToggleButton` group in trailing slot (local `standard()` motion) | same |
 | Share-mode radio dialog (select-to-apply-and-close) | same |
-| Dynamic color + `MotionScheme.expressive()` theme | `app/src/main/kotlin/app/pjb/reactum/ui/theme/Theme.kt` |
+| Brand palette (default) + dynamic-color opt-in branch + `MotionScheme.expressive()` theme | `app/src/main/kotlin/app/pjb/reactum/ui/theme/Theme.kt` + `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/BrandPalette.kt` |
 | Import `ExtendedFloatingActionButton`, search field, bulk-delete confirm | `app/src/main/kotlin/app/pjb/reactum/ui/library/LibraryScreen.kt` |
 | Tag `FilterChip` row | `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/KeyboardPanel.kt` (panel chips) + `app/src/main/kotlin/app/pjb/reactum/ui/components/TagChipRow.kt` (library filter bar) |
 | Edit `ModalBottomSheet` + destructive `AlertDialog` confirm | `app/src/main/kotlin/app/pjb/reactum/ui/library/EditSheet.kt` |
