@@ -59,6 +59,26 @@ class GridCacheTest {
             assertEquals(listOf("GIF"), cache.tags())
         }
 
+    /** 2026-12-27 fix: chip order matches the library's unified listing — smart first, then
+     * manual, each alphabetical (the old flat `.sorted()` merged the groups by case). */
+    @Test
+    fun chipsOrderPutsSmartTagsBeforeManualRegardlessOfCase() =
+        runTest {
+            val cache =
+                GridCache(
+                    library =
+                        CountingLibrary(
+                            listOf(
+                                meta(1, "zeta", "alpha", smartTags = setOf("GIF")),
+                                meta(2, "Beta", smartTags = setOf("ZED")),
+                            ),
+                        ),
+                    scope = backgroundScope,
+                )
+            cache.show()
+            assertEquals(listOf("GIF", "ZED", "Beta", "alpha", "zeta"), cache.tags())
+        }
+
     @Test
     fun firstShowLoadsSecondShowHitsCache() =
         runTest {

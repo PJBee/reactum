@@ -1,6 +1,7 @@
 package app.pjb.reactum.keyboard
 
 import app.pjb.reactum.core.ImageMeta
+import app.pjb.reactum.core.TagOrdering
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -33,7 +34,13 @@ class GridCache(
         cached = metas
         // Smart-tag names join the chips (design decision 8): the "GIF" chip appears with
         // zero criteria logic here — the provider already attached the name to matching rows.
-        cachedTags = metas.flatMapTo(mutableSetOf()) { it.tags + it.smartTags }.sorted()
+        // Order routes through [TagOrdering] (smart first, then manual, each alphabetical)
+        // so the IME chip row matches the library's unified listing exactly.
+        cachedTags =
+            TagOrdering.unified(
+                smart = metas.flatMap { it.smartTags },
+                manual = metas.flatMap { it.tags },
+            )
         return metas
     }
 

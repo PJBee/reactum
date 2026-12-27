@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.room.withTransaction
 import app.pjb.reactum.R
+import app.pjb.reactum.core.TagOrdering
 import app.pjb.reactum.data.db.ImageDao
 import app.pjb.reactum.data.db.ImageEntity
 import app.pjb.reactum.data.db.ImageEntityWithTags
@@ -119,11 +120,13 @@ class LibraryRepository(
 
     /**
      * Unified tag listing for the UI: smart tags first (alphabetical), then manual tags
-     * (existing order). By default, smart tags with ZERO matching images are omitted — the
-     * chip/filter row must not advertise a criteria that currently matches nothing (e.g. GIF
-     * on an empty library). Pass [includeEmptySmartTags] = true for the management view,
-     * which lists criteria even when empty (TagManager decision: chips filter, management
-     * informs). Manual tags are never filtered.
+     * (alphabetical) — order via [TagOrdering], the same rule the IME chip row applies to
+     * provider rows (2026-12-27 fix: the two sides had diverged). By default, smart tags
+     * with ZERO matching images are omitted — the chip/filter row must not advertise a
+     * criteria that currently matches nothing (e.g. GIF on an empty library). Pass
+     * [includeEmptySmartTags] = true for the management view, which lists criteria even when
+     * empty (TagManager decision: chips filter, management informs). Manual tags are never
+     * filtered.
      */
     fun observeAllTagsUnified(includeEmptySmartTags: Boolean = false): Flow<List<UnifiedTag>> =
         combine(
@@ -138,7 +141,14 @@ class LibraryRepository(
                 } else {
                     smart.filter { (countByName[it.name]?.matchCount ?: 0) > 0 }
                 }
-            visibleSmart.map { UnifiedTag.Smart(it) } + manual.map { UnifiedTag.Manual(it) }
+            val byName =
+                (visibleSmart.map { UnifiedTag.Smart(it) } + manual.map { UnifiedTag.Manual(it) })
+                    .associateBy { it.name }
+            TagOrdering
+                .unified(
+                    smart = visibleSmart.map { it.name },
+                    manual = manual.map { it.name },
+                ).map { byName.getValue(it) }
         }
 
     /** Renames a manual tag; renaming onto a reserved smart-tag name is ignored. */

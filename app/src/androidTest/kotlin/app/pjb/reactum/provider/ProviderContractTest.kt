@@ -5,12 +5,16 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.UiTestFixtures
+import app.pjb.reactum.data.ImageStorage
+import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.db.MIGRATION_1_2
 import app.pjb.reactum.data.db.SmartTagEntity
 import app.pjb.reactum.data.db.SmartTagPredicate
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.ThemeMode
+import app.pjb.reactum.keyboard.GridCache
+import app.pjb.reactum.keyboard.LibraryClient
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -137,6 +141,13 @@ class ProviderContractTest {
         }
     }
 
+    /**
+     * 2026-12-27 fix (user-reported chip-order divergence): the library chip row and the IME
+     * chip row must list tags in the SAME order for the same library. Library side =
+     * [LibraryRepository.observeAllTagsUnified]; IME side = provider rows through
+     * [GridCache] (the exact pipeline [LibraryClient] feeds the keyboard). Both route through
+     * `TagOrdering`: smart first alphabetical, then manual alphabetical.
+     */
     @Test
     fun singleRowQueryIncludesSmartTagsColumn() {
         val id = seed("anim.png", 1, isAnimated = true)
