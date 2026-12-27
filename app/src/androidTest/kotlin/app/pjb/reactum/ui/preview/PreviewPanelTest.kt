@@ -307,19 +307,23 @@ class PreviewPanelTest {
     }
 
     /**
-     * Drag travel maps 1:1 to sheet progress (128dp range: strip 48dp → panel 176dp, the
-     * panel being the real IME surface height; minus the gesture slop), so the settle
-     * boundary sits near half the travel: a release below it collapses and above it
-     * expands. The compose test harness settles the settle-spring on every semantics
-     * read, so mid-drag bounds cannot be sampled; true mid-drag following is verified on
-     * device (tmp/drawer-preview mid-drag screenshots).
+     * Drag travel maps 1:1 to sheet progress (range = PREVIEW_PANEL_DP − strip = the real
+     * IME surface height, derived; minus the gesture slop), so the settle boundary sits at
+     * half the range: a release below it collapses and above it expands. Travel amounts are
+     * fractions of the derived range, never hardcoded dp. The compose test harness settles
+     * the settle-spring on every semantics read, so mid-drag bounds cannot be sampled;
+     * true mid-drag following is verified on device (tmp/drawer-preview mid-drag
+     * screenshots).
      */
     @Test
     fun dragTravelMapsOneToOneToSheetProgress() {
+        val range = PREVIEW_PANEL_DP - HANDLE_STRIP_DP
         collapseIfOpen()
-        dragAndSettle(-dragPx(40))
+        // 30% of range — safely below the 0.5 snap threshold even with gesture slop.
+        dragAndSettle(-dragPx((range * 0.3f).toInt()))
         awaitGone(hasTestTag("preview-panel"))
-        dragAndSettle(-dragPx(90))
+        // 70% of range — safely above the threshold.
+        dragAndSettle(-dragPx((range * 0.7f).toInt()))
         rule.onNode(hasTestTag("preview-panel")).assertExists()
     }
 
