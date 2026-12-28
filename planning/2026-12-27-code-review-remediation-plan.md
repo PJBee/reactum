@@ -347,8 +347,8 @@ Policy (user-approved 2026-12-28): per-touch splits happen opportunistically —
 | L5 single-impl `ImageSource` | Cheap intent-documenting contract; keep, stop growing (review's own call). |
 | L6 `ImageImporter` pass-through | 28 lines, gives tests a target; folding into the repository is churn without benefit. |
 | L7 Compose file splits (974/886-line screens) | No functional defect; per-touch policy (user-approved 2026-12-28): split opportunistically when a feature/workstream next touches that screen, leftovers swept in Task 13. Tasks 10/12 may do a split only for a screen/area they already touch — not mandatory. |
-| L8 version `0.1-dev`/code 1 | Pre-release hygiene note; ensure versionCode never regresses before Play upload — no code change now. |
-| L9 `allowBackup=true` | Documented decision, no secrets stored; revisit `dataExtractionRules` at Play submission. |
+| L8 version `0.1-dev`/code 1 | Pre-release hygiene note; no code change now. First release is FOSS-only (user decision 2026-12-28); versionCode-never-regresses policy becomes relevant at the later Play Store release. |
+| L9 `allowBackup=true` | Documented decision, no secrets stored; FOSS-only first release (user decision 2026-12-28) — revisit `dataExtractionRules` at the later Play submission. |
 | N1 minSdk-31 comment | Verified correct — no action. |
 | N6 comment volume | Genuinely "why"-oriented; praise, not a finding. |
 | Audit §4 testTag trim | Low value, cross-suite churn; skipped. |
