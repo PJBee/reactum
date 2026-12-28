@@ -66,30 +66,62 @@ android {
     }
 }
 
-// Warn-only release-signing notice (design ruling 2026-12-28): a release assemble
-// without keystore.properties still signs with the debug key, but the log must say so.
-// Logged only when a release task is actually invoked — ordinary debug/build
-// invocations reconfigure :app constantly and must not be spammed with the line.
-// Config-cache note: the check reads only `gradle.startParameter` (an input captured
-// for the cache key) plus configuration-time `keystoreProperties`, so enabling the
-// configuration cache needs no revisit; if this block ever grows a TaskProvider or
-// project-state read, move the logging into a task action instead.
-if (
-    gradle.startParameter.taskNames.any {
-        it.substringAfterLast(':').contains("Release", ignoreCase = true)
+// Strict release-signing guard (user decision 2026-12-28, supersedes the
+// warn-only ruling of the same date): a release APK/bundle fails the build when
+// keystore.properties is absent, unless the caller explicitly opts into a
+// throwaway debug-signed release with -PallowDebugSignedRelease=true.
+//
+// Mechanism: a doFirst guard on :app's release packaging tasks (assembleRelease,
+// bundleRelease, installRelease, packageRelease) plus :app's `build`/`assemble`
+// aggregates — so `./gradlew build` / `assemble` (root included: they depend on
+// :app's guarded tasks) fail too, while debug-only invocations
+// (:app:assembleDebug, the CI gate `ktlintCheck detekt test :app:assembleDebug`)
+// never match and stay silent. `test`/`testReleaseUnitTest` compile release code
+// but never package or sign it, so they are deliberately not guarded. doFirst
+// fires before the guarded task's own children run, so nothing is built before
+// the failure.
+//
+// Config-cache note: the guard reads only configuration-time state
+// (keystoreProperties + the `allowDebugSignedRelease` gradle property) captured
+// into the action as plain values, so cache serialization is safe; the
+// announce-once dedupe is a script-level var — if it ever breaks cache reuse,
+// move the logging into a dedicated guard task instead.
+val hasReleaseKeystore = keystoreProperties.isNotEmpty()
+val allowDebugSignedRelease =
+    providers.gradleProperty("allowDebugSignedRelease").orNull?.toBoolean() == true
+
+var releaseSigningAnnounced = false
+
+tasks.configureEach {
+    // Inside the lambda `path`/`name` are the TASK's; this script only
+    // configures :app, so the guard set is :app tasks only.
+    val isReleasePackaging = name in setOf("assembleRelease", "bundleRelease", "installRelease", "packageRelease")
+    val isBuildAggregate = name in setOf("build", "assemble")
+    if (isReleasePackaging || isBuildAggregate) {
+        doFirst {
+            if (!hasReleaseKeystore && !allowDebugSignedRelease) {
+                throw GradleException(
+                    "Release builds require keystore.properties. Copy " +
+                        "keystore.properties.example to keystore.properties and fill in real " +
+                        "values, or for a throwaway debug-signed release pass " +
+                        "-PallowDebugSignedRelease=true.",
+                )
+            }
+            if (!releaseSigningAnnounced) {
+                releaseSigningAnnounced = true
+                if (hasReleaseKeystore) {
+                    logger.lifecycle("Reactum release signing: keystore.properties")
+                } else {
+                    logger.warn(
+                        "Reactum release signing: keystore.properties absent — building a " +
+                            "DEBUG-signed release via the explicit -PallowDebugSignedRelease=true " +
+                            "opt-in. Not distributable.",
+                    )
+                    logger.lifecycle("Reactum release signing: DEBUG KEY")
+                }
+            }
+        }
     }
-) {
-    if (keystoreProperties.isEmpty()) {
-        logger.warn(
-            "Reactum release signing: keystore.properties not found — this release " +
-                "will be signed with the DEBUG key. Fix: copy keystore.properties.example " +
-                "to keystore.properties and fill in real values.",
-        )
-    }
-    logger.lifecycle(
-        "Reactum release signing: " +
-            if (keystoreProperties.isNotEmpty()) "keystore.properties" else "DEBUG KEY",
-    )
 }
 
 kotlin {

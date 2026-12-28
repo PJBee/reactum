@@ -53,7 +53,7 @@ No files created. No test source changes (Task 1 is build config; Task 2 is docs
 
 ### Task 1: FOSS 0.1 release version hygiene (L8)
 
-Gated on release timing (Open decision 1; the 0.x version name is already decided). Version bump only — no store assets, no signing changes (keystore warn-only behavior stays per ruling #1), no Play work.
+Gated on release timing (Open decision 1; the 0.x version name is already decided). Version bump only — no store assets, no Play work. Signing is strict per the 2026-12-28 user decision superseding ruling #1: release builds fail without `keystore.properties` unless `-PallowDebugSignedRelease=true`.
 
 **Files:**
 - Modify: `app/build.gradle.kts` (`defaultConfig`, lines 25-26 at `0f03f1d`)
@@ -133,8 +133,10 @@ the real-device items need the owner's phone (never for automated test runs).
    "Images can't be inserted here". Web proven 2026-12-28 (R8 smoke); native app
    visually UNVERIFIED (Bitwarden FLAG_SECURE blocks capture — rely on
    `FieldStateTest`).
-6. **Release R8 smoke** — assemble signed release, install, confirm the IME renders
-   and no `ClassNotFoundException` in logcat (reflective `ViewTree*Owner` keeps).
+6. **Release R8 smoke** — assemble signed release (fails without `keystore.properties`
+   unless `-PallowDebugSignedRelease=true`; verify the signer cert is the real one,
+   not `CN=Android Debug`), install, confirm the IME renders and no
+   `ClassNotFoundException` in logcat (reflective `ViewTree*Owner` keeps).
    Proven 2026-12-28 on emulator.
 7. **Provider permission posture** — structural check, not testable in-package
    (same UID/cert by design): confirm `LibraryProvider` still declares the
@@ -165,7 +167,7 @@ Stage `docs/device-verification.md` only. Subject: `docs: add pre-release manual
 ## Review Focus
 
 - **Version regression before a future Play upload** — the comment in Task 1 is the only guard until Play work starts; the executor must not "tidy" it away.
-- **Debug-signed release shipped silently** — Task 2 checklist item 6 runs a *signed* release; the executor must confirm `keystore.properties` exists (warn-only build won't fail — ruling #1), or the FOSS APK ships debug-signed with just a log line.
+- **Debug-signed release shipped silently** — Task 2 checklist item 6 runs a *signed* release; release builds now FAIL without `keystore.properties` unless `-PallowDebugSignedRelease=true` (strict rule superseding ruling #1, 2026-12-28), so the executor must confirm the real keystore exists and the APK signer cert is not `CN=Android Debug` — a passing build with the opt-in flag still means a debug-signed artifact.
 - **Checklist drift** — every "Proven <date>" in Task 2's checklist must trace to a run log in the same file; a checklist claiming proof the logs don't back is worse than none.
 - **Stale "pending" items resurrected as new work** — the web-password device re-verification note in the phone-pass log is superseded by the 2026-12-28 R8 smoke; Task 2's item 5 cites the newer evidence and must not re-flag it as open.
 - **Emulator/phone rules during any verification** — checks in Task 2 that name the phone are for the owner's manual pass; an agent executing them on the emulator must use `emulator-5554` and say so, never the <device-model>.
