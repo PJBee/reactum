@@ -1,14 +1,9 @@
 package app.pjb.reactum.ui.tags
 
 import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -163,10 +158,9 @@ fun TagManagerScreen(onBack: () -> Unit) {
             }
         }
 
-    // Spawn-row state lives above the Scaffold: the FAB toggles it.
+    // Spawn-row state lives above the Scaffold: the FAB toggles it (draft/validation state
+    // lives inside [TagSpawnCard]).
     var spawning by remember { mutableStateOf(false) }
-    var draft by remember { mutableStateOf("") }
-    var draftError by remember { mutableStateOf<String?>(null) }
     var renamingId by remember { mutableStateOf<Long?>(null) }
     // Rename inline error (blank / duplicate / reserved): the row STAYS in edit mode so
     // the user can correct the name — same validation as creation, via the repository.
@@ -180,9 +174,6 @@ fun TagManagerScreen(onBack: () -> Unit) {
             listState.animateScrollToItem(tags.size + 1)
         }
     }
-    // Real focus on the spawn field (auto-focused above) drives the helper strip.
-    val spawnInteractionSource = remember { MutableInteractionSource() }
-    val spawnFocused by spawnInteractionSource.collectIsFocusedAsState()
     val context = LocalContext.current
     // Settled spec decision 8: Reactum-as-default-IME state; each text field shows the
     // helper strip adjacent to ITSELF when focused (see spawn card / ManualTagRow).
@@ -338,94 +329,13 @@ fun TagManagerScreen(onBack: () -> Unit) {
                 // FAB spawn row: materializes at the END (append at max+1 order) with the
                 // field focused; inline validation errors, never a dialog.
                 item(key = "tag-spawn") {
-                    AnimatedVisibility(
-                        visible = spawning,
-                        enter =
-                            expandVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
-                        exit =
-                            shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeOut(),
-                    ) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceBright,
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                                // Settled spec decision 8: helper strip adjacent to the spawn
-                                // field itself (auto-focused on spawn), not at the top of the
-                                // page — the field can sit anywhere in the scrolled list.
-                                if (imeDefault && spawnFocused) {
-                                    ImeHelperStrip(
-                                        onPick = {
-                                            val sink = debugHook { LibraryScreenHooks.imePickerSink }
-                                            if (sink != null) sink() else context.openImePicker()
-                                        },
-                                    )
-                                }
-                                OutlinedTextField(
-                                    interactionSource = spawnInteractionSource,
-                                    value = draft,
-                                    onValueChange = {
-                                        draft = it
-                                        draftError = null
-                                    },
-                                    label = { Text(stringResource(R.string.tag_name_hint)) },
-                                    singleLine = true,
-                                    isError = draftError != null,
-                                    supportingText =
-                                        draftError?.let { error ->
-                                            { Text(error, modifier = Modifier.semantics { testTag = "tag-new-error" }) }
-                                        },
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .focusRequester(focusRequester)
-                                            .semantics { testTag = "tag-new-field" },
-                                )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End,
-                                ) {
-                                    TextButton(
-                                        onClick = {
-                                            spawning = false
-                                            draft = ""
-                                            draftError = null
-                                        },
-                                    ) { Text(stringResource(android.R.string.cancel)) }
-                                    TextButton(
-                                        modifier = Modifier.semantics { testTag = "tag-new-confirm" },
-                                        onClick = {
-                                            scope.launch {
-                                                when (val result = repository.createTag(draft)) {
-                                                    is TagCreateResult.Created -> {
-                                                        spawning = false
-                                                        draft = ""
-                                                        draftError = null
-                                                    }
-                                                    TagCreateResult.Blank ->
-                                                        draftError =
-                                                            context.resources
-                                                                .getString(R.string.tag_error_blank)
-                                                    is TagCreateResult.Duplicate ->
-                                                        draftError =
-                                                            context.resources
-                                                                .getString(
-                                                                    R.string.tag_error_duplicate,
-                                                                    result.existingName,
-                                                                )
-                                                    TagCreateResult.Reserved ->
-                                                        draftError =
-                                                            context.resources
-                                                                .getString(R.string.tag_error_reserved)
-                                                }
-                                            }
-                                        },
-                                    ) { Text(stringResource(R.string.add_tag)) }
-                                }
-                            }
-                        }
-                    }
+                    TagSpawnCard(
+                        spawning = spawning,
+                        onSpawnClosed = { spawning = false },
+                        focusRequester = focusRequester,
+                        imeDefault = imeDefault,
+                        repository = repository,
+                    )
                 }
                 // FAB clearance: the last row must be able to scroll above the button.
                 item { Spacer(Modifier.heightIn(min = 88.dp)) }

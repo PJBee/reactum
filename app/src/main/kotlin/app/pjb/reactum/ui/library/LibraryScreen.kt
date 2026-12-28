@@ -12,25 +12,19 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -42,8 +36,6 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.AlertDialog
@@ -58,9 +50,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldColors
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -70,12 +59,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -98,7 +85,6 @@ import app.pjb.reactum.data.seed.DebugSeeder
 import app.pjb.reactum.data.source.LocalLibrarySource
 import app.pjb.reactum.keyboardui.ReactumImageLoader
 import app.pjb.reactum.ui.components.SkeletonGrid
-import app.pjb.reactum.ui.components.TagChipRow
 import app.pjb.reactum.ui.ime.ImeHelperStrip
 import app.pjb.reactum.ui.ime.isReactumImeDefault
 import app.pjb.reactum.ui.ime.isReactumImeEnabled
@@ -357,53 +343,12 @@ fun LibraryScreen(
                     onQueryChange = viewModel::onSearch,
                     onFocusedChange = { searchFocused = it },
                 )
-                // Settled spec decision 6: the pencil lives in a FIXED 48dp seat OUTSIDE the
-                // scrolling chip row (never clipped); a surfaceContainer gradient fade lets
-                // chips slide under it instead of hitting a hard edge.
-                // IntrinsicSize.Min: the fade/seat fillMaxHeight children must size to the
-                // CHIP row's height — against the Column's remaining-space constraint they
-                // would stretch the row over the grid and push cells off-screen.
-                Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                    Box(Modifier.weight(1f)) {
-                        TagChipRow(
-                            tags = state.tags,
-                            activeTag = state.activeTag,
-                            onTagSelected = viewModel::onTagSelected,
-                        )
-                        Box(
-                            modifier =
-                                Modifier
-                                    .align(Alignment.CenterEnd)
-                                    .fillMaxHeight()
-                                    // Fade width = the seat's 48dp so the gradient ends
-                                    // exactly where the opaque seat begins (no seam).
-                                    .width(TAG_FADE_WIDTH_DP.dp)
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            listOf(Color.Transparent, MaterialTheme.colorScheme.surfaceContainer),
-                                        ),
-                                    ),
-                        )
-                    }
-                    Box(
-                        modifier =
-                            Modifier
-                                .width(TAG_SEAT_WIDTH_DP.dp)
-                                .fillMaxHeight()
-                                .background(MaterialTheme.colorScheme.surfaceContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        IconButton(
-                            onClick = onOpenTags,
-                            modifier = Modifier.semantics { testTag = "manage-tags" },
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Edit,
-                                contentDescription = stringResource(R.string.manage_tags),
-                            )
-                        }
-                    }
-                }
+                TagChipRowWithSeat(
+                    tags = state.tags,
+                    activeTag = state.activeTag,
+                    onTagSelected = viewModel::onTagSelected,
+                    onOpenTags = onOpenTags,
+                )
                 if (state.multiSelect) {
                     SelectionToolbar(
                         count = state.selectedIds.size,
@@ -603,99 +548,6 @@ private fun toggleSeedDemo(
     }
 }
 
-/**
- * Library search — variant C §4.6: a filled `surfaceBright` pill (CircleShape) with a
- * placeholder + leading search icon instead of a floating label. Rest shows no outline or
- * underline; focus adds a 2dp `primary` ring around the pill (the only focus signal besides
- * the caret). The component's own container and indicator stay transparent so the
- * parent-drawn fill + ring are the only visible surface treatment. The `search-field` test
- * tag, `clear_search` description, 300ms debounce, and single-line behavior are unchanged.
- */
-@Composable
-private fun SearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onFocusedChange: (Boolean) -> Unit = {},
-) {
-    var text by rememberSaveable { mutableStateOf(query) }
-    LaunchedEffect(text) {
-        delay(SEARCH_DEBOUNCE_MS)
-        onQueryChange(text)
-    }
-    val searchHint = stringResource(R.string.search_hint)
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
-    // Settled spec decision 8: focus drives the IME-helper strip above the field.
-    LaunchedEffect(focused) { onFocusedChange(focused) }
-    TextField(
-        value = text,
-        onValueChange = { text = it },
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                // Tightened app-bar → search rhythm (user report: too much padding above
-                // the search bar): 24dp → 8dp, matching the grid's 8dp content padding.
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
-                // Fill first, then the focus ring: draw order puts the ring over the fill
-                // (the transparent TextField container draws over both), so the 2dp border
-                // stays visible at the pill edge. Transparent when unfocused = no outline
-                // at rest (§4.6).
-                .background(MaterialTheme.colorScheme.surfaceBright, CircleShape)
-                .border(
-                    width = 2.dp,
-                    color = if (focused) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    shape = CircleShape,
-                ).semantics {
-                    testTag = "search-field"
-                    // Persistent accessible name for TalkBack once the field is filled
-                    // (the placeholder alone is not announced as the field name, §6).
-                    contentDescription = searchHint
-                },
-        shape = CircleShape,
-        placeholder = { Text(searchHint) },
-        leadingIcon = {
-            Icon(
-                Icons.Filled.Search,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        trailingIcon = {
-            if (text.isNotEmpty()) {
-                IconButton(onClick = { text = "" }) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.clear_search),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        },
-        interactionSource = interactionSource,
-        singleLine = true,
-        colors = searchFieldColors(),
-    )
-}
-
-/** Variant C §4.6 search-pill palette: the component's container and indicator stay
- * transparent (the parent modifier chain draws the surfaceBright fill and the 2dp focus
- * ring), entered text is onSurface, placeholder/icons onSurfaceVariant. */
-@Composable
-private fun searchFieldColors(): TextFieldColors =
-    TextFieldDefaults.colors(
-        focusedContainerColor = Color.Transparent,
-        unfocusedContainerColor = Color.Transparent,
-        focusedTextColor = MaterialTheme.colorScheme.onSurface,
-        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-        focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        focusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        // No underline at rest or on focus (§4.6): the focus ring replaces it.
-        focusedIndicatorColor = Color.Transparent,
-        unfocusedIndicatorColor = Color.Transparent,
-    )
-
 @Composable
 @Suppress("LongMethod") // Compose grid: single scrollable surface
 private fun LibraryGrid(
@@ -835,12 +687,6 @@ private fun EmptyState() {
 }
 
 internal const val SEARCH_DEBOUNCE_MS = 300L
-
-// Settled tag-manager spec decision 6: the manage-tags pencil sits in a fixed seat OUTSIDE
-// the scrolling chip row. 48dp = M3 minimum interactive component size (guide §8); the
-// gradient fade matches the seat width so it ends exactly where the opaque seat begins.
-internal const val TAG_SEAT_WIDTH_DP = 48
-internal const val TAG_FADE_WIDTH_DP = 48
 
 /** Cadence of the live IME-status poll behind the enable-keyboard banner. */
 internal const val IME_STATUS_POLL_INTERVAL_MS = 500L
