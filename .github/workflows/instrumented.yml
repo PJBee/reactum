@@ -1,0 +1,27 @@
+name: Instrumented tests
+
+# Manual dispatch only: GitHub-hosted emulator runs are slow/flaky and the
+# batch side effects (APK uninstall, empty library, IME-default fragility)
+# need a human present. Emulator only — never the physical phone.
+on:
+  workflow_dispatch:
+
+jobs:
+  instrumented:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: reactivecircus/android-emulator-runner@v3
+        with:
+          api-level: 35
+          arch: x86_64
+          script: |
+            export ANDROID_SERIAL=emulator-5554
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.pjb.reactum.data.DebugSeederTest,app.pjb.reactum.data.RepositoryTest,app.pjb.reactum.data.db.DaoTest,app.pjb.reactum.data.db.LibraryMigrationTest,app.pjb.reactum.data.import.ImageImporterTest,app.pjb.reactum.data.prefs.SettingsRepositoryTest,app.pjb.reactum.data.source.LocalLibrarySourceTest,app.pjb.reactum.provider.ProviderContractTest
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.pjb.reactum.ui.NavigationTest,app.pjb.reactum.ui.import.ShareReceiveTest,app.pjb.reactum.ui.library.LibraryRecreateTest,app.pjb.reactum.ui.library.ReorderTest,app.pjb.reactum.ui.library.LibraryScreenTest,app.pjb.reactum.ui.library.ImageEditorSheetTest,app.pjb.reactum.ui.preview.PreviewPanelTest,app.pjb.reactum.ui.settings.SettingsScreenTest,app.pjb.reactum.ui.tags.TagManagerTest
+            ./gradlew :keyboard:connectedDebugAndroidTest
