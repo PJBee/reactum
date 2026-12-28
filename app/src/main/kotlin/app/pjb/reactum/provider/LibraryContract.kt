@@ -11,10 +11,10 @@ import app.pjb.reactum.core.LibraryProtocol
 object LibraryContract {
     const val AUTHORITY = LibraryProtocol.AUTHORITY
 
-    val BASE_URI: Uri = Uri.parse("content://$AUTHORITY/${LibraryProtocol.IMAGES_PATH}")
+    val BASE_URI: Uri = Uri.parse(LibraryProtocol.BASE_IMAGES_URI)
 
     /** Single-row settings query (feature A): user preferences the IME is allowed to read. */
-    val SETTINGS_URI: Uri = Uri.parse("content://$AUTHORITY/${LibraryProtocol.SETTINGS_PATH}")
+    val SETTINGS_URI: Uri = Uri.parse(LibraryProtocol.BASE_SETTINGS_URI)
 
     fun imageUri(id: Long): Uri = Uri.parse("$BASE_URI/$id")
 
@@ -22,6 +22,9 @@ object LibraryContract {
 
     /** Path-segment count of a file URI: `images/<id>/file`. */
     const val FILE_URI_SEGMENTS = 3
+
+    // Column and path constants are re-exported aliases; the per-constant docs (semantics,
+    // formats, defaults) live on LibraryProtocol — see it, don't duplicate them here.
 
     const val COL_ID = LibraryProtocol.COL_ID
     const val COL_GRID_COLUMNS = LibraryProtocol.COL_GRID_COLUMNS

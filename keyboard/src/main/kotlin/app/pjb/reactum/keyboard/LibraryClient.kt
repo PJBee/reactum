@@ -44,10 +44,10 @@ class LibraryClient(
 ) : ImageLibrary {
     companion object {
         /** Provider seam constants live in :core (LibraryProtocol) — the IME cannot depend on :app. */
-        const val BASE = "content://${LibraryProtocol.AUTHORITY}/${LibraryProtocol.IMAGES_PATH}"
+        const val BASE = LibraryProtocol.BASE_IMAGES_URI
 
         /** Settings query path (feature A): mirrors LibraryContract.SETTINGS_URI. */
-        private const val SETTINGS = "content://${LibraryProtocol.AUTHORITY}/${LibraryProtocol.SETTINGS_PATH}"
+        private const val SETTINGS = LibraryProtocol.BASE_SETTINGS_URI
 
         /** Fallback when the provider is unreachable or returns no row; matches the app default of 3. */
         const val DEFAULT_GRID_COLUMNS = 3

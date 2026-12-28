@@ -10,11 +10,21 @@ object LibraryProtocol {
     /** Provider authority — also declared in `:app`'s AndroidManifest `<provider>`. */
     const val AUTHORITY = "com.reactum.library"
 
+    /** URI scheme every provider URI carries (platform constant; single definition — the
+     * app-side `Uri` builders and the IME client's string mapping all derive from these). */
+    const val SCHEME = "content"
+
     /** Match path for the all-images query (`content://<authority>/images`). */
     const val IMAGES_PATH = "images"
 
     /** Match path for the single-row settings query. */
     const val SETTINGS_PATH = "settings"
+
+    /** Base images URI — the single string both sides parse/query against. */
+    const val BASE_IMAGES_URI = "$SCHEME://$AUTHORITY/$IMAGES_PATH"
+
+    /** Base settings URI — mirrors `LibraryContract.SETTINGS_URI`. */
+    const val BASE_SETTINGS_URI = "$SCHEME://$AUTHORITY/$SETTINGS_PATH"
 
     /** Last path segment of a file URI (`images/<id>/file`). */
     const val FILE_SEGMENT = "file"

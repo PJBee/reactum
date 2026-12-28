@@ -48,7 +48,7 @@ class LibraryProvider : ContentProvider() {
      * [projection], [sortOrder], and [selection] other than the literal `"limit"` selection
      * are intentionally ignored; callers must not pass them — doing so yields silently wrong
      * results, not an error. The columns cursor carries are fixed ([contractColumns]); the
-     * only honored selection is the row-count cap (`"limit"` + [selectionArgs][0]).
+     * only honored selection is the row-count cap (`"limit"` with `selectionArgs[0]`).
      */
     override fun query(
         uri: Uri,

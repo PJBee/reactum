@@ -56,9 +56,6 @@ class LocalLibrarySource(
     companion object {
         const val SOURCE_ID = "local"
 
-        fun fileUri(id: Long): Uri {
-            val base = "content://${LibraryProtocol.AUTHORITY}/${LibraryProtocol.IMAGES_PATH}"
-            return Uri.parse("$base/$id/${LibraryProtocol.FILE_SEGMENT}")
-        }
+        fun fileUri(id: Long): Uri = Uri.parse("${LibraryProtocol.BASE_IMAGES_URI}/$id/${LibraryProtocol.FILE_SEGMENT}")
     }
 }
