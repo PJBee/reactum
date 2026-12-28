@@ -1,7 +1,6 @@
 # Reactum Privacy Policy
 
-**Status: release version for the Reactum 0.1 FOSS beta. Owner sign-off is still
-required before publishing or linking this policy anywhere.**
+**Status: Release version for Reactum 0.1 FOSS beta (approved 2026-12-28).**
 
 Applies to Reactum 0.1 (2026-12-28).
 
