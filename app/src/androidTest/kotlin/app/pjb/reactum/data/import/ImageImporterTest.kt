@@ -1,12 +1,15 @@
 package app.pjb.reactum.data.import
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.UiTestFixtures
 import app.pjb.reactum.data.ImageStorage
+import app.pjb.reactum.data.ImportRejectedException
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.prefs.ShareInMode
@@ -16,11 +19,14 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileNotFoundException
 import java.util.Base64
 
 @RunWith(AndroidJUnit4::class)
@@ -139,4 +145,74 @@ class ImageImporterTest {
             val ids = importer.importFrom(listOf(uri), ShareInMode.QUICK)
             assertFalse(db.imageDao().getById(ids.first())!!.isAnimated)
         }
+
+    @Test
+    fun importRejectsFileOverByteCap() =
+        runBlocking {
+            val capped = repositoryWith(ImageStorage(context, maxImportBytes = 1024)) // 1 KiB cap
+            val imagesDir = File(context.filesDir, "images")
+            val before = imagesDir.listFiles()?.toSet() ?: emptySet()
+            val uri = tempImageUri("huge.png", ByteArray(2 * 1024)) // 2 KiB > 1 KiB cap
+            assertThrows(
+                ImportRejectedException::class.java,
+            ) { runBlocking { capped.importFrom(listOf(uri), ShareInMode.QUICK) } }
+            assertTrue(
+                db
+                    .imageDao()
+                    .observeAll()
+                    .first()
+                    .isEmpty(),
+            )
+            val after = imagesDir.listFiles()?.toSet() ?: emptySet()
+            assertEquals(before, after) // partial target file cleaned up
+        }
+
+    @Test
+    fun importRejectsImageOverPixelCap() =
+        runBlocking {
+            val capped = repositoryWith(ImageStorage(context, maxDecodePixels = 100)) // 64x64 = 4096 px > cap
+            val imagesDir = File(context.filesDir, "images")
+            val before = imagesDir.listFiles()?.toSet() ?: emptySet()
+            val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+            val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+            val uri = tempImageUri("wide.png", png)
+            assertThrows(
+                ImportRejectedException::class.java,
+            ) { runBlocking { capped.importFrom(listOf(uri), ShareInMode.QUICK) } }
+            assertTrue(
+                db
+                    .imageDao()
+                    .observeAll()
+                    .first()
+                    .isEmpty(),
+            )
+            val after = imagesDir.listFiles()?.toSet() ?: emptySet()
+            assertEquals(before, after)
+        }
+
+    @Test
+    fun importFailsOnDeadUri() =
+        runBlocking {
+            val imagesDir = File(context.filesDir, "images")
+            val before = imagesDir.listFiles()?.toSet() ?: emptySet()
+            val dead = Uri.parse("content://app.pjb.reactum.nonexistent/images/1")
+            assertThrows(
+                FileNotFoundException::class.java,
+            ) { runBlocking { importer.importFrom(listOf(dead), ShareInMode.QUICK) } }
+            assertTrue(
+                db
+                    .imageDao()
+                    .observeAll()
+                    .first()
+                    .isEmpty(),
+            )
+            val after = imagesDir.listFiles()?.toSet() ?: emptySet()
+            assertEquals(before, after) // no partial file left behind
+        }
+
+    /** A [LibraryRepository] + [ImageImporter] pair over the test DB with a custom [ImageStorage]. */
+    private fun repositoryWith(storage: ImageStorage) =
+        ImageImporter(
+            LibraryRepository(context, storage, db.imageDao(), db.tagDao(), db.smartTagDao(), db),
+        )
 }
