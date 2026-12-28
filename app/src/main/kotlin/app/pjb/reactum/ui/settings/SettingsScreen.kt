@@ -245,8 +245,9 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 SectionHeader(stringResource(R.string.settings_section_appearance))
-                // Appearance = connected two-row group (Theme + Wallpaper colors): First
-                // squares the bottom corners so the pair reads as one rounded rectangle.
+                // Appearance = connected three-row group (Theme + Material You + Grid
+                // columns, 2026-12-27 reorder): First/Middle/Last square the gap-facing
+                // corners so the trio reads as one rounded rectangle split by 2dp seams.
                 SettingsRow(corner = SettingsCardCorner.First) {
                     RowText(headline = stringResource(R.string.theme_title))
                     // §1: connected ToggleButton group for 3 fixed options; §3: local
@@ -292,7 +293,7 @@ fun SettingsScreen(
                 }
                 // Material You opt-in: ON = dynamic wallpaper colors, OFF (default) =
                 // Reactum brand palette (BrandPalette P1; planning/color-palette-proposals.md).
-                SettingsRow(corner = SettingsCardCorner.Last) {
+                SettingsRow(corner = SettingsCardCorner.Middle) {
                     RowText(
                         headline = stringResource(R.string.wallpaper_colors_title),
                         supporting = stringResource(R.string.wallpaper_colors_supporting),
@@ -306,11 +307,7 @@ fun SettingsScreen(
                             },
                     )
                 }
-                SectionHeader(stringResource(R.string.settings_section_library))
-                // Two-row connected group (Grid columns + Import below): First squares the
-                // bottom corners so the pair reads as one rounded rectangle split by the
-                // 2dp seam.
-                SettingsRow(corner = SettingsCardCorner.First) {
+                SettingsRow(corner = SettingsCardCorner.Last) {
                     RowText(headline = stringResource(R.string.grid_columns_title))
                     // §1: connected ToggleButton group for the fixed column counts (feature A);
                     // same damped standard() motion as the theme row (§3).
@@ -353,31 +350,6 @@ fun SettingsScreen(
                             }
                         }
                     }
-                }
-
-                // Last card of the Library group: the row's own title ("Import from other
-                // apps", same string as the dialog title — consistent labeling) labels the
-                // row; the section header above owns the group. The former 8dp top spacing
-                // (lone-card treatment) is gone — the joined group's 2dp seam owns it now.
-                // One tap target per row (spec tmp/settings-row-spec.md): the whole row
-                // opens the import-mode dialog; value + chevron sit inside its centered
-                // box. The positioned bounds feed the dialog's morph origin.
-                SettingsRow(
-                    modifier =
-                        Modifier
-                            .onGloballyPositioned { shareRowBounds = it.boundsInRoot() }
-                            .semantics { testTag = "share-row" },
-                    corner = SettingsCardCorner.Last,
-                    onClick = { shareDialogOpen = true },
-                ) {
-                    RowText(
-                        headline = stringResource(R.string.share_title),
-                        supporting = stringResource(R.string.share_supporting),
-                    )
-                    RowTrailingValue(
-                        value = stringResource(settings.shareInMode.labelRes()),
-                        testTag = "share-indicator",
-                    )
                 }
 
                 // Keyboard-size section (2026-12-27 decision, reversed by user: sits ABOVE
@@ -427,6 +399,33 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                }
+
+                // Library section (2026-12-27 reorder: now BELOW Keyboard, and holding
+                // only the Import row after Grid columns moved up to Appearance): a lone
+                // standalone card, so Single keeps all corners rounded.
+                // The row's own title ("Import from other apps", same string as the
+                // dialog title — consistent labeling) labels the row.
+                // One tap target per row (spec tmp/settings-row-spec.md): the whole row
+                // opens the import-mode dialog; value + chevron sit inside its centered
+                // box. The positioned bounds feed the dialog's morph origin.
+                SectionHeader(stringResource(R.string.settings_section_library))
+                SettingsRow(
+                    modifier =
+                        Modifier
+                            .onGloballyPositioned { shareRowBounds = it.boundsInRoot() }
+                            .semantics { testTag = "share-row" },
+                    corner = SettingsCardCorner.Single,
+                    onClick = { shareDialogOpen = true },
+                ) {
+                    RowText(
+                        headline = stringResource(R.string.share_title),
+                        supporting = stringResource(R.string.share_supporting),
+                    )
+                    RowTrailingValue(
+                        value = stringResource(settings.shareInMode.labelRes()),
+                        testTag = "share-indicator",
+                    )
                 }
 
                 if (BuildConfig.DEBUG) {

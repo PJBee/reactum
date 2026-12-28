@@ -228,8 +228,9 @@ class SettingsScreenTest {
     @Test
     fun gridColumnsRowSelectsAndPersists() {
         UiTestFixtures.openSettings(rule)
-        // Grid columns live in their own Library section (split out of Appearance).
-        rule.onNodeWithText("Library").assertExists()
+        // Grid columns live in the Appearance section (2026-12-27 reorder); the
+        // connected group must be visible without scrolling for the clicks below.
+        rule.onNodeWithText("Appearance").assertExists()
         // Full option set visible (guide §1: connected ToggleButton group, 2–5 columns).
         listOf(2, 3, 4, 5).forEach { columns ->
             rule.onNode(hasTestTag("grid-columns-$columns")).assertExists()
