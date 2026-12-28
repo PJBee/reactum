@@ -41,7 +41,7 @@ The findings span independent subsystems (CI/infra, build signing, R8, test suit
 |---|---|---|
 | `.github/workflows/ci.yml` | Create | JVM gate: ktlint + detekt + unit tests on push/PR |
 | `.github/workflows/instrumented.yml` | Create | Manual-dispatch emulator runs of the AGENTS batches |
-| `app/build.gradle.kts` | Modify | Release-signing guard + signer logging |
+| `app/build.gradle.kts` | Modify | Warn-only signing notice + signer logging |
 | `keystore.properties.example`, `AGENTS.md` | Modify | Document the new signing behavior; batch-list fix |
 | `keyboard/consumer-rules.pro` | Create | R8 keeps for the two reflective androidx classes |
 | `core/src/main/kotlin/app/pjb/reactum/core/FieldClassification.kt` | Create | Pure-JVM hostile-input bit math (+ mirrored InputType constants) |
@@ -88,7 +88,7 @@ Input/failure classes the spec implies that no single existing task's tests cove
 - [ ] **Step 4: Verify** — `./gradlew ktlintCheck detekt test :app:assembleDebug` passes locally (proves the CI command line); `actionlint` if available, else YAML-parse both files. No Gradle test behavior changed.
 - [ ] **Step 5: Commit** via `git-commit` skill: `ci: add JVM gate workflow and manual instrumented workflow`.
 
-### Task 2: Fail release builds without a real keystore (H2)
+### Task 2: Warn on debug-signed release builds (H2)
 
 **Files:**
 - Modify: `app/build.gradle.kts` (signing block ~:37-63)
@@ -97,39 +97,32 @@ Input/failure classes the spec implies that no single existing task's tests cove
 
 **Interfaces:**
 - Consumes: nothing.
-- Produces: Gradle property `allowDebugSignedRelease` (string `"true"` opts in); build-log line `Reactum release signing: <keystore.properties|DEBUG KEY (explicit opt-in)|blocked>`.
+- Produces: build-log line `Reactum release signing: <keystore.properties|DEBUG KEY>` (always, `logger.lifecycle`); when `keystore.properties` is absent, an additional `logger.warn` naming the debug key and the fix.
 
-Behavior decision (not TBD): **release assemble/bundle tasks FAIL at execution time** when `keystore.properties` is absent and `-PallowDebugSignedRelease=true` was not passed. Configuration-time failure is rejected: `./gradlew build` assembles the release variant, and a hard config error would break every fresh clone's task-boundary gate. Debug builds are untouched (they always use the debug key).
+Behavior decision (user-approved 2026-12-28): **warn-only, never fail.** A release assemble/bundle without `keystore.properties` still signs with the debug key, but the build log must state it explicitly. No `GradleException`, no `-PallowDebugSignedRelease` property, no new Gradle property of any kind. `./gradlew build` stays green on a keystore-less clone (it assembles the debug-signed release variant). Debug builds are untouched (they always use the debug key). Cost if wrong: a debug-signed release could ship carrying only a warning in the log — accepted by the user.
 
-- [ ] **Step 1: Implement the guard** in `app/build.gradle.kts`:
+- [ ] **Step 1: Implement warn + signer logging** in `app/build.gradle.kts` — keep the existing debug-key fallback for `signingConfig`, and make the choice visible in the build log (no `tasks.matching`/`doFirst` guard, no thrown exceptions):
 
 ```kotlin
-val allowDebugSignedRelease = providers.gradleProperty("allowDebugSignedRelease").orNull == "true"
-// in buildTypes.release, replace the silent debug fallback:
-signingConfig = if (keystoreProperties.isNotEmpty()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
-tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
-    doFirst {
-        if (keystoreProperties.isEmpty() && !allowDebugSignedRelease) {
-            throw GradleException(
-                "Release signing requires keystore.properties (template: keystore.properties.example). " +
-                    "Refusing to sign a release with the debug key. For a local smoke build only, " +
-                    "pass -PallowDebugSignedRelease=true."
-            )
-        }
-    }
+// after the signingConfig resolution in buildTypes.release (or adjacent to it):
+if (keystoreProperties.isEmpty()) {
+    logger.warn(
+        "Reactum release signing: keystore.properties not found — this release " +
+            "will be signed with the DEBUG key. Fix: copy keystore.properties.example " +
+            "to keystore.properties and fill in real values."
+    )
 }
-logger.lifecycle("Reactum release signing: " + when {
-    keystoreProperties.isNotEmpty() -> "keystore.properties"
-    allowDebugSignedRelease -> "DEBUG KEY (explicit opt-in)"
-    else -> "blocked"
-})
+logger.lifecycle("Reactum release signing: " +
+    if (keystoreProperties.isNotEmpty()) "keystore.properties" else "DEBUG KEY")
 ```
+
+Exact placement is the implementer's call as long as both lines run on every release configuration of `:app` (a `gradle.properties`-less clone must not crash — no provider access on absent files).
 
 Also update the stale comment at :52-55 (it claims consumer rules keep the reflective classes — disproven in Task 3; reword to point at `keyboard/consumer-rules.pro`).
 
-- [ ] **Step 2: Verify all three paths** — `./gradlew :app:assembleRelease` FAILS with the exact message above; `./gradlew :app:assembleRelease -PallowDebugSignedRelease=true` succeeds and logs `DEBUG KEY (explicit opt-in)`; `./gradlew :app:assembleDebug` unaffected. Known consequence, accepted and documented in the commit body: `./gradlew build` depends on `assembleRelease`, so a keystore-less clone must pass `-PallowDebugSignedRelease=true` (or provide the real keystore) for a full `build`; task-boundary verification before a keystore exists is `./gradlew ktlintCheck detekt test :app:assembleDebug` (the Task 1 CI command).
-- [ ] **Step 3: Update docs in the same commit** — `keystore.properties.example` header ("absent → release assemble/bundle fails; opt in with -PallowDebugSignedRelease") and AGENTS.md Signing line (replace "falling back to the debug key when absent").
-- [ ] **Step 4: Commit** via `git-commit`: `build: fail release builds that would ship debug-signed`.
+- [ ] **Step 2: Verify both keystore states + full build** — with the keystore temporarily moved away (or on a keystore-less state): `./gradlew :app:assembleRelease` SUCCEEDS and the log contains the warning line plus `Reactum release signing: DEBUG KEY`. With the real `keystore.properties` present (exists locally, gitignored): `./gradlew :app:assembleRelease` logs `Reactum release signing: keystore.properties` and no warning. `./gradlew build` green in both states; `./gradlew :app:assembleDebug` unaffected. Restore `keystore.properties` before finishing.
+- [ ] **Step 3: Update docs in the same commit** — `keystore.properties.example` header (replace "fall back to the shared debug key" with: absent → build succeeds but logs an explicit warning and signs with the debug key; provide real values for distributable releases) and AGENTS.md Signing line (replace "falling back to the debug key when absent" with the warn behavior).
+- [ ] **Step 4: Commit** via `git-commit`: `build: warn on debug-signed release builds`.
 
 ### Task 3: R8 keep rules for reflective IME owner tagging (H3)
 
@@ -154,7 +147,7 @@ Keep-rule source (stated per AGENTS lookup order): **Gradle-cache AAR inspection
 ```
 
 - [ ] **Step 2: Wire it** — `consumerProguardFiles("consumer-rules.pro")` in `keyboard/build.gradle.kts` `defaultConfig`. Library module keeps no signing config (unchanged).
-- [ ] **Step 3: Automated verification** — `./gradlew :app:assembleRelease -PallowDebugSignedRelease=true` (needs Task 2's flag or a real keystore), then `grep "ViewTree" app/build/outputs/mapping/release/mapping.txt` must show identity mappings (`androidx.lifecycle.ViewTreeLifecycleOwner -> androidx.lifecycle.ViewTreeLifecycleOwner:`), not obfuscated names.
+- [ ] **Step 3: Automated verification** — `./gradlew :app:assembleRelease` (succeeds with or without `keystore.properties` — Task 2 is warn-only; locally it signs with the real keystore), then `grep "ViewTree" app/build/outputs/mapping/release/mapping.txt` must show identity mappings (`androidx.lifecycle.ViewTreeLifecycleOwner -> androidx.lifecycle.ViewTreeLifecycleOwner:`), not obfuscated names.
 - [ ] **Step 4: Emulator smoke (manual, record result)** — `ANDROID_SERIAL=emulator-5554 adb install -r app/build/outputs/apk/release/app-release.apk`; set Reactum default IME, type in a normal text field (Compose renders = owner tagging worked) and in a password field (grid disabled). Reinstall `app-debug.apk` + test APKs afterwards (release install clobbers debug; connected runs uninstall). Append the pass to `docs/device-verification.md` as a release-R8 entry (same commit).
 - [ ] **Step 5: Commit** via `git-commit`: `build: keep reflective ViewTree owner classes under R8`.
 
@@ -323,7 +316,7 @@ Justification: explicitly requested (audit §3.3) — the guard clauses at `Libr
 Mechanics (verified feasible): `:app` androidTest is a friend compilation of main, so `internal` members are reachable from tests; tests run against the debug variant, where `BuildConfig.DEBUG` is a compile-time constant `true` — the `if` folds away. In release, `BuildConfig.DEBUG` is `false`, so R8 eliminates every hook read and the objects become unreferenced (shrunk). No DI/Koin surgery, no source-set splits, no impossible mechanics.
 
 - [ ] **Step 1: Convert** both objects to `internal`, add `debugHook` (same file as each object), rewire all read sites (LibraryScreen :328-338, :433, :837-884; SettingsScreen intentSink site).
-- [ ] **Step 2: Verify** — `./gradlew :app:assembleDebug` + the UI batch classes that use hooks (`NavigationTest,LibraryScreenTest,ImageEditorSheetTest,SettingsScreenTest,TagManagerTest`), `ANDROID_SERIAL=emulator-5554`; `./gradlew :app:assembleRelease -PallowDebugSignedRelease=true` compiles (release path type-checks with hooks gated).
+- [ ] **Step 2: Verify** — `./gradlew :app:assembleDebug` + the UI batch classes that use hooks (`NavigationTest,LibraryScreenTest,ImageEditorSheetTest,SettingsScreenTest,TagManagerTest`), `ANDROID_SERIAL=emulator-5554`; `./gradlew :app:assembleRelease` compiles (release path type-checks with hooks gated; warn-only signing per Task 2).
 - [ ] **Step 3: Commit** via `git-commit`: `refactor(app): gate test hooks behind BuildConfig.DEBUG and internal visibility`.
 
 ## Deferred / accepted as-is
