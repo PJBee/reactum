@@ -3,7 +3,7 @@
 **Version 0.1** · 2026-12-28 · beta, first public release
 
 Release artifact: `reactum-0.1.apk`
-`SHA-256: (filled in from release build)`
+`SHA-256: 7ccd4de23024fd88dc4073a8de49a16647db1b437baa44d2ab5fc1aa2e9de044`
 
 This is the first public release of Reactum, an Android keyboard whose keys are images
 from your own library. It ships as a FOSS beta: sideload the APK or get it from
