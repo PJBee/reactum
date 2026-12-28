@@ -2,53 +2,53 @@
 
 # Reactum
 
-*Your images are the keyboard keys.*
-
-Reactum is an Android keyboard where the keys are a scrollable grid of images from your
-own curated library. Tap a picture while typing and it drops straight into the app you're
-using — chats, comments, anywhere you type. A companion app builds the library: import,
-name, tag, reorder, search.
+A keyboard whose keys are your own images.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/PJBee/reactum/ci.yml?branch=main&style=flat-square)](https://github.com/PJBee/reactum/actions/workflows/ci.yml)
 ![Android 12+](https://img.shields.io/badge/Android-12%2B-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
-[![Release](https://img.shields.io/badge/0.1-FOSS%20beta-orange?style=flat-square)](https://github.com/PJBee/reactum/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue?style=flat-square)](LICENSE)
 
-[Features](#features) • [Install](#install) • [Build from source](#build-from-source) • [Privacy](#privacy) • [Known limitations](#known-limitations)
+Reactum is an Android keyboard (input method) that shows a scrollable grid of images
+from your personal library wherever you type. Tap an image and it goes into the field:
+Android's Commit Content API when the field accepts images, or the system clipboard
+with a paste prompt when it does not. A companion app manages the library: import,
+name, tag, reorder, search.
 
 > [!NOTE]
-> Reactum 0.1 is the first public release, and it's a **FOSS-only beta**: install the
-> APK from the [Releases page](https://github.com/PJBee/reactum/releases) or via F-Droid.
-> A Play Store release is planned for later.
+> 0.1 is the first public release and a FOSS-only beta. Install the APK from the
+> [Releases page](https://github.com/PJBee/reactum/releases) or get it from F-Droid;
+> a Play Store release is deferred. The source is on GitHub under
+> [GPLv3](LICENSE), and bugs go to the [Issues page](https://github.com/PJBee/reactum/issues).
 
 ## Features
 
-- **Image keyboard grid** — a scrollable grid of your library inside the keyboard, in
-  any app, with tag filter chips and per-tag keyboard visibility.
-- **Insertion that respects the field** — Android Commit Content where the field accepts
-  images, clipboard + paste-prompt fallback elsewhere, and a clear message when a field
-  refuses images. It never blocks typing and never crashes.
-- **Secure-field protection** — the grid disables itself in password fields and other
-  secure inputs.
-- **Effortless import** — photo picker multi-select (JPEG/PNG/WebP/HEIC, animated GIF)
-  or share-in from any app, in quick or review mode.
-- **Library management** — naming, flat tags, drag-reorder, search and filter. The grid
-  you arrange is the grid the keyboard shows.
-- **Theming** — brand palettes plus an optional Material You ("wallpaper colors") mode.
-- **Private and offline** — no internet permission at all: no accounts, no ads, no
+- The keyboard surface is a grid of your library with tag filter chips, and you choose
+  which tags are visible in the keyboard.
+- Images commit directly where the field accepts them. Elsewhere Reactum copies the
+  image and shows a paste prompt. A field that refuses images gets a message, not a
+  crash.
+- The grid disables itself in password fields and other secure inputs. The
+  classification is covered by instrumented tests and was confirmed on a physical
+  device for web password fields (see [device verification](docs/device-verification.md)).
+- Import via photo picker multi-select (JPEG, PNG, WebP, HEIC, animated GIF) or
+  share-in from any app, in quick or review mode.
+- The companion app handles naming, flat tags, drag reorder, and search/filter.
+- Theming covers brand palettes plus an optional Material You mode that follows your
+  wallpaper colors.
+- The manifest declares no `INTERNET` permission. There are no accounts, ads, or
   analytics.
 
 ## Install
 
 Requires Android 12 or newer.
 
-1. Download the release APK from the
+1. Download `reactum-0.1.apk` from the
    [Releases page](https://github.com/PJBee/reactum/releases).
-2. Install it — allow *install from unknown sources* when Android asks.
-3. Open Reactum, tap **Enable Reactum**, tick it in the system on-screen-keyboard
-   picker, and select it as your current keyboard.
-4. Import images with the photo picker — or share a picture into Reactum from any app.
+2. Install the APK. Android asks you to allow installs from this source.
+3. Open Reactum, tap **Enable Reactum**, and select Reactum in the system
+   on-screen-keyboard picker.
+4. Import images with the photo picker, or share an image into Reactum from another app.
 5. Focus a text field anywhere and tap an image.
 
 ## Build from source
@@ -56,54 +56,56 @@ Requires Android 12 or newer.
 Requires JDK 17.
 
 ```bash
-./gradlew build                # full build — ktlint, detekt, and unit tests gate it
+./gradlew build                # compiles, then runs ktlint, detekt, and unit tests
 ./gradlew :app:assembleDebug   # debug APK
 ```
 
-> [!TIP]
-> Debug builds include a **Settings → Developer → "Seed demo images"** switch that
-> loads a demo library — handy for trying the keyboard before curating your own.
-
-Release builds need a signing keystore: copy `keystore.properties.example` to
-`keystore.properties` with real values, then run `./gradlew :app:assembleRelease`.
-APKs land in `app/build/outputs/apk/`.
+Release builds read a signing keystore from `keystore.properties`. Copy
+`keystore.properties.example` to that name, fill in real values, then run
+`./gradlew :app:assembleRelease`. APKs land in `app/build/outputs/apk/`.
 
 > [!IMPORTANT]
-> Without `keystore.properties`, release builds fail on purpose. The escape hatch
-> `-PallowDebugSignedRelease=true` produces a debug-signed release APK that is
-> explicitly **not distributable**.
+> Without `keystore.properties`, release builds fail. The flag
+> `-PallowDebugSignedRelease=true` produces a debug-signed release APK for local
+> testing only; it is not distributable.
+
+> [!TIP]
+> Debug builds add a **Settings → Developer → Seed demo images** switch that loads a
+> demo library, useful before you curate your own.
 
 ## Project layout
 
 | Module | Role |
 |---|---|
-| `:core` | Pure JVM models and the image-source contract — no `android.*`. |
-| `:keyboard-ui` | Shared keyboard surface composables (grid, tag chips, action row). |
+| `:core` | Pure JVM models and the image-source contract. No `android.*` imports. |
+| `:keyboard-ui` | Shared keyboard surface composables: grid, tag chips, action row. |
 | `:keyboard` | The IME, as an Android library merged into `:app`. |
-| `:app` | Companion app + IME — one installable APK, one package. |
+| `:app` | Companion app plus IME. One installable APK, one package. |
 
 ## Privacy
 
-Reactum collects nothing and has **no network access at all** — there is no `INTERNET`
-permission in the manifest. Your images stay in app-private storage, guarded by a
-signature-level ContentProvider; nothing leaves your device except where you choose to
-send it (or via Android's own device-backup feature, if you enable it).
-
-Details: [privacy policy](docs/privacy-policy.md).
+Reactum has no network access: the manifest declares no `INTERNET` permission and the
+app ships no networking SDK. Images stay in app-private storage, and the library
+ContentProvider is guarded by a signature-level permission. The one exception is
+Android's own backup feature: if you enable device backup, Android may include the
+library in your encrypted backup. Full details in the
+[privacy policy](docs/privacy-policy.md).
 
 ## Known limitations
 
-- Single-row keyboard grid; a two-row (column-major) layout is planned post-first-release.
-- No in-app library backup/restore export yet (Android device backup is the current story).
-- TalkBack/accessibility not fully verified on the keyboard grid.
-- Imports reject oversized images (50 MiB / 200 MP caps) rather than downscaling them.
-- Videos are not supported — images only, including animated GIFs.
+- The keyboard grid is a single row. A two-row (column-major) layout is planned after
+  the first release.
+- There is no in-app library backup or restore export yet. Android device backup is
+  the current option.
+- TalkBack behavior on the grid is not fully verified; key icons carry basic content
+  descriptions.
+- Imports reject files over 50 MiB or 200 megapixels instead of downscaling them.
+- Videos are not supported. Images only, including animated GIFs.
 
 ## Documentation
 
-- [Release notes](docs/release-notes.md) — what's in 0.1 and how to verify the build.
-- [Device verification report](docs/device-verification.md) — real-device IME insertion passes.
+- [Release notes](docs/release-notes.md): what shipped in 0.1 and how to verify it.
+- [Device verification](docs/device-verification.md): real-device insertion passes and
+  the release R8 smoke pass.
 - [UI design guide](docs/ui-design.md).
-- [Planning & architecture](planning/) — implementation plan, research, deferred ideas.
-
-Found a bug? [Open an issue](https://github.com/PJBee/reactum/issues).
+- [Planning and architecture](planning/): implementation plan and research notes.

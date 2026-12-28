@@ -3,7 +3,7 @@
 **Status: release version for the Reactum 0.1 FOSS beta. Owner sign-off is still
 required before publishing or linking this policy anywhere.**
 
-Last updated: 2026-12-28
+Applies to Reactum 0.1 (2026-12-28).
 
 Reactum ("the app") is an Android keyboard (input method) and image-library manager.
 This policy describes what the app does and does not do with data. Every claim below was
@@ -28,7 +28,7 @@ backup.
   no `INTERNET` permission and contains no networking SDK; there is nothing to phone
   home even if the network were available.
 - The library is exposed to other apps only through a ContentProvider
-  (`com.reactum.library`) guarded by a **signature-level permission** — only apps signed
+  (`com.reactum.library`) guarded by a **signature-level permission**: only apps signed
   with the Reactum certificate (i.e. Reactum itself) can query it. System share sheets
   and file hand-offs use non-exported, per-URI grants (`grantUriPermissions`).
 
@@ -38,7 +38,7 @@ Reactum is an input method, and Android requires IMEs to process the text you ty
 Reactum's IME:
 
 - reads only your image library (to draw the grid of image keys) and your settings;
-- **does not read, store, or transmit your typed text anywhere** — insertion hands the
+- **does not read, store, or transmit your typed text anywhere**. Insertion hands the
   chosen image to the target app via the system Commit Content API, or falls back to the
   system clipboard (with a user-visible prompt) when the field cannot accept images;
 - disables its grid in password and other secure fields and cannot insert there.
@@ -50,8 +50,8 @@ Reactum.
 ## Backup
 
 The app manifest sets `allowBackup="true"` and defines no backup exclusions. If you have
-enabled Android backup (cloud backup or device-to-device transfer), Android — not
-Reactum — may include the image library and database in your encrypted device backup.
+enabled Android backup (cloud backup or device-to-device transfer), Android, not
+Reactum, may include the image library and database in your encrypted device backup.
 Turning Android backup off keeps the library strictly on-device.
 
 ## Data shared with third parties
@@ -70,6 +70,6 @@ practical, noted in the app's release notes.
 
 ## Contact
 
-Repository: <https://github.com/PJBee/reactum> — report issues via the
+Repository: <https://github.com/PJBee/reactum>, GPLv3-licensed (see `LICENSE` in the
+project root). Report problems via the
 [Issues page](https://github.com/PJBee/reactum/issues).
-(Repository: GPLv3-licensed; see `LICENSE` in the project root.)
