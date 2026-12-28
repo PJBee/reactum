@@ -31,9 +31,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.automirrored.outlined.Backspace
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -57,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -216,7 +216,7 @@ fun KeyboardPanel(
                                 modifier = Modifier.semantics { testTag = "open-app-empty" },
                             ) {
                                 Icon(
-                                    Icons.Filled.ExitToApp,
+                                    painterResource(R.drawable.ic_reactum_flower),
                                     contentDescription = stringResource(R.string.open_app),
                                 )
                                 Text(
@@ -373,7 +373,8 @@ private fun KeyboardActionRow(
             modifier = Modifier.semantics { testTag = "action-backspace" },
         ) {
             Icon(
-                Icons.AutoMirrored.Filled.Backspace,
+                // Outlined weight (2026-12-27 decision): matches the mono flower mark.
+                Icons.AutoMirrored.Outlined.Backspace,
                 contentDescription = stringResource(R.string.action_backspace),
             )
         }
@@ -428,8 +429,10 @@ private fun KeyboardActionRow(
             onClick = onOpenApp,
             modifier = Modifier.semantics { testTag = "action-open-app" },
         ) {
+            // Custom mono flower mark (2026-12-27 decision) replaces ExitToApp;
+            // painterResource + Icon's default tint keeps it on LocalContentColor.
             Icon(
-                Icons.Filled.ExitToApp,
+                painterResource(R.drawable.ic_reactum_flower),
                 contentDescription = stringResource(R.string.open_app),
             )
         }
