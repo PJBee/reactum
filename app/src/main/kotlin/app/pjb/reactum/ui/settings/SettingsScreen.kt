@@ -539,7 +539,7 @@ fun SettingsScreen(
                                                     Intent.ACTION_VIEW,
                                                     Uri.parse(githubUrl),
                                                 )
-                                            val sink = SettingsScreenHooks.intentSink
+                                            val sink = debugHook { SettingsScreenHooks.intentSink }
                                             if (sink != null) sink(intent) else activity.startActivity(intent)
                                         },
                             )

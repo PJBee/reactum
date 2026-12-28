@@ -154,11 +154,18 @@ private fun SelectionToolbar(
     }
 }
 
+/**
+ * Test-only hook read: in release ([BuildConfig.DEBUG] is a compile-time `false`) the read
+ * is eliminated and every hook returns null — production never sees test state and R8
+ * shrinks [LibraryScreenHooks] as unreferenced.
+ */
+internal inline fun <T> debugHook(read: () -> T): T? = if (BuildConfig.DEBUG) read() else null
+
 /** Test hooks: [intentSink] captures launched intents; [imeEnabledOverride] forces the
  * IME-enabled state so banner tests are deterministic (mirrors SettingsScreenHooks);
  * [imeStatusPollTicks] counts live-status poll ticks so tests can assert the poll
  * only spins while the banner is shown. */
-object LibraryScreenHooks {
+internal object LibraryScreenHooks {
     @Volatile
     var intentSink: ((Intent) -> Unit)? = null
     var imeEnabledOverride by mutableStateOf<Boolean?>(null)
@@ -176,6 +183,11 @@ object LibraryScreenHooks {
     @Volatile
     var imePickerSink: (() -> Unit)? = null
 }
+
+/** Settled spec decision 8 state: "Reactum is the default IME", with the debug-only test
+ * hook in front of the real system query (null in release → real value always). */
+internal fun reactumImeDefault(context: Context): Boolean? =
+    debugHook { LibraryScreenHooks.imeDefaultOverride } ?: context.isReactumImeDefault()
 
 /**
  * Library management screen: grid (position ASC, fixed user column count), search, tag
@@ -325,17 +337,17 @@ fun LibraryScreen(
                         modifier = Modifier.padding(vertical = 8.dp),
                         onEnableClick = {
                             val intent = keyboardSettingsIntent()
-                            val sink = LibraryScreenHooks.intentSink
+                            val sink = debugHook { LibraryScreenHooks.intentSink }
                             if (sink != null) sink(intent) else context.startActivity(intent)
                         },
                     )
                 }
                 // Settled tag-manager spec decision 8: Reactum-as-default-IME helper above
                 // the focused search field (typing is impossible while Reactum eats keys).
-                if (searchFocused && (LibraryScreenHooks.imeDefaultOverride ?: context.isReactumImeDefault()) == true) {
+                if (searchFocused && reactumImeDefault(context) == true) {
                     ImeHelperStrip(
                         onPick = {
-                            val sink = LibraryScreenHooks.imePickerSink
+                            val sink = debugHook { LibraryScreenHooks.imePickerSink }
                             if (sink != null) sink() else context.openImePicker()
                         },
                     )
@@ -430,7 +442,7 @@ fun LibraryScreen(
             // so the system nav-bar inset is preserved exactly as the slot had it.
             ExtendedFloatingActionButton(
                 onClick = {
-                    if (LibraryScreenHooks.intentSink != null) {
+                    if (debugHook { LibraryScreenHooks.intentSink } != null) {
                         launchPickImages(context)
                     } else {
                         pickLauncher.launch(arrayOf(IMAGE_MIME))
@@ -834,7 +846,7 @@ internal const val TAG_FADE_WIDTH_DP = 48
 internal const val IME_STATUS_POLL_INTERVAL_MS = 500L
 
 private fun readImeStatus(context: Context): Boolean =
-    LibraryScreenHooks.imeEnabledOverride ?: context.isReactumImeEnabled()
+    debugHook { LibraryScreenHooks.imeEnabledOverride } ?: context.isReactumImeEnabled()
 
 /**
  * Live IME status for the enable-keyboard banner. Enabling an IME is a privileged system
@@ -844,13 +856,13 @@ private fun readImeStatus(context: Context): Boolean =
  */
 @Composable
 private fun liveImeEnabled(context: Context): Boolean {
-    val override = LibraryScreenHooks.imeEnabledOverride
+    val override = debugHook { LibraryScreenHooks.imeEnabledOverride }
     var enabled by remember(override) { mutableStateOf(override ?: context.isReactumImeEnabled()) }
     LaunchedEffect(enabled) {
         if (enabled) return@LaunchedEffect
         while (true) {
             delay(IME_STATUS_POLL_INTERVAL_MS)
-            LibraryScreenHooks.imeStatusPollTicks++
+            debugHook { LibraryScreenHooks.imeStatusPollTicks++ }
             if (readImeStatus(context)) {
                 enabled = true
                 break
@@ -881,6 +893,6 @@ private fun launchPickImages(context: android.content.Context) {
                 putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             }
         }
-    val sink = LibraryScreenHooks.intentSink
+    val sink = debugHook { LibraryScreenHooks.intentSink }
     if (sink != null) sink(intent) else context.startActivity(intent)
 }

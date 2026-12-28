@@ -71,9 +71,10 @@ import app.pjb.reactum.data.TagCreateResult
 import app.pjb.reactum.data.UnifiedTag
 import app.pjb.reactum.data.db.TagEntity
 import app.pjb.reactum.ui.ime.ImeHelperStrip
-import app.pjb.reactum.ui.ime.isReactumImeDefault
 import app.pjb.reactum.ui.ime.openImePicker
 import app.pjb.reactum.ui.library.LibraryScreenHooks
+import app.pjb.reactum.ui.library.debugHook
+import app.pjb.reactum.ui.library.reactumImeDefault
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
@@ -185,8 +186,7 @@ fun TagManagerScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     // Settled spec decision 8: Reactum-as-default-IME state; each text field shows the
     // helper strip adjacent to ITSELF when focused (see spawn card / ManualTagRow).
-    val reactumImeDefault =
-        (LibraryScreenHooks.imeDefaultOverride ?: context.isReactumImeDefault()) == true
+    val imeDefault = reactumImeDefault(context) == true
 
     Scaffold(
         // Guide §2 / variant C: surfaceContainer canvas + matching large bar (seamless);
@@ -319,7 +319,7 @@ fun TagManagerScreen(onBack: () -> Unit) {
                                 }
                             },
                             renameError = renameError,
-                            reactumImeDefault = reactumImeDefault,
+                            reactumImeDefault = imeDefault,
                             onDelete = {
                                 scope.launch {
                                     val count =
@@ -354,10 +354,10 @@ fun TagManagerScreen(onBack: () -> Unit) {
                                 // Settled spec decision 8: helper strip adjacent to the spawn
                                 // field itself (auto-focused on spawn), not at the top of the
                                 // page — the field can sit anywhere in the scrolled list.
-                                if (reactumImeDefault && spawnFocused) {
+                                if (imeDefault && spawnFocused) {
                                     ImeHelperStrip(
                                         onPick = {
-                                            val sink = LibraryScreenHooks.imePickerSink
+                                            val sink = debugHook { LibraryScreenHooks.imePickerSink }
                                             if (sink != null) sink() else context.openImePicker()
                                         },
                                     )
@@ -551,7 +551,7 @@ private fun ManualTagRow(
                 if (reactumImeDefault && renameFocused) {
                     ImeHelperStrip(
                         onPick = {
-                            val sink = LibraryScreenHooks.imePickerSink
+                            val sink = debugHook { LibraryScreenHooks.imePickerSink }
                             if (sink != null) sink() else context.openImePicker()
                         },
                     )

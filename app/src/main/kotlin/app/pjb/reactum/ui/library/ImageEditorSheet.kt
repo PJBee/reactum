@@ -55,7 +55,6 @@ import app.pjb.reactum.data.UnifiedTag
 import app.pjb.reactum.keyboardui.ExpressiveChipShapes
 import app.pjb.reactum.keyboardui.ReactumImageLoader
 import app.pjb.reactum.ui.ime.ImeHelperStrip
-import app.pjb.reactum.ui.ime.isReactumImeDefault
 import app.pjb.reactum.ui.ime.openImePicker
 import coil.compose.AsyncImage
 
@@ -167,13 +166,13 @@ fun ImageEditorSheet(
                         val nameFocused by nameInteractionSource.collectIsFocusedAsState()
                         if (isEditing &&
                             nameFocused &&
-                            (LibraryScreenHooks.imeDefaultOverride ?: context.isReactumImeDefault()) == true
+                            reactumImeDefault(context) == true
                         ) {
                             // Settled spec decision 8: strip above the FOCUSED field (the name
                             // field), not page-top.
                             ImeHelperStrip(
                                 onPick = {
-                                    val sink = LibraryScreenHooks.imePickerSink
+                                    val sink = debugHook { LibraryScreenHooks.imePickerSink }
                                     if (sink != null) sink() else context.openImePicker()
                                 },
                             )
@@ -258,11 +257,11 @@ fun ImageEditorSheet(
                             // (the + new-tag field); `context` comes from the column scope above.
                             val newTagFocused by newTagInteractionSource.collectIsFocusedAsState()
                             if (newTagFocused &&
-                                (LibraryScreenHooks.imeDefaultOverride ?: context.isReactumImeDefault()) == true
+                                reactumImeDefault(context) == true
                             ) {
                                 ImeHelperStrip(
                                     onPick = {
-                                        val sink = LibraryScreenHooks.imePickerSink
+                                        val sink = debugHook { LibraryScreenHooks.imePickerSink }
                                         if (sink != null) sink() else context.openImePicker()
                                     },
                                 )
