@@ -214,7 +214,7 @@ Exact deletions (names verified at HEAD):
 
 Justification: explicitly requested (audit §3.3) — the guard clauses at `LibraryProvider.openFile` (:149-165) have only the happy path tested (:250).
 
-- [ ] **Step 1: Add three tests** — `openFileRejectsNonNumericId` (`content://com.reactum.library/images/abc/file`), `openFileRejectsExtraSegments` (`.../images/1/file/extra`), `openFileRejectsUnknownId` (`.../images/999999/file`); each: `assertThrows(FileNotFoundException::class.java) { context.contentResolver.openFileDescriptor(uri, "r") }` (provider returns null → resolver throws FNF).
+- [ ] **Step 1: Add three tests** — `openFileRejectsNonNumericId`, `openFileRejectsExtraSegments`, `openFileRejectsUnknownId`; build each URI from `LibraryContract.AUTHORITY` plus the raw malformed path shape (`images/abc/file`, `images/1/file/extra`, `images/999999/file`) so an authority rename can't make the test pass vacuously. Assertion premise (corrected 2026-12-28 — the original brief's `assertThrows(FileNotFoundException)` was stale): `ContentResolver.openFileDescriptor` is `@Nullable` and returns **null** when the provider declines (verified against device API 36 and AOSP `android-12..main`), so tests assert a null descriptor with a narrow FNF tolerance (some API levels/paths surface FNF instead).
 - [ ] **Step 2: Run** the data+provider AGENTS batch (`ANDROID_SERIAL=emulator-5554`) — expect FAIL on the unknown-id case only if guards are broken; all three should pass immediately against current guards (they pin behavior, red-proof by temporarily flipping `FILE_URI_SEGMENTS` check if desired — optional).
 - [ ] **Step 3: Commit** via `git-commit`: `test: cover provider openFile reject paths`.
 
