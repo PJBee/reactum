@@ -1,113 +1,74 @@
-<img src="design/reactum-logo.svg" width="96" alt="Reactum logo" />
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="design/reactum-banner-dark.svg">
+    <img alt="Reactum. When words aren't enough, drop a reaction." src="design/reactum-banner-light.svg" width="100%">
+  </picture>
 
-# Reactum
+  <h3>An Android keyboard with pictures instead of letters.</h3>
 
-When words aren't enough, drop a reaction.
+  <p>
+    Add your own reaction images and GIFs to Reactum. Switch to Reactum to drop a reaction, then switch back to your keyboard to continue typing.
+  </p>
 
-Reactum is a keyboard for Android that puts your own pictures one tap away while
-you type. Collect the reaction images, GIFs, and photos you actually use, then
-drop any of them into a chat, a note, or any other app with a text field. Your
-pictures stay on your phone: no account, no internet access, no ads.
+  <p>
+    <a href="https://github.com/PJBee/reactum/releases"><b>Download Reactum</b></a> ·
+    <a href="docs/release-notes.md"><b>What's new</b></a> ·
+    <a href="docs/privacy-policy.md"><b>Privacy</b></a> ·
+    <a href="https://github.com/PJBee/reactum/issues"><b>Report a problem</b></a>
+  </p>
+</div>
 
-## What you can do
+---
 
-- Pick an image from any app. Tap a text field, the Reactum strip appears, and
-  one tap drops the picture into the field wherever the app accepts images.
-  Elsewhere Reactum copies the image and prompts you to paste it.
-- Build your own library in the Reactum app: import pictures from your photos
-  or share them in from other apps, then name, tag, reorder, and search them.
-- Filter the grid by tag. The tags you switch on show up as chips in the keyboard.
-- Password fields hide the grid, so images never get inserted there.
-- Reactum asks for no internet access and contains no accounts, ads, or
-  analytics.
+## Your own reaction images
 
-## Get started
+Most keyboards let you search for GIFs, but you have to hunt down the ones you use most often. Reactum keeps them all together, in the order you want.
 
-Reactum runs on Android 12 or newer. 0.1 is the first public release, and the
-`reactum-0.1.apk` will be published on the
-[Releases page](https://github.com/PJBee/reactum/releases).
+---
 
-1. Download `reactum-0.1.apk` from the Releases page.
-2. Install the APK. Android asks you to allow installs from this source.
-3. Open Reactum, tap **Enable Reactum**, and select Reactum in the keyboard
-   picker.
-4. Import pictures with the photo picker, or share an image into Reactum from
-   another app.
-5. Tap a text field anywhere and tap an image in the Reactum strip.
+## Features
 
-To go back to your previous keyboard, open the keyboard switcher (the globe or
-keyboard icon in the navigation bar) and pick another keyboard.
+### Keyboard
+- All your images in one row you can scroll through
+- GIFs play right there, so you can see what you're picking
+- Tap a tag to see just those images
+- Make it shorter or taller
 
-## Using Reactum
+### Library
+- Add images from your photos, or share them to Reactum from another app
+- Give them names and tags so they're easy to find
+- Drag your favorites to the front
+- GIFs get their own tag automatically
 
-- The tags you pick in the library appear as chips in the keyboard. Tap a chip
-  to see only that tag's images.
-- Animated GIFs play in the grid and carry a "GIF" tag you can filter by.
-- Imports reject files over 50 MiB or 200 megapixels instead of shrinking them.
-- Videos are not supported (yet). Reactum handles images only, animated GIFs included.
+### Appearance
+- Light and dark themes
+- Can match the colors of your wallpaper
 
-## Your privacy
+### Privacy
+- Reactum can't go online, so it can't upload your images or what you type
+- No account, no ads, no tracking
+- Your images live on your phone. If you use Android's backup, they may be saved there too
 
-Reactum never sends anything off your phone. It declares no internet
-permission, has no accounts, ads, or analytics, and keeps your images in
-app-private storage. The one exception is Android's own backup: if you enabled
-device backup, Android may include the library in your encrypted backup. Full
-details in the [privacy policy](docs/privacy-policy.md).
+---
 
-## Known limitations
+## Download
 
-- The keyboard shows a single row of images. A two-row layout is planned.
-- There is no in-app library backup or restore export yet. Android device
-  backup is the current option.
-- TalkBack on the grid is not fully verified. Grid images carry basic content
-  descriptions.
+1. On your phone, open the [download page](https://github.com/PJBee/reactum/releases).
+2. Under **Assets**, tap the Reactum file. Once it's downloaded, open it and tap **Install**. Android might ask if it's OK to install apps from your browser.
+3. Open Reactum, tap **Enable Reactum**, and turn it on in the settings that come up.
+4. Go back to Reactum and add some images.
 
-## More help
+## Send a reaction
 
-- [Release notes](docs/release-notes.md): what shipped in 0.1.
-- [Device verification](docs/device-verification.md): where and how the
-  keyboard was tested on real devices.
-- [Privacy policy](docs/privacy-policy.md).
-- [Issues](https://github.com/PJBee/reactum/issues): report bugs and request
-  features.
+1. Tap the message box in any chat.
+2. Tap the globe or keyboard icon at the bottom of the screen and choose Reactum.
+3. Tap an image.
+4. Tap that icon again to get your keyboard back.
 
-Reactum is free, open-source software under [GPLv3](LICENSE).
+Not every app lets a keyboard add images. If yours doesn't, Reactum copies the image so you can paste it: press and hold the message box, then tap **Paste**.
 
-<details>
-<summary>For developers</summary>
+Your images won't show up for password or number fields. That's on purpose.
 
-[![CI](https://img.shields.io/github/actions/workflow/status/PJBee/reactum/ci.yml?branch=main&style=flat-square)](https://github.com/PJBee/reactum/actions/workflows/ci.yml)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue?style=flat-square)](LICENSE)
+---
 
-### Build from source
-
-You need JDK 17. This command runs the linters, static analysis, and unit
-tests, then builds the debug APK, and it needs no signing keys:
-
-```bash
-./gradlew ktlintCheck detekt test :app:assembleDebug
-```
-
-A plain `./gradlew build` also packages a release APK, and it fails without a
-keystore. To release-build, copy `keystore.properties.example` to
-`keystore.properties` with your values. To try a release build without one,
-pass `-PallowDebugSignedRelease=true`; that APK is debug-signed, for local
-testing only. APKs land in `app/build/outputs/apk/`.
-
-Debug builds add a **Settings → Developer → Seed demo images** switch that
-loads a demo library, useful before you curate your own.
-
-### Project layout
-
-- `:core`: pure JVM models and the image-source contract, no Android imports.
-- `:keyboard-ui`: the shared keyboard grid, tag chips, and action row.
-- `:keyboard`: the IME itself, an Android library merged into the app.
-- `:app`: the installable APK, companion app and keyboard in one package.
-
-### Planning and research
-
-- `planning/implementation-plan.md`: architecture, phases, and stack pins.
-- `planning/research.md`: research notes on IMEs and licensing.
-- [UI design guide](docs/ui-design.md).
-
-</details>
+Want to build it yourself? Start with [BUILD.md](BUILD.md).

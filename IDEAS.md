@@ -4,7 +4,7 @@
 - Bulk tagging / bulk move in multi-select
 - Multi-tag filtering (AND/OR) in app and keyboard
 - Accent color selection (Morphe-style) — partially landed 2026-12-26: brand palette P1 Terracotta is the default with a Material You ("Wallpaper colors") opt-in; still deferred: letting the user *pick* among palettes (P2–P5 or custom accent). Open question: picker surface (Settings row vs onboarding) and whether custom accents need contrast verification per pick.
-- Remote image sources behind the ImageSource contract: Tenor, Giphy, Unsplash
+- Search online image sources and save selected results into the library, behind the ImageSource contract: Tenor, Giphy, Unsplash. Open question: which providers/search APIs, whether search lives in the companion app only or also via ImageSource in the keyboard, and how an opt-in network feature fits the current offline/no-internet privacy stance.
 - Image-mode vs text-mode IME subtype
 - Vertical/expand-sheet keyboard layout: revisit if per-tag counts grow past ~20 or flick-hunting appears in use (the old `KeyboardGridLayout` seam was deleted 2026-12-28 — re-add deliberately with the settled two-row design; the strip is the shipping default)
 - Optional integrations: Ktor (networking), Haze (blur polish), Firebase
