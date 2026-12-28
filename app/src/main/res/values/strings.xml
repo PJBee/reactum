@@ -45,8 +45,7 @@
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_keyboard">Keyboard</string>
     <string name="settings_section_library">Library</string>
-    <string name="keyboard_size_title">Size</string>
-    <string name="keyboard_size_supporting">Keyboard height and image size</string>
+    <string name="keyboard_size_title">Keyboard size</string>
     <string name="keyboard_size_short">Short</string>
     <string name="keyboard_size_tall">Tall</string>
     <string name="about_github" translatable="false">PJBee/Reactum</string>

@@ -392,10 +392,7 @@ fun SettingsScreen(
                 // the last row, and the seed test scrolls the row into view before tapping.
                 SectionHeader(stringResource(R.string.settings_section_keyboard))
                 SettingsRow {
-                    RowText(
-                        headline = stringResource(R.string.keyboard_size_title),
-                        supporting = stringResource(R.string.keyboard_size_supporting),
-                    )
+                    RowText(headline = stringResource(R.string.keyboard_size_title))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(KeyboardSizeLabelGap),
