@@ -266,3 +266,11 @@ third-party app without crashes, and the artifact carries `versionName='0.1'`.
 **What it does NOT prove:** insertion paths on 0.1 (grid was empty — no image to
 commit; the 2026-12-27 phone pass remains the insertion evidence), and anything on the
 owner's phone (not connected during this pass).
+
+Addendum (same day): the final 0.1 artifact was rebuilt from HEAD `c2048ee` (which
+replaced the Settings About card with a centered `PJBee/Reactum` / `Version 0.1`
+footer) and re-signed with the same keystore; spot-check on emulator-5554 confirmed
+the centered footer with tight spacing at the bottom of Settings
+(`tmp/release-0.1-settings-footer.png`). Bundle SHA-256 for the final APK:
+`7ccd4de23024fd88dc4073a8de49a16647db1b437baa44d2ab5fc1aa2e9de044`. The rebuild
+changed only Settings UI + docs; the IME R8 evidence above still applies.
