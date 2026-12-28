@@ -22,8 +22,10 @@ android {
     defaultConfig {
         minSdk = 31
         targetSdk = 37
+        // Never regress versionCode: any future Play Store upload must use a higher
+        // value than the highest one already published (policy set 2026-12-28).
         versionCode = 1
-        versionName = "0.1-dev"
+        versionName = "0.1"
     }
 
     compileOptions {
