@@ -19,6 +19,7 @@
 - Instrumented/manual verification: emulator `ANDROID_SERIAL=emulator-5554` ONLY — the physical phone (<device-model>) is off-limits for test runs (AGENTS.md).
 - Scratch artifacts (APK dumps, screenshots) go in `tmp/` at the repo root, never `/tmp` (AGENTS.md).
 - First release is FOSS-only (APK/sideload/F-Droid); Play Store work (versionCode policy enforcement, `dataExtractionRules`, store listing) stays deferred (user decision 2026-12-28).
+- The project stays in 0.x until the user decides otherwise: the first FOSS release is `0.1.0`; no 1.0 until the user declares the app stable (user decision 2026-12-28). `versionCode = 1` and the never-regress policy comment stay as-is.
 - Do not modify source code, other planning docs, or `IDEAS.md` beyond what this plan's tasks name. `IDEAS.md` already carries the matching deferral lines (Play Store release; L7 leftovers) — no tracker update is needed from this plan.
 
 ## Triage — all 11 plan-deferred rows
@@ -29,7 +30,7 @@
 | 2 | L5 single-impl `ImageSource` | **Closed** — the review's own call: cheap intent-documenting contract in `:core`; keep, stop growing (IDEAS.md already tracks the remote-source ideas behind it). | — |
 | 3 | L6 `ImageImporter` pass-through | **Closed** — 28-line wrapper that gives `ImageImporterTest` (in the AGENTS data-batch list) its test target; folding into the repository is churn without benefit. | — |
 | 4 | L7 Compose file splits | **Closed** — user-approved per-touch policy (rulings #6, #13); leftovers verified still present at HEAD (suppress in `SettingsScreen`/`LibraryScreen`×2/`TagManagerScreen`×2/`ImageEditorSheet`/`ShareModeDialog`/`TagSpawnCard`/`KeyboardPanel`×2) and already tracked as an `IDEAS.md` line. A forced sweep now would thread many state holders for no behavior gain — respecting the prior user decision. | — |
-| 5 | L8 version `0.1-dev` / versionCode 1 | **Task 1** — FOSS-only first release makes a real `versionName` relevant before any Play concern; versionCode-never-regresses policy noted as a code comment for the later Play upload. | Task 1 |
+| 5 | L8 version `0.1-dev` / versionCode 1 | **Task 1** — FOSS-only first release makes a real `versionName` relevant before any Play concern; target `0.1.0` (project stays 0.x until the user declares stable, 2026-12-28); versionCode-never-regresses policy noted as a code comment for the later Play upload. | Task 1 |
 | 6 | L9 `allowBackup=true` / no `dataExtractionRules` | **Closed** — `AndroidManifest.xml:19` `allowBackup="true"` is a documented decision, the app stores no secrets, and D2D-transfer-on-sideload is a feature for a FOSS release; `dataExtractionRules` is Play-only (already an `IDEAS.md` Play-Store line + backup-feature line). Backup behavior should be stated in the (user-owned DRAFT) `docs/privacy-policy.md` review, noted under Open decisions — no code task. | — |
 | 7 | N1 minSdk-31 comment | **Closed** — verified correct; no action (rulings doc). | — |
 | 8 | N6 comment volume | **Closed** — praise, not a finding; nothing to do. | — |
@@ -43,37 +44,37 @@ Net: 9 closed, 2 tasks, both small. This is the honest residue — the remediati
 
 | File | Action | Responsibility |
 |---|---|---|
-| `app/build.gradle.kts` | Modify (Task 1) | FOSS release version: `versionName = "1.0.0"`, versionCode policy comment |
+| `app/build.gradle.kts` | Modify (Task 1) | FOSS release version: `versionName = "0.1.0"`, versionCode policy comment |
 | `docs/device-verification.md` | Modify (Task 2) | Add a reusable pre-release manual-verification checklist section above the run logs |
 
 No files created. No test source changes (Task 1 is build config; Task 2 is docs).
 
 ---
 
-### Task 1: FOSS 1.0 release version hygiene (L8)
+### Task 1: FOSS 0.1.0 release version hygiene (L8)
 
-Gated on user sign-off (Open decision 1). Version bump only — no store assets, no signing changes (keystore warn-only behavior stays per ruling #1), no Play work.
+Gated on release timing (Open decision 1; the 0.x version name is already decided). Version bump only — no store assets, no signing changes (keystore warn-only behavior stays per ruling #1), no Play work.
 
 **Files:**
 - Modify: `app/build.gradle.kts` (`defaultConfig`, lines 25-26 at `0f03f1d`)
 
 **Interfaces:**
 - Consumes: nothing from other tasks.
-- Produces: `versionName = "1.0.0"` in the shipped APK's badging — the value the FOSS store listing / F-Droid metadata will cite.
+- Produces: `versionName = "0.1.0"` in the shipped APK's badging — the value the FOSS store listing / F-Droid metadata will cite.
 
-- [ ] **Step 1: Confirm the user has signed off on the FOSS release and the `1.0.0` name**
+- [ ] **Step 1: Confirm the 0.1.0 FOSS release timing**
 
-Do not proceed past this step without an explicit yes (Open decision 1). If the user prefers a different name (e.g. `0.9`), substitute it everywhere below — versionCode stays `1` either way.
+Do not proceed past this step without an explicit yes (Open decision 1). The version name is decided (stay 0.x → `0.1.0`, user 2026-12-28); what remains open is timing — if the user is not releasing yet, leave `0.1-dev` until release prep. If the user prefers a different 0.x value (e.g. `0.2`), substitute it everywhere below — versionCode stays `1` either way.
 
 - [ ] **Step 2: Edit `app/build.gradle.kts`**
 
-Change `versionName = "0.1-dev"` to `versionName = "1.0.0"`, and add the policy comment above `versionCode = 1` (AGENTS magic-number comment rule):
+Change `versionName = "0.1-dev"` to `versionName = "0.1.0"`, and add the policy comment above `versionCode = 1` (AGENTS magic-number comment rule):
 
 ```kotlin
         // Never regress versionCode: any future Play Store upload must use a higher
         // value than the highest one already published (policy set 2026-12-28).
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = "0.1.0"
 ```
 
 - [ ] **Step 3: Build and verify the APK reports the new version**
@@ -84,7 +85,7 @@ Run:
 AAPT2=$(ls -d "${ANDROID_HOME:-$HOME/Library/Android/sdk}"/build-tools/*/aapt2 | tail -1)
 "$AAPT2" dump badging app/build/outputs/apk/debug/app-debug.apk | rg "^package:"
 ```
-Expected: `package:` line contains `versionName='1.0.0'` and `versionCode='1'`.
+Expected: `package:` line contains `versionName='0.1.0'` and `versionCode='1'`.
 
 - [ ] **Step 4: Full build gate**
 
@@ -93,7 +94,7 @@ Expected: BUILD SUCCESSFUL (ktlint + detekt green — comment line ≤ 120 chars
 
 - [ ] **Step 5: Commit via the git-commit skill**
 
-Stage `app/build.gradle.kts` only. Subject: `chore(release): set FOSS release version to 1.0.0`. No push.
+Stage `app/build.gradle.kts` only. Subject: `chore(release): set FOSS release version to 0.1.0`. No push.
 
 ---
 
@@ -158,7 +159,7 @@ Stage `docs/device-verification.md` only. Subject: `docs: add pre-release manual
 
 ## Open decisions (need user sign-off)
 
-1. **FOSS release timing + version name (gates Task 1).** The plan pins `1.0.0`; the repo has done a 1.0.0 → 0.1-dev round trip before (`c164d77` → `fca0e77`), so if a public FOSS release is not imminent the user may prefer `0.x` until stable. versionCode stays 1 either way.
+1. **FOSS release timing (gates Task 1); version name DECIDED — stay 0.x → `0.1.0` (user 2026-12-28).** Remaining open question: when the 0.1.0 FOSS release happens; if not imminent, leave `0.1-dev` until release prep. (Historical: the repo once did a 1.0.0 → 0.1-dev round trip, `c164d77` → `fca0e77`.) versionCode stays 1 either way.
 2. **Privacy policy backup statement (no task — user-owned DRAFT).** `docs/privacy-policy.md` is already awaiting the user's review; when reviewing, confirm it states that library data is included in Android backup/device-transfer (`allowBackup="true"`, no secrets stored). `dataExtractionRules` stays a Play-time item (IDEAS.md Play Store line).
 
 ## Review Focus
@@ -173,6 +174,6 @@ Stage `docs/device-verification.md` only. Subject: `docs: add pre-release manual
 
 - Spec coverage: all 11 rows appear in the triage table with a disposition; actionable rows (L8, Audit §3) have tasks; closed rows carry evidence re-verified at `0f03f1d` (L2 line numbers, L7 suppression grep, testTag assertion sites, Room `MIGRATION_3_4` import, L9 manifest line) — checked while writing, not assumed.
 - Step scan: Task 1 has a hard sign-off gate before any edit; Task 2's single step is one docs insert with the exact content — no step decides nothing, no bodies written where a decision was still open.
-- Type consistency: version values (`1.0.0`, versionCode `1`) identical across Triage, Task 1, and Open decisions; checklist item numbers referenced consistently.
+- Type consistency: version values (`0.1.0`, versionCode `1`) identical across Triage, Task 1, and Open decisions; checklist item numbers referenced consistently.
 - Review Focus: five lines, each naming an input/condition and the behavior expected; the two with testable handles (keystore presence, checklist-vs-logs agreement) are pinned in Task 2's steps; the rest are executor-discipline notes appropriate for a docs/config-only plan.
 - Proportion: two tasks, one build line + one docs section; the bulk of the document is the triage evidence, which is the actual deliverable (deciding 11 dispositions honestly).
