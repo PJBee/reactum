@@ -258,30 +258,31 @@ class ProviderContractTest {
         assertEquals("image/png", context.contentResolver.getType(LibraryContract.fileUri(id)))
     }
 
-    /** Audit §3.3 negative paths: the openFile guards reject malformed file URIs with null —
-     * no crash, no path leak. Verified on device (API 36 probe) AND against AOSP from android-12
-     * onward: ContentResolver.openFileDescriptor is @Nullable and returns null when the provider
-     * declines (the FileNotFoundException throw survives only for the legacy file:// scheme). */
+    // Audit §3.3 negative paths — see assertOpenFileRejected KDoc for the reject contract.
+    // URIs derive from LibraryContract.AUTHORITY (not a literal) so an authority rename cannot
+    // make these pass vacuously against an unknown authority; only the malformed path shapes are raw.
     @Test
     fun openFileRejectsNonNumericId() {
-        val uri = android.net.Uri.parse("content://com.reactum.library/images/abc/file")
+        val uri = android.net.Uri.parse("content://${LibraryContract.AUTHORITY}/images/abc/file")
         assertOpenFileRejected(uri)
     }
 
     @Test
     fun openFileRejectsExtraSegments() {
-        val uri = android.net.Uri.parse("content://com.reactum.library/images/1/file/extra")
+        val uri = android.net.Uri.parse("content://${LibraryContract.AUTHORITY}/images/1/file/extra")
         assertOpenFileRejected(uri)
     }
 
     @Test
     fun openFileRejectsUnknownId() {
-        val uri = android.net.Uri.parse("content://com.reactum.library/images/999999/file")
+        val uri = android.net.Uri.parse("content://${LibraryContract.AUTHORITY}/images/999999/file")
         assertOpenFileRejected(uri)
     }
 
-    /** Reject = no descriptor handed back: null on every supported API (31+), with a defensive
-     * FileNotFoundException tolerance for resolvers that surface the decline as a throw. */
+    /** Audit §3.3 reject contract: the openFile guards decline malformed file URIs with null —
+     * no crash, no path leak. Verified on device (API 36 probe) AND against AOSP from android-12
+     * onward: ContentResolver.openFileDescriptor is @Nullable and returns null when the provider
+     * declines — FNF survives only for partial-file/legacy-scheme edge cases, never a decline. */
     private fun assertOpenFileRejected(uri: android.net.Uri) {
         try {
             assertNull(context.contentResolver.openFileDescriptor(uri, "r"))
