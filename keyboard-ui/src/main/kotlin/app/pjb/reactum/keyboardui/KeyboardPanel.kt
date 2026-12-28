@@ -2,6 +2,7 @@ package app.pjb.reactum.keyboardui
 
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -9,15 +10,19 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -47,6 +52,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -67,6 +74,14 @@ private const val SKELETON_CELL_COUNT = 12
 
 /** Alpha of the grid under a preview overlay message (guide §7 disabled overlay). */
 private const val OVERLAY_GRID_ALPHA = 0.4f
+
+/**
+ * Width of the action-row chip viewport's gradient edge fades (library-screen parity:
+ * LibraryScreen's TAG_FADE_WIDTH_DP). Narrower than the library's 48dp because the
+ * keyboard viewport is bounded by the 48dp action buttons instead of a dedicated seat:
+ * 24dp (half a button) fades the chips without veiling more of the row than needed.
+ */
+private const val CHIP_FADE_WIDTH_DP = 24
 
 /**
  * Expressive keyboard surface (guide docs/ui-design.md): tinted container, chip row for tag
@@ -270,47 +285,17 @@ fun KeyboardPanel(
                     }
                 }
                 if (showActionRow) {
-                    // Single bottom row: backspace left, tag chips center, open-app right.
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(
-                            onClick = onBackspace,
-                            modifier = Modifier.semantics { testTag = "action-backspace" },
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.Backspace,
-                                contentDescription = stringResource(R.string.action_backspace),
-                            )
-                        }
-                        // Centered when the chips fit; the scrollable Row fills and starts left on overflow.
-                        Box(
-                            modifier = Modifier.weight(1f),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            KeyboardTagChips(
-                                tags = tags,
-                                smartTags = smartTagNames,
-                                activeTag = activeTag,
-                                onTagSelected = onTagSelected,
-                            )
-                        }
-                        IconButton(
-                            onClick = onOpenApp,
-                            modifier = Modifier.semantics { testTag = "action-open-app" },
-                        ) {
-                            Icon(
-                                Icons.Filled.ExitToApp,
-                                contentDescription = stringResource(R.string.open_app),
-                            )
-                        }
-                    }
+                    KeyboardActionRow(
+                        tags = tags,
+                        smartTags = smartTagNames,
+                        activeTag = activeTag,
+                        onTagSelected = onTagSelected,
+                        onBackspace = onBackspace,
+                        onOpenApp = onOpenApp,
+                    )
                 } else {
-                    // Chips-only bar: same centering/overflow rule, no action buttons.
+                    // Chips-only bar: same centering/overflow rule, no action buttons
+                    // (and no edge fades — nothing occludes the chips on either side).
                     Box(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center,
@@ -358,6 +343,100 @@ private fun panelColorScheme(
     }
 
 /**
+ * IME action row (guide §8, 48dp targets): backspace left, tag chips center, open-app
+ * right — the real-keyboard surface only; the app preview uses the chips-only bar.
+ */
+@Composable
+@Suppress("LongMethod") // Compose row: two buttons + chip viewport + two conditional fades
+private fun KeyboardActionRow(
+    tags: List<String>,
+    smartTags: Set<String>,
+    activeTag: String?,
+    onTagSelected: (String?) -> Unit,
+    onBackspace: () -> Unit,
+    onOpenApp: () -> Unit,
+) {
+    // IntrinsicSize.Min: the edge-fade overlay boxes must size to the CHIP row's height
+    // (library-screen parity) — against the panel Column's remaining-space constraint
+    // fillMaxHeight children would stretch the row and push the grid up; against the
+    // 48dp buttons they match, since the chip row is the tallest child either way.
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(
+            onClick = onBackspace,
+            modifier = Modifier.semantics { testTag = "action-backspace" },
+        ) {
+            Icon(
+                Icons.AutoMirrored.Filled.Backspace,
+                contentDescription = stringResource(R.string.action_backspace),
+            )
+        }
+        // Centered when the chips fit; the scrollable Row fills and starts left on overflow.
+        // Scroll state is hoisted so the edge fades can read where more chips hide: each
+        // fade draws only on a scrollable side (dynamic, unlike the library's always-on
+        // seat fade — nothing occludes the chips here, so a fade would signal content
+        // that isn't there). Start/End-aligned gradients mirror correctly under RTL.
+        val chipScrollState = rememberScrollState()
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.Center,
+        ) {
+            KeyboardTagChips(
+                tags = tags,
+                smartTags = smartTags,
+                activeTag = activeTag,
+                onTagSelected = onTagSelected,
+                scrollState = chipScrollState,
+            )
+            val surface = MaterialTheme.colorScheme.surfaceContainer
+            if (chipScrollState.canScrollBackward) {
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.CenterStart)
+                            .fillMaxHeight()
+                            .width(CHIP_FADE_WIDTH_DP.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(surface, Color.Transparent),
+                                ),
+                            ),
+                )
+            }
+            if (chipScrollState.canScrollForward) {
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.CenterEnd)
+                            .fillMaxHeight()
+                            .width(CHIP_FADE_WIDTH_DP.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color.Transparent, surface),
+                                ),
+                            ),
+                )
+            }
+        }
+        IconButton(
+            onClick = onOpenApp,
+            modifier = Modifier.semantics { testTag = "action-open-app" },
+        ) {
+            Icon(
+                Icons.Filled.ExitToApp,
+                contentDescription = stringResource(R.string.open_app),
+            )
+        }
+    }
+}
+
+/**
  * §1: tag filter chips — horizontally scrolling row, All chip clears. Emphasis follows
  * variant C (planning/color-contrast-spec.md §4.4/§4.5): selected chips carry a solid
  * accent fill — `primary`/`onPrimary` for ALL selected chips, smart ([smartTags],
@@ -373,13 +452,14 @@ private fun KeyboardTagChips(
     smartTags: Set<String>,
     activeTag: String?,
     onTagSelected: (String?) -> Unit,
+    scrollState: ScrollState = rememberScrollState(),
 ) {
     Row(
         // Wrap-content so the parent Box can center it; fills+scrolls when it overflows.
         modifier =
             Modifier
                 .semantics { testTag = "tag-chip-row" }
-                .horizontalScroll(rememberScrollState())
+                .horizontalScroll(scrollState)
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
