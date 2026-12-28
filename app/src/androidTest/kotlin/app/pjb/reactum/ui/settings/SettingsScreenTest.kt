@@ -252,13 +252,12 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun aboutSectionGithubLinkOpensRepo() {
+    fun aboutFooterGithubLinkOpensRepo() {
         var data: Uri? = null
         SettingsScreenHooks.intentSink = { data = it.data }
         UiTestFixtures.openSettings(rule)
-        // Compact About card: app name top-left, GitHub link trailing on the same
-        // row, version identifier underneath left-aligned.
-        rule.onNodeWithText("Reactum", substring = false).assertExists()
+        // Centered page footer at the bottom: GitHub link over version, no section
+        // header or app-name row (the old About card is gone).
         rule.onNodeWithText("PJBee/Reactum").assertExists()
         rule
             .onNodeWithText(

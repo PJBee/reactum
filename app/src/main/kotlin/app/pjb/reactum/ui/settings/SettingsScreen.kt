@@ -215,8 +215,8 @@ fun SettingsScreen(
                         .semantics { testTag = "settings-screen" }
                         // Bottom clearance for the preview handle strip (48dp, collapsed
                         // state): a scrolled-to-bottom row must not sit under the strip —
-                        // the strip overlays only this band, so the About card can always
-                        // be scrolled fully clear of it.
+                        // the strip overlays only this band, so the footer can always be
+                        // scrolled fully clear of it.
                         .padding(
                             PaddingValues(
                                 start = 16.dp,
@@ -342,8 +342,9 @@ fun SettingsScreen(
                 // provider settings query → IME derived strip geometry; the preview drawer
                 // derives from the same function, so preview == IME. The old "below
                 // Developer" placement only existed to keep the debug seed switch clear of
-                // the bottom snackbar band; with About below it, the seed row is no longer
-                // the last row, and the seed test scrolls the row into view before tapping.
+                // the bottom snackbar band; with the footer below it, the seed row is no
+                // longer the last row, and the seed test scrolls the row into view before
+                // tapping.
                 SectionHeader(stringResource(R.string.settings_section_keyboard))
                 SettingsRow {
                     RowText(headline = stringResource(R.string.keyboard_size_title))
@@ -461,82 +462,41 @@ fun SettingsScreen(
                     }
                 }
 
-                SectionHeader(stringResource(R.string.about_title))
-                // One compact card for the whole section (user-approved relayout): app name
-                // top-left with the GitHub link trailing on the same row, version identifier
-                // underneath left-aligned. Separation inside the card is spacing only —
-                // hairlines were rejected. The GitHub entry is an underlined link (tap
-                // target = the link), not a whole-row tap.
+                // Centered page footer (user decision 2026-12-28, replaces the old About
+                // card): GitHub link over version, centered on the canvas. The tap target
+                // stays the link (a11y floor kept via minimumInteractiveComponentSize);
+                // bottom clearance comes from the column's PreviewStripClearance padding.
                 val githubUrl = stringResource(R.string.about_github_url)
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    // Variant C §2: card lifts to surfaceBright off the page canvas.
-                    color = MaterialTheme.colorScheme.surfaceBright,
-                    shape = MaterialTheme.shapes.medium,
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Column(
-                        // Asymmetric top padding ON PURPOSE — the card's top/bottom inner
-                        // gaps are measured ink-to-edge, not padding-to-edge. The GitHub
-                        // link's minimumInteractiveComponentSize() inflates the row above to
-                        // 48dp with its text centered inside, so CenterVertically leaves
-                        // (48−24)/2 = 12dp of slack above the bodyLarge line box, plus ~6dp
-                        // of line-box inset above the "Reactum" ink (Compose puts extra
-                        // line-height below the baseline). Measured on emulator-5554
-                        // (480dpi, font scale 1.0): top gap = top padding + 54px, bottom gap
-                        // = bottom padding + 5px (the bodySmall version ink sits ~1.7dp above
-                        // its line-box bottom). Zero top padding equalizes the ink gaps at
-                        // 54px vs 53px (Δ1px, within the 2px tolerance) at the default font
-                        // scale; the 48dp link touch target is kept (a11y floor).
+                    Text(
+                        text = stringResource(R.string.about_github),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        textDecoration = TextDecoration.Underline,
                         modifier =
-                            Modifier.padding(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = 0.dp,
-                                bottom = 16.dp,
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                text = stringResource(R.string.about_github),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                textDecoration = TextDecoration.Underline,
-                                modifier =
-                                    Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .semantics { testTag = "about-github" }
-                                        .clickable {
-                                            val intent =
-                                                Intent(
-                                                    Intent.ACTION_VIEW,
-                                                    Uri.parse(githubUrl),
-                                                )
-                                            val sink = debugHook { SettingsScreenHooks.intentSink }
-                                            if (sink != null) sink(intent) else activity.startActivity(intent)
-                                        },
-                            )
-                        }
-                        Text(
-                            text =
-                                stringResource(
-                                    R.string.about_version,
-                                    BuildConfig.VERSION_NAME,
-                                ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.semantics { testTag = "about-version" },
-                        )
-                    }
+                            Modifier
+                                .minimumInteractiveComponentSize()
+                                .semantics { testTag = "about-github" }
+                                .clickable {
+                                    val intent =
+                                        Intent(
+                                            Intent.ACTION_VIEW,
+                                            Uri.parse(githubUrl),
+                                        )
+                                    val sink = debugHook { SettingsScreenHooks.intentSink }
+                                    if (sink != null) sink(intent) else activity.startActivity(intent)
+                                },
+                    )
+                    Text(
+                        text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.semantics { testTag = "about-version" },
+                    )
                 }
             }
             PreviewSheet(
@@ -671,8 +631,7 @@ private fun settingsCardShape(corner: SettingsCardCorner): Shape {
 
 /**
  * Row anatomy without the card Surface: ≥72dp, 16dp padding, whole-row tap target when
- * [onClick]. Shared by [SettingsRow] (one row per card) and grouped cards that stack
- * several rows in one Surface (About section).
+ * [onClick]. Shared by [SettingsRow] (one row per card).
  */
 @Composable
 private fun SettingsRowContent(

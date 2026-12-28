@@ -9,7 +9,6 @@
     <string name="keyboard_status_enabled">Enabled</string>
     <string name="keyboard_status_disabled">Not enabled</string>
     <string name="developer_title">Developer</string>
-    <string name="about_title">About</string>
     <string name="manage_tags">Manage tags</string>
     <string name="tag_menu">Tag options</string>
     <string name="tag_action_rename">Rename</string>
