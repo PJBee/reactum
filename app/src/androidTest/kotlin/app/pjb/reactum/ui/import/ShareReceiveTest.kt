@@ -2,6 +2,7 @@ package app.pjb.reactum.ui.import
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsetsController
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -105,6 +107,42 @@ class ShareReceiveTest {
                 name?.matches(Regex("""\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}""")) == true,
             )
         }
+        clearLibrary()
+    }
+
+    /**
+     * Review fix (finding 1): a dead URI must reject cleanly in QUICK mode — the
+     * activity Toasts and finishes instead of crashing the share flow. An uncaught
+     * exception in lifecycleScope would kill the app process and fail this test.
+     */
+    @Test
+    fun deadUriFinishesCleanlyInQuickMode() {
+        clearLibrary()
+        runBlocking {
+            SettingsRepository(context.settingsDataStore).setShareInMode(ShareInMode.QUICK)
+        }
+        val intent =
+            shareIntent().apply {
+                // Valid authority, nonexistent path → FileProvider rejects with IllegalArgumentException.
+                putExtra(Intent.EXTRA_STREAM, Uri.parse("content://app.pjb.reactum.filesystem/nope.png"))
+            }
+        ActivityScenario.launch<ShareReceiveActivity>(intent).use { scenario ->
+            // Poll the scenario STATE (not onActivity: the error path finishes the
+            // activity, and onActivity throws once it is destroyed).
+            val deadline = System.currentTimeMillis() + OBSERVE_TIMEOUT_MS
+            var state = scenario.state
+            while (state != Lifecycle.State.DESTROYED && System.currentTimeMillis() < deadline) {
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+                state = scenario.state
+            }
+            assertEquals(
+                "error path must finish the activity cleanly, state was $state",
+                Lifecycle.State.DESTROYED,
+                state,
+            )
+        }
+        val rows = runBlocking { db.imageDao().observeAll().first() }
+        assertTrue("rejected import must not land in the library", rows.isEmpty())
         clearLibrary()
     }
 

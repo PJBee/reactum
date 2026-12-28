@@ -74,12 +74,11 @@ private const val CHIP_FADE_WIDTH_DP = 24
 
 /**
  * Expressive keyboard surface (guide docs/ui-design.md): tinted container, chip row for tag
- * filtering (§1), fixed-column key-tap grid with built-in ripple press feedback (§3),
- * persistent disabled/empty messaging (§7), 48dp action targets (§8). Column count is
- * the user setting shared with the companion app's library grid (feature A); image tiles
- * are clipped to the small shape token (feature B, guide §4). The key-tap grid is the
- * settled horizontal sticker strip; [gridColumns] is kept for the companion app's
- * preview parity and the planned two-row layout, and is not consumed here.
+ * filtering (§1), horizontal sticker-strip key grid with built-in ripple press
+ * feedback (§3), persistent disabled/empty messaging (§7), 48dp action targets (§8).
+ * Image tiles are clipped to the small shape token (feature B, guide §4). The strip is
+ * the settled layout; [gridColumns] is kept for the companion app's preview parity and
+ * the planned two-row layout, and is not consumed here.
  *
  * Single source of truth for the IME ([showActionRow] = true) and the companion app's
  * keyboard preview (same surface, tiles inert, chips-only bar instead of the action row).

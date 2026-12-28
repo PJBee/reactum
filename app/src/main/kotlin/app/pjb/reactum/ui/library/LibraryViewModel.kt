@@ -110,11 +110,28 @@ class LibraryViewModel(
     private val _importResult = MutableStateFlow<Pair<Int, Int>?>(null)
     val importResult: StateFlow<Pair<Int, Int>?> = _importResult
 
-    /** Picker result (QUICK mode, spec §9): import immediately with original filenames. */
+    /** Import failure flag (cap rejection / dead URI / I/O) for the Snackbar (review fix). */
+    private val _importFailed = MutableStateFlow(false)
+    val importFailed: StateFlow<Boolean> = _importFailed
+
+    fun clearImportFailed() {
+        _importFailed.value = false
+    }
+
+    /**
+     * Picker result (QUICK mode, spec §9): import immediately with original filenames.
+     * Swallow/broad-catch suppression: UI boundary — every import failure mode (cap
+     * rejection, dead URI, I/O) is surfaced as a Snackbar here; none may crash the screen.
+     */
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
     fun onPicked(uris: List<Uri>) {
         viewModelScope.launch {
-            val ids = importer.importFrom(uris, ShareInMode.QUICK)
-            _importResult.value = ids.size to (uris.size - ids.size)
+            try {
+                val ids = importer.importFrom(uris, ShareInMode.QUICK)
+                _importResult.value = ids.size to (uris.size - ids.size)
+            } catch (e: Exception) {
+                _importFailed.value = true
+            }
         }
     }
 

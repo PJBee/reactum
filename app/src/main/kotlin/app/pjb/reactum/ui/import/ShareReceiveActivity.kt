@@ -4,9 +4,11 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
+import app.pjb.reactum.R
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.import.ImageImporter
 import app.pjb.reactum.data.prefs.SettingsRepository
@@ -48,8 +50,7 @@ class ShareReceiveActivity : ComponentActivity() {
             val settings = SettingsRepository(settingsDataStore).settings.first()
             when (settings.shareInMode) {
                 ShareInMode.QUICK -> {
-                    importer.importFrom(listOf(uri), ShareInMode.QUICK, nameOverride = dateName())
-                    finish()
+                    if (importSafely(importer, uri, ShareInMode.QUICK, dateName())) finish()
                 }
                 ShareInMode.REVIEW -> {
                     // Unified listing; the editor picker hides smart tags itself (decision 6).
@@ -64,13 +65,17 @@ class ShareReceiveActivity : ComponentActivity() {
                                 initialTags = emptySet(),
                                 onConfirm = { name, tags ->
                                     lifecycleScope.launch {
-                                        importer.importFrom(
-                                            listOf(uri),
-                                            ShareInMode.REVIEW,
-                                            nameOverride = name.ifBlank { dateName() },
-                                            tags = tags,
-                                        )
-                                        finish()
+                                        if (
+                                            importSafely(
+                                                importer,
+                                                uri,
+                                                ShareInMode.REVIEW,
+                                                name.ifBlank { dateName() },
+                                                tags,
+                                            )
+                                        ) {
+                                            finish()
+                                        }
                                     }
                                 },
                                 onDelete = null,
@@ -84,4 +89,32 @@ class ShareReceiveActivity : ComponentActivity() {
     }
 
     private fun dateName(): String = SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).format(Date())
+
+    /**
+     * Import with user-facing error handling (review fix): every failure mode (cap
+     * rejection, dead URI — FileProvider throws IllegalArgumentException for
+     * out-of-root paths — and I/O errors) Toasts + finishes instead of crashing the
+     * share flow, hence the broad-catch suppression. Returns true when the import
+     * landed, so the caller only finishes on success (error path finishes here).
+     */
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    private suspend fun importSafely(
+        importer: ImageImporter,
+        uri: Uri,
+        mode: ShareInMode,
+        nameOverride: String,
+        tags: List<String> = emptyList(),
+    ): Boolean =
+        try {
+            importer.importFrom(listOf(uri), mode, nameOverride = nameOverride, tags = tags)
+            true
+        } catch (e: Exception) {
+            toastImportFailed()
+            finish()
+            false
+        }
+
+    private fun toastImportFailed() {
+        Toast.makeText(this, getString(R.string.import_failed), Toast.LENGTH_SHORT).show()
+    }
 }

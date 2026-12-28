@@ -219,12 +219,19 @@ fun LibraryScreen(
         ) { uris -> viewModel.onPicked(uris) }
     val snackbarHostState = remember { SnackbarHostState() }
     val importResult by viewModel.importResult.collectAsState()
+    val importFailed by viewModel.importFailed.collectAsState()
     var pendingDelete by remember { mutableStateOf(false) }
     LaunchedEffect(importResult) {
         val result = importResult ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(
             activity.getString(R.string.import_result, result.first, result.second),
         )
+    }
+    // Review fix: cap rejections / dead URIs surface as a Snackbar instead of a crash.
+    LaunchedEffect(importFailed) {
+        if (!importFailed) return@LaunchedEffect
+        snackbarHostState.showSnackbar(activity.getString(R.string.import_failed))
+        viewModel.clearImportFailed()
     }
     if (pendingDelete) {
         // Guide §2: destructive confirmations are real AlertDialogs (TextButton confirm/dismiss).
