@@ -22,9 +22,11 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.FileNotFoundException
 
 @RunWith(AndroidJUnit4::class)
 class ProviderContractTest {
@@ -254,6 +256,40 @@ class ProviderContractTest {
             assertArrayEquals(byteArrayOf(9, 8, 7), bytes)
         }
         assertEquals("image/png", context.contentResolver.getType(LibraryContract.fileUri(id)))
+    }
+
+    /** Audit §3.3 negative paths: the openFile guards reject malformed file URIs with null —
+     * no crash, no path leak. Verified on device (API 36 probe) AND against AOSP from android-12
+     * onward: ContentResolver.openFileDescriptor is @Nullable and returns null when the provider
+     * declines (the FileNotFoundException throw survives only for the legacy file:// scheme). */
+    @Test
+    fun openFileRejectsNonNumericId() {
+        val uri = android.net.Uri.parse("content://com.reactum.library/images/abc/file")
+        assertOpenFileRejected(uri)
+    }
+
+    @Test
+    fun openFileRejectsExtraSegments() {
+        val uri = android.net.Uri.parse("content://com.reactum.library/images/1/file/extra")
+        assertOpenFileRejected(uri)
+    }
+
+    @Test
+    fun openFileRejectsUnknownId() {
+        val uri = android.net.Uri.parse("content://com.reactum.library/images/999999/file")
+        assertOpenFileRejected(uri)
+    }
+
+    /** Reject = no descriptor handed back: null on every supported API (31+), with a defensive
+     * FileNotFoundException tolerance for resolvers that surface the decline as a throw. */
+    private fun assertOpenFileRejected(uri: android.net.Uri) {
+        try {
+            assertNull(context.contentResolver.openFileDescriptor(uri, "r"))
+        } catch (
+            @Suppress("SwallowedException") e: FileNotFoundException,
+        ) {
+            // decline-as-throw: equally a rejection, nothing leaked
+        }
     }
 
     /** Feature A: the settings query exposes the stored grid column count to the IME. */
