@@ -36,15 +36,13 @@ class ReorderTest {
         UiTestFixtures.seedImage(db, "a.png", 1)
         UiTestFixtures.seedImage(db, "b.png", 2)
         UiTestFixtures.seedImage(db, "c.png", 3)
-        var count = 0
-        var cells = 0
-        repeat(50) {
-            rule.waitForIdle()
-            count = rule.onAllNodes(hasTestTag("drag-handle")).fetchSemanticsNodes().size
-            cells = rule.onAllNodes(hasTestTag("image-cell")).fetchSemanticsNodes().size
-            if (count == 3) return
-            Thread.sleep(100)
+        // Condition-based wait instead of a fixed 5s sleep loop: the predicate re-evaluates the
+        // live semantics tree and the 5_000ms budget covers the slowest emulator render.
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag("drag-handle")).fetchSemanticsNodes().size == 3
         }
+        val count = rule.onAllNodes(hasTestTag("drag-handle")).fetchSemanticsNodes().size
+        val cells = rule.onAllNodes(hasTestTag("image-cell")).fetchSemanticsNodes().size
         assertEquals("handles=$count cells=$cells", 3, count)
     }
 

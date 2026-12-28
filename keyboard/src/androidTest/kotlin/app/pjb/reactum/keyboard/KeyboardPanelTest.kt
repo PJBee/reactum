@@ -422,7 +422,13 @@ class KeyboardPanelTest {
                 Box(Modifier.size(24.dp))
             }
         }
+        // Density-derived expectation (sibling pattern from renderedSurfaceHeightMatchesKeyboardHeightConstant):
+        // the 24dp content box must measure 24f * density px on ANY emulator, not only a 3x one.
+        val density =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext.resources.displayMetrics.density
         val probe = rule.onNode(hasTestTag("wrap-probe")).fetchSemanticsNode().boundsInRoot
-        org.junit.Assert.assertEquals(24f * 3f, probe.height, 2f)
+        org.junit.Assert.assertEquals(24f * density, probe.height, 2f)
     }
 }
