@@ -66,7 +66,7 @@ private const val OVERLAY_GRID_ALPHA = 0.4f
 
 /**
  * Width of the action-row chip viewport's gradient edge fades (library-screen parity:
- * LibraryScreen's TAG_FADE_WIDTH_DP). Narrower than the library's 48dp because the
+ * LibraryTagChipRow's TAG_FADE_WIDTH_DP, :app). Narrower than the library's 48dp because the
  * keyboard viewport is bounded by the 48dp action buttons instead of a dedicated seat:
  * 24dp (half a button) fades the chips without veiling more of the row than needed.
  */

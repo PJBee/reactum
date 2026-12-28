@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,11 +19,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -40,6 +34,7 @@ import app.pjb.reactum.ui.ime.ImeHelperStrip
 import app.pjb.reactum.ui.ime.openImePicker
 import app.pjb.reactum.ui.library.LibraryScreenHooks
 import app.pjb.reactum.ui.library.debugHook
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
@@ -47,8 +42,13 @@ import kotlinx.coroutines.launch
  * inline validation errors, never a dialog. Creation routes through the repository's ONE
  * entry point ([LibraryRepository.createTag]) with inline trim/non-empty/
  * case-insensitive-duplicate errors (settled spec planning/tag-design-2026-12-27.md).
- * [focusRequester] is the parent's (list) focus requester so the spawn can request focus
- * and scroll itself into view when the IME opens.
+ *
+ * Stateless UI: all spawn state ([draft], [draftError], the field's interaction source and
+ * focus, and the [scope] the createTag coroutine runs in) is parent-owned at screen scope —
+ * a LazyList item is disposed off-screen, and state/coroutines must not die with it (an
+ * abandoned draft survives scrolling away; an in-flight create is never cancelled by a
+ * dispose). [focusRequester] is the parent's (list) focus requester so the spawn can request
+ * focus and scroll itself into view when the IME opens.
  */
 @Composable
 // Extracted verbatim from TagManagerScreen (L7 sweep): same body, same suppression the
@@ -56,18 +56,21 @@ import kotlinx.coroutines.launch
 @Suppress("LongMethod")
 internal fun TagSpawnCard(
     spawning: Boolean,
+    /** Cancels the spawn: closes the card and clears draft + error (parent-owned state). */
     onSpawnClosed: () -> Unit,
+    draft: String,
+    /** Typing: sets the draft AND clears any prior error (parent-owned, verbatim behavior). */
+    onDraftChange: (String) -> Unit,
+    draftError: String?,
+    onDraftErrorChange: (String?) -> Unit,
+    spawnInteractionSource: MutableInteractionSource,
+    spawnFocused: Boolean,
     focusRequester: FocusRequester,
     imeDefault: Boolean,
+    scope: CoroutineScope,
     repository: LibraryRepository,
 ) {
-    var draft by remember { mutableStateOf("") }
-    var draftError by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    // Real focus on the spawn field (auto-focused by the parent) drives the helper strip.
-    val spawnInteractionSource = remember { MutableInteractionSource() }
-    val spawnFocused by spawnInteractionSource.collectIsFocusedAsState()
     AnimatedVisibility(
         visible = spawning,
         enter =
@@ -95,10 +98,7 @@ internal fun TagSpawnCard(
                 OutlinedTextField(
                     interactionSource = spawnInteractionSource,
                     value = draft,
-                    onValueChange = {
-                        draft = it
-                        draftError = null
-                    },
+                    onValueChange = onDraftChange,
                     label = { Text(stringResource(R.string.tag_name_hint)) },
                     singleLine = true,
                     isError = draftError != null,
@@ -117,37 +117,25 @@ internal fun TagSpawnCard(
                     horizontalArrangement = Arrangement.End,
                 ) {
                     TextButton(
-                        onClick = {
-                            onSpawnClosed()
-                            draft = ""
-                            draftError = null
-                        },
+                        onClick = onSpawnClosed,
                     ) { Text(stringResource(android.R.string.cancel)) }
                     TextButton(
                         modifier = Modifier.semantics { testTag = "tag-new-confirm" },
                         onClick = {
                             scope.launch {
                                 when (val result = repository.createTag(draft)) {
-                                    is TagCreateResult.Created -> {
-                                        onSpawnClosed()
-                                        draft = ""
-                                        draftError = null
-                                    }
+                                    is TagCreateResult.Created -> onSpawnClosed()
                                     TagCreateResult.Blank ->
-                                        draftError =
-                                            context.resources
-                                                .getString(R.string.tag_error_blank)
+                                        onDraftErrorChange(context.resources.getString(R.string.tag_error_blank))
                                     is TagCreateResult.Duplicate ->
-                                        draftError =
-                                            context.resources
-                                                .getString(
-                                                    R.string.tag_error_duplicate,
-                                                    result.existingName,
-                                                )
+                                        onDraftErrorChange(
+                                            context.resources.getString(
+                                                R.string.tag_error_duplicate,
+                                                result.existingName,
+                                            ),
+                                        )
                                     TagCreateResult.Reserved ->
-                                        draftError =
-                                            context.resources
-                                                .getString(R.string.tag_error_reserved)
+                                        onDraftErrorChange(context.resources.getString(R.string.tag_error_reserved))
                                 }
                             }
                         },

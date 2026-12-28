@@ -158,9 +158,13 @@ fun TagManagerScreen(onBack: () -> Unit) {
             }
         }
 
-    // Spawn-row state lives above the Scaffold: the FAB toggles it (draft/validation state
-    // lives inside [TagSpawnCard]).
+    // Spawn-row state lives above the Scaffold: the FAB toggles it. Draft/validation state
+    // and the createTag scope are parent-owned too — a LazyList item is disposed off-screen,
+    // and state/coroutines must not die with it (an abandoned draft survives scrolling away;
+    // an in-flight create is never cancelled by a dispose). [TagSpawnCard] is stateless UI.
     var spawning by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf("") }
+    var draftError by remember { mutableStateOf<String?>(null) }
     var renamingId by remember { mutableStateOf<Long?>(null) }
     // Rename inline error (blank / duplicate / reserved): the row STAYS in edit mode so
     // the user can correct the name — same validation as creation, via the repository.
@@ -174,6 +178,9 @@ fun TagManagerScreen(onBack: () -> Unit) {
             listState.animateScrollToItem(tags.size + 1)
         }
     }
+    // Real focus on the spawn field (auto-focused above) drives the helper strip.
+    val spawnInteractionSource = remember { MutableInteractionSource() }
+    val spawnFocused by spawnInteractionSource.collectIsFocusedAsState()
     val context = LocalContext.current
     // Settled spec decision 8: Reactum-as-default-IME state; each text field shows the
     // helper strip adjacent to ITSELF when focused (see spawn card / ManualTagRow).
@@ -331,9 +338,23 @@ fun TagManagerScreen(onBack: () -> Unit) {
                 item(key = "tag-spawn") {
                     TagSpawnCard(
                         spawning = spawning,
-                        onSpawnClosed = { spawning = false },
+                        onSpawnClosed = {
+                            spawning = false
+                            draft = ""
+                            draftError = null
+                        },
+                        draft = draft,
+                        onDraftChange = {
+                            draft = it
+                            draftError = null
+                        },
+                        draftError = draftError,
+                        onDraftErrorChange = { draftError = it },
+                        spawnInteractionSource = spawnInteractionSource,
+                        spawnFocused = spawnFocused,
                         focusRequester = focusRequester,
                         imeDefault = imeDefault,
+                        scope = scope,
                         repository = repository,
                     )
                 }
