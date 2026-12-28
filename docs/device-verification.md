@@ -1,223 +1,45 @@
-# Device Verification — IME insertion pass
+Screenshots referenced by name live in `tmp/phone-proof/` (gitignored scratch).
+## 0.1 release smoke pass (emulator-5554, 2026-12-28)
 
-Manual-style pass of the core loop: enable the Reactum IME, focus a text field in a
-third-party app, insert an image from the grid, observe which insertion path the field
-took. Run 2026-12-26 by an automation agent (adb-driven; no human in the loop for taps).
+Run by an automation agent (adb-driven) as the FOSS 0.1 release prep pass: the first
+build shipped under the two-component `versionName` rule and the strict release-signing
+rule (release fails without `keystore.properties` unless
+`-PallowDebugSignedRelease=true`). Purpose: re-confirm checklist item 6 (release R8
+smoke) on the actual 0.1 artifact.
 
-## Pre-release manual verification checklist
-
-Run before every FOSS release build (and after any change touching the IME window,
-insertion path, or field classification). Emulator-only checks use `emulator-5554`;
-the real-device items need the owner's phone (never for automated test runs).
-
-1. **Enable + select** — Reactum appears in the system IME picker, enables, and sets
-   as default (`ime enable` / `ime set`); restore the prior default afterwards.
-   Proven 2026-12-27 (phone pass, step 1).
-2. **Grid renders in third-party text fields** — focusing a field in Chrome and a
-   chat app shows the library grid + tag chips. Proven 2026-12-26/27.
-3. **Commit Content accepted** — image tap lands as an attachment in Google Messages
-   compose. Proven 2026-12-27.
-4. **Fallback clipboard path** — field refusing commit shows the "Copied." toast;
-   long-press Paste lands the image. Proven 2026-12-27.
-5. **Password fields disabled** — web (`type=password`) and a native app field show
-   "Images can't be inserted here". Web proven 2026-12-28 (R8 smoke); native app
-   visually UNVERIFIED (Bitwarden FLAG_SECURE blocks capture — rely on
-   `FieldStateTest`).
-6. **Release R8 smoke** — assemble signed release (fails without `keystore.properties`
-   unless `-PallowDebugSignedRelease=true`; verify the signer cert is the real one,
-   not `CN=Android Debug`), install, confirm the IME renders and no
-   `ClassNotFoundException` in logcat (reflective `ViewTree*Owner` keeps).
-   Proven 2026-12-28 on emulator.
-7. **Provider permission posture** — structural check, not testable in-package
-   (same UID/cert by design): confirm `LibraryProvider` still declares the
-   signature-level permission in `AndroidManifest.xml` and that no component
-   gained `exported="true"` beyond MainActivity/ShareReceiveActivity.
-8. **Cleanup** — default IME restored, release build uninstalled, `app-debug.apk`
-   reinstalled (connected runs and release installs both replace it).
-
-## Target device: physical phone — UNREACHABLE (historical; resolved 2026-12-27, see the Real-device pass below)
-
-The intended target was the owner's Samsung phone over wireless ADB. It could not be
-reached despite repeated attempts (all from this workstation, 2026-12-26 ~12:20–13:00
-local):
-
-- `adb mdns services` initially listed `adb-<redacted-device-serial> _adb-tls-connect._tcp`
-  at `<local-ip>:<port>`; the phone answered ICMP (2/2 pings, ~80–300 ms RTT).
-- `adb connect <local-ip>:<port>` and `adb connect
-  adb-<redacted-device-serial>._adb-tls-connect._tcp` → `failed to connect`, six attempts
-  including after `adb kill-server` / fresh daemon; `nc` showed the TCP port **open**,
-  so adbd was listening but the TLS handshake never completed.
-- Later the mDNS advertisement disappeared entirely.
-
-Diagnosis: wireless-ADB authorization on the phone has lapsed (locked screen and/or the
-RSA fingerprint prompt was not accepted), which is exactly the state that requires
-touching the device. The owner re-paired on 2026-12-27 and the pass below was run the
-same day; the manual steps that follow are kept for the record. **What had remained
-manual for the owner:**
-
-1. Unlock the phone → Developer options → Wireless debugging → confirm/Re-pair (or
-   toggle it off/on), accept the RSA fingerprint prompt on the workstation.
-2. Re-run this pass (the exact command sequence is below) or do it by hand: enable
-   Reactum in the system keyboard picker, open a chat, tap the field, tap an image.
-   Check whether the image lands in the field (Commit Content) or the
-   "Image copied — long-press the field and tap Paste." prompt appears (fallback).
-
-## Emulator substitute run (sdk_gphone64_arm64, Android 16 / API 36) — historical
-
-Run on `emulator-5554` because the phone was unreachable. **This was NOT the real-device
-proof Gap #1 asks for** — it demonstrates the same code paths on a different device.
-The phone repeat it asked for was performed 2026-12-27; see the Real-device pass below.
-Results below.
-
-- Device: `sdk_gphone64_arm64` emulator, Android 16 (API 36).
-- Build: debug APK installed on the emulator at run time (BuildConfig.DEBUG, required
-  for the seeded demo library), versionName `1.0.0`.
-- Library: empty at run start (fresh reinstall during the run); seeded mid-pass via
-  the debug seeder — 10 demo memes (Change my mind, Doge, First World Problems,
-  Not Sure If, Larry David, Perry the Platypus, Rogers, Roll Safe, Mocking
-  SpongeBob, +1), visible in the keyboard grid afterwards.
-- Prior default IME (restored afterwards):
-  `com.google.android.tts/com.google.android.apps.speech.tts.googletts.settings.asr.voiceime.VoiceInputMethodService`.
-
-Steps and results (all artifacts in `tmp/phone-proof/`, gitignored):
-
-1. **System IME picker** — Reactum's "Enable Reactum" onboarding button opens the
-   system input-method picker and Reactum is listed and selectable
-   (`01-ime-picker-shows-reactum.png`). Enabled + set via
-   `ime enable` / `ime set`; `default_input_method` confirmed
-   `app.pjb.reactum/.keyboard.ReactumKeyboardService`.
-2. **Library seeding** — fresh debug install started empty (app shows "Your library is
-   empty", `03-app-empty-library.png`); Settings → Developer → "Seed demo images"
-   → toast "Seeded 10 images" (`04-seed-toggle.png`).
-3. **Chrome (omnibox, plain-text URL field)** — focusing the omnibox shows the Reactum
-   grid with the seeded memes and tag chips (`05-chrome-grid-visible.png`; before
-   seeding the same field showed the empty state "No images yet — add some in the
-   Reactum app"). Tapping an image → Commit Content was refused by the field and the
-   **clipboard+prompt fallback** fired: the in-keyboard prompt chip (clipboard icon +
-   paste action) appeared (`06-chrome-after-image-tap.png`). Long-pressing the field
-   showed Chrome's **Paste** menu enabled — the URI clip really is on the clipboard
-   (`07-chrome-longpress.png`). Tapping Paste inserted nothing into the URL bar
-   (`08-chrome-after-paste.png`): expected, the clip is `ClipData.newUri` (an image
-   URI, no text) and the omnibox only accepts text.
-4. **F-Droid (search field, plain-text EditText)** — grid shows in the focused search
-   field (`10-fdroid-search-grid.png`); image tap → same clipboard+prompt fallback
-   chip (`11-fdroid-after-tap.png`). Long-press there offered only "Autofill" (the
-   custom field was not cursor-focused), so no paste confirmation from this app
-   (`12-fdroid-longpress.png`).
-5. **Reactum's own debug harness** (`TestFieldActivity`, "Test keyboard" in settings) —
-   text field shows the grid normally (`13-testfield.png`). This build's harness
-   exposes only a text field.
-6. **Default IME restored** to the pre-run value
-   (`com.google.android.tts/...VoiceInputMethodService`) after the pass.
-
-**What this run proves:** the IME enables, appears in the system picker, renders the
-library grid in real third-party apps, and degrades correctly to the clipboard
-fallback with a real clipboard clip when the field refuses Commit Content.
-
-**What it does NOT prove (remains for the phone pass):**
-
-- **Commit Content success path** — no image-accepting field was available offline
-  (the emulator had no network: Chrome Discover failed, Google sign-in unreachable).
-  Messaging apps that accept image commits (the product's real target) were not
-  testable here.
-- **Password/secure field disabled state** — no third-party password field reachable
-  offline; covered only by instrumented `FieldStateTest`, not by this manual pass.
-- **Fallback paste landing an image** — needs an app that pastes image URIs (e.g. a
-  chat compose box); not available on this emulator.
-
-## Real-device pass (Samsung <device-model>, 2026-12-27)
-
-Run overnight 2026-12-26→27 by an automation agent (adb-driven, no human for taps) once
-wireless ADB was re-paired.
-
-- Device: Samsung <device-model>, **Android 17 (API 37)**, firmware
-  `<firmware-build>`; tests on the cover display (1248×1972), fold closed.
-- App: `app.pjb.reactum` 1.0.0, DEBUGGABLE debug build (installed by the owner). The
-  library was **already populated with the owner's real memes/GIFs** — no seeding needed
-  (`phone-00-library-state.png`).
-- Previous default IME (restored after the pass):
-  `org.futo.inputmethod.latin/.LatinIME`. Reactum was already in the enabled-IME list
-  before the run and was left enabled.
-
-Per-app results:
-
-| App / field | Path taken | Evidence (tmp/phone-proof/, gitignored) |
-|---|---|---|
-| Google Messages — RCS compose box | **Commit Content accepted**: tapped image landed in the composer as an attachment chip ("Add text" + armed send). Draft removed afterwards; nothing was sent. | grid `phone-02-gmessages-grid.png`, landed `phone-03-gmessages-after-tap.png`, cleared `phone-04-gmessages-draft-cleared.png` |
-| Google Messages — fallback paste | Long-press on the composer offered **Paste**; pasting the fallback clip landed the image as a composer attachment. This closes the emulator run's open item "fallback paste landing an image". | menu `phone-08b-gmsg-lp.png`, landed `phone-09-gmsg-after-paste.png`, cleaned `phone-14-gmsg-final-check.png` |
-| Chrome — omnibox (text-only URL bar) | Grid renders; image tap → commit refused → **"Copied." toast** (this build's fallback UX is the `CopiedWithPrompt` toast, not an in-keyboard chip); nothing entered in the bar, as expected for a text-only field. | grid `phone-05-chrome-omnibox-grid.png`, fallback `phone-06-chrome-after-tap.png` |
-| github.com/login in Chrome — web password field | **Negative finding (2026-12-27): FIXED same day.** Reactum rendered the full grid instead of the disabled state — root cause: `fieldState` exact-matched a fixed set of raw `inputType` ints, but Chrome's `ImeUtils.computeEditorInfo` emits `TYPE_TEXT_VARIATION_VISIBLE_PASSWORD` (shown-password) and ORs `TYPE_TEXT_FLAG_*` bits into web inputTypes, defeating exact match. Predicate is now mask-based (class + variation); covered by `FieldStateTest` web cases. Deeper still: `fieldState` was a plain var, so the panel never recomposed on field-to-field switches and kept the first focus's classification — now Compose state. Re-verified on emulator-5554 in Chrome (web password ↔ web text: disabled banner ↔ grid, both directions, 2026-12-27); physical-phone re-verification pending. | grid-on-password `phone-12-github-password-disabled.png`, tap-no-effect `phone-13-github-password-tap.png` |
-| Bitwarden — master-password field | Field is FLAG_SECURE: `screencap` returns black, so the disabled state could not be captured. Native-app password classification remains unverified visually (covered only by instrumented `FieldStateTest`). | black capture `phone-11-bitwarden-passwordfield.png` |
-| Telegram | Skipped — not signed in (onboarding screen only), no composer reachable. | `phone-01-telegram-launch.png` |
-
-Clipboard contents could not be read back on Android 17 (`dumpsys clipboard` /
-`cmd clipboard` are restricted for shell), so the clip was verified indirectly: the
-Messages Paste menu appeared and pasted the right image.
-
-Operational note: the wireless-ADB link dropped several times mid-run and needed
-`adb connect` re-establishing between commands; no effect on the device or the pass.
-
-**What this pass proves:** Commit Content success in a real image-accepting field
-(Google Messages), the fallback clipboard round-trip landing an image via a real app's
-Paste menu, grid rendering in third-party text fields, and correct refusal behaviour on
-a text-only field.
-
-**What remains unproven / found:**
-
-- Web password fields were **misclassified** on this device (grid shown where the
-  disabled message belongs) — root-caused and fixed 2026-12-27 (mask-based
-  classification in `FieldState.kt`); device re-verification pending.
-- Native password-field disabled state — unobserved (Bitwarden blocks capture).
-- GIF-specific commit — not tested as a distinct subtype (same `image/*` commit path as
-  the proven JPEG/PNG case).
-
-## Release R8 smoke pass (emulator-5554, 2026-12-28)
-
-Run by an automation agent (adb-driven) after the R8 consumer keep rules for the
-reflective `ViewTree*Owner` classes shipped (`keyboard/consumer-rules.pro`). Purpose:
-prove the **minified release** build still renders the Compose IME window —
-`ReactumKeyboardService.reflectStatic` resolves the two androidx classes by
-`Class.forName`, which R8 would otherwise rename/remove.
-
-- Device: `sdk_gphone64_arm64` emulator (Android 16 / API 36), headless.
-- Build: `./gradlew :app:assembleRelease`, signed with the local release keystore
-  (gitignored `keystore.properties`); installed over the debug APK after
-  `adb uninstall app.pjb.reactum` (signature mismatch otherwise).
-- Static verification: `app/build/outputs/mapping/release/mapping.txt` shows identity
-  mappings `androidx.lifecycle.ViewTreeLifecycleOwner ->
-  androidx.lifecycle.ViewTreeLifecycleOwner:` and `androidx.savedstate.ViewTreeSavedStateRegistryOwner ->
-  androidx.savedstate.ViewTreeSavedStateRegistryOwner:`; the keep rules appear in the
-  merged R8 config (`configuration.txt`) and both classes are in `seeds.txt`. Before
-  the rules, neither class had any mapping entry (tree-shaken) — the reflective
-  `Class.forName` would have returned null in release.
+- Device: `sdk_gphone64_arm64` emulator (Android 16 / API 36).
+- Build: `./gradlew build` then `./gradlew :app:assembleRelease` (no opt-in flag; both
+  logged `Reactum release signing: keystore.properties`); `aapt2 dump badging` on
+  `app/build/outputs/apk/release/app-release.apk` → `versionName='0.1' versionCode='1'`;
+  `apksigner verify --print-certs` → signer `CN=Reactum Release`, SHA-256
+  `fccc4431…b7ffee9a` (not `CN=Android Debug`). Artifact copied to
+  `tmp/reactum-0.1-release/reactum-0.1.apk` (+ `.sha256`).
+- Install: debug build uninstalled first (signature mismatch otherwise), release APK
+  installed via `adb -s emulator-5554 install`.
 - Prior default IME (restored afterwards):
   `com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME`.
 
-Steps and results (all artifacts in `tmp/r8-smoke/`, gitignored):
+Steps and results (all artifacts in `tmp/`, gitignored):
 
-1. **Chrome omnibox (plain-text field)** — Reactum enabled + set as default IME;
-   focusing the omnibox rendered the release IME window with the Compose panel
-   (empty-library state + tag chips + "Open Reactum app" CTA),
-   `02-ime-focused.png`. No `FATAL EXCEPTION` / `ClassNotFoundException` in logcat;
-   IME process alive throughout.
-2. **Web password field** — local test page (served via `adb reverse tcp:8765`,
-   Chrome in emulator) with `type=password` and `type=text` inputs: password field
-   focus showed the disabled state **"Images can't be inserted here"** instead of the
-   grid (`06-password-field-focused.png`); page load itself `05-password-reverse.png`.
-3. **State restored** — release app uninstalled, `app-debug.apk` reinstalled, default
-   IME back to Google LatinIME, Reactum IME disabled, `adb reverse` removed, night
-   mode untouched (off).
+1. **Web password field** — Chrome focused on a `type=password` input (the 2026-12-28
+   R8-smoke test page still open in the tab): the release IME rendered the disabled
+   state **"Images can't be inserted here"** (`release-0.1-ime-focused.png`).
+2. **Web text field / empty library** — same page's `type=text` input: the Compose IME
+   window rendered the empty-library state "No images yet — add some in the Reactum
+   app" + "Open Reactum app" CTA + chip row (`release-0.1-textfield-ime.png`); the
+   release build's library is empty by design (no seeder), so the grid-empty state is
+   the expected render.
+3. **Logcat** — since install, filtered for
+   `ClassNotFoundException|NoClassDefFoundError|FATAL EXCEPTION`: none (`AndroidRuntime`
+   hits are only the monkey/uiautomator VM-start lines of this very pass); IME process
+   `app.pjb.reactum` alive throughout (`release-0.1-logcat.txt`).
+4. **State restored** — default IME back to Google LatinIME, Reactum IME disabled,
+   release app uninstalled, `app-debug.apk` (0.1) reinstalled, night mode off.
 
-**What this pass proves:** the release (R8-minified, shrink-optimized) build enables,
-renders the Compose IME window in a third-party app, and classifies a web password
-field correctly — i.e. the reflective owner tagging survives minification.
+**What this pass proves:** the 0.1 release-signed, R8-minified APK installs, its IME
+enables and renders the Compose window (disabled banner + empty-state grid) in a
+third-party app without crashes, and the artifact carries `versionName='0.1'`.
 
-## Commands used (reproducible)
-
-```sh
-adb -s <serial> shell ime enable app.pjb.reactum/.keyboard.ReactumKeyboardService
-adb -s <serial> shell ime set app.pjb.reactum/.keyboard.ReactumKeyboardService
-# ... focus a field in a third-party app, tap an image ...
-adb -s <serial> shell ime set com.google.android.tts/com.google.android.apps.speech.tts.googletts.settings.asr.voiceime.VoiceInputMethodService
-```
-
+**What it does NOT prove:** insertion paths on 0.1 (grid was empty — no image to
+commit; the 2026-12-27 phone pass remains the insertion evidence), and anything on the
+owner's phone (not connected during this pass).

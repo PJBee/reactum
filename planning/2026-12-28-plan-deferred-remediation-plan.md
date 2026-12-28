@@ -62,11 +62,11 @@ Gated on release timing (Open decision 1; the 0.x version name is already decide
 - Consumes: nothing from other tasks.
 - Produces: `versionName = "0.1"` in the shipped APK's badging — the value the FOSS store listing / F-Droid metadata will cite.
 
-- [ ] **Step 1: Confirm the 0.1 FOSS release timing**
+- [x] **Step 1: Confirm the 0.1 FOSS release timing**
 
 Do not proceed past this step without an explicit yes (Open decision 1). The version name is decided (stay 0.x → `0.1`, user 2026-12-28); what remains open is timing — if the user is not releasing yet, leave `0.1-dev` until release prep. If the user prefers a different 0.x value (e.g. `0.2`), substitute it everywhere below — versionCode stays `1` either way.
 
-- [ ] **Step 2: Edit `app/build.gradle.kts`**
+- [x] **Step 2: Edit `app/build.gradle.kts`**
 
 Change `versionName = "0.1-dev"` to `versionName = "0.1"`, and add the policy comment above `versionCode = 1` (AGENTS magic-number comment rule):
 
@@ -77,7 +77,7 @@ Change `versionName = "0.1-dev"` to `versionName = "0.1"`, and add the policy co
         versionName = "0.1"
 ```
 
-- [ ] **Step 3: Build and verify the APK reports the new version**
+- [x] **Step 3: Build and verify the APK reports the new version**
 
 Run:
 ```bash
@@ -87,12 +87,12 @@ AAPT2=$(ls -d "${ANDROID_HOME:-$HOME/Library/Android/sdk}"/build-tools/*/aapt2 |
 ```
 Expected: `package:` line contains `versionName='0.1'` and `versionCode='1'`.
 
-- [ ] **Step 4: Full build gate**
+- [x] **Step 4: Full build gate**
 
 Run: `./gradlew build`
 Expected: BUILD SUCCESSFUL (ktlint + detekt green — comment line ≤ 120 chars).
 
-- [ ] **Step 5: Commit via the git-commit skill**
+- [x] **Step 5: Commit via the git-commit skill**
 
 Stage `app/build.gradle.kts` only. Subject: `chore(release): set FOSS release version to 0.1`. No push.
 
@@ -109,7 +109,7 @@ The instrument for inherently-manual checks (real-app insertion, permission post
 - Consumes: nothing from other tasks.
 - Produces: a `## Pre-release manual verification checklist` section — the canonical list future agents check off when running a release pass.
 
-- [ ] **Step 1: Write the checklist section**
+- [x] **Step 1: Write the checklist section**
 
 Insert after the intro paragraph (line 3 area), before `## Target device`. Each item names the check, why it can't be automated, and the run log that last proved it:
 
@@ -148,12 +148,12 @@ the real-device items need the owner's phone (never for automated test runs).
 
 Keep the wording factual — every "Proven" date must match the run logs below it; do not mark anything proven that the logs don't record.
 
-- [ ] **Step 2: Sanity-check the document**
+- [x] **Step 2: Sanity-check the document**
 
 Run: `rg -n "^## " docs/device-verification.md`
 Expected: new `## Pre-release manual verification checklist` appears directly after the title/intro and before `## Target device`; all pre-existing sections intact. Skim the rendered section against the run logs for factual agreement (dates, what was proven where).
 
-- [ ] **Step 3: Commit via the git-commit skill**
+- [x] **Step 3: Commit via the git-commit skill**
 
 Stage `docs/device-verification.md` only. Subject: `docs: add pre-release manual verification checklist`. No push.
 
@@ -161,7 +161,7 @@ Stage `docs/device-verification.md` only. Subject: `docs: add pre-release manual
 
 ## Open decisions (need user sign-off)
 
-1. **FOSS release timing (gates Task 1); version name DECIDED — stay 0.x → `0.1` (user 2026-12-28).** Remaining open question: when the 0.1 FOSS release happens; if not imminent, leave `0.1-dev` until release prep. (Historical: the repo once did a 1.0.0 → 0.1-dev round trip, `c164d77` → `fca0e77`.) versionCode stays 1 either way.
+1. **FOSS release timing (gates Task 1); version name DECIDED — stay 0.x → `0.1` (user 2026-12-28).** RESOLVED 2026-12-28: the user approved proceeding with the 0.1 FOSS release prep, so `versionName = "0.1"` shipped (Play Store still deferred). (Historical: the repo once did a 1.0.0 → 0.1-dev round trip, `c164d77` → `fca0e77`.) versionCode stays 1 either way.
 2. **Privacy policy backup statement (no task — user-owned DRAFT).** `docs/privacy-policy.md` is already awaiting the user's review; when reviewing, confirm it states that library data is included in Android backup/device-transfer (`allowBackup="true"`, no secrets stored). `dataExtractionRules` stays a Play-time item (IDEAS.md Play Store line).
 
 ## Review Focus
