@@ -140,6 +140,47 @@ a text-only field.
 - GIF-specific commit — not tested as a distinct subtype (same `image/*` commit path as
   the proven JPEG/PNG case).
 
+## Release R8 smoke pass (emulator-5554, 2026-12-28)
+
+Run by an automation agent (adb-driven) after the R8 consumer keep rules for the
+reflective `ViewTree*Owner` classes shipped (`keyboard/consumer-rules.pro`). Purpose:
+prove the **minified release** build still renders the Compose IME window —
+`ReactumKeyboardService.reflectStatic` resolves the two androidx classes by
+`Class.forName`, which R8 would otherwise rename/remove.
+
+- Device: `sdk_gphone64_arm64` emulator (Android 16 / API 36), headless.
+- Build: `./gradlew :app:assembleRelease`, signed with the local release keystore
+  (gitignored `keystore.properties`); installed over the debug APK after
+  `adb uninstall app.pjb.reactum` (signature mismatch otherwise).
+- Static verification: `app/build/outputs/mapping/release/mapping.txt` shows identity
+  mappings `androidx.lifecycle.ViewTreeLifecycleOwner ->
+  androidx.lifecycle.ViewTreeLifecycleOwner:` and `androidx.savedstate.ViewTreeSavedStateRegistryOwner ->
+  androidx.savedstate.ViewTreeSavedStateRegistryOwner:`; the keep rules appear in the
+  merged R8 config (`configuration.txt`) and both classes are in `seeds.txt`. Before
+  the rules, neither class had any mapping entry (tree-shaken) — the reflective
+  `Class.forName` would have returned null in release.
+- Prior default IME (restored afterwards):
+  `com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME`.
+
+Steps and results (all artifacts in `tmp/r8-smoke/`, gitignored):
+
+1. **Chrome omnibox (plain-text field)** — Reactum enabled + set as default IME;
+   focusing the omnibox rendered the release IME window with the Compose panel
+   (empty-library state + tag chips + "Open Reactum app" CTA),
+   `02-ime-focused.png`. No `FATAL EXCEPTION` / `ClassNotFoundException` in logcat;
+   IME process alive throughout.
+2. **Web password field** — local test page (served via `adb reverse tcp:8765`,
+   Chrome in emulator) with `type=password` and `type=text` inputs: password field
+   focus showed the disabled state **"Images can't be inserted here"** instead of the
+   grid (`06-password-field-focused.png`); page load itself `05-password-reverse.png`.
+3. **State restored** — release app uninstalled, `app-debug.apk` reinstalled, default
+   IME back to Google LatinIME, Reactum IME disabled, `adb reverse` removed, night
+   mode untouched (off).
+
+**What this pass proves:** the release (R8-minified, shrink-optimized) build enables,
+renders the Compose IME window in a third-party app, and classifies a web password
+field correctly — i.e. the reflective owner tagging survives minification.
+
 ## Commands used (reproducible)
 
 ```sh

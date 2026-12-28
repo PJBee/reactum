@@ -15,6 +15,10 @@ android {
     defaultConfig {
         // No targetSdk: library modules inherit the consuming app's (:app owns targetSdk 37).
         minSdk = 31
+
+        // Propagates the R8 keeps for the reflectively-tagged ViewTree*Owner
+        // classes into every consumer's (:app) minification run.
+        consumerProguardFiles("consumer-rules.pro")
     }
 
     compileOptions {
