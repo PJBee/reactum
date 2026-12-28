@@ -9,6 +9,8 @@ import app.pjb.reactum.data.ImageStorage
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.db.MIGRATION_1_2
+import app.pjb.reactum.data.db.MIGRATION_2_3
+import app.pjb.reactum.data.db.MIGRATION_3_4
 import app.pjb.reactum.data.db.SmartTagEntity
 import app.pjb.reactum.data.db.SmartTagPredicate
 import app.pjb.reactum.data.prefs.SettingsRepository
@@ -30,14 +32,15 @@ class ProviderContractTest {
     private val db: LibraryDatabase by lazy {
         Room
             .databaseBuilder(context, LibraryDatabase::class.java, "reactum.db")
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
     }
 
     @Before
     fun clearLibrary() = runBlocking { db.imageDao().deleteByIds(allIds()) }
 
-    /** Hermetic built-in: the GIF smart tag must exist regardless of migration/startup seeding order. */
+    /** Hermetic built-in: the GIF smart tag must exist AND be keyboard-visible regardless of
+     * migration/startup seeding order (or a visibility test that just ran). */
     @Before
     fun ensureBuiltInSmartTag() =
         runBlocking {
@@ -46,6 +49,7 @@ class ProviderContractTest {
                     SmartTagEntity(name = "GIF", predicate = SmartTagPredicate.ANIMATED.name, params = "{}"),
                 )
             }
+            db.smartTagDao().setHiddenOnKeyboard("GIF", false)
         }
 
     @After
@@ -173,6 +177,38 @@ class ProviderContractTest {
             assertEquals(listOf("GIF", "zeta", "alpha"), libraryOrder)
             assertEquals(libraryOrder, imeOrder)
             db.tagDao().deleteByName(listOf("zeta", "alpha"))
+        }
+
+    /**
+     * Per-smart-tag keyboard visibility (settled spec 2026-12-27): hiding a smart tag removes
+     * it from the provider's smart_tags column (the IME's chip source) while the image row
+     * itself stays in the library — chip-only visibility.
+     */
+    @Test
+    fun hiddenSmartTagIsAbsentFromProviderSmartTagsColumn() =
+        runBlocking {
+            val id = seed("anim.png", 1, isAnimated = true)
+            db.smartTagDao().setHiddenOnKeyboard("GIF", true)
+            checkNotNull(
+                context.contentResolver.query(LibraryContract.imageUri(id), null, null, null, null),
+            ).use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(
+                    "",
+                    cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_SMART_TAGS)).orEmpty(),
+                )
+            }
+            // Base query too: the row is still there (images stay under "All"), just no smart tag.
+            checkNotNull(
+                context.contentResolver.query(LibraryContract.BASE_URI, null, null, null, null),
+            ).use { cursor ->
+                cursor.moveToFirst()
+                assertEquals("anim.png", cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_NAME)))
+                assertEquals(
+                    "",
+                    cursor.getString(cursor.getColumnIndexOrThrow(LibraryContract.COL_SMART_TAGS)).orEmpty(),
+                )
+            }
         }
 
     @Test

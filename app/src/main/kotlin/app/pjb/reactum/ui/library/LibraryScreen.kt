@@ -204,6 +204,9 @@ fun LibraryScreen(
                 },
         )
     val state by viewModel.state.collectAsState()
+    // Preview drawer chips (keyboard-surface listing): hidden smart tags drop out here
+    // while the filter bar below keeps showing them (per-smart-tag visibility spec).
+    val previewTags by viewModel.previewTags.collectAsState()
     val editingId by viewModel.editingId.collectAsState()
     val settingsRepository = remember { koin.get<SettingsRepository>() }
     val settings by settingsRepository.settings.collectAsState(initial = AppSettings())
@@ -451,7 +454,9 @@ fun LibraryScreen(
                 source = viewModel.previewSource,
                 // Preview chips are name-based (KeyboardPanel contract); smart names included —
                 // smart tags are filterable in the keyboard preview like manual tags (decision 7).
-                tags = state.tags.map { it.name },
+                // Keyboard-surface listing: smart tags hidden from the keyboard are absent
+                // (settled spec 2026-12-27) — the filter bar above is unaffected.
+                tags = previewTags,
                 gridColumns = settings.gridColumns,
                 // Keyboard-size step seam (2026-12-27 decision): preview drawer height
                 // derives from the same geometry the IME uses, at the user's step.

@@ -230,6 +230,40 @@ class RepositoryTest {
             assertEquals(listOf("a.png"), rows.map { it.image.name })
         }
 
+    /** Per-smart-tag keyboard visibility (settled spec 2026-12-27): the toggle persists on
+     * the entity; the management/unified listing keeps the hidden tag, while the
+     * keyboard-surface listing ([LibraryRepository.observeKeyboardVisibleTagNames] — the
+     * preview drawer's source) drops it. Manual tags are never affected. */
+    @Test
+    fun setSmartTagHiddenOnKeyboardDropsTagFromKeyboardListingOnly() =
+        runBlocking {
+            db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}"))
+            UiTestFixtures.seedImage(db, "a.png", position = 1, tags = listOf("zeta"))
+            UiTestFixtures.seedImage(db, "anim.gif", position = 2, isAnimated = true)
+
+            repository.setSmartTagHiddenOnKeyboard("GIF", true)
+            assertTrue(db.smartTagDao().getByName("GIF")!!.hiddenOnKeyboard)
+
+            // Management listing (includeEmptySmartTags) still shows it…
+            assertTrue(
+                repository
+                    .observeAllTagsUnified(includeEmptySmartTags = true)
+                    .first()
+                    .any { it.name == "GIF" },
+            )
+            // …the keyboard-surface listing does not; manual tag order otherwise unchanged.
+            assertEquals(
+                listOf("zeta"),
+                repository.observeKeyboardVisibleTagNames().first(),
+            )
+
+            repository.setSmartTagHiddenOnKeyboard("GIF", false)
+            assertEquals(
+                listOf("GIF", "zeta"),
+                repository.observeKeyboardVisibleTagNames().first(),
+            )
+        }
+
     @Test
     fun observeAllTagsUnifiedPutsSmartFirstThenPersistedManualOrder() =
         runBlocking {

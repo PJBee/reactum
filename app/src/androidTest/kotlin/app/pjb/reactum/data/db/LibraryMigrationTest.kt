@@ -48,7 +48,7 @@ class LibraryMigrationTest {
             val db =
                 Room
                     .databaseBuilder(context, LibraryDatabase::class.java, dbName)
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
 
             // Migration: built-in GIF smart tag seeded; legacy rows default to isAnimated = 0.
@@ -111,13 +111,38 @@ class LibraryMigrationTest {
             val db =
                 Room
                     .databaseBuilder(context, LibraryDatabase::class.java, dbName)
-                    .addMigrations(MIGRATION_2_3)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
                     .build()
 
             val tags = db.tagDao().observeAll().first()
             // BINARY-collation ranks: uppercase sorts before lowercase (SQLite default).
             assertEquals(listOf("Beta", "alpha", "zeta"), tags.map { it.name })
             assertEquals(listOf(1, 2, 3), tags.map { it.sortOrder })
+            db.close()
+        }
+
+    /**
+     * Per-smart-tag keyboard visibility (v3 → v4, settled spec 2026-12-27): a v3 file with
+     * the built-in GIF smart tag upgrades with `hiddenOnKeyboard = 0` — an upgrade never
+     * changes what the keyboard shows.
+     */
+    @Test
+    fun v3MigratesToV4KeepingSmartTagsVisible() =
+        runBlocking {
+            val dbName = "migration34-test-${UUID.randomUUID()}"
+            createV3Database(dbName, smartTagNames = listOf("GIF"))
+            val db =
+                Room
+                    .databaseBuilder(context, LibraryDatabase::class.java, dbName)
+                    .addMigrations(MIGRATION_3_4)
+                    .build()
+
+            val gif = db.smartTagDao().getByName("GIF")
+            assertNotNull(gif)
+            assertFalse("existing smart tags must stay visible on upgrade", gif!!.hiddenOnKeyboard)
+            // The new column is queryable and toggleable through the DAO.
+            db.smartTagDao().setHiddenOnKeyboard("GIF", true)
+            assertTrue(db.smartTagDao().getByName("GIF")!!.hiddenOnKeyboard)
             db.close()
         }
 
@@ -146,6 +171,26 @@ class LibraryMigrationTest {
             assertEquals("{}", gif.params)
             db.close()
         }
+
+    /** Creates a v3-schema file database: DDL + identity hash mirror the exported 3.json. */
+    private fun createV3Database(
+        name: String,
+        smartTagNames: List<String>,
+    ) {
+        context.deleteDatabase(name)
+        SQLiteDatabase
+            .openDatabase(
+                context.getDatabasePath(name).absolutePath,
+                null,
+                SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.CREATE_IF_NECESSARY,
+            ).use { db ->
+                V3_SCHEMA.forEach(db::execSQL)
+                smartTagNames.forEach { tagName ->
+                    db.execSQL("INSERT INTO smart_tags (name, predicate, params) VALUES ('$tagName', 'ANIMATED', '{}')")
+                }
+                db.version = 3
+            }
+    }
 
     /** Creates a v2-schema file database: DDL + identity hash mirror the exported 2.json. */
     private fun createV2Database(
@@ -196,6 +241,31 @@ class LibraryMigrationTest {
 
         /** 2.json identity hash: the v2 database the migration test upgrades from. */
         const val V2_IDENTITY_HASH = "d31f98818a5e0ab387c424c23d47dc96"
+
+        /** 3.json identity hash: the v3 database the migration test upgrades from. */
+        const val V3_IDENTITY_HASH = "cdabc684dd9a19b8bc16c0007058e683"
+
+        val V3_SCHEMA =
+            listOf(
+                "CREATE TABLE IF NOT EXISTS `images` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, `relPath` TEXT NOT NULL, `mimeType` TEXT NOT NULL, `widthPx` INTEGER, " +
+                    "`heightPx` INTEGER, `sizeBytes` INTEGER NOT NULL, `position` INTEGER NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `isAnimated` INTEGER NOT NULL DEFAULT 0)",
+                "CREATE TABLE IF NOT EXISTS `tags` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL)",
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_tags_name` ON `tags` (`name`)",
+                "CREATE TABLE IF NOT EXISTS `image_tags` (`imageId` INTEGER NOT NULL, `tagId` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`imageId`, `tagId`), " +
+                    "FOREIGN KEY(`imageId`) REFERENCES `images`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                    "FOREIGN KEY(`tagId`) REFERENCES `tags`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                "CREATE INDEX IF NOT EXISTS `index_image_tags_imageId` ON `image_tags` (`imageId`)",
+                "CREATE INDEX IF NOT EXISTS `index_image_tags_tagId` ON `image_tags` (`tagId`)",
+                "CREATE TABLE IF NOT EXISTS `smart_tags` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, `predicate` TEXT NOT NULL, `params` TEXT NOT NULL)",
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_smart_tags_name` ON `smart_tags` (`name`)",
+                "CREATE TABLE room_master_table (id INTEGER PRIMARY KEY, identity_hash TEXT)",
+                "INSERT INTO room_master_table (id, identity_hash) VALUES (42, '$V3_IDENTITY_HASH')",
+            )
 
         val V2_SCHEMA =
             listOf(

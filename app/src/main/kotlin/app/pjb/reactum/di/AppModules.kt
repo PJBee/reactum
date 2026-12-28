@@ -7,6 +7,7 @@ import app.pjb.reactum.data.LibraryStartup
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.db.MIGRATION_1_2
 import app.pjb.reactum.data.db.MIGRATION_2_3
+import app.pjb.reactum.data.db.MIGRATION_3_4
 import app.pjb.reactum.data.import.ImageImporter
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.settingsDataStore
@@ -18,7 +19,7 @@ val dbModule =
         single {
             Room
                 .databaseBuilder(get(), LibraryDatabase::class.java, "reactum.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
         }
         single { get<LibraryDatabase>().imageDao() }

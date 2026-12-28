@@ -23,6 +23,14 @@ interface SmartTagDao {
     @Query("SELECT * FROM smart_tags ORDER BY name ASC")
     fun observeAll(): Flow<List<SmartTagEntity>>
 
+    /** Per-tag keyboard-visibility toggle (settled spec 2026-12-27). [observeAll] already
+     * emits every row, so the tag manager, preview, and provider pick the change up live. */
+    @Query("UPDATE smart_tags SET hiddenOnKeyboard = :hidden WHERE name = :name")
+    suspend fun setHiddenOnKeyboard(
+        name: String,
+        hidden: Boolean,
+    )
+
     /**
      * Per-smart-tag count of matching images, evaluated with the SAME predicate CASE the
      * provider's smartTagsCsv subselect uses ([ImageDao.pageWithSmartTags]). Criteria live in

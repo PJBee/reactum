@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -166,6 +167,50 @@ class DaoTest {
             assertTrue(first > 0)
             assertEquals(-1L, second)
             assertEquals(1, smartTagDao.observeAll().first().size)
+        }
+
+    /** Per-smart-tag keyboard visibility (settled spec 2026-12-27): the mutation flips the
+     * flag by name, and the provider subselects drop hidden rows from smartTagsCsv while
+     * the library-facing queries keep listing the tag. */
+    @Test
+    fun setHiddenOnKeyboardFlipsFlagAndExcludesFromProviderSubselects() =
+        runBlocking {
+            smartTagDao.insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}"))
+            insertImage("anim.gif", position = 1, isAnimated = true)
+            insertImage("still.png", position = 2)
+
+            // Visible by default: both provider subselects carry GIF for the animated row.
+            assertFalse(smartTagDao.getByName("GIF")!!.hiddenOnKeyboard)
+            val animatedId =
+                imageDao
+                    .pageWithSmartTags(limit = 10, offset = 0)
+                    .first { it.image.name == "anim.gif" }
+                    .image.id
+            assertEquals(
+                listOf("GIF"),
+                imageDao
+                    .pageWithSmartTags(limit = 10, offset = 0)
+                    .first {
+                        it.image.id ==
+                            animatedId
+                    }.smartTags,
+            )
+            assertEquals(listOf("GIF"), imageDao.getByIdWithSmartTags(animatedId)!!.smartTags)
+
+            smartTagDao.setHiddenOnKeyboard("GIF", true)
+            assertTrue(smartTagDao.getByName("GIF")!!.hiddenOnKeyboard)
+            val hidden = imageDao.pageWithSmartTags(limit = 10, offset = 0)
+            assertEquals(emptyList<String>(), hidden.first { it.image.name == "anim.gif" }.smartTags)
+            // The image row itself is untouched (chip-only visibility: still under "All").
+            assertEquals(2, imageDao.observeAll().first().size)
+
+            // Toggling back restores both provider columns.
+            smartTagDao.setHiddenOnKeyboard("GIF", false)
+            assertEquals(listOf("GIF"), imageDao.getByIdWithSmartTags(animatedId)!!.smartTags)
+            assertEquals(
+                listOf("GIF"),
+                imageDao.pageWithSmartTags(limit = 10, offset = 0).first { it.image.id == animatedId }.smartTags,
+            )
         }
 
     @Test

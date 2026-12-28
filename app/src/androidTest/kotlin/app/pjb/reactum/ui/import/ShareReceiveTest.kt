@@ -20,6 +20,8 @@ import app.pjb.reactum.UiTestFixtures
 import app.pjb.reactum.data.UnifiedTag
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.db.MIGRATION_1_2
+import app.pjb.reactum.data.db.MIGRATION_2_3
+import app.pjb.reactum.data.db.MIGRATION_3_4
 import app.pjb.reactum.data.db.TagEntity
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.ShareInMode
@@ -48,7 +50,7 @@ class ShareReceiveTest {
     private val db: LibraryDatabase by lazy {
         Room
             .databaseBuilder(context, LibraryDatabase::class.java, "reactum.db")
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
     }
 

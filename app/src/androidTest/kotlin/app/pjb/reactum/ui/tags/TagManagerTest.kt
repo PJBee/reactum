@@ -328,6 +328,40 @@ class TagManagerTest {
         rule.onNode(hasTestTag("tag-drag-pets")).assertExists()
     }
 
+    /** Per-smart-tag keyboard visibility (settled spec 2026-12-27): the smart row's trailing
+     * switch reads visible-by-default, flips the persisted `hiddenOnKeyboard` flag, and the
+     * state survives leaving/re-entering the screen. The row's other affordances stay read-only. */
+    @Test
+    fun smartRowKeyboardSwitchTogglesAndPersists() {
+        runBlocking { db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}")) }
+        UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
+        openTagManager()
+        val switchTag = hasTestTag("smart-tag-keyboard-switch-GIF")
+
+        fun toggleState() =
+            rule
+                .onNode(switchTag)
+                .fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsProperties.ToggleableState]
+        // Visible by default: switch ON with the supporting caption and a named contentDescription.
+        assertEquals(androidx.compose.ui.state.ToggleableState.On, toggleState())
+        rule.onNodeWithText("Show on keyboard").assertExists()
+        rule.onNodeWithContentDescription("Show GIF on keyboard").assertExists()
+        // Flip OFF: state AND persisted flag follow.
+        rule.onNode(switchTag).performClick()
+        rule.waitForIdle()
+        assertEquals(androidx.compose.ui.state.ToggleableState.Off, toggleState())
+        assertTrue(runBlocking { db.smartTagDao().getByName("GIF")!!.hiddenOnKeyboard })
+        // Back ON, then leave and re-enter the screen: state persisted, not recomposed-away.
+        rule.onNode(switchTag).performClick()
+        rule.waitForIdle()
+        assertFalse(runBlocking { db.smartTagDao().getByName("GIF")!!.hiddenOnKeyboard })
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.waitForIdle()
+        openTagManager()
+        assertEquals(androidx.compose.ui.state.ToggleableState.On, toggleState())
+    }
+
     /** Smart rows carry the decorative sparkle (AutoAwesome) identity icon inside the row;
      * manual rows stay icon-free. The row is a plain (non-merging) semantics node, so the
      * icon is its own node under testTag "smart-icon". */

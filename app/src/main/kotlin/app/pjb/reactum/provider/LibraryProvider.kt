@@ -11,6 +11,7 @@ import app.pjb.reactum.data.db.ImageEntityWithSmartTags
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.db.MIGRATION_1_2
 import app.pjb.reactum.data.db.MIGRATION_2_3
+import app.pjb.reactum.data.db.MIGRATION_3_4
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.settingsDataStore
 import kotlinx.coroutines.flow.first
@@ -34,7 +35,7 @@ class LibraryProvider : ContentProvider() {
             )
             // The IME process can open this file before the app process has migrated it —
             // without the migrations a v2 file crashes the provider (Room identity check).
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
     }
 

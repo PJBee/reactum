@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -60,6 +61,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
@@ -253,7 +255,16 @@ fun TagManagerScreen(onBack: () -> Unit) {
                             Column {
                                 smartTags.forEachIndexed { index, tag ->
                                     if (index > 0) HorizontalDivider()
-                                    SmartTagRow(tag)
+                                    SmartTagRow(
+                                        tag = tag,
+                                        // Switch reports the NEW VISIBLE state; the model stores
+                                        // the inverse (hiddenOnKeyboard).
+                                        onToggleVisible = { visible ->
+                                            scope.launch {
+                                                repository.setSmartTagHiddenOnKeyboard(tag.name, !visible)
+                                            }
+                                        },
+                                    )
                                 }
                             }
                         }
@@ -425,13 +436,18 @@ fun TagManagerScreen(onBack: () -> Unit) {
 
 /**
  * Smart-tag row: name on the primaryContainer tint (user override 2026-12-27: no tertiary
- * tint — the sparkle IS the smart identity) with a decorative sparkle (AutoAwesome) icon,
- * no drag/kebab — criteria-driven membership cannot be edited per row. Leading seat matches
- * [ManualTagRow] exactly (row padding 8 + 24dp icon padded 8 + 8 gap → title at 56dp) so
- * smart and manual titles align column-to-column.
+ * tint — the sparkle IS the smart identity) with a decorative sparkle (AutoAwesome) icon.
+ * Criteria-driven membership stays read-only (no drag/kebab/rename/delete — design
+ * decision 9); the ONE exception is the trailing "Show on keyboard" visibility switch
+ * (per-smart-tag visibility spec 2026-12-27) with its supporting caption. Leading seat
+ * matches [ManualTagRow] exactly (row padding 8 + 24dp icon padded 8 + 8 gap → title at
+ * 56dp) so smart and manual titles align column-to-column.
  */
 @Composable
-private fun SmartTagRow(tag: UnifiedTag.Smart) {
+private fun SmartTagRow(
+    tag: UnifiedTag.Smart,
+    onToggleVisible: (Boolean) -> Unit,
+) {
     Row(
         modifier =
             Modifier
@@ -453,11 +469,33 @@ private fun SmartTagRow(tag: UnifiedTag.Smart) {
                     .padding(8.dp)
                     .semantics { testTag = "smart-icon" },
         )
-        Text(
-            text = tag.name,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.semantics { testTag = "tag-title-${tag.name}" },
+        // Name column keeps weight(1f) so smart/manual titles align (settled spec); the
+        // supporting line marks the row's one writable control — the keyboard-visibility
+        // switch (per-smart-tag visibility spec 2026-12-27). Read-only otherwise: no
+        // kebab/handle/rename/delete (design decision 9).
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = tag.name,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.semantics { testTag = "tag-title-${tag.name}" },
+            )
+            Text(
+                text = stringResource(R.string.smart_tag_keyboard_visible),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.semantics { testTag = "smart-tag-keyboard-caption-${tag.name}" },
+            )
+        }
+        val switchDescription = stringResource(R.string.smart_tag_keyboard_switch_desc, tag.name)
+        Switch(
+            checked = !tag.entity.hiddenOnKeyboard,
+            onCheckedChange = onToggleVisible,
+            modifier =
+                Modifier.semantics {
+                    testTag = "smart-tag-keyboard-switch-${tag.name}"
+                    contentDescription = switchDescription
+                },
         )
     }
 }

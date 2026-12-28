@@ -162,6 +162,16 @@ class LibraryRepository(
         }
     }
 
+    /**
+     * Per-smart-tag keyboard-visibility toggle (settled spec 2026-12-27). Hiding removes the
+     * tag from the IME chip row + preview drawer only — the library filter bar and Tag
+     * manager keep listing it, and matching images stay under "All".
+     */
+    suspend fun setSmartTagHiddenOnKeyboard(
+        name: String,
+        hidden: Boolean,
+    ) = smartTagDao.setHiddenOnKeyboard(name, hidden)
+
     /** Manual order is the user's: renumber sortOrder 1..n in the given order (drag settle). */
     suspend fun reorderTags(orderedIds: List<Long>) {
         transaction {
@@ -234,6 +244,20 @@ class LibraryRepository(
                     manual = manual.map { it.name },
                 ).map { byName.getValue(it) }
         }
+
+    /**
+     * Unified tag names for KEYBOARD surfaces only (the preview drawer, both hosts): smart
+     * tags hidden from the keyboard drop out; everything else matches [observeAllTagsUnified]
+     * (order included). The library filter bar deliberately does NOT use this — it keeps
+     * showing hidden smart tags (settled spec 2026-12-27, keyboard-only scope).
+     */
+    fun observeKeyboardVisibleTagNames(): Flow<List<String>> =
+        observeAllTagsUnified()
+            .map { tags: List<UnifiedTag> ->
+                tags
+                    .filterNot { it is UnifiedTag.Smart && it.entity.hiddenOnKeyboard }
+                    .map { it.name }
+            }
 
     suspend fun deleteTag(id: Long) = tagDao.delete(id)
 

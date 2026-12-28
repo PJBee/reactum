@@ -24,6 +24,7 @@ import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.db.SmartTagEntity
 import app.pjb.reactum.data.prefs.SettingsRepository
+import app.pjb.reactum.data.prefs.settingsDataStore
 import app.pjb.reactum.data.seed.DebugSeeder
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -155,6 +156,59 @@ class LibraryScreenTest {
         rule.onNode(hasTestTag("smart-tag-chip-GIF")).performClick()
         rule.waitForIdle()
         assertEquals(listOf("clip.gif"), cellNames())
+    }
+
+    /** Per-smart-tag keyboard visibility (settled spec 2026-12-27): hiding a smart tag drops
+     * its chip from the PREVIEW drawer (the keyboard surface) while the library filter bar
+     * keeps showing it. Both surfaces share the "smart-tag-chip-$name" tag, so the chip
+     * count (filter bar + expanded preview) proves the split. */
+    @Test
+    fun hiddenSmartTagLeavesPreviewButStaysInFilterBar() {
+        runBlocking { db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}")) }
+        UiTestFixtures.seedImage(db, "clip.gif", 1, isAnimated = true)
+        UiTestFixtures.seedImage(db, "pets.png", 2, tags = listOf("pets"))
+        // Pin the drawer collapsed (a previous run may have left it expanded in DataStore).
+        runBlocking { SettingsRepository(context.settingsDataStore).setPreviewExpanded(false) }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        // Preview images come from LocalLibrarySource, which does not populate smartTags,
+        // so the preview's GIF chip carries the manual tag contract ("tag-chip-GIF"); the
+        // filter bar's carries "smart-tag-chip-GIF". Count either.
+        val gifChip = hasTestTag("smart-tag-chip-GIF").or(hasTestTag("tag-chip-GIF"))
+        val gifChips = { rule.onAllNodes(gifChip).fetchSemanticsNodes().size }
+        // Collapsed preview: only the filter bar chip.
+        assertEquals(1, gifChips())
+        // Expand the drawer: the keyboard-surface listing carries the visible smart tag too.
+        rule.onNode(hasTestTag("handle-bar-expand")).performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("preview-panel")).assertExists()
+        assertEquals(2, gifChips())
+        // Hide on keyboard: the preview chip drops, the filter bar chip stays.
+        runBlocking { db.smartTagDao().setHiddenOnKeyboard("GIF", true) }
+        rule.waitUntil(timeoutMillis = 5_000) { gifChips() == 1 }
+        // And the survivor is the FILTER BAR chip, not a preview one.
+        val panelTop =
+            rule
+                .onNode(hasTestTag("preview-panel"))
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        val chipTop =
+            rule
+                .onNode(hasTestTag("smart-tag-chip-GIF"))
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .top
+        // (The survivor above is unambiguous: only the filter bar chip keeps the smart tag.)
+        assertTrue("remaining chip must be the filter bar's (above the panel)", chipTop < panelTop)
+        // Toggling back restores the preview chip (live Room flow, no relaunch).
+        runBlocking { db.smartTagDao().setHiddenOnKeyboard("GIF", false) }
+        rule.waitUntil(timeoutMillis = 5_000) { gifChips() == 2 }
+        // Leave the drawer collapsed: `previewExpanded` persists in DataStore and would
+        // leak the open sheet into later tests in this class.
+        runBlocking { SettingsRepository(context.settingsDataStore).setPreviewExpanded(false) }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
     }
 
     /** Smart tags carry a decorative sparkle (AutoAwesome) identity icon inside the chip

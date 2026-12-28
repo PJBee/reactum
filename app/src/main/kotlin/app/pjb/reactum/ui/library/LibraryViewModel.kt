@@ -38,6 +38,15 @@ class LibraryViewModel(
         app.pjb.reactum.data.source
             .LocalLibrarySource(repository)
 
+    // Preview drawer chip names (per-smart-tag visibility, settled spec 2026-12-27): the
+    // keyboard-surface listing — smart tags hidden from the keyboard drop out here, while
+    // `state.tags` (the filter bar) keeps showing them. Same flow SettingsViewModel uses,
+    // so both hosts behave identically.
+    val previewTags: StateFlow<List<String>> =
+        repository
+            .observeKeyboardVisibleTagNames()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(REPLAY_CACHE_MS), emptyList())
+
     private val queryFlow = MutableStateFlow("")
     private val activeTagFlow = MutableStateFlow<String?>(null)
     private val multiSelectFlow = MutableStateFlow(false)

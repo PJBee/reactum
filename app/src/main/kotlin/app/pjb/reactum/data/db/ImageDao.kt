@@ -38,6 +38,8 @@ abstract class ImageDao {
      * Provider page query (design decision 8): manual tagsCsv kept intact alongside a
      * smartTagsCsv subselect that evaluates smart-tag predicates in SQL. v1 knows one
      * predicate (ANIMATED ↔ isAnimated); new predicates extend the CASE, not the caller.
+     * Smart tags hidden from the keyboard (hiddenOnKeyboard = 1) are excluded, so the
+     * IME's COL_SMART_TAGS never contains them while library views still list them.
      */
     @Query(
         "SELECT images.*, " +
@@ -45,7 +47,8 @@ abstract class ImageDao {
             "JOIN tags t ON t.id = jt.tagId WHERE jt.imageId = images.id " +
             "ORDER BY t.sortOrder ASC, t.name ASC) AS tagsCsv, " +
             "(SELECT group_concat(st.name, char(31)) FROM smart_tags st " +
-            "WHERE CASE st.predicate WHEN 'ANIMATED' THEN images.isAnimated = 1 ELSE 0 END) AS smartTagsCsv " +
+            "WHERE CASE st.predicate WHEN 'ANIMATED' THEN images.isAnimated = 1 ELSE 0 END " +
+            "AND st.hiddenOnKeyboard = 0) AS smartTagsCsv " +
             "FROM images ORDER BY images.position ASC LIMIT :limit OFFSET :offset",
     )
     abstract suspend fun pageWithSmartTags(
@@ -60,7 +63,8 @@ abstract class ImageDao {
             "JOIN tags t ON t.id = jt.tagId WHERE jt.imageId = images.id " +
             "ORDER BY t.sortOrder ASC, t.name ASC) AS tagsCsv, " +
             "(SELECT group_concat(st.name, char(31)) FROM smart_tags st " +
-            "WHERE CASE st.predicate WHEN 'ANIMATED' THEN images.isAnimated = 1 ELSE 0 END) AS smartTagsCsv " +
+            "WHERE CASE st.predicate WHEN 'ANIMATED' THEN images.isAnimated = 1 ELSE 0 END " +
+            "AND st.hiddenOnKeyboard = 0) AS smartTagsCsv " +
             "FROM images WHERE images.id = :id",
     )
     abstract suspend fun getByIdWithSmartTags(id: Long): ImageEntityWithSmartTags?

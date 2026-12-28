@@ -14,6 +14,7 @@
 | Filter / tag toggles | Chips | `FilterChip(selected, onClick, label, shapes)` in a horizontally scrollable `Row`; `shapes` = `ExpressiveChipShapes` (`:keyboard-ui`) — 12dp rest, pill selected, 8dp pressed |
 | Choice inside an edit form | Chips in a sheet | `ModalBottomSheet(onDismissRequest)` containing `FilterChip`s (same `ExpressiveChipShapes`) |
 
+- **Per-smart-tag keyboard visibility** (2026-12-27): smart tags carry `hiddenOnKeyboard` (Room v4; Tag manager trailing Switch "Show on keyboard"). Keyboard surfaces — the IME chip row (provider `smartTagsCsv` subselect) and the preview drawer (both hosts read `LibraryRepository.observeKeyboardVisibleTagNames`) — drop hidden tags; the library filter bar and Tag manager keep them (chip-only scope: matching images stay under "All").
 - Segmented buttons are deprecated in Expressive → connected `ToggleButton` groups. Nav rails are for app-level navigation, never in-page selection.
 - Keep sizes/shapes uniform within a group; vary only for hero moments.
 

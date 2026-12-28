@@ -18,6 +18,8 @@
     <string name="tag_error_blank">Enter a tag name</string>
     <string name="tag_error_duplicate">“%1$s” already exists</string>
     <string name="tag_error_reserved">That name belongs to a smart tag</string>
+    <string name="smart_tag_keyboard_visible">Show on keyboard</string>
+    <string name="smart_tag_keyboard_switch_desc">Show %1$s on keyboard</string>
     <string name="ime_helper_text">Reactum is your keyboard — pick another to type</string>
     <string name="ime_helper_action">Pick another</string>
     <string name="edit_name_label">Name</string>
