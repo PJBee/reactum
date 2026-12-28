@@ -1,5 +1,7 @@
 # Reactum — Implementation Plan
 
+> Historical document — `:picker-ui` was dissolved into `:keyboard-ui`/`:app` in the 2026-12 UI rewrite; module references below are pre-dissolution.
+
 Android keyboard (IME) that replaces letter keys with a scrollable grid of user-curated images; picking an image inserts it into the target app. A companion app manages the library. This plan encodes all user-confirmed decisions from research (`planning/research.md`). Repo license: **GPLv3**.
 
 ---

@@ -1,5 +1,7 @@
 # UI Rewrite Implementation Plan
 
+> Historical document — `:picker-ui` was dissolved into `:keyboard-ui`/`:app` in the 2026-12 UI rewrite; module references below are pre-dissolution.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Rebuild every UI surface (`:app` screens + import flow, `:keyboard` panel) fresh against `docs/ui-design.md` (M3 Expressive), dissolve `:picker-ui` into per-module grid surfaces, with a per-phase screenshot approval gate.
