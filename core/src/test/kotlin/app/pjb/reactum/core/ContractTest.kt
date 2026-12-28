@@ -5,8 +5,8 @@ import io.kotest.matchers.shouldBe
 
 class ContractTest :
     StringSpec({
-        /** Contract decision, not an implementation detail: the default limit is part of
-         * the provider/SourceQuery contract and callers may rely on it. */
+        // Contract decision, not an implementation detail: the default limit is part of
+        // the provider/SourceQuery contract and callers may rely on it.
         "query defaults to limit 200" {
             SourceQuery().limit shouldBe 200
         }

@@ -289,7 +289,9 @@ class ProviderContractTest {
         } catch (
             @Suppress("SwallowedException") e: FileNotFoundException,
         ) {
-            // decline-as-throw: equally a rejection, nothing leaked
+            // Provider decline is the null return asserted above; a FileNotFoundException
+            // here is the tolerated partial-file/legacy-scheme edge — equally a rejection,
+            // nothing leaked.
         }
     }
 

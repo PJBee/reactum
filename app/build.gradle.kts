@@ -68,18 +68,29 @@ android {
 
 // Warn-only release-signing notice (design ruling 2026-12-28): a release assemble
 // without keystore.properties still signs with the debug key, but the log must say so.
-// Logs at configuration time — runs on every (re)configuration of :app.
-if (keystoreProperties.isEmpty()) {
-    logger.warn(
-        "Reactum release signing: keystore.properties not found — this release " +
-            "will be signed with the DEBUG key. Fix: copy keystore.properties.example " +
-            "to keystore.properties and fill in real values.",
+// Logged only when a release task is actually invoked — ordinary debug/build
+// invocations reconfigure :app constantly and must not be spammed with the line.
+// Config-cache note: the check reads only `gradle.startParameter` (an input captured
+// for the cache key) plus configuration-time `keystoreProperties`, so enabling the
+// configuration cache needs no revisit; if this block ever grows a TaskProvider or
+// project-state read, move the logging into a task action instead.
+if (
+    gradle.startParameter.taskNames.any {
+        it.substringAfterLast(':').contains("Release", ignoreCase = true)
+    }
+) {
+    if (keystoreProperties.isEmpty()) {
+        logger.warn(
+            "Reactum release signing: keystore.properties not found — this release " +
+                "will be signed with the DEBUG key. Fix: copy keystore.properties.example " +
+                "to keystore.properties and fill in real values.",
+        )
+    }
+    logger.lifecycle(
+        "Reactum release signing: " +
+            if (keystoreProperties.isNotEmpty()) "keystore.properties" else "DEBUG KEY",
     )
 }
-logger.lifecycle(
-    "Reactum release signing: " +
-        if (keystoreProperties.isNotEmpty()) "keystore.properties" else "DEBUG KEY",
-)
 
 kotlin {
     jvmToolchain(17)

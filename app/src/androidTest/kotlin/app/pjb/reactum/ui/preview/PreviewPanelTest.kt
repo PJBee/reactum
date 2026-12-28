@@ -557,8 +557,8 @@ class PreviewPanelTest {
 
     /** The settled horizontal sticker strip: the preview grid is a single scrolling row and
      *  ignores the shared column-count setting (the setting still drives the library screen).
-     *  The gridColumns parameter is still carried by the seam (a future vertical-grid path
-     *  would consume it), asserted by the Settings-hosted column test below. */
+     *  The gridColumns parameter is still carried through to KeyboardPanel (the planned
+     *  two-row layout would consume it), asserted by the Settings-hosted column test below. */
     @Test
     fun previewGridIsSingleRowStripIgnoringColumnSetting() {
         collapseIfOpen()
@@ -761,12 +761,12 @@ class PreviewPanelTest {
         rule.onNode(hasTestTag("preview-panel")).assertExists()
     }
 
-    /** LIVE grid columns: toggling the column option reaches the preview sheet's gridColumns
-     *  seam without breaking the open drawer (the strip panel ignores column count today, so
-     *  the observable contract is survival + unchanged height + persisted selection). The
+    /** LIVE grid columns: toggling the column option reaches the live preview sheet without
+     *  breaking the open drawer (the strip panel ignores column count today, so the
+     *  observable contract is survival + unchanged height + persisted selection). The
      *  toggle sits in the Library section, which the open drawer covers at this window
      *  size — the test collapses the drawer, performs the same tap the user would, then
-     *  re-expands; the seam carries the new value into the live sheet either way. */
+     *  re-expands; the new value flows into the live sheet either way. */
     @Test
     fun settingsGridColumnsToggleReachesPreview() {
         collapseIfOpen()
