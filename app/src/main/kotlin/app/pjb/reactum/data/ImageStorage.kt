@@ -80,7 +80,8 @@ class ImageStorage(
             if (read < 0) break
             total += read
             if (total > maxImportBytes) {
-                target.delete()
+                // No delete here: copyIn's cleanup (below) owns removing the partial target
+                // for ANY failure — deleting here too would be a redundant double-delete.
                 throw ImportRejectedException("Import exceeds $maxImportBytes bytes")
             }
             output.write(buffer, 0, read)

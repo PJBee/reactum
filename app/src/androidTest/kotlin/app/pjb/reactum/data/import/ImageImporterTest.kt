@@ -149,10 +149,12 @@ class ImageImporterTest {
     @Test
     fun importRejectsFileOverByteCap() =
         runBlocking {
-            val capped = repositoryWith(ImageStorage(context, maxImportBytes = 1024)) // 1 KiB cap
+            // REAL image fixture (rejection must be the byte cap, not undecodable bytes):
+            // the TEST_PNG decodes fine; 16 bytes is below any valid PNG, so the copy aborts.
+            val capped = repositoryWith(ImageStorage(context, maxImportBytes = 16)) // 16 B < fixture size
             val imagesDir = File(context.filesDir, "images")
             val before = imagesDir.listFiles()?.toSet() ?: emptySet()
-            val uri = tempImageUri("huge.png", ByteArray(2 * 1024)) // 2 KiB > 1 KiB cap
+            val uri = tempImageUri("huge.png")
             assertThrows(
                 ImportRejectedException::class.java,
             ) { runBlocking { capped.importFrom(listOf(uri), ShareInMode.QUICK) } }
@@ -174,7 +176,11 @@ class ImageImporterTest {
             val imagesDir = File(context.filesDir, "images")
             val before = imagesDir.listFiles()?.toSet() ?: emptySet()
             val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
-            val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+            val pngStream = ByteArrayOutputStream()
+            // Checked: a false return would silently produce an empty "image" and the
+            // rejection would then prove nothing about the pixel cap.
+            assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, pngStream))
+            val png = pngStream.toByteArray()
             val uri = tempImageUri("wide.png", png)
             assertThrows(
                 ImportRejectedException::class.java,
@@ -188,6 +194,29 @@ class ImageImporterTest {
             )
             val after = imagesDir.listFiles()?.toSet() ?: emptySet()
             assertEquals(before, after)
+        }
+
+    @Test
+    fun secondUriFailureRollsBackFirstInsertionAndFile() =
+        runBlocking {
+            // T7 atomicity: a later URI failure must leave the library exactly as it was —
+            // no partial rows, no leaked files from THIS call (pre-existing content untouched).
+            val imagesDir = File(context.filesDir, "images")
+            val before = imagesDir.listFiles()?.toSet() ?: emptySet()
+            val good = tempImageUri("first.png")
+            val dead = Uri.parse("content://app.pjb.reactum.nonexistent/images/2")
+            assertThrows(
+                FileNotFoundException::class.java,
+            ) { runBlocking { importer.importFrom(listOf(good, dead), ShareInMode.QUICK) } }
+            assertTrue(
+                db
+                    .imageDao()
+                    .observeAll()
+                    .first()
+                    .isEmpty(),
+            ) // first row rolled back
+            val after = imagesDir.listFiles()?.toSet() ?: emptySet()
+            assertEquals(before, after) // first file deleted, no other leftovers
         }
 
     @Test

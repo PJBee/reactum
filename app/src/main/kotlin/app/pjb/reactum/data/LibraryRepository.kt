@@ -59,30 +59,49 @@ class LibraryRepository(
      */
     suspend fun <T> transaction(block: suspend () -> T): T = database.withTransaction { block() }
 
+    /**
+     * Imports ALL [uris] atomically (T7): rows are inserted in one write transaction
+     * (a later failure rolls the whole batch back — pre-existing rows are untouched),
+     * and files copied by THIS call are deleted on failure so no bytes leak. The
+     * position sequence restarts from the committed max on the next call, so a rolled
+     * back batch leaves no gap.
+     */
+    @Suppress("TooGenericExceptionCaught") // compensation boundary: ANY failure rolls the batch back
     suspend fun import(
         uris: List<Uri>,
         nameFor: (Uri) -> String? = { null },
     ): List<Long> {
-        var position = imageDao.maxPosition() ?: 0
-        return uris.map { uri ->
-            val stored = storage.copyIn(uri)
-            val name = nameFor(uri) ?: displayName(uri) ?: context.getString(R.string.default_image_name)
-            position += 1
-            val now = System.currentTimeMillis()
-            imageDao.insert(
-                ImageEntity(
-                    name = name,
-                    relPath = stored.relPath,
-                    mimeType = stored.mimeType,
-                    widthPx = stored.widthPx,
-                    heightPx = stored.heightPx,
-                    sizeBytes = stored.sizeBytes,
-                    position = position,
-                    createdAt = now,
-                    updatedAt = now,
-                    isAnimated = stored.isAnimated,
-                ),
-            )
+        // Files created by this call only — the rollback set (pre-existing files never touched).
+        val created = mutableListOf<String>()
+        return try {
+            transaction {
+                var position = imageDao.maxPosition() ?: 0
+                uris.map { uri ->
+                    val stored = storage.copyIn(uri)
+                    created += stored.relPath
+                    val name = nameFor(uri) ?: displayName(uri) ?: context.getString(R.string.default_image_name)
+                    position += 1
+                    val now = System.currentTimeMillis()
+                    imageDao.insert(
+                        ImageEntity(
+                            name = name,
+                            relPath = stored.relPath,
+                            mimeType = stored.mimeType,
+                            widthPx = stored.widthPx,
+                            heightPx = stored.heightPx,
+                            sizeBytes = stored.sizeBytes,
+                            position = position,
+                            createdAt = now,
+                            updatedAt = now,
+                            isAnimated = stored.isAnimated,
+                        ),
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            // DB already rolled back by withTransaction; remove this call's copied files.
+            created.forEach { storage.delete(it) }
+            throw e
         }
     }
 

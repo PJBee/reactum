@@ -78,19 +78,15 @@ class SettingsRepositoryTest {
 
     /** Review audit §3.5: a garbage theme string written out-of-band (adb backup
      * restore, hand edit) must coerce to the documented default, never crash the
-     * IME or app. */
+     * IME or app. One store instance for write AND read (DataStore singleton rule —
+     * no second store on the same file), replacing the old private CoroutineScope. */
     @Test
     fun corruptThemeStringFallsBackToSystem() =
         runTest {
-            val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-            val dataStore =
-                PreferenceDataStoreFactory.create(scope = scope) {
-                    File(tmp.root, "corrupt-theme.preferences_pb")
-                }
-            dataStore.edit { it[stringPreferencesKey("theme")] = "not-a-mode" }
-            val settings = SettingsRepository(dataStore).settings.first()
+            val store = dataStore("corrupt-theme")
+            store.edit { it[stringPreferencesKey("theme")] = "not-a-mode" }
+            val settings = SettingsRepository(store).settings.first()
             assertEquals(ThemeMode.SYSTEM, settings.theme)
-            scope.cancel()
         }
 
     @Test
