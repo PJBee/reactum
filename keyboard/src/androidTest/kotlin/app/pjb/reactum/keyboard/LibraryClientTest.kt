@@ -27,6 +27,11 @@ class LibraryClientTest {
             assertTrue(metas.isEmpty())
         }
 
+    /**
+     * Plumbing smoke only — concrete limit values are owned by
+     * ProviderContractTest.settingsQueryReflectsStored* (this :keyboard suite cannot seed
+     * the app DB).
+     */
     @Test
     fun limitIsHonored() =
         runBlocking {
@@ -34,38 +39,17 @@ class LibraryClientTest {
             assertTrue("expected <= 2, got ${metas.size}", metas.size <= 2)
         }
 
-    /** Feature A: the IME reads the column count through the provider settings query. */
+    /**
+     * Feature A: the IME reads the column count through the provider settings query.
+     * Plumbing smoke only — concrete values are owned by
+     * ProviderContractTest.settingsQueryReflectsStored* (this :keyboard suite cannot seed
+     * the app DB).
+     */
     @Test
     fun gridColumnsReturnsProviderValue() =
         runBlocking {
             val columns = LibraryClient(context).gridColumns()
             assertTrue("expected 2..5, got $columns", columns in 2..5)
-        }
-
-    /**
-     * Gap 4: the theme flag comes from the same settings query. The device library is
-     * unseeded/unconfigured here (fresh install default is SYSTEM), so the client must
-     * report "follow the system" (null) — asserted as an invariant, not a fixed value:
-     * whatever the user stored, the result must be a valid resolved flag or null.
-     */
-    @Test
-    fun darkThemeResolvesNullOrBoolean() =
-        runBlocking {
-            val dark = LibraryClient(context).darkTheme()
-            assertTrue("expected null/true/false, got $dark", dark == null || dark == true || dark == false)
-        }
-
-    /**
-     * Brand palette task: the Material You opt-in comes from the same settings query.
-     * Stated as an invariant (the device setting is whatever the user left): the client
-     * must return a valid boolean, and an unreachable/older provider degrades to false
-     * (brand) rather than throwing.
-     */
-    @Test
-    fun wallpaperColorsReturnsValidBoolean() =
-        runBlocking {
-            val flag = LibraryClient(context).wallpaperColors()
-            assertTrue("expected true/false, got $flag", flag == true || flag == false)
         }
 
     /**

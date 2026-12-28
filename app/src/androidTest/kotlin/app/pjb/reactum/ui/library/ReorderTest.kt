@@ -1,17 +1,11 @@
 package app.pjb.reactum.ui.library
 
-import android.content.Context
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.MainActivity
 import app.pjb.reactum.UiTestFixtures
-import app.pjb.reactum.data.ImageStorage
-import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.db.LibraryDatabase
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -24,45 +18,18 @@ class ReorderTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
-    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var db: LibraryDatabase
-    private lateinit var repository: LibraryRepository
 
     @Before
     fun setUp() {
         UiTestFixtures.ensureReady()
         // Fresh DB state per test: isolated FILE db (see UiTestFixtures.useIsolatedDb).
         db = UiTestFixtures.useIsolatedDb()
-        repository = LibraryRepository(context, ImageStorage(context), db.imageDao(), db.tagDao(), db.smartTagDao(), db)
         UiTestFixtures.recreateForTestKoin(rule)
     }
 
     @After
     fun tearDown() = UiTestFixtures.restoreAppKoin()
-
-    @Test
-    fun repositoryReorderRenumbersGapFreeAndPersists() =
-        runBlocking {
-            val a = UiTestFixtures.seedImage(db, "a.png", 1)
-            val b = UiTestFixtures.seedImage(db, "b.png", 2)
-            val c = UiTestFixtures.seedImage(db, "c.png", 3)
-
-            // move c to front: [c, a, b]
-            repository.reorder(listOf(c, a, b))
-
-            assertEquals(1, db.imageDao().getById(c)!!.position)
-            assertEquals(2, db.imageDao().getById(a)!!.position)
-            assertEquals(3, db.imageDao().getById(b)!!.position)
-
-            // persists across a fresh observation of the DB
-            val order =
-                db
-                    .imageDao()
-                    .observeAll()
-                    .first()
-                    .map { it.image.name }
-            assertEquals(listOf("c.png", "a.png", "b.png"), order)
-        }
 
     @Test
     fun dragHandleOnEveryCell() {

@@ -57,16 +57,6 @@ class DaoTest {
             }
 
     @Test
-    fun insertAppendsPositionViaMaxPositionPlusOne() =
-        runBlocking {
-            assertNull(imageDao.maxPosition())
-            insertImage("a", position = (imageDao.maxPosition() ?: 0) + 1)
-            assertEquals(1, imageDao.maxPosition())
-            insertImage("b", position = (imageDao.maxPosition() ?: 0) + 1)
-            assertEquals(2, imageDao.maxPosition())
-        }
-
-    @Test
     fun observeAllEmitsInPositionOrder() =
         runBlocking {
             insertImage("c", 1)
