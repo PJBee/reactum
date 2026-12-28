@@ -1,12 +1,12 @@
 # Reactum 0.1 release notes
 
-**Version 0.1** · 2026-12-28 · beta, first public release
+**Version 0.1** · 2026-12-28 · first public release
 
 Release artifact: `reactum-0.1.apk`
 `SHA-256: 7ccd4de23024fd88dc4073a8de49a16647db1b437baa44d2ab5fc1aa2e9de044`
 
 This is the first public release of Reactum, an Android keyboard that lets you send
-images from your own library into any app. It ships as a FOSS beta: sideload
+images from your own library into any app. It ships as a FOSS release: sideload
 the APK. A Play Store release is deferred, and an F-Droid listing is not published yet.
 Source is on GitHub under GPLv3.
 

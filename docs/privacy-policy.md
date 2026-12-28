@@ -1,6 +1,6 @@
 # Reactum Privacy Policy
 
-**Status: Release version for Reactum 0.1 FOSS beta (approved 2026-12-28).**
+**Status: Release version for Reactum 0.1 (approved 2026-12-28).**
 
 Applies to Reactum 0.1 (2026-12-28).
 
