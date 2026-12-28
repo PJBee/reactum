@@ -463,20 +463,17 @@ fun SettingsScreen(
                 }
 
                 // Centered page footer (user decision 2026-12-28, replaces the old About
-                // card): GitHub link over version, centered on the canvas. The tap target
-                // stays the link (a11y floor kept via minimumInteractiveComponentSize);
-                // bottom clearance comes from the column's PreviewStripClearance padding.
+                // card): GitHub link over version, centered on the canvas. The link's 48dp
+                // a11y touch box (minimumInteractiveComponentSize on the clickable Box)
+                // BOTTOM-aligns its text, so the box slack sits above the link instead of
+                // widening the gap to the version line (2026-12-28 feedback: tighter).
+                // Bottom clearance comes from the column's PreviewStripClearance padding.
                 val githubUrl = stringResource(R.string.about_github_url)
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(
-                        text = stringResource(R.string.about_github),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        textDecoration = TextDecoration.Underline,
+                    Box(
                         modifier =
                             Modifier
                                 .minimumInteractiveComponentSize()
@@ -490,7 +487,15 @@ fun SettingsScreen(
                                     val sink = debugHook { SettingsScreenHooks.intentSink }
                                     if (sink != null) sink(intent) else activity.startActivity(intent)
                                 },
-                    )
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.about_github),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            textDecoration = TextDecoration.Underline,
+                        )
+                    }
                     Text(
                         text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
                         style = MaterialTheme.typography.bodySmall,
