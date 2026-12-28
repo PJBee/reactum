@@ -4,6 +4,37 @@ Manual-style pass of the core loop: enable the Reactum IME, focus a text field i
 third-party app, insert an image from the grid, observe which insertion path the field
 took. Run 2026-12-26 by an automation agent (adb-driven; no human in the loop for taps).
 
+## Pre-release manual verification checklist
+
+Run before every FOSS release build (and after any change touching the IME window,
+insertion path, or field classification). Emulator-only checks use `emulator-5554`;
+the real-device items need the owner's phone (never for automated test runs).
+
+1. **Enable + select** — Reactum appears in the system IME picker, enables, and sets
+   as default (`ime enable` / `ime set`); restore the prior default afterwards.
+   Proven 2026-12-27 (phone pass, step 1).
+2. **Grid renders in third-party text fields** — focusing a field in Chrome and a
+   chat app shows the library grid + tag chips. Proven 2026-12-26/27.
+3. **Commit Content accepted** — image tap lands as an attachment in Google Messages
+   compose. Proven 2026-12-27.
+4. **Fallback clipboard path** — field refusing commit shows the "Copied." toast;
+   long-press Paste lands the image. Proven 2026-12-27.
+5. **Password fields disabled** — web (`type=password`) and a native app field show
+   "Images can't be inserted here". Web proven 2026-12-28 (R8 smoke); native app
+   visually UNVERIFIED (Bitwarden FLAG_SECURE blocks capture — rely on
+   `FieldStateTest`).
+6. **Release R8 smoke** — assemble signed release (fails without `keystore.properties`
+   unless `-PallowDebugSignedRelease=true`; verify the signer cert is the real one,
+   not `CN=Android Debug`), install, confirm the IME renders and no
+   `ClassNotFoundException` in logcat (reflective `ViewTree*Owner` keeps).
+   Proven 2026-12-28 on emulator.
+7. **Provider permission posture** — structural check, not testable in-package
+   (same UID/cert by design): confirm `LibraryProvider` still declares the
+   signature-level permission in `AndroidManifest.xml` and that no component
+   gained `exported="true"` beyond MainActivity/ShareReceiveActivity.
+8. **Cleanup** — default IME restored, release build uninstalled, `app-debug.apk`
+   reinstalled (connected runs and release installs both replace it).
+
 ## Target device: physical phone — UNREACHABLE (historical; resolved 2026-12-27, see the Real-device pass below)
 
 The intended target was the owner's Samsung phone over wireless ADB. It could not be
@@ -190,4 +221,3 @@ adb -s <serial> shell ime set app.pjb.reactum/.keyboard.ReactumKeyboardService
 adb -s <serial> shell ime set com.google.android.tts/com.google.android.apps.speech.tts.googletts.settings.asr.voiceime.VoiceInputMethodService
 ```
 
-Screenshots referenced by name live in `tmp/phone-proof/` (gitignored scratch).
