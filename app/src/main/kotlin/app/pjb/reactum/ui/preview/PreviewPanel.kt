@@ -55,8 +55,8 @@ fun PreviewPanel(
         images = images,
         tags = tags,
         activeTag = activeTag,
-        // Ignored by the panel's default horizontal strip; kept for the retained
-        // VerticalGrid seam path (the setting still drives the library screen).
+        // Not consumed by the panel's horizontal strip today; the setting still
+        // drives the library screen and the panel's planned two-row layout.
         gridColumns = gridColumns,
         keyboardHeightStep = keyboardHeightStep,
         loading = !loaded,

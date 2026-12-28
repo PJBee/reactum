@@ -22,11 +22,9 @@ import app.pjb.reactum.keyboardui.FieldState
 import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_DEFAULT
 import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MAX
 import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MIN
-import app.pjb.reactum.keyboardui.KeyboardGridLayout
 import app.pjb.reactum.keyboardui.keyboardSurfaceHeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -163,42 +161,6 @@ class KeyboardPanelTest {
         }
         rule.onNode(hasContentDescription("b.png")).performClick()
         assertEquals(listOf("b.png"), tapped)
-    }
-
-    /** Feature A on the retained [KeyboardGridLayout.VerticalGrid] seam path: the grid
-     * honors the shared column-count setting (fixed columns). The shipping default is the
-     * horizontal strip, which ignores columns — covered by PreviewPanelTest. */
-    @Test
-    fun gridColumnsControlsCellsPerRow() {
-        val images = (1..6).map { meta("$it", "img$it.png") }
-        rule.setContent {
-            // The IME wrapper never exposes gridLayout (it ships the strip default); the
-            // retained seam path is tested on the shared :keyboard-ui surface directly.
-            KeyboardSurface(
-                images = images,
-                tags = emptyList(),
-                activeTag = null,
-                fieldState = FieldState.AcceptsImages,
-                loading = false,
-                gridColumns = 3,
-                gridLayout = KeyboardGridLayout.VerticalGrid,
-                imageUri = { Uri.parse("content://test/${it.refId}") },
-                onTagSelected = {},
-                onImageTap = {},
-                onBackspace = {},
-                onOpenApp = {},
-            )
-        }
-        val tops =
-            images.map {
-                rule
-                    .onNode(hasContentDescription(it.name))
-                    .fetchSemanticsNode()
-                    .boundsInRoot.top
-            }
-        // First row holds exactly 3 cells; the 4th cell starts the next row.
-        assertEquals(3, tops.count { it == tops.first() })
-        assertNotEquals(tops.first(), tops[3])
     }
 
     @Test

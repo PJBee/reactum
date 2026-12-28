@@ -60,7 +60,7 @@ fun keyboardTilesAcross(step: Int): Float =
     STRIP_TILES_BASE - step.coerceIn(KEYBOARD_HEIGHT_STEP_MIN, KEYBOARD_HEIGHT_STEP_MAX)
 
 /**
- * Cell side of the [KeyboardGridLayout.HorizontalRow] sticker strip, derived from
+ * Cell side of the sticker-strip key-tap grid, derived from
  * the user's keyboard-size step and the screen width (2026-12-27 decision —
  * replaces the fixed 152dp tile / 224dp surface of commit 6862bd5):
  *
