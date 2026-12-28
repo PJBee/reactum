@@ -51,8 +51,9 @@ android {
         release {
             // mvp-report gap 5: R8 + resource shrinking on release (debug untouched —
             // debuggable + faster iteration). Keep rules: AGP/Room/KSP/Coil/Koin ship
-            // consumer rules; the only reflective access in-repo is the IME service's
-            // ViewTree*Owner tagging (androidx classes, kept by their own consumer rules).
+            // consumer rules; the in-repo reflective access (IME service's ViewTree*Owner
+            // tagging) is NOT kept by the androidx consumer rules — see
+            // keyboard/consumer-rules.pro for the explicit keeps.
             isMinifyEnabled = true
             isShrinkResources = true
             signingConfig =
@@ -64,6 +65,21 @@ android {
         }
     }
 }
+
+// Warn-only release-signing notice (design ruling 2026-12-28): a release assemble
+// without keystore.properties still signs with the debug key, but the log must say so.
+// Logs at configuration time — runs on every (re)configuration of :app.
+if (keystoreProperties.isEmpty()) {
+    logger.warn(
+        "Reactum release signing: keystore.properties not found — this release " +
+            "will be signed with the DEBUG key. Fix: copy keystore.properties.example " +
+            "to keystore.properties and fill in real values.",
+    )
+}
+logger.lifecycle(
+    "Reactum release signing: " +
+        if (keystoreProperties.isNotEmpty()) "keystore.properties" else "DEBUG KEY",
+)
 
 kotlin {
     jvmToolchain(17)
