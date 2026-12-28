@@ -9,14 +9,30 @@ import app.pjb.reactum.data.db.ImageEntityWithTags
 import app.pjb.reactum.data.import.ImageImporter
 import app.pjb.reactum.data.prefs.ShareInMode
 import app.pjb.reactum.ui.REPLAY_CACHE_MS
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** One-shot import feedback event (Channel-delivered; consumed, never replayed). */
+sealed interface ImportEvent {
+    /** imported = rows landed; skipped = URIs that did not (QUICK picker import). */
+    data class Imported(
+        val imported: Int,
+        val skipped: Int,
+    ) : ImportEvent
+
+    /** Cap rejection / dead URI / I/O — surfaced as the failure Snackbar. */
+    data object Failed : ImportEvent
+}
 
 data class LibraryUiState(
     val images: List<ImageEntityWithTags> = emptyList(),
@@ -106,31 +122,34 @@ class LibraryViewModel(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(REPLAY_CACHE_MS), LibraryUiState())
 
-    /** One-shot import feedback (imported/skipped counts) for the Snackbar (critique F3). */
-    private val _importResult = MutableStateFlow<Pair<Int, Int>?>(null)
-    val importResult: StateFlow<Pair<Int, Int>?> = _importResult
+    /**
+     * One-shot import feedback events for the Snackbar (critique F3 + review fixes):
+     * a Channel (not a StateFlow) so each failure is delivered exactly once — no
+     * dropped second failure while a snackbar is showing, no stale replay when the
+     * screen returns. BUFFERED capacity (64): a snackbar queue deeper than that is
+     * unreachable in practice (one picker callback per import).
+     */
+    private val importEvents = Channel<ImportEvent>(Channel.BUFFERED)
 
-    /** Import failure flag (cap rejection / dead URI / I/O) for the Snackbar (review fix). */
-    private val _importFailed = MutableStateFlow(false)
-    val importFailed: StateFlow<Boolean> = _importFailed
-
-    fun clearImportFailed() {
-        _importFailed.value = false
-    }
+    /** Collected by the screen; receives are consumed (never replayed). */
+    val importFeedback: Flow<ImportEvent> = importEvents.receiveAsFlow()
 
     /**
      * Picker result (QUICK mode, spec §9): import immediately with original filenames.
-     * Swallow/broad-catch suppression: UI boundary — every import failure mode (cap
-     * rejection, dead URI, I/O) is surfaced as a Snackbar here; none may crash the screen.
+     * Broad-catch suppression: UI boundary — every import failure mode (cap rejection,
+     * dead URI, I/O) is surfaced as a Snackbar event here; none may crash the screen.
+     * CancellationException is rethrown first: coroutine control flow, not a failure.
      */
     @Suppress("SwallowedException", "TooGenericExceptionCaught")
     fun onPicked(uris: List<Uri>) {
         viewModelScope.launch {
             try {
                 val ids = importer.importFrom(uris, ShareInMode.QUICK)
-                _importResult.value = ids.size to (uris.size - ids.size)
+                importEvents.trySend(ImportEvent.Imported(ids.size, uris.size - ids.size))
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _importFailed.value = true
+                importEvents.trySend(ImportEvent.Failed)
             }
         }
     }

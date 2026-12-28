@@ -69,7 +69,7 @@ import app.pjb.reactum.ui.ime.ImeHelperStrip
 import app.pjb.reactum.ui.ime.openImePicker
 import app.pjb.reactum.ui.library.LibraryScreenHooks
 import app.pjb.reactum.ui.library.debugHook
-import app.pjb.reactum.ui.library.reactumImeDefault
+import app.pjb.reactum.ui.reactumImeDefault
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin

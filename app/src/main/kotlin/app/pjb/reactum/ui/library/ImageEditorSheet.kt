@@ -56,6 +56,7 @@ import app.pjb.reactum.keyboardui.ExpressiveChipShapes
 import app.pjb.reactum.keyboardui.ReactumImageLoader
 import app.pjb.reactum.ui.ime.ImeHelperStrip
 import app.pjb.reactum.ui.ime.openImePicker
+import app.pjb.reactum.ui.reactumImeDefault
 import coil.compose.AsyncImage
 
 /**

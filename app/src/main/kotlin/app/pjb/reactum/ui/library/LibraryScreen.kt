@@ -86,12 +86,12 @@ import app.pjb.reactum.data.source.LocalLibrarySource
 import app.pjb.reactum.keyboardui.ReactumImageLoader
 import app.pjb.reactum.ui.components.SkeletonGrid
 import app.pjb.reactum.ui.ime.ImeHelperStrip
-import app.pjb.reactum.ui.ime.isReactumImeDefault
 import app.pjb.reactum.ui.ime.isReactumImeEnabled
 import app.pjb.reactum.ui.ime.keyboardSettingsIntent
 import app.pjb.reactum.ui.ime.openImePicker
 import app.pjb.reactum.ui.preview.PreviewDismissLayer
 import app.pjb.reactum.ui.preview.PreviewSheet
+import app.pjb.reactum.ui.reactumImeDefault
 import app.pjb.reactum.ui.theme.darkOrNull
 import coil.compose.AsyncImage
 import kotlinx.coroutines.CoroutineScope
@@ -170,11 +170,6 @@ internal object LibraryScreenHooks {
     var imePickerSink: (() -> Unit)? = null
 }
 
-/** Settled spec decision 8 state: "Reactum is the default IME", with the debug-only test
- * hook in front of the real system query (null in release → real value always). */
-internal fun reactumImeDefault(context: Context): Boolean? =
-    debugHook { LibraryScreenHooks.imeDefaultOverride } ?: context.isReactumImeDefault()
-
 /**
  * Library management screen: grid (position ASC, fixed user column count), search, tag
  * filter, Import FAB, empty state.
@@ -218,20 +213,19 @@ fun LibraryScreen(
             ActivityResultContracts.OpenMultipleDocuments(),
         ) { uris -> viewModel.onPicked(uris) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val importResult by viewModel.importResult.collectAsState()
-    val importFailed by viewModel.importFailed.collectAsState()
     var pendingDelete by remember { mutableStateOf(false) }
-    LaunchedEffect(importResult) {
-        val result = importResult ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(
-            activity.getString(R.string.import_result, result.first, result.second),
-        )
-    }
-    // Review fix: cap rejections / dead URIs surface as a Snackbar instead of a crash.
-    LaunchedEffect(importFailed) {
-        if (!importFailed) return@LaunchedEffect
-        snackbarHostState.showSnackbar(activity.getString(R.string.import_failed))
-        viewModel.clearImportFailed()
+    // One-shot events (Channel): each import result/failure shows exactly once — no
+    // dropped repeat while a snackbar is up, no replay when the screen returns.
+    LaunchedEffect(Unit) {
+        viewModel.importFeedback.collect { event ->
+            val message =
+                when (event) {
+                    is ImportEvent.Imported ->
+                        activity.getString(R.string.import_result, event.imported, event.skipped)
+                    ImportEvent.Failed -> activity.getString(R.string.import_failed)
+                }
+            snackbarHostState.showSnackbar(message)
+        }
     }
     if (pendingDelete) {
         // Guide §2: destructive confirmations are real AlertDialogs (TextButton confirm/dismiss).
@@ -715,6 +709,8 @@ private fun liveImeEnabled(context: Context): Boolean {
         if (enabled) return@LaunchedEffect
         while (true) {
             delay(IME_STATUS_POLL_INTERVAL_MS)
+            // Mutation-as-read: the hook's increment IS the observable tick count tests
+            // assert on (poll spins only while the banner is shown).
             debugHook { LibraryScreenHooks.imeStatusPollTicks++ }
             if (readImeStatus(context)) {
                 enabled = true

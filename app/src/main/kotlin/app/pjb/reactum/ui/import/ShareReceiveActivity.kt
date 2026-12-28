@@ -17,6 +17,7 @@ import app.pjb.reactum.data.prefs.settingsDataStore
 import app.pjb.reactum.ui.library.ImageEditorMode
 import app.pjb.reactum.ui.library.ImageEditorSheet
 import app.pjb.reactum.ui.theme.ReactumTheme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
@@ -94,8 +95,10 @@ class ShareReceiveActivity : ComponentActivity() {
      * Import with user-facing error handling (review fix): every failure mode (cap
      * rejection, dead URI — FileProvider throws IllegalArgumentException for
      * out-of-root paths — and I/O errors) Toasts + finishes instead of crashing the
-     * share flow, hence the broad-catch suppression. Returns true when the import
-     * landed, so the caller only finishes on success (error path finishes here).
+     * share flow, hence the broad-catch suppression. CancellationException is
+     * rethrown first: it is coroutine control flow, not an import failure. Returns
+     * true when the import landed, so the caller only finishes on success (error
+     * path finishes here).
      */
     @Suppress("SwallowedException", "TooGenericExceptionCaught")
     private suspend fun importSafely(
@@ -108,6 +111,8 @@ class ShareReceiveActivity : ComponentActivity() {
         try {
             importer.importFrom(listOf(uri), mode, nameOverride = nameOverride, tags = tags)
             true
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             toastImportFailed()
             finish()
