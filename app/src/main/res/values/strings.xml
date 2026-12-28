@@ -93,7 +93,7 @@
     <string name="clear_search">Clear search</string>
     <string name="action_delete">Delete</string>
     <string name="all_label">All</string>
-    <string name="onboarding_supporting">Drop a reaction into any app with Reactum</string>
+    <string name="onboarding_supporting">Drop a reaction into any app with Reactum.</string>
     <string name="empty_library_hero">Your library is empty</string>
     <string name="cell_selected">Selected</string>
     <string name="gif_badge">GIF</string>
