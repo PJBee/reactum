@@ -14,7 +14,8 @@ image library in the companion app — import, name, tag, reorder.
 
 ## Product Purpose
 
-Reactum is an Android keyboard whose keys are a scrollable grid of user-curated images.
+Reactum is an Android keyboard that shows user-curated images in a scrollable grid
+and sends the chosen image to the target app.
 Picking an image inserts it into the target app (commit-content when the field accepts
 images, clipboard + prompt fallback otherwise). The companion app builds the library:
 photo-picker and share-in import, naming, flat tags, drag-reorder, search/filter.
@@ -25,7 +26,7 @@ Success = curation stays effortless and insertion never blocks typing.
 The library is the user's own and stays private: images live in app-private storage
 behind a signature-permission-guarded ContentProvider (`com.reactum.library`), and the
 IME is a pure client. A neighboring keyboard cannot copy the grid mechanism without
-rebuilding the whole curated-library pipeline; curated image keys as IME keys is the
+rebuilding the whole curated-library pipeline; curated images in the IME grid is the
 mechanism, not a theme.
 
 ## Operating Context
@@ -65,7 +66,7 @@ only — never copy Morphe source code.
 
 ## Product Principles
 
-- Curation first: the user's images are the keys; the app never substitutes stock art.
+- Curation first: the user's images are the product; the app never substitutes stock art.
 - Private by construction: library data never leaves app-private storage except through
   the signature-guarded provider.
 - Never block typing: insertion degrades to clipboard fallback, then an explicit
@@ -75,4 +76,4 @@ only — never copy Morphe source code.
 ## Accessibility & Inclusion
 
 Not established yet (user decision 2026-12-20: revisit later). Current state: basic
-content descriptions on key icons; no TalkBack guarantee on the grid.
+content descriptions on grid images; no TalkBack guarantee on the grid.

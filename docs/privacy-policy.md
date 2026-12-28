@@ -36,7 +36,7 @@ backup.
 Reactum is an input method, and Android requires IMEs to process the text you type.
 Reactum's IME:
 
-- reads only your image library (to draw the grid of image keys) and your settings;
+- reads only your image library (to draw the grid of images) and your settings;
 - **does not read, store, or transmit your typed text anywhere**. Insertion hands the
   chosen image to the target app via the system Commit Content API, or falls back to the
   system clipboard (with a user-visible prompt) when the field cannot accept images;

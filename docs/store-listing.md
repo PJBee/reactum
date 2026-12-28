@@ -10,31 +10,32 @@ case studies, or press exist per `PRODUCT.md`).
 
 ## Short description (80 chars max)
 
-Draft (76 chars):
+Draft (42 chars):
 
-> A keyboard whose keys are your own curated images. Drop reactions into any app.
+> When words aren't enough, drop a reaction.
 
 Alternates:
 
-- (63) "Type with pictures: your image library as keyboard keys."
-- (58) "Your memes as keyboard keys. Private, offline, no ads."
+- (55) "Type with pictures: your image library on the keyboard."
+- (55) "Your memes, one tap away on a private offline keyboard."
 
 ## Full description (4000 chars max)
 
 Draft:
 
-> Reactum turns your favorite images into keyboard keys. Build a personal library of
-> memes, reactions, and pictures, then drop them straight into any app from the
-> keyboard — chats, comments, docs, anywhere you type.
+> When words aren't enough, drop a reaction. Reactum is an image keyboard: pick a
+> picture from your library and drop it straight into any app: chats, comments, docs,
+> anywhere you type. Build a personal library of
+> memes, reactions, and pictures, and insert them wherever you type.
 >
-> **Your library, your keys**
+> **Your library, your images**
 > Import images from your photo library or share them in from any app. Name them,
-> tag them, and drag to reorder — the grid you arrange is the grid the keyboard shows.
+> tag them, and drag to reorder. The grid you arrange is the grid the keyboard shows.
 >
 > **Insertion that respects the field**
 > Reactum uses Android's Commit Content API where the field accepts images, and falls
 > back to a one-tap clipboard paste elsewhere. Password fields are detected and the
-> grid disables itself — no surprises, no crashes.
+> grid disables itself: no surprises, no crashes.
 >
 > **Private by construction**
 > No account. No ads. No analytics. Reactum has no internet permission at all: your

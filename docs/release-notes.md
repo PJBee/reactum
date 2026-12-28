@@ -5,9 +5,10 @@
 Release artifact: `reactum-0.1.apk`
 `SHA-256: 7ccd4de23024fd88dc4073a8de49a16647db1b437baa44d2ab5fc1aa2e9de044`
 
-This is the first public release of Reactum, an Android keyboard whose keys are images
-from your own library. It ships as a FOSS beta: sideload the APK or get it from
-F-Droid. A Play Store release is deferred. Source is on GitHub under GPLv3.
+This is the first public release of Reactum, an Android keyboard that lets you send
+images from your own library into any app. It ships as a FOSS beta: sideload
+the APK. A Play Store release is deferred, and an F-Droid listing is not published yet.
+Source is on GitHub under GPLv3.
 
 There are no breaking changes and no migration steps: 0.1 is the first release.
 
@@ -49,7 +50,7 @@ Requires Android 12 or newer.
 - Imports reject files over 50 MiB or 200 megapixels instead of downscaling them.
 - There is no in-app library backup or restore export. Android device backup is the
   current option.
-- TalkBack behavior on the grid is not fully verified; key icons carry basic content
+- TalkBack behavior on the grid is not fully verified; grid images carry basic content
   descriptions.
 
 ## Deferred
