@@ -1,13 +1,13 @@
 # Reactum Privacy Policy
 
-**Status: DRAFT — not yet reviewed by the owner; do not publish or link from the Play
-Console until reviewed.**
+**Status: release version for the Reactum 0.1 FOSS beta. Owner sign-off is still
+required before publishing or linking this policy anywhere.**
 
-Last updated: _unpublished draft, 2026-12-26_
+Last updated: 2026-12-28
 
 Reactum ("the app") is an Android keyboard (input method) and image-library manager.
 This policy describes what the app does and does not do with data. Every claim below was
-verified against the shipped manifest and source code on 2026-12-26.
+verified against the shipped manifest and source code on 2026-12-28.
 
 ## Summary
 
@@ -70,5 +70,6 @@ practical, noted in the app's release notes.
 
 ## Contact
 
-_open question for the owner: add a support email / repo URL before publishing._
+Repository: <https://github.com/PJBee/reactum> — report issues via the
+[Issues page](https://github.com/PJBee/reactum/issues).
 (Repository: GPLv3-licensed; see `LICENSE` in the project root.)
