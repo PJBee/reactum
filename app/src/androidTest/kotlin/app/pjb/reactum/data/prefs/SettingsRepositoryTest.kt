@@ -1,6 +1,8 @@
 package app.pjb.reactum.data.prefs
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +74,23 @@ class SettingsRepositoryTest {
             assertEquals(GRID_COLUMN_OPTIONS.last(), repository.settings.first().gridColumns)
             repository.setGridColumns(0)
             assertEquals(GRID_COLUMN_OPTIONS.first(), repository.settings.first().gridColumns)
+        }
+
+    /** Review audit §3.5: a garbage theme string written out-of-band (adb backup
+     * restore, hand edit) must coerce to the documented default, never crash the
+     * IME or app. */
+    @Test
+    fun corruptThemeStringFallsBackToSystem() =
+        runTest {
+            val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+            val dataStore =
+                PreferenceDataStoreFactory.create(scope = scope) {
+                    File(tmp.root, "corrupt-theme.preferences_pb")
+                }
+            dataStore.edit { it[stringPreferencesKey("theme")] = "not-a-mode" }
+            val settings = SettingsRepository(dataStore).settings.first()
+            assertEquals(ThemeMode.SYSTEM, settings.theme)
+            scope.cancel()
         }
 
     @Test

@@ -52,14 +52,12 @@ class SettingsRepository(
     val settings: Flow<AppSettings> =
         dataStore.data.map { prefs ->
             AppSettings(
-                theme = prefs[KEY_THEME].toEnumOrNull<ThemeMode>() ?: ThemeMode.SYSTEM,
+                theme = prefs[KEY_THEME].coercedEnumOrNull<ThemeMode>() ?: ThemeMode.SYSTEM,
                 wallpaperColors = prefs[KEY_WALLPAPER_COLORS] ?: false,
-                shareInMode = prefs[KEY_SHARE_IN_MODE].toEnumOrNull<ShareInMode>() ?: DEFAULT_SHARE_IN_MODE,
+                shareInMode = prefs[KEY_SHARE_IN_MODE].coercedEnumOrNull<ShareInMode>() ?: DEFAULT_SHARE_IN_MODE,
                 previewExpanded = prefs[KEY_PREVIEW_EXPANDED] ?: false,
-                gridColumns = prefs[KEY_GRID_COLUMNS]?.takeIf { it in GRID_COLUMN_OPTIONS } ?: DEFAULT_GRID_COLUMNS,
-                keyboardHeightStep =
-                    prefs[KEY_KEYBOARD_HEIGHT_STEP]?.takeIf { it in KEYBOARD_HEIGHT_STEP_RANGE }
-                        ?: DEFAULT_KEYBOARD_HEIGHT_STEP,
+                gridColumns = coerceGridColumns(prefs[KEY_GRID_COLUMNS]),
+                keyboardHeightStep = coerceKeyboardHeightStep(prefs[KEY_KEYBOARD_HEIGHT_STEP]),
                 seededImages = prefs[KEY_SEEDED_IMAGES] ?: false,
             )
         }
@@ -107,6 +105,3 @@ class SettingsRepository(
         val KEY_SEEDED_IMAGES = booleanPreferencesKey("seededImages")
     }
 }
-
-private inline fun <reified T : Enum<T>> String?.toEnumOrNull(): T? =
-    this?.let { runCatching { enumValueOf<T>(it) }.getOrNull() }

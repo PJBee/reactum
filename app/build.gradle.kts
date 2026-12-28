@@ -124,4 +124,7 @@ dependencies {
     androidTestImplementation(libs.androidx.uiautomator)
     androidTestImplementation(libs.androidx.core.ktx)
     androidTestImplementation(libs.kotlinx.coroutines.test)
+
+    // First :app JVM unit-test source set (review M7: pure coercion logic off-emulator).
+    testImplementation(libs.junit)
 }
