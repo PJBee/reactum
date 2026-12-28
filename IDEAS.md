@@ -8,3 +8,4 @@
 - Image-mode vs text-mode IME subtype
 - Vertical/expand-sheet keyboard layout: revisit if per-tag counts grow past ~20 or flick-hunting appears in use (seam: KeyboardGridLayout; strip is the shipping default)
 - Optional integrations: Ktor (networking), Haze (blur polish), Firebase
+- Short-video reactions: import short videos (with audio) into the library and insert into apps as reactions. Open question: insertion path (Commit Content video MIME vs clipboard/file-URI paste fallback), size/duration/codec limits for import and preview, and whether the keyboard grid shows muted autoplay thumbnails or static posters.
