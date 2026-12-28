@@ -33,7 +33,7 @@
 
 ## Scope check
 
-The findings span independent subsystems (CI/infra, build signing, R8, test suite, data-layer security, docs, refactors), so writing-plans would normally suggest separate plans. **Recommendation: keep ONE plan.** The tasks share one spec, one global-constraint set, and a strict risk ordering; phases are independently shippable (each task = green build + commit), and splitting would multiply context-switching for a solo repo without reducing any task's risk. If execution stalls mid-Phase 4/5, stopping there loses nothing — Phases 1-3 are the value.
+The findings span independent subsystems (CI/infra, build signing, R8, test suite, data-layer security, docs, refactors), so writing-plans would normally suggest separate plans. **Recommendation: keep ONE plan.** The tasks share one spec, one global-constraint set, and a strict risk ordering; phases are independently shippable (each task = green build + commit), and splitting would multiply context-switching for a solo repo without reducing any task's risk. If execution stalls mid-Phase 4/5, stopping there loses nothing — Phases 1-3 are the value (Phase 5's leftover sweep is by definition last and optional in size).
 
 ## File structure (what this plan creates/changes)
 
@@ -56,6 +56,7 @@ The findings span independent subsystems (CI/infra, build signing, R8, test suit
 | `app/.../ui/library/LibraryScreen.kt`, `ui/settings/SettingsScreenHooks.kt` | Modify | `internal` + `BuildConfig.DEBUG`-gated test hooks |
 | `planning/mvp-report.md`, `planning/implementation-plan.md`, `planning/ui-rewrite-plan.md` | Modify | Correct false claim; historical banners |
 | Deleted test functions | Modify | See Task 4 (exact names listed there) |
+| `app/.../ui/settings/SettingsScreen.kt`, `ui/library/LibraryScreen.kt`, `ui/tags/TagManagerScreen.kt`, `ui/library/ImageEditorSheet.kt`, `keyboard-ui/.../KeyboardPanel.kt` + new sibling files | Modify/Create | Task 13: leftover L7 Compose sub-section extractions (behavior-preserving code motion) |
 
 ## Review Focus
 
@@ -319,6 +320,25 @@ Mechanics (verified feasible): `:app` androidTest is a friend compilation of mai
 - [ ] **Step 2: Verify** — `./gradlew :app:assembleDebug` + the UI batch classes that use hooks (`NavigationTest,LibraryScreenTest,ImageEditorSheetTest,SettingsScreenTest,TagManagerTest`), `ANDROID_SERIAL=emulator-5554`; `./gradlew :app:assembleRelease` compiles (release path type-checks with hooks gated; warn-only signing per Task 2).
 - [ ] **Step 3: Commit** via `git-commit`: `refactor(app): gate test hooks behind BuildConfig.DEBUG and internal visibility`.
 
+## Phase 5 — Final
+
+### Task 13: Leftover L7 Compose extractions
+
+**Files:**
+- Modify (only leftovers that still carry blanket suppressions after Tasks 1-12): `app/src/main/kotlin/app/pjb/reactum/ui/settings/SettingsScreen.kt` (:131, :611), `app/src/main/kotlin/app/pjb/reactum/ui/library/LibraryScreen.kt` (:185, :688), `app/src/main/kotlin/app/pjb/reactum/ui/tags/TagManagerScreen.kt` (:96, :509), `app/src/main/kotlin/app/pjb/reactum/ui/library/ImageEditorSheet.kt` (:69), `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/KeyboardPanel.kt` (:109, :350) — line numbers verified at HEAD `fc32ebb`, re-verify before editing
+- Create: sibling files for each extracted sub-composable (e.g. `SettingsScreen`'s ShareModeDialog morph → its own file)
+
+**Interfaces:**
+- Consumes: nothing (pure code motion within/between existing modules; no signature changes to screens).
+- Produces: fewer or equal blanket `@Suppress("LongMethod","CyclomaticComplexMethod")` sites; extracted sub-composables live in focused files.
+
+Policy (user-approved 2026-12-28): per-touch splits happen opportunistically — Tasks 10/12 may extract a sub-section only for a screen/area they already touch, never as mandated work here. This task sweeps whatever suppressions remain. Where the review already names a concrete candidate, use it: the `SettingsScreen` ShareModeDialog morph (review's L7 cites `SettingsScreen.kt:600-760` as already a self-contained composable; HEAD suppression at :611 "one cohesive morphing dialog") → its own file; the banner/chips row in `LibraryScreen`. For the rest, verify current HEAD line numbers/constructs before naming candidates — extract only already-cohesive sub-composables (behavior-preserving code motion).
+
+- [ ] **Step 1: Inventory** — `grep -n '@Suppress("LongMethod"'` across the five files; anything Tasks 10/12 already resolved is out of scope here. For each leftover, pick cohesive extraction candidates (verify at HEAD; the two named above first).
+- [ ] **Step 2: Extract** — move each candidate sub-composable (plus its private helpers/state holders used only by it) into its own file in the same package; no behavior, parameter, or signature changes. Remove a suppression ONLY where the remaining code no longer triggers detekt — never add or keep suppressions to hide regressions. If a leftover cannot be extracted safely within this plan, record a ledger ruling and add an `IDEAS.md` line instead of forcing it.
+- [ ] **Step 3: Verify** — `./gradlew ktlintFormat`, then `./gradlew build` (ktlint + detekt gate; detekt fails if a removed suppression was load-bearing); then the relevant Compose UI androidTest batch (settings/library/tag/editor/preview classes) with `ANDROID_SERIAL=emulator-5554`.
+- [ ] **Step 4: Commit** via `git-commit`: `refactor: extract leftover Compose sub-sections` (or per-file split commits as appropriate).
+
 ## Deferred / accepted as-is
 
 | Finding | Rationale (one line) |
@@ -326,7 +346,7 @@ Mechanics (verified feasible): `:app` androidTest is a friend compilation of mai
 | L2 `runBlocking` per provider page | Binder threads, 200-row default limit; restructure not worth the risk at current scale. |
 | L5 single-impl `ImageSource` | Cheap intent-documenting contract; keep, stop growing (review's own call). |
 | L6 `ImageImporter` pass-through | 28 lines, gives tests a target; folding into the repository is churn without benefit. |
-| L7 Compose file splits (974/886-line screens) | No functional defect; do each split when a feature next touches that screen. Tracked here, not in `IDEAS.md` (avoids touching files this plan is scoped not to modify; user can move it in later). |
+| L7 Compose file splits (974/886-line screens) | No functional defect; per-touch policy (user-approved 2026-12-28): split opportunistically when a feature/workstream next touches that screen, leftovers swept in Task 13. Tasks 10/12 may do a split only for a screen/area they already touch — not mandatory. |
 | L8 version `0.1-dev`/code 1 | Pre-release hygiene note; ensure versionCode never regresses before Play upload — no code change now. |
 | L9 `allowBackup=true` | Documented decision, no secrets stored; revisit `dataExtractionRules` at Play submission. |
 | N1 minSdk-31 comment | Verified correct — no action. |
@@ -355,7 +375,7 @@ Mechanics (verified feasible): `:app` androidTest is a friend compilation of mai
 | L4 VerticalGrid dead branch | Task 10 |
 | L5 single-impl ImageSource | Deferred |
 | L6 ImageImporter pass-through | Deferred |
-| L7 complexity suppressions / big files | Deferred (noted) |
+| L7 complexity suppressions / big files | Task 13 (leftover sweep; per-touch policy for opportune splits) |
 | L8 version hygiene | Deferred (noted) |
 | L9 allowBackup | Deferred (noted) |
 | N1 minSdk comment | No action (verified correct) |
@@ -377,4 +397,4 @@ Mechanics (verified feasible): `:app` androidTest is a friend compilation of mai
 | Audit §4 position-append duplicate | Task 4 |
 | Audit §4 tag ordering (keep all three) | No action (review says keep) |
 | Audit §4 testTag trim | Deferred |
-| Top 10 recs 1-10 | Tasks 1, 2, 3, 4, 5, 7, 9, 11+10 (rec 8; L5 half deferred), Deferred (rec 9), 6+8 (rec 10) |
+| Top 10 recs 1-10 | Tasks 1, 2, 3, 4, 5, 7, 9, 11+10 (rec 8; L5 half deferred), Task 13 (rec 9 leftover sweep), 6+8 (rec 10) |
