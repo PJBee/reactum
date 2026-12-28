@@ -7,6 +7,7 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.room.Room
+import app.pjb.reactum.core.LibraryProtocol
 import app.pjb.reactum.data.db.ImageEntityWithSmartTags
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.db.MIGRATION_1_2
@@ -41,6 +42,14 @@ class LibraryProvider : ContentProvider() {
 
     override fun onCreate(): Boolean = true
 
+    /**
+     * Query dispatch over the two match paths (`images[/id]`, `settings`).
+     *
+     * [projection], [sortOrder], and [selection] other than the literal `"limit"` selection
+     * are intentionally ignored; callers must not pass them — doing so yields silently wrong
+     * results, not an error. The columns cursor carries are fixed ([contractColumns]); the
+     * only honored selection is the row-count cap (`"limit"` + [selectionArgs][0]).
+     */
     override fun query(
         uri: Uri,
         projection: Array<out String>?,
@@ -50,9 +59,10 @@ class LibraryProvider : ContentProvider() {
     ): Cursor? {
         val segments = uri.pathSegments ?: return null
         return when {
-            segments.size == 1 && segments[0] == "images" -> queryAll(limitOf(selection, selectionArgs))
-            segments.size == 1 && segments[0] == "settings" -> querySettings()
-            segments.size == 2 && segments[0] == "images" ->
+            segments.size == 1 && segments[0] == LibraryProtocol.IMAGES_PATH ->
+                queryAll(limitOf(selection, selectionArgs))
+            segments.size == 1 && segments[0] == LibraryProtocol.SETTINGS_PATH -> querySettings()
+            segments.size == 2 && segments[0] == LibraryProtocol.IMAGES_PATH ->
                 segments[1].toLongOrNull()?.let { querySingle(it) }
             else -> null
         }
@@ -151,7 +161,11 @@ class LibraryProvider : ContentProvider() {
         mode: String,
     ): ParcelFileDescriptor? {
         val segments = uri.pathSegments ?: return null
-        if (segments.size != LibraryContract.FILE_URI_SEGMENTS || segments[0] != "images" || segments[2] != "file") {
+        if (
+            segments.size != LibraryContract.FILE_URI_SEGMENTS ||
+            segments[0] != LibraryProtocol.IMAGES_PATH ||
+            segments[2] != LibraryProtocol.FILE_SEGMENT
+        ) {
             return null
         }
         val id = segments[1].toLongOrNull() ?: return null
@@ -166,7 +180,7 @@ class LibraryProvider : ContentProvider() {
         return when {
             segments.size == 1 -> "vnd.android.cursor.dir/vnd.reactum.images"
             segments.size == 2 -> "vnd.android.cursor.item/vnd.reactum.image"
-            segments.size == LibraryContract.FILE_URI_SEGMENTS && segments[2] == "file" ->
+            segments.size == LibraryContract.FILE_URI_SEGMENTS && segments[2] == LibraryProtocol.FILE_SEGMENT ->
                 segments[1].toLongOrNull()?.let { id -> runBlocking { database.imageDao().getById(id)?.mimeType } }
             else -> null
         }

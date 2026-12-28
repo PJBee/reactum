@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import app.pjb.reactum.core.DEFAULT_QUERY_LIMIT
 import app.pjb.reactum.core.ImageMeta
+import app.pjb.reactum.core.LibraryProtocol
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -42,25 +43,11 @@ class LibraryClient(
     private val context: Context,
 ) : ImageLibrary {
     companion object {
-        const val BASE = "content://com.reactum.library/images"
+        /** Provider seam constants live in :core (LibraryProtocol) — the IME cannot depend on :app. */
+        const val BASE = "content://${LibraryProtocol.AUTHORITY}/${LibraryProtocol.IMAGES_PATH}"
 
         /** Settings query path (feature A): mirrors LibraryContract.SETTINGS_URI. */
-        private const val SETTINGS = "content://com.reactum.library/settings"
-
-        /** Mirrors LibraryContract.COL_GRID_COLUMNS. */
-        private const val COL_GRID_COLUMNS = "grid_columns"
-
-        /** Mirrors LibraryContract.COL_THEME; ThemeMode names the provider stores. */
-        private const val COL_THEME = "theme"
-
-        /** Mirrors LibraryContract.COL_WALLPAPER_COLORS; provider stores 0/1. */
-        private const val COL_WALLPAPER_COLORS = "wallpaper_colors"
-
-        /** Mirrors LibraryContract.COL_KEYBOARD_HEIGHT_STEP; provider stores 0..3. */
-        private const val COL_KEYBOARD_HEIGHT_STEP = "keyboard_height_step"
-
-        /** Mirrors LibraryContract.COL_SMART_TAGS: criteria-driven names attached by the provider. */
-        private const val COL_SMART_TAGS = "smart_tags"
+        private const val SETTINGS = "content://${LibraryProtocol.AUTHORITY}/${LibraryProtocol.SETTINGS_PATH}"
 
         /** Fallback when the provider is unreachable or returns no row; matches the app default of 3. */
         const val DEFAULT_GRID_COLUMNS = 3
@@ -69,7 +56,7 @@ class LibraryClient(
         const val DEFAULT_KEYBOARD_HEIGHT_STEP = 2
 
         /** String mapping only (spec §8): no provider round-trip to build the file URI. */
-        fun fileUri(refId: String): Uri = Uri.parse("$BASE/$refId/file")
+        fun fileUri(refId: String): Uri = Uri.parse("$BASE/$refId/${LibraryProtocol.FILE_SEGMENT}")
     }
 
     override suspend fun gridColumns(): Int =
@@ -79,7 +66,7 @@ class LibraryClient(
                 cursor
                     ?.use {
                         if (it.moveToFirst()) {
-                            it.getInt(it.getColumnIndexOrThrow(COL_GRID_COLUMNS))
+                            it.getInt(it.getColumnIndexOrThrow(LibraryProtocol.COL_GRID_COLUMNS))
                         } else {
                             DEFAULT_GRID_COLUMNS
                         }
@@ -94,7 +81,7 @@ class LibraryClient(
                 cursor
                     ?.use {
                         if (it.moveToFirst()) {
-                            when (it.getString(it.getColumnIndexOrThrow(COL_THEME))) {
+                            when (it.getString(it.getColumnIndexOrThrow(LibraryProtocol.COL_THEME))) {
                                 "DARK" -> true
                                 "LIGHT" -> false
                                 else -> null
@@ -115,7 +102,7 @@ class LibraryClient(
                         if (it.moveToFirst()) {
                             // Tolerant lookup: an older provider without the column simply
                             // yields the app default (brand).
-                            val index = it.getColumnIndex(COL_WALLPAPER_COLORS)
+                            val index = it.getColumnIndex(LibraryProtocol.COL_WALLPAPER_COLORS)
                             index >= 0 && it.getInt(index) != 0
                         } else {
                             false
@@ -133,7 +120,7 @@ class LibraryClient(
                         if (it.moveToFirst()) {
                             // Tolerant lookup: an older provider without the column simply
                             // yields the app default (2).
-                            val index = it.getColumnIndex(COL_KEYBOARD_HEIGHT_STEP)
+                            val index = it.getColumnIndex(LibraryProtocol.COL_KEYBOARD_HEIGHT_STEP)
                             if (index >= 0) it.getInt(index) else DEFAULT_KEYBOARD_HEIGHT_STEP
                         } else {
                             DEFAULT_KEYBOARD_HEIGHT_STEP
@@ -150,12 +137,12 @@ class LibraryClient(
             val resolver = context.contentResolver
             val cursor = resolver.query(Uri.parse(BASE), null, null, null, null) ?: return@withContext emptyList()
             cursor.use {
-                val idIdx = it.getColumnIndexOrThrow("_id")
-                val nameIdx = it.getColumnIndexOrThrow("name")
-                val mimeIdx = it.getColumnIndexOrThrow("mime_type")
-                val tagsIdx = it.getColumnIndexOrThrow("tags")
+                val idIdx = it.getColumnIndexOrThrow(LibraryProtocol.COL_ID)
+                val nameIdx = it.getColumnIndexOrThrow(LibraryProtocol.COL_NAME)
+                val mimeIdx = it.getColumnIndexOrThrow(LibraryProtocol.COL_MIME)
+                val tagsIdx = it.getColumnIndexOrThrow(LibraryProtocol.COL_TAGS)
                 // Tolerant lookup: an older provider without smart_tags simply yields no smart names.
-                val smartTagsIdx = it.getColumnIndex(COL_SMART_TAGS)
+                val smartTagsIdx = it.getColumnIndex(LibraryProtocol.COL_SMART_TAGS)
                 val metas = mutableListOf<ImageMeta>()
                 while (it.moveToNext() && metas.size < limit) {
                     val meta =

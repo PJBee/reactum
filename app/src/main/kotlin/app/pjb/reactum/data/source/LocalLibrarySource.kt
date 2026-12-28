@@ -4,6 +4,7 @@ import android.net.Uri
 import app.pjb.reactum.core.ImageMeta
 import app.pjb.reactum.core.ImagePayload
 import app.pjb.reactum.core.ImageSource
+import app.pjb.reactum.core.LibraryProtocol
 import app.pjb.reactum.core.SourceQuery
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.db.ImageEntityWithTags
@@ -55,6 +56,9 @@ class LocalLibrarySource(
     companion object {
         const val SOURCE_ID = "local"
 
-        fun fileUri(id: Long): Uri = Uri.parse("content://com.reactum.library/images/$id/file")
+        fun fileUri(id: Long): Uri {
+            val base = "content://${LibraryProtocol.AUTHORITY}/${LibraryProtocol.IMAGES_PATH}"
+            return Uri.parse("$base/$id/${LibraryProtocol.FILE_SEGMENT}")
+        }
     }
 }
