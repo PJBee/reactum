@@ -35,6 +35,10 @@
 - Always commit via the `git-commit` skill; never hand-write commit messages or run `git commit` directly.
 - **Commit after every task:** once a task (feature, fix, refactor, investigation with a result) is complete and verified, commit it immediately — don't batch unrelated work or leave verified changes uncommitted across tasks.
 
+## Versioning
+- `versionName` is two-component `<major>.<minor>` (e.g. `0.1`, `0.2`) — never three components (`0.1.0`). Currently 0.x until the user declares the app stable (user rule 2026-12-28).
+- `versionCode` is an integer that must never regress.
+
 ## Build & Test
 - Full build: `./gradlew build` (green required at every task boundary). ktlint + detekt gate the build (violations fail it); fix formatting with `./gradlew ktlintFormat`, then re-check with `./gradlew detekt ktlintCheck`.
 - Pure-JVM unit tests (`:core`): `./gradlew :core:test`.
