@@ -14,7 +14,7 @@ Debug builds have a **Seed demo images** switch in Settings, which fills the lib
 
 ## Release build
 
-1. Copy `keystore.properties.example` to `keystore.properties` and fill in your signing key details.
+1. Create `keystore.properties` in the repo root with your signing key details. Required properties: `storeFile` (path to the release keystore, e.g. `reactum-release.jks`), `storePassword`, `keyAlias`, `keyPassword`.
 2. Run:
 
    ```bash

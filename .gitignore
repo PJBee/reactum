@@ -87,7 +87,7 @@ gen-external-apklibs
 # Keep the Gradle wrapper jar (negates *.jar above)
 !gradle/wrapper/gradle-wrapper.jar
 
-# Local release-signing config (template: keystore.properties.example)
+# Local release-signing config (storeFile, storePassword, keyAlias, keyPassword)
 keystore.properties
 
 # Kotlin build scratch

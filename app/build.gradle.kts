@@ -106,10 +106,10 @@ tasks.configureEach {
         doFirst {
             if (!hasReleaseKeystore && !allowDebugSignedRelease) {
                 throw GradleException(
-                    "Release builds require keystore.properties. Copy " +
-                        "keystore.properties.example to keystore.properties and fill in real " +
-                        "values, or for a throwaway debug-signed release pass " +
-                        "-PallowDebugSignedRelease=true.",
+                    "Release builds require keystore.properties. Create " +
+                        "keystore.properties in the repo root and fill in real storeFile, " +
+                        "storePassword, keyAlias and keyPassword values, or for a throwaway " +
+                        "debug-signed release pass -PallowDebugSignedRelease=true.",
                 )
             }
             if (!releaseSigningAnnounced) {
