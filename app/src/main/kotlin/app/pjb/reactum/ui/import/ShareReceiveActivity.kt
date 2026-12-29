@@ -67,14 +67,23 @@ class ShareReceiveActivity : ComponentActivity() {
                     )
                 }
                 if (state.invalid || state.finished) {
-                    if (state.finished && state.importFailed && !toastShown) {
+                    if (state.finished && !toastShown) {
                         toastShown = true
+                        // Counts Toast covers every outcome: imported, duplicate-skipped, failed.
+                        val text =
+                            if (state.importFailed) {
+                                getString(R.string.import_failed)
+                            } else {
+                                getString(
+                                    R.string.import_result,
+                                    state.importedCount,
+                                    state.duplicatesSkipped,
+                                    state.failedCount,
+                                )
+                            }
                         Toast
-                            .makeText(
-                                this@ShareReceiveActivity,
-                                getString(R.string.import_failed),
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            .makeText(this@ShareReceiveActivity, text, Toast.LENGTH_SHORT)
+                            .show()
                     }
                     finish()
                 }

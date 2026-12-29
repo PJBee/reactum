@@ -1,6 +1,7 @@
 package app.pjb.reactum.data.import
 
 import android.net.Uri
+import app.pjb.reactum.data.ImportOutcome
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.prefs.ShareInMode
 
@@ -19,11 +20,13 @@ class ImageImporter(
         mode: ShareInMode,
         nameOverride: String? = null,
         tags: List<String> = emptyList(),
-    ): List<Long> {
-        val ids = repository.import(uris) { nameOverride }
+    ): ImportOutcome {
+        val outcome = repository.import(uris) { nameOverride }
         if (tags.isNotEmpty()) {
-            ids.forEach { repository.setTags(it, tags) }
+            // Tag only the images that actually imported: duplicates keep the existing
+            // copy's tags, failures have no row.
+            outcome.importedIds.forEach { repository.setTags(it, tags) }
         }
-        return ids
+        return outcome
     }
 }

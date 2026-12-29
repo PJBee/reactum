@@ -24,10 +24,11 @@ import kotlinx.coroutines.launch
 
 /** One-shot import feedback event (Channel-delivered; consumed, never replayed). */
 sealed interface ImportEvent {
-    /** imported = rows landed; skipped = URIs that did not (QUICK picker import). */
+    /** imported = rows landed; duplicates = byte-identical to an existing image; failed = per-entry failures. */
     data class Imported(
         val imported: Int,
-        val skipped: Int,
+        val duplicates: Int,
+        val failed: Int,
     ) : ImportEvent
 
     /** Cap rejection / dead URI / I/O — surfaced as the failure Snackbar. */
@@ -144,8 +145,14 @@ class LibraryViewModel(
     fun onPicked(uris: List<Uri>) {
         viewModelScope.launch {
             try {
-                val ids = importer.importFrom(uris, ShareInMode.QUICK)
-                importEvents.trySend(ImportEvent.Imported(ids.size, uris.size - ids.size))
+                val outcome = importer.importFrom(uris, ShareInMode.QUICK)
+                importEvents.trySend(
+                    ImportEvent.Imported(
+                        outcome.importedIds.size,
+                        outcome.duplicatesSkipped,
+                        outcome.failures.size,
+                    ),
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

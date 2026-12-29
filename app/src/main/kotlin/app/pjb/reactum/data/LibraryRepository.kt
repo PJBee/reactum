@@ -15,6 +15,7 @@ import app.pjb.reactum.data.db.SmartTagDao
 import app.pjb.reactum.data.db.SmartTagPredicate
 import app.pjb.reactum.data.db.TagDao
 import app.pjb.reactum.data.db.TagEntity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
@@ -41,6 +42,19 @@ sealed interface TagCreateResult {
     data object Reserved : TagCreateResult
 }
 
+/** Per-entry import failure: display name + short reason, counted instead of thrown. */
+data class ImportFailure(
+    val name: String,
+    val reason: String,
+)
+
+/** Per-entry import result: imported ids in batch order, duplicate skips, counted failures. */
+data class ImportOutcome(
+    val importedIds: List<Long>,
+    val duplicatesSkipped: Int,
+    val failures: List<ImportFailure>,
+)
+
 /** Single owner of library data: DB rows + copied files move together. */
 @Suppress("TooManyFunctions") // cohesive data-layer facade: every library operation lives here by design
 class LibraryRepository(
@@ -60,50 +74,74 @@ class LibraryRepository(
     suspend fun <T> transaction(block: suspend () -> T): T = database.withTransaction { block() }
 
     /**
-     * Imports ALL [uris] atomically (T7): rows are inserted in one write transaction
-     * (a later failure rolls the whole batch back — pre-existing rows are untouched),
-     * and files copied by THIS call are deleted on failure so no bytes leak. The
-     * position sequence restarts from the committed max on the next call, so a rolled
-     * back batch leaves no gap.
+     * Imports [uris] entry by entry (plan Task 2): a row is inserted per URI whose bytes are
+     * not already in the library (SHA-256 [ImageEntity.contentHash]); identical content is
+     * skipped and the EXISTING copy wins — its row (name, tags, order, timestamps) and files
+     * are untouched, and the duplicate file just copied is deleted. Failures are counted per
+     * entry instead of rolling back the batch, so one bad URI no longer discards good ones.
+     * Rows are appended after the current max position; position numbering restarts from the
+     * committed max on the next call, so skips/failures leave no gap.
      */
-    @Suppress("TooGenericExceptionCaught") // compensation boundary: ANY failure rolls the batch back
+    @Suppress("TooGenericExceptionCaught") // UI/data boundary: per-entry failures are counted, never thrown
     suspend fun import(
         uris: List<Uri>,
         nameFor: (Uri) -> String? = { null },
-    ): List<Long> {
-        // Files created by this call only — the rollback set (pre-existing files never touched).
-        val created = mutableListOf<String>()
-        return try {
-            transaction {
-                var position = imageDao.maxPosition() ?: 0
-                uris.map { uri ->
-                    val stored = storage.copyIn(uri)
-                    created += stored.relPath
-                    val name = nameFor(uri) ?: displayName(uri) ?: context.getString(R.string.default_image_name)
-                    position += 1
-                    val now = System.currentTimeMillis()
-                    imageDao.insert(
-                        ImageEntity(
-                            name = name,
-                            relPath = stored.relPath,
-                            mimeType = stored.mimeType,
-                            widthPx = stored.widthPx,
-                            heightPx = stored.heightPx,
-                            sizeBytes = stored.sizeBytes,
-                            position = position,
-                            createdAt = now,
-                            updatedAt = now,
-                            isAnimated = stored.isAnimated,
-                        ),
-                    )
+    ): ImportOutcome {
+        val imported = mutableListOf<Long>()
+        val failures = mutableListOf<ImportFailure>()
+        var duplicates = 0
+        uris.forEach { uri ->
+            var copiedRelPath: String? = null
+            try {
+                val stored = storage.copyIn(uri)
+                copiedRelPath = stored.relPath
+                val name = nameFor(uri) ?: displayName(uri) ?: context.getString(R.string.default_image_name)
+                var skipped = false
+                transaction {
+                    if (imageDao.findFirstByContentHash(stored.contentHash) != null) {
+                        // Existing copy wins (first by position); the just-copied duplicate is dropped below.
+                        skipped = true
+                    } else {
+                        val position = (imageDao.maxPosition() ?: 0) + 1
+                        val now = System.currentTimeMillis()
+                        imported +=
+                            imageDao.insert(
+                                ImageEntity(
+                                    name = name,
+                                    relPath = stored.relPath,
+                                    mimeType = stored.mimeType,
+                                    widthPx = stored.widthPx,
+                                    heightPx = stored.heightPx,
+                                    sizeBytes = stored.sizeBytes,
+                                    position = position,
+                                    createdAt = now,
+                                    updatedAt = now,
+                                    isAnimated = stored.isAnimated,
+                                    contentHash = stored.contentHash,
+                                ),
+                            )
+                    }
                 }
+                if (skipped) {
+                    storage.delete(stored.relPath)
+                    duplicates++
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                copiedRelPath?.let { storage.delete(it) } // no bytes leak from a failed entry
+                failures += ImportFailure(resolveName(uri, nameFor), e.message ?: e::class.simpleName.orEmpty())
             }
-        } catch (e: Exception) {
-            // DB already rolled back by withTransaction; remove this call's copied files.
-            created.forEach { storage.delete(it) }
-            throw e
         }
+        return ImportOutcome(imported, duplicates, failures)
     }
+
+    private fun resolveName(
+        uri: Uri,
+        nameFor: (Uri) -> String?,
+    ): String =
+        runCatching { nameFor(uri) ?: displayName(uri) }.getOrNull()
+            ?: context.getString(R.string.default_image_name)
 
     suspend fun rename(
         id: Long,

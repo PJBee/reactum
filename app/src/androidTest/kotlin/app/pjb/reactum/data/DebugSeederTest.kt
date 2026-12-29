@@ -42,7 +42,7 @@ class DebugSeederTest {
             // User image referencing a demo tag name + a user-only tag.
             val userUri = UiTestFixtures.seedMediaStore(context, "user.png")
             try {
-                val userId = repo.import(listOf(userUri)) { "User Import" }.first()
+                val userId = repo.import(listOf(userUri)) { "User Import" }.importedIds.first()
                 repo.setTags(userId, listOf("Meme", "User Tag"))
                 val demoCount = DebugSeeder.seed(context, repo)
                 assertTrue("expected >= 10 seeded rows, got $demoCount", demoCount >= 10)

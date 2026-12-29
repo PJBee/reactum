@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileNotFoundException
+import java.security.MessageDigest
 import java.util.UUID
 
 data class StoredImage(
@@ -17,6 +18,8 @@ data class StoredImage(
     val heightPx: Int?,
     val sizeBytes: Long,
     val isAnimated: Boolean,
+    /** SHA-256 hex (lowercase) of the copied bytes: dedupe key for imports, integrity field for backups. */
+    val contentHash: String,
 )
 
 /** Thrown when an import exceeds a configured cap (byte size or decoded pixel count). */
@@ -52,6 +55,12 @@ class ImageStorage(
                     target.delete()
                     throw it
                 }
+            // Hash the copied bytes once: the dedupe key for imports and backup integrity.
+            val contentHash =
+                MessageDigest
+                    .getInstance("SHA-256")
+                    .digest(target.readBytes())
+                    .joinToString("") { "%02x".format(it) }
             StoredImage(
                 "$IMAGES_DIR/${target.name}",
                 mimeType,
@@ -59,6 +68,7 @@ class ImageStorage(
                 probe.heightPx,
                 sizeBytes,
                 probe.isAnimated,
+                contentHash,
             )
         }
 
