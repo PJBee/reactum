@@ -163,7 +163,7 @@ Panel composables (tag-chip row + image grid) live in `:picker-ui` — shared wi
 Layout (top → bottom):
 
 1. **Tag-chip filter row** — horizontally scrollable `FilterChip`s, one per tag from the provider (cached); tapping toggles a local filter over the in-memory grid metadata; "All" chip clears.
-2. **Image grid** — `LazyVerticalGrid` with Coil (`coil-compose` 2.7.0) memory+disk caching; **read-only order = the app's drag order** (`position` ASC); no pre-rasterized sprite pages in v1. Animated GIF/WebP render natively via the platform `ImageDecoder` on API 31+ (minSDK 31) — no extra decoder artifact.
+2. **Image grid** — `LazyVerticalGrid` with Coil (`coil-compose` 3.7.0) memory+disk caching; **read-only order = the app's drag order** (`position` ASC); no pre-rasterized sprite pages in v1. Animated GIF/WebP render natively via the platform `ImageDecoder` on API 31+ (minSDK 31) — no extra decoder artifact.
 3. **Action row** — backspace button (`InputConnection.deleteSurroundingText`), "open companion app" shortcut (explicit intent to `:app` main activity), "previous keyboard" shortcut (`supportsSwitchingToNextInputMethod="true"` in `method.xml` + `switchToNextInputMethod(false)`).
 4. **Empty state** — message + "Open app" shortcut (the companion-app shortcut above).
 
@@ -279,7 +279,7 @@ User taps image ──► keyboard: mime check (from onStartInputView cache)
 | Compose BOM | 2026.12.00 | Material 3 included |
 | Koin | 4.2.2 | DI in both apps |
 | Room | 2.8.5 | `:app` DB |
-| coil-compose | 2.7.0 | Grid image loading/caching; animated GIF/WebP via platform `ImageDecoder` on API 31+ — no extra decoder artifact needed for this path (optional codec artifacts exist; none required in v1) |
+| coil-compose | 3.7.0 | Grid image loading/caching; animated GIF/WebP via `coil-gif` `AnimatedImageDecoder` on API 28+ (minSdk 31); shared loader in `keyboard-ui` with `allowRgb565(false)` (RGB_565 dither fix, commit `1a474b9`). |
 | sh.calvin.reorderable | 3.1.0 | Drag-reorder |
 | Navigation Compose | 2.10.2 | `:app` navigation |
 | DataStore Preferences | 1.3.0 | Prefs (theme, filters) |
