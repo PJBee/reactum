@@ -9,7 +9,6 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.RoundedPolygon
@@ -20,20 +19,21 @@ import androidx.graphics.shapes.star
  * floor, matching the visual weight of a section icon in the other empty states. */
 private const val HERO_SIZE_DP = 96
 
-// Six-petal brand mark (owner decision 2026-12-29: "don't love the 8-petal flower" — six
-// won over seven for symmetric spacing at 96dp). A rounded star with PETALS tips:
-// innerRadius is the valley depth (fraction of the tip radius), PETAL_ROUNDING the shared
-// corner radius that swells the star into petals; normalized() fits the unit box.
-// graphics-shapes' star places its first tip east, so the draw rotates a petal up (below),
-// matching the app's flower mark orientation.
-private const val PETALS = 6
+// Seven-petal brand mark (owner decision 2026-12-29, superseding six: "make it 7 petals").
+// Geometry: 2 * PETALS vertices alternating tip (radius 1) and valley (VALLEY_RADIUS)
+// around the unit box; CornerRounding swells the star into petals. star() places its first
+// tip at north (-90 deg) already, so no rotation is needed: one petal tip points straight
+// up (owner check 2026-12-29: "the top point should point north").
+private const val PETALS = 7
 private const val VALLEY_RADIUS = 0.45f
 private const val PETAL_ROUNDING = 0.5f
 
-/** graphics-shapes places the first star tip east; rotate a petal up to match the mark. */
-private const val PETAL_UP_ROTATION_DEG = -90f
-
-private val sixPetalStar: RoundedPolygon =
+// The polar-radii factory renders degenerate geometry for this input set (verified on
+// device 2026-12-29: empty clip), so the bloom uses star(): numVerticesPerRadius = PETALS
+// yields exactly 2 * PETALS alternating tip/valley vertices. Rounding is uniform because
+// the public factory's per-vertex list is corner-paired and cannot differentiate tips
+// from valleys without that degeneration; petal definition comes from VALLEY_RADIUS.
+private val sevenPetalStar: RoundedPolygon =
     RoundedPolygon.star(
         numVerticesPerRadius = PETALS,
         innerRadius = VALLEY_RADIUS,
@@ -41,10 +41,10 @@ private val sixPetalStar: RoundedPolygon =
     )
 
 /** normalized() fits the star into the unit box the shape seam expects. */
-private val sixPetalPolygon: RoundedPolygon = sixPetalStar.normalized()
+private val sevenPetalPolygon: RoundedPolygon = sevenPetalStar.normalized()
 
 /**
- * The empty-state hero: a six-petal bloom built with `androidx.graphics.shapes.RoundedPolygon`
+ * The empty-state hero: a seven-petal bloom built with `androidx.graphics.shapes.RoundedPolygon`
  * (transitive graphics-shapes, the same library material3's own `MaterialShapes` uses) and
  * drawn via the public `RoundedPolygon.toShape()` seam. Tied to the app's flower mark (the
  * same silhouette family as the IME open-app icon, guide §8) so the shape carries meaning,
@@ -65,8 +65,7 @@ internal fun EmptyStateHero(modifier: Modifier = Modifier) {
     Box(
         modifier
             .size(HERO_SIZE_DP.dp)
-            .clip(sixPetalPolygon.toShape())
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .graphicsLayer { rotationZ = PETAL_UP_ROTATION_DEG },
+            .clip(sevenPetalPolygon.toShape())
+            .background(MaterialTheme.colorScheme.primaryContainer),
     )
 }
