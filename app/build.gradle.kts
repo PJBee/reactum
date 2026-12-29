@@ -54,6 +54,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Debug builds carry a -dev versionNameSuffix (e.g. 0.1-dev) so a
+            // debug install is visibly distinct from a release. The release
+            // versionName literal stays untouched for the workflow grep/tag/APK name.
+            versionNameSuffix = "-dev"
+        }
         release {
             // mvp-report gap 5: R8 + resource shrinking on release (debug untouched —
             // debuggable + faster iteration). Keep rules: AGP/Room/KSP/Coil/Koin ship

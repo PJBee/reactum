@@ -39,6 +39,7 @@
 - `versionName` is `<major>.<minor>` for feature releases (e.g. `0.1`, `0.2`). Fix-only releases append a numeric patch starting at 1 (`0.1.1`, `0.1.2`, `0.2.1`); a `.0` patch is never used (`0.1.0` does not exist). A new minor release drops the patch. `1.0` marks the first stable release; the major is bumped only for a new product generation ("Reactum 2" becomes `2.0`, and the patch scheme continues there, e.g. `2.0.1`). This scheme is intentionally not strict SemVer because base releases omit the patch. The first release is `0.1`, and the project stays 0.x until the user declares the app stable (user rule 2026-12-28).
 - `versionCode` is a literal positive integer that never regresses and increments by 1 for every published release, independent of the patch number. `versionCode` and `versionName` stay literals in `app/build.gradle.kts`: the release workflow greps the literal `versionName = "..."` and F-Droid reads static metadata.
 - Tag `v<versionName>` and APK `reactum-<versionName>.apk`; Settings and the release notes show the same string.
+- Debug builds append `-dev` to the versionName via `versionNameSuffix` (e.g. `0.1-dev`); debug builds are not release versions and never get tags, release APK names, or release-notes entries.
 
 ## Build & Test
 - Full build: `./gradlew build` (green required at every task boundary). ktlint + detekt gate the build (violations fail it); fix formatting with `./gradlew ktlintFormat`, then re-check with `./gradlew detekt ktlintCheck`.
