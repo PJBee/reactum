@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -667,6 +668,10 @@ private fun EmptyState() {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // M3 Expressive: MaterialShapes.Flower brand hero above the headline (decorative —
+        // no semantics; the text stays the accessible content).
+        EmptyStateHero()
+        Spacer(Modifier.height(16.dp))
         Text(
             text = stringResource(R.string.empty_library_hero),
             style = MaterialTheme.typography.headlineMedium,
