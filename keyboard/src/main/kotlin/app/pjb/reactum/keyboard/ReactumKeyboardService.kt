@@ -21,7 +21,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import app.pjb.reactum.core.ImageMeta
 import app.pjb.reactum.keyboardui.FieldState
-import coil.Coil
+import app.pjb.reactum.keyboardui.ReactumImageLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -87,7 +87,7 @@ class ReactumKeyboardService : InputMethodService() {
         libraryClient = LibraryClient(this)
         gridCache =
             GridCache(libraryClient, serviceScope) {
-                Coil.imageLoader(this).memoryCache?.clear()
+                ReactumImageLoader.get(this).memoryCache?.clear()
             }
         insertion = InsertionController(this)
         return ComposeView(this).apply {
