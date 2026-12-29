@@ -441,9 +441,10 @@ fun LibraryScreen(
                 initialName = row.image.name,
                 existingTags = state.tags,
                 initialTags = row.tags.toSet(),
+                // Save morphs back to INFO on the same sheet (sheet-local state);
+                // do NOT clearEditing here — only dismiss/delete close the sheet.
                 onConfirm = { name, tags ->
                     viewModel.saveEdit(id, name, tags)
-                    viewModel.clearEditing()
                 },
                 onDelete = {
                     viewModel.deleteImage(id)
@@ -454,7 +455,7 @@ fun LibraryScreen(
         }
         // No else: side effects during composition are forbidden. If the row is
         // momentarily absent (filtered / not yet loaded) the sheet simply does not
-        // render; onDismiss/onConfirm/onDelete own clearing editingId.
+        // render; onDismiss/onDelete own clearing editingId (onConfirm keeps it open).
     }
 }
 

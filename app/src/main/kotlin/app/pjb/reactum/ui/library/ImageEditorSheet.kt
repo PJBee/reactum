@@ -223,8 +223,11 @@ fun ImageEditorSheet(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
+                                    // Local `name`, not initialName: Save/Cancel sync it
+                                    // to the just-saved / reverted value, so INFO shows
+                                    // that immediately instead of waiting on the flow.
                                     Text(
-                                        text = initialName,
+                                        text = name,
                                         style = MaterialTheme.typography.bodyLarge,
                                     )
                                 }
@@ -367,7 +370,16 @@ fun ImageEditorSheet(
                     ) {
                         Spacer(Modifier.weight(1f))
                         TextButton(
-                            onClick = onDismiss,
+                            onClick = {
+                                if (mode == ImageEditorMode.INFO) {
+                                    // Discard unsaved edits and morph back to the
+                                    // same sheet's read-only INFO state.
+                                    restoreInitial()
+                                    editing = false
+                                } else {
+                                    onDismiss()
+                                }
+                            },
                             modifier =
                                 Modifier
                                     .minimumInteractiveComponentSize()
@@ -377,10 +389,21 @@ fun ImageEditorSheet(
                         }
                         Button(
                             onClick = {
-                                onConfirm(
-                                    name.trim(),
-                                    (selected + newTag.trim()).filter(String::isNotEmpty),
-                                )
+                                val confirmName = name.trim()
+                                val confirmTags =
+                                    (selected + newTag.trim()).filter(String::isNotEmpty)
+                                onConfirm(confirmName, confirmTags)
+                                if (mode == ImageEditorMode.INFO) {
+                                    // Persist, then morph back to read-only INFO
+                                    // on the same sheet — do not dismiss it.
+                                    // Sync local state to the just-saved values.
+                                    name = confirmName.ifBlank { initialName }
+                                    selected = confirmTags.toSet()
+                                    tags = (tags + confirmTags).distinct()
+                                    newTag = ""
+                                    newTagError = null
+                                    editing = false
+                                }
                             },
                             modifier =
                                 Modifier
@@ -421,7 +444,12 @@ fun ImageEditorSheet(
                         }
                         Spacer(Modifier.weight(1f))
                         Button(
-                            onClick = { editing = true },
+                            onClick = {
+                                // Start from the latest persisted values, not
+                                // any stale local form state.
+                                restoreInitial()
+                                editing = true
+                            },
                             modifier =
                                 Modifier
                                     .minimumInteractiveComponentSize()

@@ -88,6 +88,55 @@ class ImageEditorSheetTest {
     }
 
     @Test
+    fun saveFromEditReturnsToInfoWithUpdatedName() {
+        val id = UiTestFixtures.seedImage(db, "sunset.png")
+        openInfoSheet()
+        morphToEdit()
+        rule
+            .onNode(hasTestTag("edit-name"))
+            .performSemanticsAction(SemanticsActions.SetText) {
+                it(
+                    androidx.compose.ui.text
+                        .AnnotatedString("sunset.png-edited"),
+                )
+            }
+        rule.onNode(hasTestTag("edit-confirm")).performClick()
+        // INFO → Edit → Save morphs back to the same sheet's read-only state:
+        // it must NOT dismiss to the library.
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag("info-edit")).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNode(hasTestTag("info-sheet")).assertExists()
+        rule.onNode(hasTestTag("edit-name")).assertDoesNotExist()
+        rule.onNodeWithText("sunset.png-edited").assertExists()
+        assertEquals("sunset.png-edited", pollName(id))
+    }
+
+    @Test
+    fun cancelFromEditReturnsToInfoWithRevertedName() {
+        val id = UiTestFixtures.seedImage(db, "sunset.png")
+        openInfoSheet()
+        morphToEdit()
+        rule
+            .onNode(hasTestTag("edit-name"))
+            .performSemanticsAction(SemanticsActions.SetText) {
+                it(
+                    androidx.compose.ui.text
+                        .AnnotatedString("discarded-name"),
+                )
+            }
+        rule.onNode(hasTestTag("edit-cancel")).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag("info-edit")).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNode(hasTestTag("info-sheet")).assertExists()
+        rule.onNode(hasTestTag("edit-name")).assertDoesNotExist()
+        rule.onNodeWithText("sunset.png").assertExists()
+        rule.onNodeWithText("discarded-name").assertDoesNotExist()
+        assertEquals("sunset.png", runBlocking { db.imageDao().getById(id)?.name })
+    }
+
+    @Test
     fun tagToggleAndNewTagPersist() {
         val id = UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
         openInfoSheet()
