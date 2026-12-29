@@ -9,7 +9,7 @@ Pre-release work from the audit at `planning/2026-12-28-pre-release-audit.md`. C
 
 - [x] Coil 3 migration merged from the `coil3-migration` branch (owner/other worker; tracked by the Priority item above).
 - [ ] Release artifact rebuilt from the release tag after all fixes and the Coil 3 merge, then SHA-256 and release notes regenerated from that artifact.
-- [ ] Instrumented test pass (both batches in AGENTS.md plus `:keyboard:connectedDebugAndroidTest`) on an emulator.
+- [x] Instrumented test pass (both batches in AGENTS.md plus `:keyboard:connectedDebugAndroidTest`) on an emulator. Verified 2026-12-28 on emulator-5554: `:app` data/provider 69/69, `:app` UI 101/101, `:keyboard` 26/26.
 - [ ] Manual device pass per `docs/device-verification.md`, including the TalkBack grid pass.
 - [ ] GitHub release secrets set up by the owner (keystore secrets documented in BUILD.md) and the first tag-triggered release run verified.
 - [ ] F-Droid metadata and screenshots (deferred; 0.2 candidate).
