@@ -3,6 +3,8 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 >
 > Location note: saved under `planning/` per repo convention (matches `planning/2026-12-28-plan-deferred-remediation-plan.md`), overriding the writing-plans default `docs/superpowers/plans/`.
+>
+> Execution location: execute this plan only in the git worktree at `reactum-coil3-migration` on branch `coil3-migration`. The root repo at `reactum/` stays on `main` and is not modified until the branch is merged. Do not create or switch branches, and do not operate in the root repo.
 
 **Goal:** Migrate image loading from Coil 2.7.0 to Coil 3.7.0 with no user-visible behavior change, preserving the RGB_565 GIF fix from commit `1a474b9` and the offline, local-only network posture.
 
@@ -15,7 +17,7 @@
 ## Global constraints
 
 - `./gradlew build` green at every task boundary; fix formatting with `./gradlew ktlintFormat`, re-check with `./gradlew detekt ktlintCheck` (AGENTS.md). Release packaging fails without `keystore.properties` unless `-PallowDebugSignedRelease=true` is passed explicitly (AGENTS.md).
-- Commit after every task via the `git-commit` skill, Conventional Commits subject; never hand-write `git commit`; never push (AGENTS.md). Work on branch `coil3-migration`; `main` stays at `a0a4679` until the user decides otherwise.
+- Commit after every task via the `git-commit` skill, Conventional Commits subject; never hand-write `git commit`; never push (AGENTS.md). Execute this plan only in the git worktree `reactum-coil3-migration` on branch `coil3-migration`. The root repo `reactum/` stays on `main` and is not modified until the branch is merged. Do not create or switch branches or operate in the root repo.
 - Instrumented and manual verification: emulator `ANDROID_SERIAL=emulator-5554` ONLY. The physical phone (<device-model>) is off-limits for test runs. `:app` connected runs uninstall the tested APKs and leave the library empty; reinstall `app-debug.apk` and re-seed afterwards (AGENTS.md).
 - No `INTERNET` permission and no network library: do not add `coil-network-okhttp`, `coil-network-ktor*`, `coil-network-httpengine`, or any other network fetcher. The base `coil` + `coil-compose` + `coil-gif` artifacts only.
 - Every magic number or formula in code carries an inline comment stating what it is and why (AGENTS.md). This migration introduces no new magic numbers if the recommended approach is followed.
