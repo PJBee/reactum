@@ -24,19 +24,24 @@ private const val HERO_SIZE_DP = 96
 // won over seven for symmetric spacing at 96dp). A rounded star with PETALS tips:
 // innerRadius is the valley depth (fraction of the tip radius), PETAL_ROUNDING the shared
 // corner radius that swells the star into petals; normalized() fits the unit box.
-// graphics-shapes' star places its first tip east, so the draw rotates -90 deg (below) to
-//point a petal up, matching the app's flower mark orientation.
+// graphics-shapes' star places its first tip east, so the draw rotates a petal up (below),
+// matching the app's flower mark orientation.
 private const val PETALS = 6
 private const val VALLEY_RADIUS = 0.45f
 private const val PETAL_ROUNDING = 0.5f
 
-private val sixPetalPolygon: RoundedPolygon =
+/** graphics-shapes places the first star tip east; rotate a petal up to match the mark. */
+private const val PETAL_UP_ROTATION_DEG = -90f
+
+private val sixPetalStar: RoundedPolygon =
     RoundedPolygon.star(
-            numVerticesPerRadius = PETALS,
-            innerRadius = VALLEY_RADIUS,
-            rounding = CornerRounding(radius = PETAL_ROUNDING),
-        )
-        .normalized()
+        numVerticesPerRadius = PETALS,
+        innerRadius = VALLEY_RADIUS,
+        rounding = CornerRounding(radius = PETAL_ROUNDING),
+    )
+
+/** normalized() fits the star into the unit box the shape seam expects. */
+private val sixPetalPolygon: RoundedPolygon = sixPetalStar.normalized()
 
 /**
  * The empty-state hero: a six-petal bloom built with `androidx.graphics.shapes.RoundedPolygon`
@@ -62,6 +67,6 @@ internal fun EmptyStateHero(modifier: Modifier = Modifier) {
             .size(HERO_SIZE_DP.dp)
             .clip(sixPetalPolygon.toShape())
             .background(MaterialTheme.colorScheme.primaryContainer)
-            .graphicsLayer { rotationZ = -90f },
+            .graphicsLayer { rotationZ = PETAL_UP_ROTATION_DEG },
     )
 }
