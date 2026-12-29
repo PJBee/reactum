@@ -56,7 +56,7 @@ Turning Android backup off keeps the library strictly on-device.
 ## Data shared with third parties
 
 None. There is no third-party code that receives data, because there is no data flow off
-the device and no third-party SDKs.
+the device and no third-party SDK that sends data off the device.
 
 ## Children
 

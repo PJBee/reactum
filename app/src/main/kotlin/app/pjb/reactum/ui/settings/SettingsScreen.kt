@@ -44,7 +44,6 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +65,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.pjb.reactum.BuildConfig
 import app.pjb.reactum.R
@@ -127,7 +127,7 @@ fun SettingsScreen(
                         SettingsViewModel(koin.get(), koin.get()) as T
                 },
         )
-    val settings by viewModel.settings.collectAsState()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var shareDialogOpen by remember { mutableStateOf(false) }
     // The dialog overlay stays composed while the exit morph plays, so dismissal
@@ -146,7 +146,7 @@ fun SettingsScreen(
     // settings controls (theme, Material You, grid columns, keyboard size) move the preview
     // live while it is open. Back collapses the drawer before popping to Library.
     val previewExpanded = settings.previewExpanded
-    val previewTags by viewModel.previewTags.collectAsState()
+    val previewTags by viewModel.previewTags.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val expandPreview: () -> Unit = { scope.launch { viewModel.setPreviewExpanded(true) } }
     val collapsePreview: () -> Unit = { scope.launch { viewModel.setPreviewExpanded(false) } }

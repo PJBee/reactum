@@ -6,8 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pjb.reactum.data.prefs.AppSettings
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.ui.nav.ReactumNav
@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
         // light/dark glyph appearance is still set per theme in ReactumTheme.
         enableEdgeToEdge(navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
         setContent {
-            val settings by settingsRepository.settings.collectAsState(initial = AppSettings())
+            val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
             ReactumTheme(settings.theme, settings.wallpaperColors) {
                 ReactumNav()
             }

@@ -54,7 +54,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,6 +73,7 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.pjb.reactum.BuildConfig
 import app.pjb.reactum.R
@@ -196,13 +196,13 @@ fun LibraryScreen(
                         LibraryViewModel(koin.get(), koin.get()) as T
                 },
         )
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     // Preview drawer chips (keyboard-surface listing): hidden smart tags drop out here
     // while the filter bar below keeps showing them (per-smart-tag visibility spec).
-    val previewTags by viewModel.previewTags.collectAsState()
-    val editingId by viewModel.editingId.collectAsState()
+    val previewTags by viewModel.previewTags.collectAsStateWithLifecycle()
+    val editingId by viewModel.editingId.collectAsStateWithLifecycle()
     val settingsRepository = remember { koin.get<SettingsRepository>() }
-    val settings by settingsRepository.settings.collectAsState(initial = AppSettings())
+    val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
     val previewExpanded = settings.previewExpanded
     val scope = rememberCoroutineScope()
     val expandPreview: () -> Unit = { scope.launch { settingsRepository.setPreviewExpanded(true) } }

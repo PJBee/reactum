@@ -12,8 +12,11 @@
     <!-- No <queries> block: the IME-enabled check reads the enabled-IME list for this same
          package; cross-package visibility filtering no longer applies. -->
 
-    <!-- Decision (mvp-report gap 6, 2026-12-26): backups stay ON so the user's library
-         (Room DB + image files) survives device changes; no secrets are stored locally. -->
+    <!-- Decision (2026-12-28, audit F-24): backups stay ON deliberately so the user's
+         library (Room DB + image files) survives device changes; no secrets are stored
+         locally. No dataExtractionRules or fullBackupContent is declared: backup is
+         intended, so filesDir and the database are backed up by default. The privacy
+         policy discloses this. -->
     <application
         android:name=".ReactumApp"
         android:allowBackup="true"

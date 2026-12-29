@@ -42,7 +42,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +59,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pjb.reactum.R
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.TagCreateResult
@@ -96,8 +96,10 @@ fun TagManagerScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     // Management lists ALL smart tags: criteria are shown even when they match nothing. The
     // zero-match filter belongs to chips/filters (LibraryViewModel), not the management view.
-    val tags by repository.observeAllTagsUnified(includeEmptySmartTags = true).collectAsState(initial = emptyList())
-    val usage by repository.observeTagUsageCounts().collectAsState(initial = emptyMap())
+    val tags by repository
+        .observeAllTagsUnified(includeEmptySmartTags = true)
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val usage by repository.observeTagUsageCounts().collectAsStateWithLifecycle(initialValue = emptyMap())
     var pendingDelete by remember { mutableStateOf<Pair<TagEntity, Int>?>(null) }
     val pending = pendingDelete
     if (pending != null) {

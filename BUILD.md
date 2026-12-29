@@ -70,4 +70,4 @@ Run these before sending a change:
 - `:keyboard-ui`: the keyboard's interface, also used for the preview in the app.
 - `:core`: shared models, with no Android code.
 
-The [implementation plan](planning/implementation-plan.md) covers the architecture, and the [UI design guide](docs/ui-design.md) covers the interface.
+The [implementation plan](planning/implementation-plan.md) covers the architecture, and the [UI design guide](docs/ui-design.md) covers the interface. Runtime dependency licenses are listed in [docs/third-party-licenses.md](docs/third-party-licenses.md).
