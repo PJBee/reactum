@@ -3,6 +3,6 @@
     <string name="all_label">All</string>
     <string name="disabled_message">Images can\u2019t be inserted here</string>
     <string name="empty_message">No images yet — add some in the Reactum app</string>
-    <string name="open_app">Open Reactum app</string>
+    <string name="open_app">Open Reactum</string>
     <string name="action_backspace">Backspace</string>
 </resources>
