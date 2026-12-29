@@ -3,6 +3,7 @@ package app.pjb.reactum.ui.debug
 import android.annotation.SuppressLint
 import android.net.Uri
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
@@ -378,6 +379,10 @@ private class ImageEditText(
         // fields (TextView gates showSoftInput on isTextEditable()).
         isCursorVisible = false
         this.hint = hint
+        // Center the hint (the field's only visible content: images arrive via the
+        // receive-content listener, never as text) in the box instead of the
+        // default top-start alignment.
+        gravity = Gravity.CENTER
         // 16dp field padding mirrors the search field's inner padding; density
         // conversion keeps it exact at any screen density.
         val px = (FIELD_PADDING_DP * resources.displayMetrics.density).toInt()
