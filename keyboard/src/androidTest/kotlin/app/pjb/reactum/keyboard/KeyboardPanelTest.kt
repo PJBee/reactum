@@ -185,6 +185,39 @@ class KeyboardPanelTest {
         )
     }
 
+    /** The disabled message must sit centered (h+v) in its grid-slot area, not top-left. */
+    @Test
+    fun disabledMessageIsCenteredInTheGridSlot() {
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png")),
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                fieldState = FieldState.Disabled,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onBackspace = {},
+                onOpenApp = {},
+            )
+        }
+        val slot = rule.onNode(hasTestTag("disabled-slot")).fetchSemanticsNode().boundsInRoot
+        val message = rule.onNode(hasTestTag("disabled-message")).fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            "disabled message not centered horizontally: slot=$slot message=$message",
+            ((slot.left + slot.right) / 2f),
+            ((message.left + message.right) / 2f),
+            2f,
+        )
+        assertEquals(
+            "disabled message not centered vertically: slot=$slot message=$message",
+            ((slot.top + slot.bottom) / 2f),
+            ((message.top + message.bottom) / 2f),
+            2f,
+        )
+    }
+
     @Test
     fun emptyStateShowsMessageAndLabeledOpenApp() {
         var opened = 0

@@ -172,16 +172,34 @@ fun KeyboardPanel(
             ) {
                 when {
                     fieldState == FieldState.Disabled -> {
-                        Text(
-                            text = stringResource(R.string.disabled_message),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // Same slot the grid strip would occupy (guide §7): the message
+                        // centers in it (h+v) and the panel keeps the keyboard's height
+                        // instead of collapsing to a thin left-aligned band.
+                        Box(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp)
-                                    .semantics { testTag = "disabled-message" },
-                        )
+                                    .semantics { testTag = "disabled-slot" }
+                                    .then(
+                                        if (gridFillsHeight) {
+                                            Modifier.weight(1f)
+                                        } else {
+                                            Modifier.height(tileSize)
+                                        },
+                                    ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.disabled_message),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier =
+                                    Modifier
+                                        .padding(horizontal = 16.dp)
+                                        .semantics { testTag = "disabled-message" },
+                            )
+                        }
                     }
                     !loading && images.isEmpty() -> {
                         Column(
