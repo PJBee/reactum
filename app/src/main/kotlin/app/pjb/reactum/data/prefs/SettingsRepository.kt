@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.pjb.reactum.data.backup.BackupSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -93,6 +94,33 @@ class SettingsRepository(
 
     suspend fun setSeededImages(seeded: Boolean) {
         dataStore.edit { it[KEY_SEEDED_IMAGES] = seeded }
+    }
+
+    /** Backup snapshot of the six user settings; the debug-only seeded flag is excluded. */
+    suspend fun exportSettings(): BackupSettings =
+        settings.first().let {
+            BackupSettings(
+                theme = it.theme.name,
+                wallpaperColors = it.wallpaperColors,
+                shareInMode = it.shareInMode.name,
+                previewExpanded = it.previewExpanded,
+                gridColumns = it.gridColumns,
+                keyboardHeightStep = it.keyboardHeightStep,
+            )
+        }
+
+    /**
+     * Applies a backup's settings. Bounded values coerce through the existing setters; an
+     * unrecognized enum value is skipped (current setting kept) so a hand-edited backup can
+     * never brick the UI. seededImages is not part of the snapshot and stays untouched.
+     */
+    suspend fun applyBackupSettings(snapshot: BackupSettings) {
+        runCatching { ThemeMode.valueOf(snapshot.theme) }.getOrNull()?.let { setTheme(it) }
+        setWallpaperColors(snapshot.wallpaperColors)
+        runCatching { ShareInMode.valueOf(snapshot.shareInMode) }.getOrNull()?.let { setShareInMode(it) }
+        setPreviewExpanded(snapshot.previewExpanded)
+        setGridColumns(snapshot.gridColumns)
+        setKeyboardHeightStep(snapshot.keyboardHeightStep)
     }
 
     private companion object {
