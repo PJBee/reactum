@@ -22,8 +22,11 @@ android {
     defaultConfig {
         minSdk = 31
         targetSdk = 37
-        // Never regress versionCode: any future Play Store upload must use a higher
-        // value than the highest one already published (policy set 2026-12-28).
+        // Keep versionCode and versionName as literals (release workflow greps the
+        // literal versionName; F-Droid reads static metadata). versionCode never
+        // regresses and increments by 1 per published release, independent of the
+        // minor and revision letter. versionName is <major>.<minor> with an
+        // optional lowercase letter for fix-only releases (0.1, 0.1a, 0.2, ...).
         versionCode = 1
         versionName = "0.1"
     }

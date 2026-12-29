@@ -36,8 +36,9 @@
 - **Commit after every task:** once a task (feature, fix, refactor, investigation with a result) is complete and verified, commit it immediately — don't batch unrelated work or leave verified changes uncommitted across tasks.
 
 ## Versioning
-- `versionName` is two-component `<major>.<minor>` (e.g. `0.1`, `0.2`) — never three components (`0.1.0`). Currently 0.x until the user declares the app stable (user rule 2026-12-28).
-- `versionCode` is an integer that must never regress.
+- `versionName` is `<major>.<minor>` plus an optional lowercase revision letter for fix-only releases. A feature release has no letter (`0.1`, `0.2`); fix-only releases append `a`, `b`, and so on (`0.1a`, `0.1b`). The next feature release bumps the minor and drops the letter (`0.2`). If a minor ever reaches `z`, bump the minor instead of using `aa`. `1.0` marks the first stable release; the major is bumped only for a new product generation (`2.0` for "Reactum 2"), and letters continue there (`2.0a`). This scheme is intentionally not SemVer and uses no three-component form (`0.1.0`). The first release is `0.1`, and the project stays 0.x until the user declares the app stable (user rule 2026-12-28).
+- `versionCode` is a literal positive integer that never regresses and increments by 1 for every published release, independent of the minor and the revision letter. `versionCode` and `versionName` stay literals in `app/build.gradle.kts`: the release workflow greps the literal `versionName = "..."` and F-Droid reads static metadata.
+- Tag `v<versionName>` and APK `reactum-<versionName>.apk`; Settings and the release notes show the same string.
 
 ## Build & Test
 - Full build: `./gradlew build` (green required at every task boundary). ktlint + detekt gate the build (violations fail it); fix formatting with `./gradlew ktlintFormat`, then re-check with `./gradlew detekt ktlintCheck`.
