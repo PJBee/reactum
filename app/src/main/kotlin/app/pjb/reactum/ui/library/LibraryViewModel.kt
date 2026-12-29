@@ -69,11 +69,16 @@ class LibraryViewModel(
     private val multiSelectFlow = MutableStateFlow(false)
     private val selectedIdsFlow = MutableStateFlow<Set<Long>>(emptySet())
 
-    // Full position-ASC list (for global reorder mapping when a filtered view is showing)
+    // Full position-ASC list (for global reorder mapping when a filtered view is showing).
+    // Eagerly, NOT WhileSubscribed: nothing ever collects this StateFlow — onReordered reads
+    // .value on drag — and WhileSubscribed never launches its upstream without a subscriber,
+    // leaving it permanently emptyList() (every reorder drag died in reorderedFullIds,
+    // 2026-12-29 FATAL). The unfiltered tag branch below reuses it, so the library table is
+    // still queried once.
     private val fullImages: StateFlow<List<ImageEntityWithTags>> =
         repository.observeLibrary().stateIn(
             viewModelScope,
-            SharingStarted.WhileSubscribed(REPLAY_CACHE_MS),
+            SharingStarted.Eagerly,
             emptyList(),
         )
 
@@ -83,7 +88,7 @@ class LibraryViewModel(
     private val tagViewImages: StateFlow<List<ImageEntityWithTags>> =
         activeTagFlow
             .flatMapLatest { tag ->
-                if (tag != null) repository.byTag(tag) else repository.observeLibrary()
+                if (tag != null) repository.byTag(tag) else fullImages
             }.stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(REPLAY_CACHE_MS),

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -351,6 +352,7 @@ fun LibraryScreen(
                         images = state.images,
                         selectedIds = state.selectedIds,
                         columns = settings.gridColumns,
+                        multiSelect = state.multiSelect,
                         onImageTap = viewModel::onImageTap,
                         onImageLongPress = viewModel::onImageLongPress,
                         onReorder = viewModel::onReordered,
@@ -543,6 +545,7 @@ private fun LibraryGrid(
     images: List<ImageEntityWithTags>,
     selectedIds: Set<Long>,
     columns: Int,
+    multiSelect: Boolean,
     onImageTap: (Long) -> Unit,
     onImageLongPress: (Long) -> Unit,
     onReorder: (Int, Int) -> Unit,
@@ -588,15 +591,43 @@ private fun LibraryGrid(
                                     contentDescription = row.image.name
                                 },
                     )
-                    Box(
-                        modifier =
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .height(20.dp)
-                                .draggableHandle()
-                                .semantics { testTag = "drag-handle" },
-                    )
+                    // Drag handle: the strip is the touch target, the centered grip pill makes
+                    // it visible (owner report 2026-12-29: an invisible handle read as
+                    // "reorder doesn't work"). Hidden while multi-select is active — reorder
+                    // is meaningless in delete mode and the strip would compete with taps.
+                    if (!multiSelect) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .height(DRAG_HANDLE_STRIP_HEIGHT)
+                                    .draggableHandle()
+                                    .semantics { testTag = "drag-handle" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            // Grip pill: dark pad + light bar. Fixed colors (not theme
+                            // tokens) so the handle reads on ANY tile image, light or dark.
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .width(GRIP_PAD_WIDTH)
+                                        .height(GRIP_PAD_HEIGHT)
+                                        .clip(MaterialTheme.shapes.extraSmall)
+                                        .background(Color.Black.copy(alpha = GRIP_PAD_ALPHA)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .width(GRIP_BAR_WIDTH)
+                                            .height(GRIP_BAR_HEIGHT)
+                                            .clip(CircleShape)
+                                            .background(Color.White.copy(alpha = GRIP_BAR_ALPHA)),
+                                )
+                            }
+                        }
+                    }
                     // Animated cells carry a "GIF" marker bottom-right (library screen only).
                     // Semantics-only node: no pointer input, so tile taps pass through to the
                     // image beneath; clearAndSetSemantics keeps ONE announced node ("GIF")
@@ -680,6 +711,18 @@ private fun EmptyState() {
 }
 
 internal const val SEARCH_DEBOUNCE_MS = 300L
+
+// Drag-handle grip geometry (LibraryGrid): a transparent 20dp touch strip along each tile's
+// bottom edge carrying a centered grip pill — 40x12dp dark pad + 28x4dp light bar. Sized to
+// read as a handle at 2-5 grid columns without covering tile content; the alphas are fixed
+// (not theme tokens) because the image behind is arbitrary.
+private val DRAG_HANDLE_STRIP_HEIGHT = 20.dp
+private val GRIP_PAD_WIDTH = 40.dp
+private val GRIP_PAD_HEIGHT = 12.dp
+private val GRIP_BAR_WIDTH = 28.dp
+private val GRIP_BAR_HEIGHT = 4.dp
+private const val GRIP_PAD_ALPHA = 0.35f
+private const val GRIP_BAR_ALPHA = 0.9f
 
 /** Cadence of the live IME-status poll behind the enable-keyboard banner. */
 internal const val IME_STATUS_POLL_INTERVAL_MS = 500L
