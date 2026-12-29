@@ -77,6 +77,12 @@ Run these before sending a change:
 
 `./gradlew ktlintFormat` fixes most formatting errors.
 
+## Build performance
+
+Configuration cache (`org.gradle.configuration-cache`) and the build cache (`org.gradle.caching`) are enabled in `gradle.properties`. The Gradle daemon runs on Temurin 17, pinned by `gradle/gradle-daemon-jvm.properties` to match `jvmToolchain(17)` and CI.
+
+Configuration cache entries are stored in `.gradle/configuration-cache`; build cache entries in `~/.gradle/caches/build-cache-1`. Both are regenerable. If a build reports configuration cache problems, check `build/reports/problems/problems-report.html`, then run `./gradlew --stop` and delete `.gradle/configuration-cache` for a fresh entry.
+
 ## Project layout
 
 - `:app`: the Reactum app. It includes the keyboard, so there is one APK.

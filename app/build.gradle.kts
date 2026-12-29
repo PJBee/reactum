@@ -83,35 +83,31 @@ android {
 // keystore.properties is absent, unless the caller explicitly opts into a
 // throwaway debug-signed release with -PallowDebugSignedRelease=true.
 //
-// Mechanism: a doFirst guard on :app's release packaging tasks (assembleRelease,
-// bundleRelease, installRelease, packageRelease) plus :app's `build`/`assemble`
-// aggregates — so `./gradlew build` / `assemble` (root included: they depend on
-// :app's guarded tasks) fail too, while debug-only invocations
-// (:app:assembleDebug, the CI gate `ktlintCheck detekt test :app:assembleDebug`)
-// never match and stay silent. `test`/`testReleaseUnitTest` compile release code
-// but never package or sign it, so they are deliberately not guarded. doFirst
-// fires before the guarded task's own children run, so nothing is built before
-// the failure.
+// Mechanism: a dedicated guard task (`verifyReleaseSigning`) that the release
+// packaging tasks (assembleRelease, bundleRelease, installRelease,
+// packageRelease) depend on — so `./gradlew build` / `assemble` (root
+// included: they depend on :app's guarded tasks) fail too, while debug-only
+// invocations (:app:assembleDebug, the CI gate `ktlintCheck detekt test
+// :app:assembleDebug`) never pull it in and stay silent. `test`/
+// `testReleaseUnitTest` compile release code but never package or sign it, so
+// they are deliberately not guarded. The guard task runs before any packaging
+// action, so nothing is built before the failure, and it runs at most once per
+// build (announce-once falls out of the task graph, no dedupe state needed).
 //
-// Config-cache note: the guard reads only configuration-time state
-// (keystoreProperties + the `allowDebugSignedRelease` gradle property) captured
-// into the action as plain values, so cache serialization is safe; the
-// announce-once dedupe is a script-level var — if it ever breaks cache reuse,
-// move the logging into a dedicated guard task instead.
+// Config-cache note: the guard task's action captures only plain Booleans
+// (keystoreProperties presence + the `allowDebugSignedRelease` gradle property
+// copied into locals) and prints via kotlin.io.println — no script objects,
+// no logger — so the configuration cache can serialize it.
 val hasReleaseKeystore = keystoreProperties.isNotEmpty()
 val allowDebugSignedRelease =
     providers.gradleProperty("allowDebugSignedRelease").orNull?.toBoolean() == true
 
-var releaseSigningAnnounced = false
-
-tasks.configureEach {
-    // Inside the lambda `path`/`name` are the TASK's; this script only
-    // configures :app, so the guard set is :app tasks only.
-    val isReleasePackaging = name in setOf("assembleRelease", "bundleRelease", "installRelease", "packageRelease")
-    val isBuildAggregate = name in setOf("build", "assemble")
-    if (isReleasePackaging || isBuildAggregate) {
+val verifyReleaseSigning =
+    tasks.register("verifyReleaseSigning") {
+        val hasKeystore = hasReleaseKeystore
+        val allowDebug = allowDebugSignedRelease
         doFirst {
-            if (!hasReleaseKeystore && !allowDebugSignedRelease) {
+            if (!hasKeystore && !allowDebug) {
                 throw GradleException(
                     "Release builds require keystore.properties. Create " +
                         "keystore.properties in the repo root and fill in real storeFile, " +
@@ -119,22 +115,22 @@ tasks.configureEach {
                         "debug-signed release pass -PallowDebugSignedRelease=true.",
                 )
             }
-            if (!releaseSigningAnnounced) {
-                releaseSigningAnnounced = true
-                if (hasReleaseKeystore) {
-                    logger.lifecycle("Reactum release signing: keystore.properties")
-                } else {
-                    logger.warn(
-                        "Reactum release signing: keystore.properties absent — building a " +
-                            "DEBUG-signed release via the explicit -PallowDebugSignedRelease=true " +
-                            "opt-in. Not distributable.",
-                    )
-                    logger.lifecycle("Reactum release signing: DEBUG KEY")
-                }
+            if (hasKeystore) {
+                println("Reactum release signing: keystore.properties")
+            } else {
+                println(
+                    "WARNING: Reactum release signing: keystore.properties absent — building a " +
+                        "DEBUG-signed release via the explicit -PallowDebugSignedRelease=true " +
+                        "opt-in. Not distributable.",
+                )
+                println("Reactum release signing: DEBUG KEY")
             }
         }
     }
-}
+
+tasks
+    .matching { it.name in setOf("assembleRelease", "bundleRelease", "installRelease", "packageRelease") }
+    .configureEach { dependsOn(verifyReleaseSigning) }
 
 // Release APKs are named reactum-<versionName>.apk (e.g. reactum-0.1.apk) so the
 // artifact on disk matches the name the release notes and workflow publish.
