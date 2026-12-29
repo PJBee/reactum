@@ -451,10 +451,10 @@ fun LibraryScreen(
                 },
                 onDismiss = viewModel::clearEditing,
             )
-        } else {
-            // image deleted while sheet open
-            viewModel.clearEditing()
         }
+        // No else: side effects during composition are forbidden. If the row is
+        // momentarily absent (filtered / not yet loaded) the sheet simply does not
+        // render; onDismiss/onConfirm/onDelete own clearing editingId.
     }
 }
 

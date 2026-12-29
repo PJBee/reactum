@@ -32,14 +32,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,21 +80,23 @@ fun ImageEditorSheet(
     onDismiss: () -> Unit,
 ) {
     // Morph-in-place: one sheet instance flips between read-only and editable state.
-    var editing by remember(mode) { mutableStateOf(mode == ImageEditorMode.CREATE) }
-    var name by remember(mode) { mutableStateOf(initialName) }
-    var newTag by remember(mode) { mutableStateOf("") }
+    // Saveable so rotation/process recreation keeps the form (morph state + typed
+    // values) instead of snapping back to read-only with a blank name.
+    var editing by rememberSaveable(mode) { mutableStateOf(mode == ImageEditorMode.CREATE) }
+    var name by rememberSaveable(mode) { mutableStateOf(initialName) }
+    var newTag by rememberSaveable(mode) { mutableStateOf("") }
     // Settled spec: the + field validates inline (trim/non-empty/case-insensitive dup against
     // the manual chips AND the reserved smart names) before appending; persistence still routes
     // through the repository's ONE entry point via onConfirm → setTags → createTag.
-    var newTagError by remember(mode) { mutableStateOf<String?>(null) }
-    val selected = remember(mode) { mutableStateOf(initialTags.toMutableSet()) }
+    var newTagError by rememberSaveable(mode) { mutableStateOf<String?>(null) }
+    var selected by rememberSaveable(mode) { mutableStateOf(initialTags.toSet()) }
     // Decision 6: smart-tag names are reserved (criteria-driven membership) — hidden from the
     // picker. The + field still creates manual tags. Locally mutable list: the + button
     // appends fresh chips (selected) in place.
-    var tags by remember(mode) {
+    var tags by rememberSaveable(mode) {
         mutableStateOf(existingTags.filter { it.kind == UnifiedTag.Kind.Manual }.map { it.name })
     }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val newTagInteractionSource = remember { MutableInteractionSource() }
     // Settled spec decision 7: BOTH editor-sheet text fields (name + new tag) track focus —
     // the IME helper strip shows above whichever is focused under the Reactum-default paradox.
@@ -119,7 +123,18 @@ fun ImageEditorSheet(
         )
     }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // Start expanded: a Hidden default re-animates on every recreation, and an
+    // interrupted entry animation could dismiss the sheet (finish() in share-in).
+    // (This M3 build's rememberModalBottomSheetState has no initialValue parameter.)
+    val sheetState: SheetState =
+        remember {
+            SheetState(
+                skipPartiallyExpanded = true,
+                positionalThreshold = { 0.5f },
+                velocityThreshold = { 125f },
+                initialValue = SheetValue.Expanded,
+            )
+        }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -138,7 +153,7 @@ fun ImageEditorSheet(
             Column(
                 modifier =
                     Modifier
-                        .weight(1f, fill = false)
+                        .weight(1f)
                         .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -150,7 +165,8 @@ fun ImageEditorSheet(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .height(220.dp),
+                            .height(220.dp)
+                            .semantics { testTag = "editor-preview" },
                 )
                 AnimatedContent(
                     targetState = editing,
@@ -223,12 +239,12 @@ fun ImageEditorSheet(
                         ) {
                             tags.forEach { tag ->
                                 FilterChip(
-                                    selected = tag in selected.value,
+                                    selected = tag in selected,
                                     onClick = {
                                         if (!isEditing) return@FilterChip
-                                        val next = selected.value.toMutableSet()
+                                        val next = selected.toMutableSet()
                                         if (!next.add(tag)) next.remove(tag)
-                                        selected.value = next
+                                        selected = next.toSet()
                                     },
                                     enabled = isEditing,
                                     label = { Text(tag) },
@@ -240,7 +256,7 @@ fun ImageEditorSheet(
                                     border =
                                         FilterChipDefaults.filterChipBorder(
                                             enabled = isEditing,
-                                            selected = tag in selected.value,
+                                            selected = tag in selected,
                                             borderColor = MaterialTheme.colorScheme.outline,
                                         ),
                                     colors =
@@ -314,7 +330,7 @@ fun ImageEditorSheet(
                                                         context.resources.getString(R.string.tag_error_duplicate, added)
                                                 else -> {
                                                     tags = tags + added
-                                                    selected.value = selected.value.toMutableSet().apply { add(added) }
+                                                    selected = selected.toMutableSet().apply { add(added) }.toSet()
                                                     newTag = ""
                                                 }
                                             }
@@ -363,7 +379,7 @@ fun ImageEditorSheet(
                             onClick = {
                                 onConfirm(
                                     name.trim(),
-                                    (selected.value + newTag.trim()).filter(String::isNotEmpty),
+                                    (selected + newTag.trim()).filter(String::isNotEmpty),
                                 )
                             },
                             modifier =

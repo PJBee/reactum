@@ -34,6 +34,19 @@ fun ThemeMode.darkOrNull(systemDark: Boolean): Boolean? =
     }
 
 /**
+ * System bars follow the effective theme (settings-critique F11): dark UI gets dark
+ * system bars (light glyphs), light UI the reverse. Shared by [ReactumTheme]'s
+ * SideEffect and by hosts that must set bars before their first themed frame.
+ * Platform API suffices: minSdk 31 (API 30+).
+ */
+fun WindowInsetsController.applyReactumThemeAppearance(darkTheme: Boolean) {
+    val lightBars =
+        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+            WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+    setSystemBarsAppearance(if (darkTheme) 0 else lightBars, lightBars)
+}
+
+/**
  * App theme: the Reactum brand palette ([BrandPalette], P1 Terracotta) by default, or
  * Material You dynamic color when the user opts in ("Wallpaper colors" setting,
  * `AppSettings.wallpaperColors`). Dynamic color is native at minSDK 31 (spec §10).
@@ -60,13 +73,6 @@ fun ReactumTheme(
         content = content,
     )
     SideEffect {
-        // System bars follow the effective theme (settings-critique F11):
-        // dark UI gets dark system bars (light glyphs), light UI the reverse.
-        // Platform API suffices: minSdk 31 (API 30+).
-        val controller = view.windowInsetsController ?: return@SideEffect
-        val lightBars =
-            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-        controller.setSystemBarsAppearance(if (darkTheme) 0 else lightBars, lightBars)
+        view.windowInsetsController?.applyReactumThemeAppearance(darkTheme)
     }
 }

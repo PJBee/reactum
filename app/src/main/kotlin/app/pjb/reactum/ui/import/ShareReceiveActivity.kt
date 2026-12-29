@@ -1,125 +1,123 @@
 package app.pjb.reactum.ui.import
 
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
+import android.app.Activity
+import android.content.res.Configuration
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.pjb.reactum.R
 import app.pjb.reactum.data.LibraryRepository
-import app.pjb.reactum.data.import.ImageImporter
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.ShareInMode
-import app.pjb.reactum.data.prefs.settingsDataStore
 import app.pjb.reactum.ui.library.ImageEditorMode
 import app.pjb.reactum.ui.library.ImageEditorSheet
 import app.pjb.reactum.ui.theme.ReactumTheme
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.first
+import app.pjb.reactum.ui.theme.applyReactumThemeAppearance
+import app.pjb.reactum.ui.theme.resolveDark
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Share-receive entry (spec §9): SEND with an image MIME type → QUICK imports immediately
  * with a date-based name; REVIEW shows the unified editor sheet in CREATE mode first.
- * Finishes itself once resolved.
+ * Finishes itself once resolved. The pending URI/settings/tags and import resolution
+ * live in [ShareReceiveViewModel], so rotation re-enters the same sheet instead of
+ * restarting an async read or dropping the sheet state.
  */
 class ShareReceiveActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Typed getParcelableExtra needs API 33+ (minSdk is 31) — guard the older path.
-        val uri: Uri? =
-            if (Build.VERSION.SDK_INT >= 33) {
-                intent?.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-            } else {
-                @Suppress("DEPRECATION")
-                intent?.getParcelableExtra(Intent.EXTRA_STREAM)
-            }
-        if (uri == null) {
-            finish()
-            return
-        }
-        val importer = ImageImporter(getKoin().get())
-        val repository = getKoin().get<LibraryRepository>()
+        enableEdgeToEdge()
+        val koin = getKoin()
+        val viewModel: ShareReceiveViewModel =
+            ViewModelProvider(
+                this,
+                object : ViewModelProvider.Factory {
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                        ShareReceiveViewModel(
+                            koin.get<SettingsRepository>(),
+                            koin.get<LibraryRepository>(),
+                        ) as T
+                },
+            )[ShareReceiveViewModel::class.java]
+        viewModel.onIntent(intent)
+        // Finish/Toast live in a lifecycle collector, not a composable effect:
+        // import resolution must not wait on a recomposition to take effect.
+        var toastShown = false
         lifecycleScope.launch {
-            val settings = SettingsRepository(settingsDataStore).settings.first()
-            when (settings.shareInMode) {
-                ShareInMode.QUICK -> {
-                    if (importSafely(importer, uri, ShareInMode.QUICK, dateName())) finish()
+            viewModel.state.collectLatest { state ->
+                // Set bars as soon as settings load — don't wait on a themed
+                // recomposition (the SideEffect in ReactumTheme covers the rest).
+                if (state.ready) {
+                    val systemDark =
+                        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                            Configuration.UI_MODE_NIGHT_YES
+                    window.insetsController?.applyReactumThemeAppearance(
+                        state.theme.resolveDark(systemDark),
+                    )
                 }
-                ShareInMode.REVIEW -> {
-                    // Unified listing; the editor picker hides smart tags itself (decision 6).
-                    val allTags = repository.observeAllTagsUnified().first()
-                    setContent {
-                        ReactumTheme(settings.theme, settings.wallpaperColors) {
-                            ImageEditorSheet(
-                                mode = ImageEditorMode.CREATE,
-                                previewUri = uri,
-                                initialName = "",
-                                existingTags = allTags,
-                                initialTags = emptySet(),
-                                onConfirm = { name, tags ->
-                                    lifecycleScope.launch {
-                                        if (
-                                            importSafely(
-                                                importer,
-                                                uri,
-                                                ShareInMode.REVIEW,
-                                                name.ifBlank { dateName() },
-                                                tags,
-                                            )
-                                        ) {
-                                            finish()
-                                        }
-                                    }
-                                },
-                                onDelete = null,
-                                onDismiss = { finish() },
-                            )
-                        }
+                if (state.invalid || state.finished) {
+                    if (state.finished && state.importFailed && !toastShown) {
+                        toastShown = true
+                        Toast
+                            .makeText(
+                                this@ShareReceiveActivity,
+                                getString(R.string.import_failed),
+                                Toast.LENGTH_SHORT,
+                            ).show()
                     }
+                    finish()
+                }
+            }
+        }
+        setContent {
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            // Gate the theme on the loaded settings (as the pre-ViewModel code did)
+            // so the first themed frame already uses the user's theme.
+            if (state.ready) {
+                ReactumTheme(themeMode = state.theme, wallpaperColors = state.wallpaperColors) {
+                    ShareReceiveContent(viewModel = viewModel, state = state)
                 }
             }
         }
     }
+}
 
-    private fun dateName(): String = SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).format(Date())
+@Composable
+private fun ShareReceiveContent(
+    viewModel: ShareReceiveViewModel,
+    state: ShareReceiveUiState,
+) {
+    val context = LocalContext.current
+    val activity = context as Activity
 
-    /**
-     * Import with user-facing error handling (review fix): every failure mode (cap
-     * rejection, dead URI — FileProvider throws IllegalArgumentException for
-     * out-of-root paths — and I/O errors) Toasts + finishes instead of crashing the
-     * share flow, hence the broad-catch suppression. CancellationException is
-     * rethrown first: it is coroutine control flow, not an import failure. Returns
-     * true when the import landed, so the caller only finishes on success (error
-     * path finishes here).
-     */
-    @Suppress("SwallowedException", "TooGenericExceptionCaught")
-    private suspend fun importSafely(
-        importer: ImageImporter,
-        uri: Uri,
-        mode: ShareInMode,
-        nameOverride: String,
-        tags: List<String> = emptyList(),
-    ): Boolean =
-        try {
-            importer.importFrom(listOf(uri), mode, nameOverride = nameOverride, tags = tags)
-            true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            toastImportFailed()
-            finish()
-            false
-        }
+    if (state.finished) return
+    val uri = state.uri ?: return
 
-    private fun toastImportFailed() {
-        Toast.makeText(this, getString(R.string.import_failed), Toast.LENGTH_SHORT).show()
+    when (state.shareInMode) {
+        ShareInMode.QUICK ->
+            // Import is in flight in the ViewModel; show nothing until it resolves.
+            Unit
+        ShareInMode.REVIEW ->
+            ImageEditorSheet(
+                mode = ImageEditorMode.CREATE,
+                previewUri = uri,
+                initialName = "",
+                existingTags = state.tags,
+                initialTags = emptySet(),
+                onConfirm = { name, tags -> viewModel.confirmReview(name, tags) },
+                onDelete = null,
+                onDismiss = { activity.finish() },
+            )
     }
 }
