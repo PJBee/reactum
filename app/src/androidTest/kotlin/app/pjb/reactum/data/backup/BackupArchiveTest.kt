@@ -173,6 +173,23 @@ class BackupArchiveTest {
         assertTrue(File(staged.stagingDir, "images/a.png").readBytes().contentEquals(bytes))
     }
 
+    /** Directory entries (as some zip tools write) are skipped, not rejected. */
+    @Test
+    fun directoryEntriesAreSkipped() {
+        val bytes = byteArrayOf(9, 8, 7)
+        val manifest = manifest(images = listOf(imageEntry("images/a.png", bytes)))
+        val zip =
+            rawZip(
+                "manifest.json" to manifest.toJson().toString().toByteArray(),
+                "images/" to byteArrayOf(),
+                "images/a.png" to bytes,
+            )
+
+        val staged = archive.validateAndStage(ByteArrayInputStream(zip), stagingDir)
+
+        assertEquals(1, staged.manifest.images.size)
+    }
+
     @Test
     fun newerFormatVersionRejected() {
         val bytes = byteArrayOf(1)

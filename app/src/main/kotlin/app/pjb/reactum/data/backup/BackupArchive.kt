@@ -120,11 +120,13 @@ class BackupArchive(
             state.entries++
             if (state.entries > maxBackupEntries) reject(CAP_EXCEEDED, "more than $maxBackupEntries entries")
             val name = entry.name
-            if (name == MANIFEST_NAME) {
-                state.manifestBytes = zipIn.readBytes()
-            } else {
-                state.totalBytes += stageEntry(zipIn, name, stagingDir, state.buffer, state.staged)
-                if (state.totalBytes > maxTotalBytes) reject(CAP_EXCEEDED, "archive over $maxTotalBytes bytes")
+            when {
+                name.endsWith("/") -> Unit // directory entry: harmless, carries no data
+                name == MANIFEST_NAME -> state.manifestBytes = zipIn.readBytes()
+                else -> {
+                    state.totalBytes += stageEntry(zipIn, name, stagingDir, state.buffer, state.staged)
+                    if (state.totalBytes > maxTotalBytes) reject(CAP_EXCEEDED, "archive over $maxTotalBytes bytes")
+                }
             }
         }
     }
