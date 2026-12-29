@@ -17,7 +17,7 @@ import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -305,7 +305,11 @@ internal fun BackupProgressDialog(
             }
         },
     ) {
-        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+        // M3 Expressive wavy progress: UNGATED in the resolved material3 1.5.0 artifact
+        // (no @Experimental annotation, so no opt-in). The component enforces its own
+        // fixed 240dp container width (LinearContainerWidth default), so no fillMaxWidth;
+        // ProgressBarRangeInfo semantics and the Cancel action are unchanged.
+        LinearWavyProgressIndicator(progress = { progress })
     }
 }
 
