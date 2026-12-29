@@ -155,12 +155,20 @@ class SettingsScreenTest {
         assertEquals(false, pollWallpaperColors(false))
     }
 
-    /** Library backup rows: export + import exist in the Library section. */
+    /** Library backup pair: export + import cells exist side by side (one card). */
     @Test
     fun backupRowsExist() {
         UiTestFixtures.openSettings(rule)
-        rule.onNode(hasTestTag("export-library-row")).assertExists()
-        rule.onNode(hasTestTag("import-backup-row")).assertExists()
+        val export = rule.onNode(hasTestTag("export-library-row"))
+        val import = rule.onNode(hasTestTag("import-backup-row"))
+        export.assertExists()
+        import.assertExists()
+        // Paired layout: shared vertical band, no horizontal overlap — side by side.
+        val exportBounds = export.fetchSemanticsNode().boundsInRoot
+        val importBounds = import.fetchSemanticsNode().boundsInRoot
+        assertTrue(exportBounds.center.y >= importBounds.top && exportBounds.center.y <= importBounds.bottom)
+        assertTrue(importBounds.center.y >= exportBounds.top && importBounds.center.y <= exportBounds.bottom)
+        assertTrue(exportBounds.right <= importBounds.left + 1f)
     }
 
     @Test

@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -12,10 +13,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +28,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
@@ -385,14 +392,11 @@ fun SettingsScreen(
                     }
                 }
 
-                // Library section (2026-12-27 reorder: now BELOW Keyboard, and holding
-                // only the Import row after Grid columns moved up to Appearance): a lone
-                // standalone card, so Single keeps all corners rounded.
-                // The row's own title ("Import from other apps", same string as the
-                // dialog title — consistent labeling) labels the row.
-                // One tap target per row (spec tmp/settings-row-spec.md): the whole row
-                // opens the import-mode dialog; value + chevron sit inside its centered
-                // box. The positioned bounds feed the dialog's morph origin.
+                // Library section: the Share mode picker row, then the paired backup
+                // card below (owner feedback 2026-12-29: export + import are one paired
+                // action, so they share a card). One tap target per row/card segment
+                // (spec tmp/settings-row-spec.md); the Share row's positioned bounds
+                // feed the mode dialog's morph origin.
                 SectionHeader(stringResource(R.string.settings_section_library))
                 SettingsRow(
                     modifier =
@@ -411,28 +415,14 @@ fun SettingsScreen(
                         testTag = "share-indicator",
                     )
                 }
-                // Library backup group: export (SAF CreateDocument) + import (SAF OpenDocument);
-                // launchers/dialogs live in [LibraryBackup], rows stay declarative.
-                SettingsRow(
-                    corner = SettingsCardCorner.Middle,
-                    modifier = Modifier.semantics { testTag = "export-library-row" },
-                    onClick = backup.onExportClick,
-                ) {
-                    RowText(
-                        headline = stringResource(R.string.settings_export_title),
-                        supporting = stringResource(R.string.settings_export_supporting),
-                    )
-                }
-                SettingsRow(
+                // Backup pair (SAF CreateDocument / OpenDocument): launchers/dialogs live
+                // in [LibraryBackup], the card stays declarative. Last corner closes the
+                // Share + backup connected group.
+                BackupPairCard(
                     corner = SettingsCardCorner.Last,
-                    modifier = Modifier.semantics { testTag = "import-backup-row" },
-                    onClick = backup.onImportClick,
-                ) {
-                    RowText(
-                        headline = stringResource(R.string.settings_import_title),
-                        supporting = stringResource(R.string.settings_import_supporting),
-                    )
-                }
+                    onExportClick = backup.onExportClick,
+                    onImportClick = backup.onImportClick,
+                )
 
                 if (BuildConfig.DEBUG) {
                     SectionHeader(stringResource(R.string.developer_title))
@@ -680,6 +670,88 @@ private fun SettingsRowContent(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         content = content,
     )
+}
+
+/** Seam between the paired backup cells: the app's 2dp card-seam width, in the page
+ *  canvas color, so the card reads as one rounded rectangle split into two halves. */
+private val BackupCellSeamWidth = 2.dp
+
+/**
+ * Paired backup card: one card holding two equal-width tap cells (export / import) under
+ * the group headline. The cells are ONE logical action group (owner feedback
+ * 2026-12-29), split by the app's 2dp canvas-colored seam instead of stacked rows; the
+ * card itself keeps the per-row card pattern (surfaceBright, ≥72dp).
+ */
+@Composable
+private fun BackupPairCard(
+    corner: SettingsCardCorner,
+    onExportClick: () -> Unit,
+    onImportClick: () -> Unit,
+) {
+    SettingsRow(corner = corner) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column {
+                Text(
+                    stringResource(R.string.settings_backup_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    stringResource(R.string.settings_backup_supporting),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            // Seam row: the canvas-colored gap spans the full cell height (IntrinsicSize),
+            // matching the 2dp gaps that separate stacked cards.
+            Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+                BackupActionCell(
+                    modifier = Modifier.weight(1f),
+                    icon = Icons.Outlined.FileUpload,
+                    label = stringResource(R.string.settings_export_title),
+                    testTag = "export-library-row",
+                    onClick = onExportClick,
+                )
+                Box(
+                    Modifier
+                        .width(BackupCellSeamWidth)
+                        .fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.surfaceContainer),
+                )
+                BackupActionCell(
+                    modifier = Modifier.weight(1f),
+                    icon = Icons.Outlined.FileDownload,
+                    label = stringResource(R.string.settings_import_title),
+                    testTag = "import-backup-row",
+                    onClick = onImportClick,
+                )
+            }
+        }
+    }
+}
+
+/** One tappable cell of [BackupPairCard]: icon over label, ≥48dp via the M3 floor. */
+@Composable
+private fun BackupActionCell(
+    modifier: Modifier,
+    icon: ImageVector,
+    label: String,
+    testTag: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier =
+            modifier
+                .minimumInteractiveComponentSize()
+                .clickable(onClick = onClick)
+                .semantics { this.testTag = testTag }
+                .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        // 4dp = icon-to-label gap inside the cell.
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Text(label, style = MaterialTheme.typography.labelLarge)
+    }
 }
 
 @Composable
