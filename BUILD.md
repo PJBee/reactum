@@ -35,7 +35,8 @@ restores the keystore from secrets, builds `:app:assembleRelease`, verifies the
 signer is not the debug key, computes the SHA-256, and creates a GitHub Release
 with the APK and its `.sha256` file. The release notes in
 `docs/release-notes.md` get the computed hash written in by the workflow before
-the release is created.
+the release is created, and its bare relative doc links are rewritten to
+absolute blob URLs pinned to the tag so they resolve in the release body.
 
 The workflow requires these repository secrets (Settings, Actions, Secrets):
 

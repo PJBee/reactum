@@ -74,6 +74,10 @@ jobs:
           apk="app/build/outputs/apk/release/reactum-$version.apk"
           hash="$(awk '{print $1}' "$apk.sha256")"
           sed -i "s|\`SHA-256: .*\`|\`SHA-256: $hash\`|" docs/release-notes.md
+          # Release bodies resolve relative links against the repo root, so
+          # rewrite bare relative doc links to absolute blob URLs pinned to
+          # the tag. In the docs file view they stay relative to docs/.
+          sed -i -E "s|\]\(([A-Za-z0-9._-]+)\.md\)|](https://github.com/${{ github.repository }}/blob/$tag/docs/\1.md)|g" docs/release-notes.md
           gh release create "$tag" "$apk" "$apk.sha256" \
             --title "Reactum $tag" \
             --notes-file docs/release-notes.md
