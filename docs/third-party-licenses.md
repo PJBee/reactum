@@ -14,7 +14,7 @@ All of the following are licensed under Apache-2.0:
   `androidx.compose.material3`, `androidx.compose.material:material-icons-extended`,
   `androidx.core`, `androidx.datastore`, `androidx.lifecycle`,
   `androidx.navigation`, `androidx.room`, `androidx.savedstate`
-- Coil 2 (`io.coil-kt:coil-compose`, `io.coil-kt:coil-gif`)
+- Coil 3 (`io.coil-kt.coil3:coil-compose`, `io.coil-kt.coil3:coil-gif`)
 - Koin 4 (`io.insert-koin:koin-android`)
 - Kotlin and Kotlinx Coroutines (`kotlin-stdlib`, `kotlinx-coroutines-*`)
 - Reorderable (`sh.calvin.reorderable:reorderable`)

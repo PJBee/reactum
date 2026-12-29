@@ -54,11 +54,12 @@ import androidx.core.view.ContentInfoCompat
 import androidx.core.view.OnReceiveContentListener
 import androidx.core.view.ViewCompat
 import app.pjb.reactum.R
+import app.pjb.reactum.keyboardui.ReactumImageLoader
 import app.pjb.reactum.ui.ime.currentImePackage
 import app.pjb.reactum.ui.ime.isReactumImeDefault
 import app.pjb.reactum.ui.ime.isReactumImeEnabled
 import app.pjb.reactum.ui.ime.keyboardSettingsIntent
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import androidx.core.view.inputmethod.EditorInfoCompat as CoreEditorInfoCompat
 import androidx.core.view.inputmethod.InputConnectionCompat as CoreInputConnectionCompat
@@ -276,6 +277,7 @@ private fun CommittedStrip(committed: List<CommittedImage>) {
                 AsyncImage(
                     model = image.uri,
                     contentDescription = image.label,
+                    imageLoader = ReactumImageLoader.get(LocalContext.current),
                     modifier =
                         Modifier
                             .size(COMMITTED_THUMBNAIL_DP.dp)

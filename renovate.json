@@ -22,7 +22,7 @@
       "groupSlug": "github-actions"
     },
     {
-      "matchPackageNames": ["io.coil-kt:coil-compose", "io.coil-kt:coil-gif"],
+      "matchPackageNames": ["io.coil-kt.coil3:coil-compose", "io.coil-kt.coil3:coil-gif"],
       "groupName": "coil",
       "groupSlug": "coil"
     }
