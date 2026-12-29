@@ -7,6 +7,10 @@
   <h3>An Android keyboard with pictures instead of letters.</h3>
 
   <p>
+    <a href="https://github.com/PJBee/reactum/actions/workflows/ci.yml"><img src="https://github.com/PJBee/reactum/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  </p>
+
+  <p>
     Add your own reaction images and GIFs to Reactum. Switch to Reactum to drop a reaction, then switch back to your keyboard to continue typing.
   </p>
 
