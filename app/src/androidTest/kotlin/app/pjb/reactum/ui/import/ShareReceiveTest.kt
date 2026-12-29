@@ -110,6 +110,29 @@ class ShareReceiveTest {
         clearLibrary()
     }
 
+    /** QUICK dedupe: sharing the same bytes twice lands exactly one copy (existing wins). */
+    @Test
+    fun quickImportDuplicateSkipsExistingCopy() {
+        clearLibrary()
+        runBlocking {
+            SettingsRepository(context.settingsDataStore).setShareInMode(ShareInMode.QUICK)
+        }
+        repeat(2) {
+            ActivityScenario.launch<ShareReceiveActivity>(shareIntent()).use { scenario ->
+                val deadline = System.currentTimeMillis() + OBSERVE_TIMEOUT_MS
+                var state = scenario.state
+                while (state != Lifecycle.State.DESTROYED && System.currentTimeMillis() < deadline) {
+                    InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+                    state = scenario.state
+                }
+                assertEquals(Lifecycle.State.DESTROYED, state)
+            }
+        }
+        val rows = runBlocking { db.imageDao().observeAll().first() }
+        assertEquals("duplicate share must not add a second copy", 1, rows.size)
+        clearLibrary()
+    }
+
     /**
      * Review fix (finding 1): a dead URI must reject cleanly in QUICK mode — the
      * activity Toasts and finishes instead of crashing the share flow. An uncaught
