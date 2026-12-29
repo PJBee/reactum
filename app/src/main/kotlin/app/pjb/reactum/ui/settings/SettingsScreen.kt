@@ -129,6 +129,7 @@ fun SettingsScreen(
         )
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val backup = rememberLibraryBackup(activity)
     var shareDialogOpen by remember { mutableStateOf(false) }
     // The dialog overlay stays composed while the exit morph plays, so dismissal
     // morphs back into the row card instead of popping out; dropped once the
@@ -398,8 +399,8 @@ fun SettingsScreen(
                         Modifier
                             .onGloballyPositioned { shareRowBounds = it.boundsInRoot() }
                             .semantics { testTag = "share-row" },
-                    corner = SettingsCardCorner.Single,
                     onClick = { shareDialogOpen = true },
+                    corner = SettingsCardCorner.First,
                 ) {
                     RowText(
                         headline = stringResource(R.string.share_title),
@@ -408,6 +409,28 @@ fun SettingsScreen(
                     RowTrailingValue(
                         value = stringResource(settings.shareInMode.labelRes()),
                         testTag = "share-indicator",
+                    )
+                }
+                // Library backup group: export (SAF CreateDocument) + import (SAF OpenDocument);
+                // launchers/dialogs live in [LibraryBackup], rows stay declarative.
+                SettingsRow(
+                    corner = SettingsCardCorner.Middle,
+                    modifier = Modifier.semantics { testTag = "export-library-row" },
+                    onClick = backup.onExportClick,
+                ) {
+                    RowText(
+                        headline = stringResource(R.string.settings_export_title),
+                        supporting = stringResource(R.string.settings_export_supporting),
+                    )
+                }
+                SettingsRow(
+                    corner = SettingsCardCorner.Last,
+                    modifier = Modifier.semantics { testTag = "import-backup-row" },
+                    onClick = backup.onImportClick,
+                ) {
+                    RowText(
+                        headline = stringResource(R.string.settings_import_title),
+                        supporting = stringResource(R.string.settings_import_supporting),
                     )
                 }
 
@@ -535,6 +558,8 @@ fun SettingsScreen(
             onExitComplete = { shareDialogHosted = false },
         )
     }
+
+    backup.dialogs()
 }
 
 /**

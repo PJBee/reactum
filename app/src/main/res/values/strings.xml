@@ -91,6 +91,20 @@
         <item quantity="other">Delete \u201C%1$s\u201D? It is used by %2$d images.</item>
     </plurals>
     <string name="import_result">Imported %1$d · duplicates skipped %2$d · failed %3$d</string>
+    <string name="share_quick_result">Imported %1$d · duplicates skipped %2$d · failed %3$d</string>
+    <string name="settings_export_title">Export library</string>
+    <string name="settings_export_supporting">Save your images, tags, and settings to a backup file</string>
+    <string name="settings_import_title">Import backup</string>
+    <string name="settings_import_supporting">Restore images from a Reactum backup file</string>
+    <string name="export_result">Exported %1$d images (%2$s) to %3$s</string>
+    <string name="export_failed_entries">%1$d image(s) could not be exported: %2$s</string>
+    <string name="import_newer_format">This backup was created by a newer Reactum</string>
+    <string name="import_invalid_backup">This backup file is invalid or corrupted</string>
+    <string name="restore_result">Imported %1$d · duplicates skipped %2$d · failed %3$d</string>
+    <string name="restore_failed_entries">%1$d image(s) failed: %2$s</string>
+    <string name="restore_replace_confirm">This deletes your current %1$d images and tags and replaces your settings.</string>
+    <string name="restore_merge">Merge</string>
+    <string name="restore_replace">Replace</string>
     <string name="import_failed">Couldn\'t import image</string>
     <string name="clear_search">Clear search</string>
     <string name="action_delete">Delete</string>
