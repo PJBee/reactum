@@ -1,6 +1,19 @@
 # TODO
 
 - [ ] **Priority:** Migrate image loading from Coil 2.7.0 to Coil 3 (`io.coil-kt.coil3` artifacts, `coil3.*` packages; shared loader registration, image decoder/GIF path, cache behavior). Coil 2.7.0 is the final 2.x release (July 2024); latest stable is 3.7.0.
+- [x] Track pre-release audit: `planning/2026-12-28-pre-release-audit.md` (main at `a0a4679`); release-hardening workstream started on main (audit F-01 excluded: Coil 3 is on the `coil3-migration` branch in a sibling worktree).
+
+## 0.1 release checklist
+
+Pre-release work from the audit at `planning/2026-12-28-pre-release-audit.md`. Completed items are checked off in the same commit as the change. Device, instrumented, and final-artifact items stay unchecked until they run against the shipped build.
+
+- [ ] Coil 3 migration merged from the `coil3-migration` branch (owner/other worker; tracked by the Priority item above).
+- [ ] Release artifact rebuilt from the release tag after all fixes and the Coil 3 merge, then SHA-256 and release notes regenerated from that artifact.
+- [ ] Instrumented test pass (both batches in AGENTS.md plus `:keyboard:connectedDebugAndroidTest`) on an emulator.
+- [ ] Manual device pass per `docs/device-verification.md`, including the TalkBack grid pass.
+- [ ] GitHub release secrets set up by the owner (keystore secrets documented in BUILD.md) and the first tag-triggered release run verified.
+- [ ] F-Droid metadata and screenshots (deferred; 0.2 candidate).
+- [ ] detekt kept on 2.0.0-alpha.8 by owner decision (2026-12-28): no stable 2.x exists; do not downgrade to 1.23.8. Decision to be recorded in `gradle/libs.versions.toml` with the dependency bump.
 - [x] Push plan commits to origin/main (local `main` is ahead of `origin/main` by the docs commits)
 - [x] UI rewrite Phase 1 — Library + nav (contracts: `planning/ui-rewrite-plan.md` Task 1.1; gate: screenshots approved)
 - [x] UI rewrite Phase 2 — onboarding/import/preview/tags/edit-sheet (plan Task 2.1–2.5; gate: screenshots approved)
