@@ -82,7 +82,7 @@ import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.seed.DebugSeeder
 import app.pjb.reactum.data.source.LocalLibrarySource
 import app.pjb.reactum.keyboardui.ReactumImageLoader
-import app.pjb.reactum.ui.components.SkeletonGrid
+import app.pjb.reactum.ui.components.LibraryLoadingIndicator
 import app.pjb.reactum.ui.ime.ImeHelperStrip
 import app.pjb.reactum.ui.ime.isReactumImeEnabled
 import app.pjb.reactum.ui.ime.keyboardSettingsIntent
@@ -344,7 +344,7 @@ fun LibraryScreen(
                     )
                 }
                 if (state.loading && state.images.isEmpty()) {
-                    SkeletonGrid()
+                    LibraryLoadingIndicator()
                 } else if (!state.images.isEmpty()) {
                     LibraryGrid(
                         images = state.images,
