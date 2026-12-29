@@ -10,7 +10,7 @@ import java.io.File
 /**
  * Debug-only seeder: copies the `assets/seed_images` directory into private storage, imports them
  * through the normal repository pipeline, and applies the [MANIFEST] metadata (display name +
- * flat tags, restored from the old branch's SeedTestData seeder). Idempotent by display name;
+ * flat tags, restored from the prior prototype's SeedTestData seeder). Idempotent by display name;
  * no-op outside debug builds. [remove] is the counterpart: it deletes exactly the manifest
  * images and demo-only tags, leaving user rows untouched.
  */
