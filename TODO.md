@@ -19,3 +19,4 @@ Deferred NICE items from the pre-release audit at `planning/2026-12-28-pre-relea
 - [ ] Localization and RTL smoke check (F-38)
 - [ ] Material 3 Expressive conformance review pass (F-43)
 - [ ] F-Droid metadata and screenshots (deferred; 0.2 candidate).
+- [ ] Replace or remove the bundled seed meme fixtures once library import/export works (e.g. a private test package); `app/src/debug/assets/seed_images/ATTRIBUTION.md` is the current stopgap.

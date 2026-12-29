@@ -24,3 +24,7 @@ The full Apache License, Version 2.0 text is available at
 
 Test-only dependencies (JUnit, Kotest, AndroidX test libraries) are not
 shipped in the release APK.
+
+The seed images under `app/src/debug/assets/seed_images/` are debug-only
+fixtures and are not covered by the project's GPLv3; see their
+`ATTRIBUTION.md` in that directory. They are not packaged in release builds.
