@@ -5,7 +5,7 @@
 
 3. [ ] **Priority:** Library import and export (backup & restore): export the whole library (images + Room DB metadata/tags/order + DataStore settings) as one ZIP via SAF (user picks destination: local, Drive, Nextcloud) and restore with validation; Auto Backup/dataExtractionRules as optional complement for Google-account devices (25 MB/app cap, excludes large libraries). Open questions: DB snapshot method (VACUUM INTO vs WAL-safe close), replace-vs-merge semantics (content-hash dedupe?), schema-version manifest, optional encryption. Also dedupe on import (content hash; decide which copy keeps tags/order).
 4. [ ] Keyboard: user-selectable two-row (column-major) grid + size setting — post-first-release (decided 2026-12-26: one row, 144–160dp total surface; column-major keeps order→horizontal position stable across scroll)
-5. [ ] Keyboard: fade the horizontal image row at the ends like the tag bar
+5. [x] Keyboard: fade the horizontal image row at the ends like the tag bar
 
 ## Post-0.1
 

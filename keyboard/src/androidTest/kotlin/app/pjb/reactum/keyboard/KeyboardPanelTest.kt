@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.core.ImageMeta
@@ -161,6 +162,72 @@ class KeyboardPanelTest {
         }
         rule.onNode(hasContentDescription("b.png")).performClick()
         assertEquals(listOf("b.png"), tapped)
+    }
+
+    /** The image strip fades at the ends only where content hides there (parity with the
+     * chip viewport's dynamic edge fade): at rest the end fade shows, the start fade does
+     * not; after scrolling to the last tile the roles swap. */
+    @Test
+    fun imageRowFadesOnlyAtScrollableEnds() {
+        rule.setContent {
+            KeyboardPanel(
+                images = (1..30).map { meta("$it", "img$it.png") },
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onBackspace = {},
+                onOpenApp = {},
+            )
+        }
+        assertEquals(
+            "end fade must show while content hides ahead",
+            1,
+            rule.onAllNodes(hasTestTag("grid-fade-end")).fetchSemanticsNodes().size,
+        )
+        assertTrue(
+            "start fade must stay hidden at scroll 0",
+            rule.onAllNodes(hasTestTag("grid-fade-start")).fetchSemanticsNodes().isEmpty(),
+        )
+        rule.onNode(hasTestTag("image-row")).performScrollToIndex(29)
+        assertTrue(
+            "start fade must show once content hides behind",
+            rule.onAllNodes(hasTestTag("grid-fade-start")).fetchSemanticsNodes().isNotEmpty(),
+        )
+        assertTrue(
+            "end fade must hide at the scroll end",
+            rule.onAllNodes(hasTestTag("grid-fade-end")).fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    /** A strip that fits its viewport carries no edge fades (nothing hides at either end). */
+    @Test
+    fun imageRowHasNoFadesWhenItFits() {
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png"), meta("2", "b.png")),
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onBackspace = {},
+                onOpenApp = {},
+            )
+        }
+        assertTrue(
+            "no start fade when the strip fits",
+            rule.onAllNodes(hasTestTag("grid-fade-start")).fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
+            "no end fade when the strip fits",
+            rule.onAllNodes(hasTestTag("grid-fade-end")).fetchSemanticsNodes().isEmpty(),
+        )
     }
 
     @Test
