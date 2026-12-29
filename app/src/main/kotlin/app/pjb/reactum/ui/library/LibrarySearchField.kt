@@ -87,7 +87,7 @@ internal fun SearchField(
         leadingIcon = {
             Icon(
                 Icons.Filled.Search,
-                contentDescription = null,
+                contentDescription = stringResource(R.string.search_hint),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },

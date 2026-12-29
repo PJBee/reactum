@@ -98,6 +98,7 @@
     <string name="onboarding_supporting">Drop a reaction into any app with Reactum.</string>
     <string name="empty_library_hero">Your library is empty</string>
     <string name="cell_selected">Selected</string>
+    <string name="drag_handle">Drag to reorder</string>
     <string name="gif_badge">GIF</string>
     <plurals name="selected_count">
         <item quantity="one">%1$d image selected</item>

@@ -403,7 +403,7 @@ fun LibraryScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             ) {
-                Icon(Icons.Filled.Add, contentDescription = null)
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.import_action))
                 Text(stringResource(R.string.import_action))
             }
             // Preview drawer: drag-driven continuous progress between the collapsed bar and

@@ -513,7 +513,7 @@ private fun ManualTagRow(
         } else {
             Icon(
                 Icons.Filled.DragHandle,
-                contentDescription = null,
+                contentDescription = stringResource(R.string.drag_handle),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier =
                     handleModifier
