@@ -55,7 +55,7 @@
 
 - Token scale `MaterialTheme.shapes.extraSmall` → `extraLarge`; never ad-hoc corner radii.
 - Grouped-list container: `shapes.medium`; large in-hierarchy confirm card: `shapes.extraLarge`.
-- Expressive decorative shapes / `MaterialShapes`: `@ExperimentalMaterial3ExpressiveApi` in 1.5.0. Adopted once: the empty-library hero is `MaterialShapes.Flower` (wrapper `EmptyStateHero.kt`), tied to the app's flower mark (§8) and drawn without semantics (decorative). Never ad-hoc decoration.
+- Expressive decorative shapes / `MaterialShapes`: `@ExperimentalMaterial3ExpressiveApi` in 1.5.0 (the `RoundedPolygon.toShape()` seam included; `androidx.graphics.shapes` geometry itself is ungated). Adopted once: the empty-library hero is a six-petal `RoundedPolygon.star` bloom (wrapper `EmptyStateHero.kt`; owner picked six petals over the 8-petal `MaterialShapes.Flower`), tied to the app's flower mark (§8) and drawn without semantics (decorative). Never ad-hoc decoration.
 
 ## 5. Color
 
