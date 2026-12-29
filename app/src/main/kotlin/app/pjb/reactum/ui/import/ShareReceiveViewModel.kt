@@ -74,13 +74,23 @@ class ShareReceiveViewModel(
 
     /** Call once per fresh intent (onCreate). Re-delivered intents on recreation are no-ops. */
     fun onIntent(intent: Intent) {
-        val stream = intent.streamExtra() ?: return
-        val mime = intent.type ?: return
-        if (!mime.startsWith("image/")) {
+        val stream = intent.streamExtra()
+        val mime = intent.type
+        if (stream == null || mime == null || !mime.startsWith("image/")) {
+            // Malformed share (any app can hit this exported entry): signal finish
+            // instead of sitting on a blank screen.
             _state.value = _state.value.copy(invalid = true)
-        } else if (_state.value.uri != stream) {
+            return
+        }
+        if (_state.value.uri != stream) {
             pendingUri = stream
             _state.value = _state.value.copy(uri = stream)
+        }
+        // Ordering race: settings may already have resolved before the first
+        // onIntent, so init's QUICK kickoff saw no pendingUri. The [imported]
+        // guard keeps this single-shot.
+        if (_state.value.ready && _state.value.shareInMode == ShareInMode.QUICK) {
+            importSafely(stream, ShareInMode.QUICK, dateName())
         }
     }
 

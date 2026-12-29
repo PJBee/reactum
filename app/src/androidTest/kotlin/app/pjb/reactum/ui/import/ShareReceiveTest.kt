@@ -146,6 +146,45 @@ class ShareReceiveTest {
         clearLibrary()
     }
 
+    /**
+     * Malformed share (image type, no EXTRA_STREAM): the exported entry point must
+     * finish instead of sitting on a blank screen.
+     */
+    @Test
+    fun missingStreamFinishesCleanly() {
+        clearLibrary()
+        val intent =
+            Intent(Intent.ACTION_SEND).apply {
+                setClassName(context.packageName, "app.pjb.reactum.ui.import.ShareReceiveActivity")
+                type = "image/png"
+                // No EXTRA_STREAM extra.
+            }
+        ActivityScenario.launch<ShareReceiveActivity>(intent).use { scenario ->
+            // Poll the scenario STATE (not onActivity: the activity finishes).
+            val deadline = System.currentTimeMillis() + OBSERVE_TIMEOUT_MS
+            var state = scenario.state
+            while (state != Lifecycle.State.DESTROYED && System.currentTimeMillis() < deadline) {
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+                state = scenario.state
+            }
+            assertEquals(
+                "malformed share must finish the activity, state was $state",
+                Lifecycle.State.DESTROYED,
+                state,
+            )
+        }
+        assertTrue(
+            "malformed share must not import anything",
+            runBlocking {
+                db
+                    .imageDao()
+                    .observeAll()
+                    .first()
+                    .isEmpty()
+            },
+        )
+    }
+
     /** REVIEW opens the unified sheet in CREATE mode; nothing imports until confirm. */
     @Test
     fun sendImageShowsReviewSheetInReviewMode() {
