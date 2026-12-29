@@ -17,6 +17,6 @@ Deferred NICE items from the pre-release audit at `planning/2026-12-28-pre-relea
 9. [ ] Gradle wrapper `distributionSha256Sum` pin (F-14)
 10. [ ] Clipboard timeout and clearing, and FLAG_SECURE option for the IME window (F-26)
 11. [ ] Localization and RTL smoke check (F-38)
-12. [ ] Material 3 Expressive conformance review pass (F-43)
+12. [x] Material 3 Expressive conformance review pass (F-43)
 13. [ ] F-Droid metadata and screenshots (deferred; 0.2 candidate).
 14. [ ] Replace or remove the bundled seed meme fixtures once library import/export works (e.g. a private test package); `app/src/debug/assets/seed_images/ATTRIBUTION.md` is the current stopgap.
