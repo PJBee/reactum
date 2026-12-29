@@ -61,50 +61,50 @@ Affected tests: `LibraryScreenTest.kt` (`searchFieldSitsBelowTopAppBar` at `:564
 
 ### Task 1: worktree and build setup
 
-- [ ] Create worktree: `git worktree add -b m3e-prototype ../reactum-m3e-prototype main` from the root repo.
-- [ ] Copy `local.properties`, `keystore.properties`, `reactum-release.jks` from root into the worktree (gitignored; verify the keystore path resolves; never print secrets).
-- [ ] Baseline: `./gradlew build` and `:app:lintRelease` green before any prototype code.
+- [x] Create worktree: `git worktree add -b m3e-prototype ../reactum-m3e-prototype main` from the root repo.
+- [x] Copy `local.properties`, `keystore.properties`, `reactum-release.jks` from root into the worktree (gitignored; verify the keystore path resolves; never print secrets).
+- [x] Baseline: `./gradlew build` and `:app:lintRelease` green before any prototype code.
 
 ### Task 2: debug-only M3E preview screen
 
-- [ ] New preview screen in the debug source set (`app/src/debug/kotlin/.../ui/debug/M3EPreviewScreen.kt`) showing all four APIs: AppBarWithSearch demo bar, LoadingIndicator determinate + indeterminate (+ Contained variant), LinearWavyProgressIndicator determinate + indeterminate, MaterialShapes `Flower` morph/hero, in light and dark (a theme toggle in the screen is acceptable; dynamic color optional, report if skipped).
-- [ ] Reachable only in debug: nav route in `ReactumNav.kt` guarded like the existing `ROUTE_KEYBOARD_TEST`, entry as a third `DropdownMenuItem` in the library debug menu (`DebugMenuAction`, testTag `debug-menu-m3e-preview`), all inside `BuildConfig.DEBUG` paths. Because the screen lives in the debug source set, release builds contain no preview code at all.
-- [ ] Compose `@Preview` functions for the key variants (worktree-safe, IDE previews).
-- [ ] Semantics check: progress indicators expose ProgressBarRangeInfo; the search demo keeps text/testTag semantics; the loading indicator has an appropriate label; decorative shapes are not announced (no contentDescription on the hero shape).
-- [ ] Commit.
+- [x] New preview screen in the debug source set (`app/src/debug/kotlin/.../ui/debug/M3EPreviewScreen.kt`) showing all four APIs: AppBarWithSearch demo bar (reuses the real library wrapper), LoadingIndicator determinate + indeterminate (+ Contained variant), LinearWavyProgressIndicator determinate + indeterminate, MaterialShapes `Flower` static hero + animated Flower-to-Sunny morph, with a light/dark toggle (dynamic color skipped).
+- [x] Reachable only in debug: nav route in `ReactumNav.kt` guarded like the existing `ROUTE_KEYBOARD_TEST` (registered via a debug-source-set startup provider + `M3EPreviewHook`), entry as a third `DropdownMenuItem` in the library debug menu (`DebugMenuAction`, testTag `debug-menu-m3e-preview`), all inside `BuildConfig.DEBUG` paths. Release APK verified to contain no preview screen or provider.
+- [x] Compose `@Preview` function for the preview screen (IDE preview; light).
+- [x] Semantics check: progress indicators expose ProgressBarRangeInfo (verified in resolved 1.5.0 source: `LoadingIndicator.kt:290-297`, `WavyProgressIndicator.kt:178-188`); the search demo keeps text/testTag semantics (testTag + persistent contentDescription on the input field); decorative shapes are not announced (no contentDescription on the hero/morph).
+- [x] Commit.
 
 ### Task 3: AppBarWithSearch variant (highest risk)
 
-- [ ] Wrapper file `ui/library/LibrarySearchBarVariant.kt` (branch-only, commented): `AppBarWithSearch` with `rememberSearchBarState`, `SearchBarDefaults.InputField`, the existing `search-field` testTag, debounce wired to `viewModel::onSearch`, title + settings/debug actions preserved, `ExperimentalMaterial3Api` opt-in localized to the wrapper.
-- [ ] Swap into `LibraryScreen`: replace the `TopAppBar` + in-column `SearchField` with the variant behind a clearly commented branch-only swap; keep the IME-helper strip behavior and tag chip row working (chip row stays in the content column below the bar).
-- [ ] Decide and document: does the IME strip / IME-displacement behavior survive? Where does the tag chip row sit? Does filtering still work identically?
-- [ ] Update `LibraryScreenTest.kt` branch-locally (`searchFieldSitsBelowTopAppBar` rewrite/retirement documented in the report; typing/IME-strip tests kept green where the semantics allow).
-- [ ] Screenshots: empty library + populated + filtering + IME visible (if the strip can be reproduced on the test emulator; report if not).
-- [ ] Commit.
+- [x] Wrapper file `ui/library/LibrarySearchBarVariant.kt` (branch-only, commented): `AppBarWithSearch` with `rememberSearchBarState`, `SearchBarDefaults.InputField`, the existing `search-field` testTag, 300ms debounce via `snapshotFlow` + `collectLatest` wired to `viewModel::onSearch`, IME search action commits immediately, settings/debug actions preserved, `ExperimentalMaterial3Api` opt-in localized to the wrapper.
+- [x] Swap into `LibraryScreen`: the `TopAppBar` (title dropped, no title slot on the component) + in-column `SearchField` replaced by the variant behind a commented branch-only swap; tag chip row stays in the content column below the bar.
+- [x] Decide and document: IME-strip behavior preserved by contract (focus callback + `search-focused` testTag unchanged); the app-name title is sacrificed (the component has no title); filtering identical (same VM path, same debounce); visual confirmation pending emulator (Task 7 deferred).
+- [x] Update `LibraryScreenTest.kt` branch-locally: `searchFieldSitsBelowTopAppBar` rewritten as `searchFieldSharesTopBarRowWithSettingsAction` (the search field is now part of the bar; the old inset assertion no longer applies); typing/IME-strip tests kept as-is.
+- [ ] Screenshots: empty library + populated + filtering + IME visible (deferred: Task 7 emulator blocked, see note there).
+- [x] Commit.
 
 ### Task 4: LoadingIndicator variant
 
-- [ ] Wrapper file `ui/components/LibraryLoadingIndicator.kt` (branch-only): `ContainedLoadingIndicator`/`LoadingIndicator` replacing `SkeletonGrid()` at `LibraryScreen.kt:360-361`, opt-in localized, semantics label checked, non-experimental fallback noted (SkeletonGrid stays in the file for A/B).
-- [ ] First-load is fast on a seeded library: capture via the preview screen and, if needed, a debug-only delay hook (never hack production paths); do not add production latency.
-- [ ] Screenshots: SkeletonGrid vs LoadingIndicator side by side (preview screen is acceptable evidence if the real first-load is too fast to catch).
-- [ ] Commit.
+- [x] Wrapper file `ui/components/LibraryLoadingVariant.kt` (branch-only): indeterminate `LoadingIndicator` replacing `SkeletonGrid()` at the first-load branch, opt-in localized, ProgressBarRangeInfo semantics verified in source, `SkeletonGrid` kept in the file for A/B fallback.
+- [x] First-load is fast on a seeded library: preview screen carries the determinate + indeterminate + contained evidence; no production latency added.
+- [ ] Screenshots: SkeletonGrid vs LoadingIndicator side by side (deferred: Task 7 emulator blocked, see note there).
+- [x] Commit.
 
 ### Task 5: LinearWavyProgressIndicator variant
 
-- [ ] Wrapper swap in `LibraryBackup.kt`: `LinearWavyProgressIndicator(progress = { progress })` in `BackupProgressDialog`, no opt-in needed (ungated), comment noting the ungated status.
-- [ ] Screenshots: determinate progress mid-export (large/seeded backup or preview screen), indeterminate capture if the dialog ever shows one (it is determinate-only today; the preview screen covers indeterminate).
-- [ ] Note in the report: `docs/ui-design.md:5` and the skill api-version-matrix naming/gating corrections ride with adoption.
-- [ ] Commit.
+- [x] Wrapper swap in `LibraryBackup.kt`: `LinearWavyProgressIndicator(progress = { progress })` in `BackupProgressDialog`, no opt-in needed (ungated), comment noting the ungated status and the fixed 240dp container width.
+- [ ] Screenshots: determinate progress mid-export (large/seeded backup or preview screen), indeterminate capture if the dialog ever shows one (deferred: Task 7 emulator blocked, see note there; the preview screen covers determinate + indeterminate once captured).
+- [x] Note in the report: `docs/ui-design.md:5` and the skill api-version-matrix naming/gating corrections ride with adoption.
+- [x] Commit.
 
 ### Task 6: MaterialShapes empty-state hero
 
-- [ ] Wrapper file `ui/library/EmptyStateHero.kt` (branch-only): `MaterialShapes.Flower.toShape()` as a meaningful hero in `EmptyState()` (tied to the app's flower mark, `docs/ui-design.md` §8), shape not announced by TalkBack, headline preserved; fallback to the text-only hero noted.
-- [ ] Screenshots: empty library before/after, light and dark.
-- [ ] Commit.
+- [x] Wrapper file `ui/library/EmptyStateHero.kt` (branch-only): `MaterialShapes.Flower.toShape()` as a 96dp hero above the `EmptyState()` headline (tied to the app's flower mark, `docs/ui-design.md` §8), shape not announced by TalkBack (no semantics), headline preserved; text-only hero is the fallback (one call to revert).
+- [ ] Screenshots: empty library before/after, light and dark (deferred: Task 7 emulator blocked, see note there).
+- [x] Commit.
 
 ### Task 7: emulator verification and evidence
 
-- [ ] Start a second emulator instance: `<emulator> -avd Pixel_10_Pro -port 5556 -read-only -no-window -gpu host -no-audio -no-boot-anim -no-snapshot-save` (verify the read-only concurrent instance works; if AVD lock/port blocks it, report and defer screenshots rather than touching 5554).
+- [ ] Start a second emulator instance: `<emulator> -avd Pixel_10_Pro -port 5556 -read-only -no-window -gpu host -no-audio -no-boot-anim -no-snapshot-save` (verify the read-only concurrent instance works; if AVD lock/port blocks it, report and defer screenshots rather than touching 5554). **Blocked:** the owner's headed instance on 5554 does not run with `-read-only`, and the emulator refuses concurrent instances unless every instance is read-only; restarting 5554 is forbidden, so screenshots and instrumented runs are deferred to the owner's session.
 - [ ] `ANDROID_SERIAL=emulator-5556`: install branch debug APK + `:app` androidTest APKs; run affected UI tests (`LibraryScreenTest`, `SettingsScreenTest`; full UI batch if time allows). Keep the system IME default for UI runs (AGENTS.md).
 - [ ] Capture into ROOT `tmp/m3e-prototype/`: preview screen light/dark; each real surface before/after (library top bar + search, loading indicator, wavy dialog, empty-state hero); light and dark where relevant; screenrecord optional.
 - [ ] Shut down the 5556 instance (`adb -s emulator-5556 emu kill`) when done.
