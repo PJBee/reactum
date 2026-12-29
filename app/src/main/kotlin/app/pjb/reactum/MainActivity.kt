@@ -12,6 +12,7 @@ import app.pjb.reactum.data.prefs.AppSettings
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.ui.nav.ReactumNav
 import app.pjb.reactum.ui.theme.ReactumTheme
+import app.pjb.reactum.ui.theme.ThemeReveal
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
@@ -28,7 +29,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
             ReactumTheme(settings.theme, settings.wallpaperColors) {
-                ReactumNav()
+                ThemeReveal(themeKey = settings.theme to settings.wallpaperColors) {
+                    ReactumNav()
+                }
             }
         }
     }
