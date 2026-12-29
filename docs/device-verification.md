@@ -282,3 +282,94 @@ the centered footer with tight spacing at the bottom of Settings
 (`tmp/release-0.1-settings-footer.png`). Bundle SHA-256 for the final APK:
 `7ccd4de23024fd88dc4073a8de49a16647db1b437baa44d2ab5fc1aa2e9de044`. The rebuild
 changed only Settings UI + docs; the IME R8 evidence above still applies.
+
+## Manual device pass (Samsung <device-model>, 2026-12-28)
+
+Run 2026-12-28 into 2026-12-29 (UTC) on the owner's physical Samsung <device-model>
+(Fold, cover display 1248x1972), Android 17, API 37, over wireless adb. A previous
+worker was cancelled mid pass; this run resumed from `tmp/phone-pass-backup/`
+(pre-state.txt, app-data.tar with databases/reactum.db plus 10 files/images) and
+completed the checklist. The owner was present and drove the TalkBack tutorial
+himself; the rest was adb driven with a screenshot or dump after each action.
+Evidence lives in `tmp/phone-pass-2026-12-28/`.
+
+Device and build. Debug 0.1, versionCode 1, DEBUGGABLE, reinstalled over the prior
+worker's install with `install -r` so app data survived (10 images and the library
+DB intact before and after). Release artifact for the R8 smoke:
+`tmp/reactum-0.1-release/reactum-0.1.apk`, SHA-256
+`c1d1d77a1e0c7a497861cebc1cea8c75306567d396c9a31a00b548c346022a00`, verified before
+install. Wireless adb serials changed during the run (IP:port then mDNS name);
+reconnects via `adb mdns services` each time.
+
+1. Enable and select. Pass. Reactum appears in the system IME picker list
+   (`11-ime-picker.png`, `11-ime-picker.xml`), enables, and sets as default via
+   `ime set app.pjb.reactum/.keyboard.ReactumKeyboardService`; the keyboard window
+   was live in Chrome (`dumpsys window` showed the Reactum surface). Default
+   restored to Futo Latin (`org.futo.inputmethod.latin/.LatinIME`) after IME checks.
+2. Grid in third-party fields. Pass. Chrome omnibox shows the library grid and tag
+   chips (`12-chrome-omnibox-focused.png`, `12-chrome-omnibox-ui.xml`); Google
+   Messages compose shows the same grid and chips (`15-msg-compose-grid.png`).
+3. Commit Content accepted. Pass. Tapping a tile in Messages compose lands the image
+   as a composer attachment chip, "Draft image taken at Mon, Dec 28, 11:28 PM", with
+   the send button armed (`16-msg-after-tap.png`, `16-msg-after-tap.xml`). Draft
+   removed with the chip's Remove button and nothing sent (`17-msg-draft-cleared.png`,
+   zero Draft nodes in `17-msg-draft-cleared.xml`).
+4. Fallback clipboard path. Pass with one gap. In the Chrome omnibox (which refuses
+   commit) a tile tap produced the CopiedWithPrompt toast: logcat shows
+   `Toast show: caller = app.pjb.reactum.keyboard.ReactumKeyboardService.toast:264`
+   plus the SemClipboard clip write, and the omnibox then showed the pasted
+   suggestion "Image you copied". The toast itself was not caught in any screenshot
+   (capture timing), so the toast visual is unverified while the action is proven.
+   In Messages, long-press on the composer showed Paste and pasting landed the image
+   as an attachment (`19-msg-after-paste.png`, `19-msg-after-paste.xml`); draft
+   cleared afterwards (`19b-msg-draft-cleared.xml`). Clipboard reads are restricted
+   on Android 17, so the clip content was verified indirectly as on the
+   2026-12-27 pass.
+5. Password fields. Web pass, native unverified. A local test page served over
+   `adb reverse tcp:8765` shows "Images can't be inserted here" on the password
+   input (`21-pw-field-focused.png`) and the normal grid on the text input
+   (`22-text-field-focused.png`). Native attempt in Bitwarden: the app is FLAG_SECURE
+   so every capture is black (`23-bitwarden.png`) and the lock screen field never
+   took focus under adb input, so native behavior remains unverified visually; the
+   web result plus the `FieldStateTest` unit coverage carry it. `adb reverse` removed
+   and the local server stopped afterwards.
+6. Release R8 smoke on the phone. Pass. With the backup on disk, debug was uninstalled
+   and the release APK installed; Reactum renders in Chrome with the empty-library
+   state ("No images yet", `27-release-ime-chrome.png`) and logcat has zero
+   Reactum related `ClassNotFoundException`/`NoClassDefFoundError`/`FATAL EXCEPTION`
+   lines (`27b-release-reactum-errors.txt`; the 12 generic CNF lines in
+   `27-release-logcat-errors.txt` are Samsung AOD serializer noise). Then debug was
+   reinstalled and the backup restored: `run-as` listing shows databases/reactum.db
+   and 10 files/images.
+7. Provider permission posture. Pass (structural). From the repo manifest at the pass
+   commit: `LibraryProvider` is exported with `android:permission` set to a
+   signature-level custom permission; exported components are MainActivity,
+   ShareReceiveActivity, and that guarded provider only; the FileProvider is not
+   exported. Evidence `25-manifest-posture.txt`.
+8. TalkBack grid pass. Basic pass. TalkBack (com.google.android.marvin.talkback) was
+   enabled via settings with the tutorial completed by the owner. With Reactum as
+   default IME, the TalkBack focus highlight renders over the Chrome page and the
+   Reactum grid stays visible (`28b-talkback-reactum-grid.png`), and a double-tap on
+   a grid tile fired the insertion action (same toast:264 plus clip write in logcat).
+   Labels come from code: grid tiles carry `contentDescription = image.name` with
+   `Role.Image`, tag chips are plain labeled buttons, and the action row has
+   descriptions (`KeyboardPanel.kt`, `KeyboardTagChips.kt`). Not verified by this
+   run: spoken announcements (owner observed them live, none captured), and
+   explore-swipe focus movement (two adb swipes left focus on the omnibox,
+   `28c-talkback-swipe-focus.png`, `28d-talkback-swipe2.png`), so focus order and
+   reading order are not audited. Exact prior accessibility settings restored
+   (`26-a11y-current.txt` before, `30-final-state.txt` after; no talkback entry).
+9. Cleanup. Pass. Default IME back to Futo Latin; enabled input methods list restored
+   to the pre-pass value (`30b-enabled-final.txt`); accessibility list restored;
+   `adb reverse --list` empty; debug 0.1 DEBUGGABLE installed with the library DB and
+   10 images; Messages and Chrome drafts clear; phone on the home screen
+   (`30-final-state.txt`).
+
+Proves. The debug build works end to end on the owner's real device across Chrome and
+Google Messages: grid render, Commit Content attach, clipboard fallback with toast,
+password-field disablement on web fields, release R8 build boots and renders with no
+class errors, and TalkBack can activate grid tiles.
+
+Does not prove. Native password-field behavior (FLAG_SECURE blocks observation), the
+toast visual, TalkBack spoken announcements and focus order, and anything about the
+cover-display layout beyond the single 1248x1972 screen tested.

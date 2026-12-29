@@ -50,8 +50,9 @@ Requires Android 12 or newer.
 - Imports reject files over 50 MiB or 200 megapixels instead of downscaling them.
 - There is no in-app library backup or restore export. Android device backup is the
   current option.
-- TalkBack behavior on the grid is not fully verified; grid images carry basic content
-  descriptions.
+- TalkBack grid behavior is sanity-checked only: tiles carry image-name descriptions
+  and double-tap activation works, but spoken announcements and focus order are not
+  exhaustively audited.
 
 ## Deferred
 

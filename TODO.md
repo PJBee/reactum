@@ -10,7 +10,7 @@ Pre-release work from the audit at `planning/2026-12-28-pre-release-audit.md`. C
 - [x] Coil 3 migration merged from the `coil3-migration` branch (owner/other worker; tracked by the Priority item above).
 - [ ] Release artifact rebuilt from the release tag after all fixes and the Coil 3 merge, then SHA-256 and release notes regenerated from that artifact.
 - [x] Instrumented test pass (both batches in AGENTS.md plus `:keyboard:connectedDebugAndroidTest`) on an emulator. Verified 2026-12-28 on emulator-5554: `:app` data/provider 69/69, `:app` UI 101/101, `:keyboard` 26/26.
-- [ ] Manual device pass per `docs/device-verification.md`, including the TalkBack grid pass.
+- [x] Manual device pass per `docs/device-verification.md`, including the TalkBack grid pass. Phone pass 2026-12-28/29 on <device-model> (TalkBack basic pass; native password field unverified visually, FLAG_SECURE).
 - [ ] GitHub release secrets set up by the owner (keystore secrets documented in BUILD.md) and the first tag-triggered release run verified.
 - [ ] F-Droid metadata and screenshots (deferred; 0.2 candidate).
 - [x] detekt kept on 2.0.0-alpha.8 by owner decision (2026-12-28): no stable 2.x exists; do not downgrade to 1.23.8. Decision recorded in `gradle/libs.versions.toml`.
