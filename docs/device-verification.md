@@ -34,6 +34,14 @@ the real-device items need the owner's phone (never for automated test runs).
    gained `exported="true"` beyond MainActivity/ShareReceiveActivity.
 8. **Cleanup** — default IME restored, release build uninstalled, `app-debug.apk`
    reinstalled (connected runs and release installs both replace it).
+9. **Release built from the tag** — the published APK was built from the release
+   tag commit (not a local working tree), and its SHA-256 was generated from
+   that artifact.
+10. **Currency audit dated** — every `libs.versions.toml` pin checked against
+    Maven/Google metadata for this release; EOL majors or alpha-only gates
+    explicitly accepted or fixed.
+11. **16 KB alignment** — every `.so` in the release APK has `PT_LOAD p_align`
+    of at least 16384.
 
 ## Target device: physical phone — UNREACHABLE (historical; resolved 2026-12-27, see the Real-device pass below)
 

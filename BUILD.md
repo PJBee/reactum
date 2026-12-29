@@ -21,11 +21,37 @@ Debug builds have a **Seed demo images** switch in Settings, which fills the lib
    ./gradlew :app:assembleRelease
    ```
 
-Without a keystore, release builds fail, and so does `./gradlew build`. To test a release build without one, sign it with the debug key:
+The APK is written to `app/build/outputs/apk/release/reactum-0.1.apk` (the name follows `versionName`). Without a keystore, release builds fail, and so does `./gradlew build`. To test a release build without one, sign it with the debug key:
 
 ```bash
 ./gradlew :app:assembleRelease -PallowDebugSignedRelease=true
 ```
+
+## Publishing a release
+
+Releases are built and published by `.github/workflows/release.yml`. Push a tag
+such as `v0.1` from the verified commit; the workflow checks out that tag,
+restores the keystore from secrets, builds `:app:assembleRelease`, verifies the
+signer is not the debug key, computes the SHA-256, and creates a GitHub Release
+with the APK and its `.sha256` file. The release notes in
+`docs/release-notes.md` get the computed hash written in by the workflow before
+the release is created.
+
+The workflow requires these repository secrets (Settings, Actions, Secrets):
+
+| Secret | Contents |
+| --- | --- |
+| `KEYSTORE_BASE64` | The release `.jks` file, base64-encoded |
+| `KEYSTORE_STORE_PASSWORD` | `storePassword` from `keystore.properties` |
+| `KEYSTORE_KEY_ALIAS` | `keyAlias` from `keystore.properties` |
+| `KEYSTORE_KEY_PASSWORD` | `keyPassword` from `keystore.properties` |
+
+Keep the release keystore and its passwords offline, outside the repository.
+The secrets above are the only copy that can build a release from CI.
+
+The final release notes are regenerated from the artifact built for the tag,
+not written ahead of the build: after the workflow runs, check the published
+`.sha256` and update the hash line in `docs/release-notes.md` from it.
 
 ## Checks
 

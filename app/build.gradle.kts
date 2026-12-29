@@ -126,6 +126,18 @@ tasks.configureEach {
     }
 }
 
+// Release APKs are named reactum-<versionName>.apk (e.g. reactum-0.1.apk) so the
+// artifact on disk matches the name the release notes and workflow publish.
+// Uses the lazy Variant API (AGP 9): outputFileName is a Property wired from
+// the variant's own versionName, so no eager variant query is needed.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.outputs.forEach { output ->
+            output.outputFileName.set(output.versionName.map { "reactum-$it.apk" })
+        }
+    }
+}
+
 kotlin {
     jvmToolchain(17)
 }
