@@ -74,8 +74,11 @@ class ImageStorage(
 
     suspend fun delete(relPath: String): Unit =
         withContext(Dispatchers.IO) {
-            File(context.filesDir, relPath).delete()
+            file(relPath).delete()
         }
+
+    /** App-private file for a stored relPath (backup export reads bytes from here). */
+    fun file(relPath: String): File = File(context.filesDir, relPath)
 
     /** Copies [input] to [output] in [COPY_BUFFER_BYTES] chunks, counting bytes; aborts past [maxImportBytes]. */
     private fun copyCounted(

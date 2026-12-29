@@ -12,6 +12,7 @@ import app.pjb.reactum.data.db.ImageEntityWithTags
 import app.pjb.reactum.data.db.ImageTagCrossRef
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.db.SmartTagDao
+import app.pjb.reactum.data.db.SmartTagEntity
 import app.pjb.reactum.data.db.SmartTagPredicate
 import app.pjb.reactum.data.db.TagDao
 import app.pjb.reactum.data.db.TagEntity
@@ -48,6 +49,14 @@ data class ImportFailure(
     val reason: String,
 )
 
+/** Full-library read snapshot for backup export (single read transaction). */
+data class LibrarySnapshot(
+    val images: List<ImageEntity>,
+    val tags: List<TagEntity>,
+    val junctions: List<ImageTagCrossRef>,
+    val smartTags: List<SmartTagEntity>,
+)
+
 /** Per-entry import result: imported ids in batch order, duplicate skips, counted failures. */
 data class ImportOutcome(
     val importedIds: List<Long>,
@@ -72,6 +81,20 @@ class LibraryRepository(
      * rows behind.
      */
     suspend fun <T> transaction(block: suspend () -> T): T = database.withTransaction { block() }
+
+    /**
+     * Full-library read snapshot for backup export (single read transaction): images in
+     * display order, tags in manual order, junctions, and smart-tag state.
+     */
+    suspend fun exportSnapshot(): LibrarySnapshot =
+        transaction {
+            LibrarySnapshot(
+                images = imageDao.getAllOrdered(),
+                tags = tagDao.getAll(),
+                junctions = imageDao.allJunctions(),
+                smartTags = smartTagDao.getAll(),
+            )
+        }
 
     /**
      * Imports [uris] entry by entry (plan Task 2): a row is inserted per URI whose bytes are
@@ -245,6 +268,41 @@ class LibraryRepository(
         imageDao.deleteByIds(ids)
     }
 
+    // --- Backup restore primitives (LibraryBackupImporter); each maps 1:1 to a DAO call. ---
+
+    suspend fun allImageIds(): List<Long> = imageDao.getAllOrdered().map { it.id }
+
+    suspend fun allContentHashes(): List<String> = imageDao.allContentHashes()
+
+    suspend fun allTags(): List<TagEntity> = tagDao.getAll()
+
+    suspend fun deleteAllTags() = tagDao.deleteAll()
+
+    suspend fun insertImage(entity: ImageEntity): Long = imageDao.insert(entity)
+
+    suspend fun insertTag(
+        name: String,
+        sortOrder: Int,
+    ): Long = tagDao.insert(TagEntity(name = name, sortOrder = sortOrder))
+
+    suspend fun insertSmartTag(
+        name: String,
+        predicate: String,
+        params: String,
+    ) {
+        smartTagDao.insert(SmartTagEntity(name = name, predicate = predicate, params = params))
+    }
+
+    /** Highest used position (merge-restore appends contiguously after it). */
+    suspend fun maxPosition(): Int = imageDao.maxPosition() ?: 0
+
+    suspend fun insertJunction(
+        imageId: Long,
+        tagId: Long,
+    ) {
+        imageDao.insertJunction(ImageTagCrossRef(imageId = imageId, tagId = tagId))
+    }
+
     /** Gap-free renumbering: first id in the list gets position 1. */
     suspend fun reorder(orderedIds: List<Long>) {
         imageDao.updatePositions(orderedIds.mapIndexed { index, id -> id to index + 1 })
@@ -325,7 +383,8 @@ class LibraryRepository(
 
     suspend fun tagsForImage(id: Long): Flow<List<String>> = tagDao.tagsForImage(id)
 
-    private fun displayName(uri: Uri): String? =
+    /** Provider display name for a content URI (backup destination label); null when unqueryable. */
+    fun displayName(uri: Uri): String? =
         context.contentResolver
             .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { cursor ->
