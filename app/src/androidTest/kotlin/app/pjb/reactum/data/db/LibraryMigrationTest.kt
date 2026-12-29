@@ -11,10 +11,12 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.security.MessageDigest
 import java.util.Base64
 import java.util.UUID
 
@@ -48,7 +50,7 @@ class LibraryMigrationTest {
             val db =
                 Room
                     .databaseBuilder(context, LibraryDatabase::class.java, dbName)
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
 
             // Migration: built-in GIF smart tag seeded; legacy rows default to isAnimated = 0.
@@ -111,7 +113,7 @@ class LibraryMigrationTest {
             val db =
                 Room
                     .databaseBuilder(context, LibraryDatabase::class.java, dbName)
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
 
             val tags = db.tagDao().observeAll().first()
@@ -134,7 +136,7 @@ class LibraryMigrationTest {
             val db =
                 Room
                     .databaseBuilder(context, LibraryDatabase::class.java, dbName)
-                    .addMigrations(MIGRATION_3_4)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
                     .build()
 
             val gif = db.smartTagDao().getByName("GIF")
@@ -143,6 +145,114 @@ class LibraryMigrationTest {
             // The new column is queryable and toggleable through the DAO.
             db.smartTagDao().setHiddenOnKeyboard("GIF", true)
             assertTrue(db.smartTagDao().getByName("GIF")!!.hiddenOnKeyboard)
+            db.close()
+        }
+
+    /**
+     * Library backup / import dedupe (v4 → v5): `images.contentHash` arrives nullable — the
+     * startup backfill fills it afterwards; migration never guesses hashes.
+     */
+    @Test
+    fun v4MigratesToV5AddsNullContentHashColumn() =
+        runBlocking {
+            val dbName = "migration45-test-${UUID.randomUUID()}"
+            createV4Database(
+                dbName,
+                legacyRows = listOf(Triple("legacy.png", "images/legacy.png", "image/png")),
+            )
+            val db =
+                Room
+                    .databaseBuilder(context, LibraryDatabase::class.java, dbName)
+                    .addMigrations(MIGRATION_4_5)
+                    .build()
+
+            val rows = db.imageDao().observeAll().first()
+            assertEquals(1, rows.size)
+            assertNull("v4 rows must start with a null contentHash", rows[0].image.contentHash)
+            db.close()
+        }
+
+    /**
+     * One-time content-hash backfill (same flag pattern as the animation backfill): readable
+     * files get their SHA-256 hex; missing/unreadable rows stay null (excluded from dedupe);
+     * the flag makes later startups a no-op, so rows created after the pass stay null.
+     */
+    @Test
+    fun contentHashBackfillHashesReadableFilesOnce() =
+        runBlocking {
+            val dbName = "hashbackfill-test-${UUID.randomUUID()}"
+            val db =
+                Room
+                    .inMemoryDatabaseBuilder(context, LibraryDatabase::class.java)
+                    .allowMainThreadQueries()
+                    .build()
+            val pngBytes = Base64.getDecoder().decode(UiTestFixtures.TEST_PNG_BASE64)
+            // Expected digest computed the same way production does it: SHA-256 hex of the bytes.
+            val expectedHash =
+                MessageDigest
+                    .getInstance("SHA-256")
+                    .digest(pngBytes)
+                    .joinToString("") { "%02x".format(it) }
+            val imagesDir = File(context.filesDir, "images").apply { mkdirs() }
+            File(imagesDir, "hashed.png").writeBytes(pngBytes)
+
+            val readableId =
+                db
+                    .imageDao()
+                    .insert(
+                        ImageEntity(
+                            name = "readable",
+                            relPath = "images/hashed.png",
+                            mimeType = "image/png",
+                            widthPx = 1,
+                            heightPx = 1,
+                            sizeBytes = pngBytes.size.toLong(),
+                            position = 1,
+                            createdAt = 0L,
+                            updatedAt = 0L,
+                        ),
+                    )
+            val missingId =
+                db
+                    .imageDao()
+                    .insert(
+                        ImageEntity(
+                            name = "missing",
+                            relPath = "images/no-such-file.png",
+                            mimeType = "image/png",
+                            widthPx = 1,
+                            heightPx = 1,
+                            sizeBytes = 1L,
+                            position = 2,
+                            createdAt = 0L,
+                            updatedAt = 0L,
+                        ),
+                    )
+
+            LibraryStartup(context, db.smartTagDao(), db.imageDao(), "prefs-$dbName").run()
+
+            assertEquals(expectedHash, db.imageDao().getById(readableId)?.contentHash)
+            assertNull("unreadable/missing files stay null", db.imageDao().getById(missingId)?.contentHash)
+
+            // After the pass, later startups do no work: a row inserted after the flag stays null.
+            val lateId =
+                db
+                    .imageDao()
+                    .insert(
+                        ImageEntity(
+                            name = "late",
+                            relPath = "images/hashed.png",
+                            mimeType = "image/png",
+                            widthPx = 1,
+                            heightPx = 1,
+                            sizeBytes = pngBytes.size.toLong(),
+                            position = 3,
+                            createdAt = 0L,
+                            updatedAt = 0L,
+                        ),
+                    )
+            LibraryStartup(context, db.smartTagDao(), db.imageDao(), "prefs-$dbName").run()
+            assertNull(db.imageDao().getById(lateId)?.contentHash)
             db.close()
         }
 
@@ -171,6 +281,30 @@ class LibraryMigrationTest {
             assertEquals("{}", gif.params)
             db.close()
         }
+
+    /** Creates a v4-schema file database: DDL + identity hash mirror the exported 4.json. */
+    private fun createV4Database(
+        name: String,
+        legacyRows: List<Triple<String, String, String>>,
+    ) {
+        context.deleteDatabase(name)
+        SQLiteDatabase
+            .openDatabase(
+                context.getDatabasePath(name).absolutePath,
+                null,
+                SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.CREATE_IF_NECESSARY,
+            ).use { db ->
+                V4_SCHEMA.forEach(db::execSQL)
+                legacyRows.forEach { (imageName, relPath, mimeType) ->
+                    db.execSQL(
+                        "INSERT INTO images (name, relPath, mimeType, widthPx, heightPx, " +
+                            "sizeBytes, position, createdAt, updatedAt, isAnimated) " +
+                            "VALUES ('$imageName', '$relPath', '$mimeType', 2, 2, 1, 1, 0, 0, 0)",
+                    )
+                }
+                db.version = 4
+            }
+    }
 
     /** Creates a v3-schema file database: DDL + identity hash mirror the exported 3.json. */
     private fun createV3Database(
@@ -244,6 +378,32 @@ class LibraryMigrationTest {
 
         /** 3.json identity hash: the v3 database the migration test upgrades from. */
         const val V3_IDENTITY_HASH = "cdabc684dd9a19b8bc16c0007058e683"
+
+        /** 4.json identity hash: the v4 database the migration test upgrades from. */
+        const val V4_IDENTITY_HASH = "93a05f34d3aeb1dd7601de9345cd901f"
+
+        val V4_SCHEMA =
+            listOf(
+                "CREATE TABLE IF NOT EXISTS `images` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, `relPath` TEXT NOT NULL, `mimeType` TEXT NOT NULL, `widthPx` INTEGER, " +
+                    "`heightPx` INTEGER, `sizeBytes` INTEGER NOT NULL, `position` INTEGER NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `isAnimated` INTEGER NOT NULL DEFAULT 0)",
+                "CREATE TABLE IF NOT EXISTS `tags` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL)",
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_tags_name` ON `tags` (`name`)",
+                "CREATE TABLE IF NOT EXISTS `image_tags` (`imageId` INTEGER NOT NULL, `tagId` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`imageId`, `tagId`), " +
+                    "FOREIGN KEY(`imageId`) REFERENCES `images`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                    "FOREIGN KEY(`tagId`) REFERENCES `tags`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                "CREATE INDEX IF NOT EXISTS `index_image_tags_imageId` ON `image_tags` (`imageId`)",
+                "CREATE INDEX IF NOT EXISTS `index_image_tags_tagId` ON `image_tags` (`tagId`)",
+                "CREATE TABLE IF NOT EXISTS `smart_tags` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, `predicate` TEXT NOT NULL, `params` TEXT NOT NULL, " +
+                    "`hiddenOnKeyboard` INTEGER NOT NULL)",
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_smart_tags_name` ON `smart_tags` (`name`)",
+                "CREATE TABLE room_master_table (id INTEGER PRIMARY KEY, identity_hash TEXT)",
+                "INSERT INTO room_master_table (id, identity_hash) VALUES (42, '$V4_IDENTITY_HASH')",
+            )
 
         val V3_SCHEMA =
             listOf(

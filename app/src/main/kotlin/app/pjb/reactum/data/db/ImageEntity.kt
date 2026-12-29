@@ -7,7 +7,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "images")
+@Entity(tableName = "images", indices = [Index("contentHash")])
 data class ImageEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String, // editable display name; NOT unique (names may repeat)
@@ -21,6 +21,10 @@ data class ImageEntity(
     val updatedAt: Long,
     // Animated GIF/WebP/AVIF; set at import, backfilled for legacy rows (v2).
     @ColumnInfo(defaultValue = "0") val isAnimated: Boolean = false,
+    // SHA-256 hex of the stored bytes: dedupe key for imports, integrity field for backups.
+    // Nullable until the one-time startup backfill hashes pre-schema-5 files; null rows are
+    // excluded from dedupe. Indexed but NOT unique: pre-existing duplicates stay untouched.
+    val contentHash: String? = null,
 )
 
 @Entity(
