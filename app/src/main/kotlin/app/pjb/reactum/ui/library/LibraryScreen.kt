@@ -221,7 +221,7 @@ fun LibraryScreen(
             val message =
                 when (event) {
                     is ImportEvent.Imported ->
-                        activity.getString(R.string.import_result, event.imported, event.skipped)
+                        activity.getString(R.string.import_result, event.imported, event.duplicates, event.failed)
                     ImportEvent.Failed -> activity.getString(R.string.import_failed)
                 }
             snackbarHostState.showSnackbar(message)

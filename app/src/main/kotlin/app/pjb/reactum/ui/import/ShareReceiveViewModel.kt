@@ -31,6 +31,10 @@ data class ShareReceiveUiState(
     val finished: Boolean = false,
     /** Import failed — the UI Toasts before finishing. */
     val importFailed: Boolean = false,
+    /** QUICK import counts for the finish Toast (imported / duplicates skipped / failed). */
+    val importedCount: Int = 0,
+    val duplicatesSkipped: Int = 0,
+    val failedCount: Int = 0,
 )
 
 /**
@@ -113,8 +117,16 @@ class ShareReceiveViewModel(
         imported = true
         viewModelScope.launch {
             try {
-                ImageImporter(repository).importFrom(listOf(uri), mode, nameOverride = nameOverride, tags = tags)
-                _state.value = _state.value.copy(finished = true)
+                val outcome =
+                    ImageImporter(repository)
+                        .importFrom(listOf(uri), mode, nameOverride = nameOverride, tags = tags)
+                _state.value =
+                    _state.value.copy(
+                        finished = true,
+                        importedCount = outcome.importedIds.size,
+                        duplicatesSkipped = outcome.duplicatesSkipped,
+                        failedCount = outcome.failures.size,
+                    )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -55,3 +55,16 @@ val MIGRATION_3_4 =
             db.execSQL("ALTER TABLE smart_tags ADD COLUMN hiddenOnKeyboard INTEGER NOT NULL DEFAULT 0")
         }
     }
+
+/**
+ * v4 → v5 (library backup / import dedupe): adds nullable `images.contentHash` (SHA-256 hex of
+ * the image bytes) with a lookup index. NOT unique: pre-existing duplicate rows are left
+ * untouched by design; the one-time startup backfill fills hashes for existing files.
+ */
+val MIGRATION_4_5 =
+    object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE images ADD COLUMN contentHash TEXT")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_images_contentHash` ON `images` (`contentHash`)")
+        }
+    }

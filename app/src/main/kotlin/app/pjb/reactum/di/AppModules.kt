@@ -4,10 +4,13 @@ import androidx.room.Room
 import app.pjb.reactum.data.ImageStorage
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.LibraryStartup
+import app.pjb.reactum.data.backup.BackupArchive
+import app.pjb.reactum.data.backup.LibraryExporter
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.db.MIGRATION_1_2
 import app.pjb.reactum.data.db.MIGRATION_2_3
 import app.pjb.reactum.data.db.MIGRATION_3_4
+import app.pjb.reactum.data.db.MIGRATION_4_5
 import app.pjb.reactum.data.import.ImageImporter
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.settingsDataStore
@@ -19,7 +22,7 @@ val dbModule =
         single {
             Room
                 .databaseBuilder(get(), LibraryDatabase::class.java, "reactum.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
         }
         single { get<LibraryDatabase>().imageDao() }
@@ -35,6 +38,8 @@ val repoModule =
         single { LocalLibrarySource(get()) }
         single { SettingsRepository(get<android.content.Context>().settingsDataStore) }
         single { ImageImporter(get()) }
+        single { BackupArchive() }
+        single { LibraryExporter(get(), get(), get(), get(), get()) }
     }
 
 val vmModule =

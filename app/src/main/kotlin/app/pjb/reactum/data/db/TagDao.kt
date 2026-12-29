@@ -34,6 +34,14 @@ interface TagDao {
     @Query("SELECT COALESCE(MAX(sortOrder), 0) FROM tags")
     suspend fun maxSortOrder(): Int
 
+    /** All tags in persisted manual order (backup export snapshot). */
+    @Query("SELECT * FROM tags ORDER BY sortOrder ASC, name ASC")
+    suspend fun getAll(): List<TagEntity>
+
+    /** Delete every manual tag (backup REPLACE; junctions cascade via FK). */
+    @Query("DELETE FROM tags")
+    suspend fun deleteAll()
+
     /** Case-insensitive lookup for the single creation entry point's duplicate check. */
     @Query("SELECT * FROM tags WHERE name = :name COLLATE NOCASE LIMIT 1")
     suspend fun findByNameIgnoreCase(name: String): TagEntity?

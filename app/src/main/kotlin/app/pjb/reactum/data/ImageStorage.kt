@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileNotFoundException
+import java.security.MessageDigest
 import java.util.UUID
 
 data class StoredImage(
@@ -17,6 +18,8 @@ data class StoredImage(
     val heightPx: Int?,
     val sizeBytes: Long,
     val isAnimated: Boolean,
+    /** SHA-256 hex (lowercase) of the copied bytes: dedupe key for imports, integrity field for backups. */
+    val contentHash: String,
 )
 
 /** Thrown when an import exceeds a configured cap (byte size or decoded pixel count). */
@@ -52,6 +55,12 @@ class ImageStorage(
                     target.delete()
                     throw it
                 }
+            // Hash the copied bytes once: the dedupe key for imports and backup integrity.
+            val contentHash =
+                MessageDigest
+                    .getInstance("SHA-256")
+                    .digest(target.readBytes())
+                    .joinToString("") { "%02x".format(it) }
             StoredImage(
                 "$IMAGES_DIR/${target.name}",
                 mimeType,
@@ -59,13 +68,17 @@ class ImageStorage(
                 probe.heightPx,
                 sizeBytes,
                 probe.isAnimated,
+                contentHash,
             )
         }
 
     suspend fun delete(relPath: String): Unit =
         withContext(Dispatchers.IO) {
-            File(context.filesDir, relPath).delete()
+            file(relPath).delete()
         }
+
+    /** App-private file for a stored relPath (backup export reads bytes from here). */
+    fun file(relPath: String): File = File(context.filesDir, relPath)
 
     /** Copies [input] to [output] in [COPY_BUFFER_BYTES] chunks, counting bytes; aborts past [maxImportBytes]. */
     private fun copyCounted(

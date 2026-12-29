@@ -155,6 +155,14 @@ class SettingsScreenTest {
         assertEquals(false, pollWallpaperColors(false))
     }
 
+    /** Library backup rows: export + import exist in the Library section. */
+    @Test
+    fun backupRowsExist() {
+        UiTestFixtures.openSettings(rule)
+        rule.onNode(hasTestTag("export-library-row")).assertExists()
+        rule.onNode(hasTestTag("import-backup-row")).assertExists()
+    }
+
     @Test
     fun shareModeRoundTrips() {
         UiTestFixtures.openSettings(rule)

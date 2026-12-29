@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.pjb.reactum.data.backup.BackupSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -41,6 +42,43 @@ class SettingsRepositoryTest {
             assertEquals(ShareInMode.REVIEW, settings.shareInMode)
             assertEquals(false, settings.previewExpanded)
             assertEquals(DEFAULT_GRID_COLUMNS, settings.gridColumns)
+        }
+
+    /** Backup snapshot: exports the six user settings; the debug-only seeded flag stays out. */
+    @Test
+    fun exportSettingsCoversUserKeysOnly() =
+        runTest {
+            val repo = SettingsRepository(dataStore("export"))
+            repo.setTheme(ThemeMode.DARK)
+            repo.setWallpaperColors(true)
+            repo.setShareInMode(ShareInMode.QUICK)
+            repo.setPreviewExpanded(true)
+            repo.setGridColumns(5)
+            repo.setKeyboardHeightStep(1)
+            repo.setSeededImages(true) // debug-only flag must not leak into the backup
+
+            val snapshot = repo.exportSettings()
+
+            assertEquals(BackupSettings("DARK", true, "QUICK", true, 5, 1), snapshot)
+        }
+
+    /** applyBackupSettings applies the six keys and leaves seededImages untouched. */
+    @Test
+    fun applyBackupSettingsAppliesSixKeysAndKeepsSeededFlag() =
+        runTest {
+            val repo = SettingsRepository(dataStore("apply"))
+            repo.setSeededImages(true)
+
+            repo.applyBackupSettings(BackupSettings("LIGHT", false, "REVIEW", true, 4, 0))
+
+            val settings = repo.settings.first()
+            assertEquals(ThemeMode.LIGHT, settings.theme)
+            assertEquals(false, settings.wallpaperColors)
+            assertEquals(ShareInMode.REVIEW, settings.shareInMode)
+            assertEquals(true, settings.previewExpanded)
+            assertEquals(4, settings.gridColumns)
+            assertEquals(0, settings.keyboardHeightStep)
+            assertEquals(true, settings.seededImages) // excluded from restore
         }
 
     /** Brand/Wallpaper toggle: the flag round-trips and survives repository recreation. */

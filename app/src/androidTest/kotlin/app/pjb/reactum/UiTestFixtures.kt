@@ -192,13 +192,23 @@ object UiTestFixtures {
         return seedImage(db, name, position, sizeBytes = 3L)
     }
 
-    /** Inserts a real 2x3 PNG into MediaStore (no permissions needed on API 29+); the caller owns cleanup. */
+    /**
+     * Inserts a real image into MediaStore (no permissions needed on API 29+); the caller owns
+     * cleanup. Default payload is a 2x3 PNG; pass [bytes] when a test needs content-distinct
+     * images (identical bytes are deduped on import by design).
+     */
     fun seedMediaStore(
         context: Context,
         name: String,
+        bytes: ByteArray? = null,
     ): Uri {
-        val bitmap = Bitmap.createBitmap(2, 3, Bitmap.Config.ARGB_8888)
-        val bytes = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val payload =
+            bytes
+                ?: Bitmap
+                    .createBitmap(2, 3, Bitmap.Config.ARGB_8888)
+                    .let { bmp ->
+                        ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+                    }
         val values =
             ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, name)
@@ -208,7 +218,7 @@ object UiTestFixtures {
         val uri =
             context.contentResolver
                 .insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
-        context.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
+        context.contentResolver.openOutputStream(uri)!!.use { it.write(payload) }
         values.clear()
         values.put(MediaStore.Images.Media.IS_PENDING, 0)
         context.contentResolver.update(uri, values, null, null)

@@ -7,9 +7,17 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -18,6 +26,7 @@ import app.pjb.reactum.R
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.ShareInMode
+import app.pjb.reactum.data.prefs.ThemeMode
 import app.pjb.reactum.ui.library.ImageEditorMode
 import app.pjb.reactum.ui.library.ImageEditorSheet
 import app.pjb.reactum.ui.theme.ReactumTheme
@@ -58,23 +67,28 @@ class ShareReceiveActivity : ComponentActivity() {
             viewModel.state.collectLatest { state ->
                 // Set bars as soon as settings load — don't wait on a themed
                 // recomposition (the SideEffect in ReactumTheme covers the rest).
-                if (state.ready) {
-                    val systemDark =
-                        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                            Configuration.UI_MODE_NIGHT_YES
-                    window.insetsController?.applyReactumThemeAppearance(
-                        state.theme.resolveDark(systemDark),
-                    )
-                }
-                if (state.invalid || state.finished) {
-                    if (state.finished && state.importFailed && !toastShown) {
+                if (state.ready) applyStatusAppearance(state.theme)
+                // QUICK (and error paths) finish immediately with a counts toast; REVIEW
+                // finished state is handled in composition: result snackbar, then finish.
+                val reviewPending = state.finished && state.shareInMode == ShareInMode.REVIEW
+                if (state.invalid || (state.finished && !reviewPending)) {
+                    if (state.finished && !toastShown) {
                         toastShown = true
+                        // Counts Toast covers every outcome: imported, duplicate-skipped, failed.
+                        val text =
+                            if (state.importFailed) {
+                                getString(R.string.import_failed)
+                            } else {
+                                getString(
+                                    R.string.share_quick_result,
+                                    state.importedCount,
+                                    state.duplicatesSkipped,
+                                    state.failedCount,
+                                )
+                            }
                         Toast
-                            .makeText(
-                                this@ShareReceiveActivity,
-                                getString(R.string.import_failed),
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            .makeText(this@ShareReceiveActivity, text, Toast.LENGTH_SHORT)
+                            .show()
                     }
                     finish()
                 }
@@ -86,9 +100,56 @@ class ShareReceiveActivity : ComponentActivity() {
             // so the first themed frame already uses the user's theme.
             if (state.ready) {
                 ReactumTheme(themeMode = state.theme, wallpaperColors = state.wallpaperColors) {
-                    ShareReceiveContent(viewModel = viewModel, state = state)
+                    val snackbarHostState = remember { SnackbarHostState() }
+                    ReviewResultEffect(state, snackbarHostState) { finish() }
+                    // Box host (not Scaffold): the sheet content manages its own insets,
+                    // and Scaffold would demand an unused padding parameter.
+                    Box {
+                        ShareReceiveContent(viewModel = viewModel, state = state)
+                        SnackbarHost(
+                            snackbarHostState,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+/** Status-bar appearance follows the saved theme as soon as settings load. */
+private fun ShareReceiveActivity.applyStatusAppearance(theme: ThemeMode) {
+    val systemDark =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+    window.insetsController?.applyReactumThemeAppearance(theme.resolveDark(systemDark))
+}
+
+/**
+ * REVIEW shows the counts snackbar, then finishes (design #5); QUICK never reaches a
+ * finished state in composition (the activity collector already finished it).
+ */
+@Composable
+private fun ReviewResultEffect(
+    state: ShareReceiveUiState,
+    snackbarHostState: SnackbarHostState,
+    onFinished: () -> Unit,
+) {
+    val text =
+        if (state.importFailed) {
+            stringResource(R.string.import_failed)
+        } else {
+            stringResource(
+                R.string.import_result,
+                state.importedCount,
+                state.duplicatesSkipped,
+                state.failedCount,
+            )
+        }
+    LaunchedEffect(state.finished, state.shareInMode) {
+        if (state.finished && state.shareInMode == ShareInMode.REVIEW) {
+            snackbarHostState.showSnackbar(text)
+            onFinished()
         }
     }
 }

@@ -70,8 +70,9 @@ object DebugSeeder {
         // rolls the whole seed back instead of leaving orphan rows that a later cleanup's
         // delete trips over with FOREIGN KEY failures. Asset copies above stay outside it.
         repository.transaction {
-            val ids = repository.import(uris.map { it.second }) { uri -> byUri[uri]?.displayName }
-            ids.forEachIndexed { index, id ->
+            val outcome = repository.import(uris.map { it.second }) { uri -> byUri[uri]?.displayName }
+            // Seed assets are content-distinct, so every entry imports in order; tag by index.
+            outcome.importedIds.forEachIndexed { index, id ->
                 val tags = uris[index].first.tags
                 if (tags.isNotEmpty()) repository.setTags(id, tags)
             }

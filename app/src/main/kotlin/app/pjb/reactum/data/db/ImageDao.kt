@@ -140,4 +140,30 @@ abstract class ImageDao {
         id: Long,
         animated: Boolean,
     )
+
+    /** Legacy rows whose content hash the one-time startup backfill still has to compute. */
+    @Query("SELECT * FROM images WHERE contentHash IS NULL")
+    abstract suspend fun rowsMissingContentHash(): List<ImageEntity>
+
+    @Query("UPDATE images SET contentHash = :hash WHERE id = :id")
+    abstract suspend fun setContentHash(
+        id: Long,
+        hash: String,
+    )
+
+    /** First image with this exact content (position ASC): the "existing copy wins" anchor for import dedupe. */
+    @Query("SELECT * FROM images WHERE contentHash = :hash ORDER BY position ASC LIMIT 1")
+    abstract suspend fun findFirstByContentHash(hash: String): ImageEntity?
+
+    /** Full library in display order (backup export snapshot). */
+    @Query("SELECT * FROM images ORDER BY position ASC")
+    abstract suspend fun getAllOrdered(): List<ImageEntity>
+
+    /** Every non-null content hash (merge-restore dedupe: existing copies win). */
+    @Query("SELECT contentHash FROM images WHERE contentHash IS NOT NULL")
+    abstract suspend fun allContentHashes(): List<String>
+
+    /** Every image-tag junction (backup export snapshot). */
+    @Query("SELECT * FROM image_tags")
+    abstract suspend fun allJunctions(): List<ImageTagCrossRef>
 }

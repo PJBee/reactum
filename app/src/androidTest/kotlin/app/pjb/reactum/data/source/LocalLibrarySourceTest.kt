@@ -17,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.Base64
 
 @RunWith(AndroidJUnit4::class)
 class LocalLibrarySourceTest {
@@ -44,13 +45,15 @@ class LocalLibrarySourceTest {
         db.close()
     }
 
-    private fun seedMediaStore(name: String): Uri =
-        UiTestFixtures.seedMediaStore(context, name).also { seededUris += it }
+    private fun seedMediaStore(
+        name: String,
+        bytes: ByteArray? = null,
+    ): Uri = UiTestFixtures.seedMediaStore(context, name, bytes).also { seededUris += it }
 
     @Test
     fun queryMapsEntityToMetaWithLocalSourceId() =
         runBlocking {
-            repository.setTags(repository.import(listOf(seedMediaStore("a.png"))).first(), listOf("pets"))
+            repository.setTags(repository.import(listOf(seedMediaStore("a.png"))).importedIds.first(), listOf("pets"))
             val metas = source.query(SourceQuery())
             assertEquals(1, metas.size)
             val meta = metas.first()
@@ -66,7 +69,7 @@ class LocalLibrarySourceTest {
     @Test
     fun resolveReturnsPayloadWithRowMimeType() =
         runBlocking {
-            val id = repository.import(listOf(seedMediaStore("a.png"))).first()
+            val id = repository.import(listOf(seedMediaStore("a.png"))).importedIds.first()
             val payload = source.resolve(id.toString())
             assertEquals(id.toString(), payload?.refId)
             assertEquals("image/png", payload?.mimeType)
@@ -76,7 +79,13 @@ class LocalLibrarySourceTest {
     @Test
     fun queryAppliesLimit() =
         runBlocking {
-            val uris = List(3) { seedMediaStore("seed-$it.png") }
+            // Content-distinct fixtures: identical bytes are deduped on import by design.
+            val uris =
+                listOf(
+                    seedMediaStore("seed-0.png", Base64.getDecoder().decode(UiTestFixtures.TEST_PNG_BASE64)),
+                    seedMediaStore("seed-1.png", Base64.getDecoder().decode(UiTestFixtures.TEST_GIF_STATIC_BASE64)),
+                    seedMediaStore("seed-2.png", Base64.getDecoder().decode(UiTestFixtures.TEST_WEBP_STATIC_BASE64)),
+                )
             repository.import(uris)
             assertEquals(2, source.query(SourceQuery(limit = 2)).size)
         }
