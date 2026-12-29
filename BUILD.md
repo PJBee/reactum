@@ -53,6 +53,20 @@ The final release notes are regenerated from the artifact built for the tag,
 not written ahead of the build: after the workflow runs, check the published
 `.sha256` and update the hash line in `docs/release-notes.md` from it.
 
+### After publishing
+
+Housekeeping once the release is published and its body and asset hash are
+verified:
+
+- Prune the completed release-checklist items from `TODO.md`: delete the
+  checked `[x]` lines and keep the open ones, moving deferred leftovers to
+  `## Post-0.1` or `IDEAS.md` as appropriate. Release history lives in GitHub
+  Releases and git, not in TODO checkboxes.
+- Leave the version literals in `app/build.gradle.kts` alone right after
+  publishing. Bump `versionName` and `versionCode` only when starting work on
+  the next release.
+- Add or update the notes for the next release in `docs/release-notes.md`.
+
 ## Checks
 
 Run these before sending a change:

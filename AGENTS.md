@@ -27,6 +27,7 @@
   - Idea promoted into scope → remove its `IDEAS.md` line and reflect it in `planning/implementation-plan.md`.
   - Work completes a `TODO.md` item → check it off `[x]` in the same commit (verify completion first, e.g. against git state).
   - Completed item discovered after the fact → check it off with a docs commit; never leave `[ ]` on done work.
+- After each release, prune the completed release-checklist `[x]` items from `TODO.md` (BUILD.md, "After publishing"); GitHub Releases and git are the record, checked boxes are clutter.
 - `TODO.md` = ad-hoc next steps only; roadmap items live in the plan's phases — do not duplicate plan phases into TODO.md.
 - `IDEAS.md` = deferred backlog; do not duplicate settled plan content; prune entries that become obsolete.
 
