@@ -6,6 +6,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import app.pjb.reactum.MainActivity
 import app.pjb.reactum.UiTestFixtures
 import org.junit.Before
@@ -23,6 +25,18 @@ class NavigationTest {
 
     @Test
     fun libraryScreenShowsAtStart() {
+        rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
+    }
+
+    @Test
+    fun systemBackFromSettingsReturnsToLibrary() {
+        rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
+        rule.onNodeWithContentDescription("Settings").performClick()
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("settings-screen")).assertExists()
+        // System back (gesture/button), not the top-bar arrow: the NavHost pop path
+        // that predictive-back transitions drive.
+        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
         rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
     }
 
