@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.IntSize
 import kotlin.math.hypot
 
 /** Window in which a captured tap still counts as the cause of a theme change. */
@@ -91,8 +90,9 @@ internal fun ThemeReveal(
                         val reach = farthestCornerRadius(center, size) * radius.asState().value
                         val outside =
                             Path().apply {
-                                addRect(Rect(Offset.Zero, size))
-                                op(this, Path().apply { addOval(Rect(center, reach)) }, PathOperation.Difference)
+                                val full = Path().apply { addRect(Rect(Offset.Zero, size)) }
+                                val circle = Path().apply { addOval(Rect(center, reach)) }
+                                op(full, circle, PathOperation.Difference)
                             }
                         clipPath(outside) { drawLayer(layer) }
                     } else if (gate.recordedKey != themeKey) {
@@ -100,9 +100,7 @@ internal fun ThemeReveal(
                         gate.recordedKey = themeKey
                         this@drawWithContent.drawContent()
                     } else {
-                        layer.record(
-                            IntSize(size.width.toInt(), size.height.toInt()),
-                        ) { this@drawWithContent.drawContent() }
+                        layer.record { this@drawWithContent.drawContent() }
                         drawLayer(layer)
                     }
                 },
