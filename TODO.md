@@ -34,6 +34,7 @@ Pre-release work from the audit at `planning/2026-12-28-pre-release-audit.md`. C
 - [x] Consolidate to ONE installable APK (user decision: user must never install two apps): `:keyboard` → Android library merged into `:app` (package `app.pjb.reactum`); signature-permission guard degraded to an internal seam (same UID/cert — permission kept as documented boundary, plan §4); IME id `app.pjb.reactum/.keyboard.ReactumKeyboardService`; keyboard debug harness activities merge into the app debug APK
 - [ ] **Priority:** Library import and export (backup & restore): export the whole library (images + Room DB metadata/tags/order + DataStore settings) as one ZIP via SAF (user picks destination: local, Drive, Nextcloud) and restore with validation; Auto Backup/dataExtractionRules as optional complement for Google-account devices (25 MB/app cap, excludes large libraries). Open questions: DB snapshot method (VACUUM INTO vs WAL-safe close), replace-vs-merge semantics (content-hash dedupe?), schema-version manifest, optional encryption. Also dedupe on import (content hash; decide which copy keeps tags/order).
 - [ ] Keyboard: user-selectable two-row (column-major) grid + size setting — post-first-release (decided 2026-12-26: one row, 144–160dp total surface; column-major keeps order→horizontal position stable across scroll)
+- [ ] Keyboard: fade the horizontal image row at the ends like the tag bar
 
 ## Post-0.1
 
