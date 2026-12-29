@@ -59,7 +59,7 @@ import app.pjb.reactum.keyboardui.ReactumImageLoader
 import app.pjb.reactum.ui.ime.ImeHelperStrip
 import app.pjb.reactum.ui.ime.openImePicker
 import app.pjb.reactum.ui.reactumImeDefault
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 
 /**
  * Unified import/edit surface (Task 2.6): aspect-fit preview, name, tag chips, new-tag field.

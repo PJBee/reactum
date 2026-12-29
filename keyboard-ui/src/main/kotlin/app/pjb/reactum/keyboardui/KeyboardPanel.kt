@@ -56,7 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.core.ImageMeta
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 
 /** Tonal cells in the loading skeleton. */
 private const val SKELETON_CELL_COUNT = 12

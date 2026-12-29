@@ -93,7 +93,7 @@ import app.pjb.reactum.ui.preview.PreviewDismissLayer
 import app.pjb.reactum.ui.preview.PreviewSheet
 import app.pjb.reactum.ui.reactumImeDefault
 import app.pjb.reactum.ui.theme.darkOrNull
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
