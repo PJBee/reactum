@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
@@ -50,7 +51,11 @@ class SettingsRepositoryTest {
             SettingsRepository(
                 PreferenceDataStoreFactory.create(scope = firstScope) { File(tmp.root, "wallpaper.preferences_pb") },
             ).apply { setWallpaperColors(true) }
-            firstScope.cancel() // DataStore singleton rule: cancel before recreating on the same file
+            // DataStore singleton rule: cancel AND wait for the store actor to
+            // release the file before recreating on the same file. cancel()
+            // alone returns before shutdown completes and races the new store.
+            firstScope.cancel()
+            firstScope.coroutineContext[Job]?.join()
             val recreated = SettingsRepository(dataStore("wallpaper")).settings.first()
             assertEquals(true, recreated.wallpaperColors)
             // Toggling back off persists too (brand is the stored-false state).
@@ -62,6 +67,7 @@ class SettingsRepositoryTest {
                 setWallpaperColors(false)
             }
             scope2.cancel()
+            scope2.coroutineContext[Job]?.join()
             assertEquals(false, SettingsRepository(dataStore("wallpaper2")).settings.first().wallpaperColors)
         }
 
@@ -101,7 +107,11 @@ class SettingsRepositoryTest {
                 setPreviewExpanded(true)
                 setGridColumns(3)
             }
-            firstScope.cancel() // DataStore singleton rule: cancel before recreating on the same file
+            // DataStore singleton rule: cancel AND wait for the store actor to
+            // release the file before recreating on the same file. cancel()
+            // alone returns before shutdown completes and races the new store.
+            firstScope.cancel()
+            firstScope.coroutineContext[Job]?.join()
             val recreated = SettingsRepository(dataStore("persist")).settings.first()
             assertEquals(ThemeMode.DARK, recreated.theme)
             assertEquals(ShareInMode.REVIEW, recreated.shareInMode)
