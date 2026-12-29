@@ -1,0 +1,30 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "schedule": ["every monday before 09:00"],
+  "dependencyDashboard": true,
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "gradle minor and patch updates",
+      "matchManagers": ["gradle"],
+      "groupSlug": "gradle-minor-patch"
+    },
+    {
+      "matchUpdateTypes": ["major"],
+      "separateMajorUpdates": true,
+      "labels": ["dependencies", "major"]
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions",
+      "groupSlug": "github-actions"
+    },
+    {
+      "matchPackageNames": ["io.coil-kt:coil-compose", "io.coil-kt:coil-gif"],
+      "groupName": "coil",
+      "groupSlug": "coil"
+    }
+  ]
+}
