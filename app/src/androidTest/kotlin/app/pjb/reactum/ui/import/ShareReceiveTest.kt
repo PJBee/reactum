@@ -233,6 +233,31 @@ class ShareReceiveTest {
         return light
     }
 
+    /** Rotation must not drop the pending REVIEW sheet (activity must not finish / sheet must reappear). */
+    @Test
+    fun reviewSheetSurvivesRecreation() {
+        clearLibrary()
+        runBlocking {
+            SettingsRepository(context.settingsDataStore).setShareInMode(ShareInMode.REVIEW)
+        }
+        ActivityScenario.launch<ShareReceiveActivity>(shareIntent()).use { scenario ->
+            waitForReviewSheet(scenario)
+            scenario.recreate()
+            waitForReviewSheet(scenario)
+            assertEquals(Lifecycle.State.RESUMED, scenario.state)
+            // Nothing was imported by recreation alone.
+            assertTrue(
+                runBlocking {
+                    db
+                        .imageDao()
+                        .observeAll()
+                        .first()
+                        .isEmpty()
+                },
+            )
+        }
+    }
+
     /** Bounded idling-driven wait for the review sheet's ComposeView to render (REVIEW path). */
     private fun waitForReviewSheet(scenario: ActivityScenario<ShareReceiveActivity>): Boolean {
         val deadline = System.currentTimeMillis() + OBSERVE_TIMEOUT_MS

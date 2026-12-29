@@ -2,14 +2,20 @@ package app.pjb.reactum.ui.library
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.MainActivity
 import app.pjb.reactum.UiTestFixtures
 import app.pjb.reactum.data.db.LibraryDatabase
@@ -24,6 +30,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.FileInputStream
 
 @RunWith(AndroidJUnit4::class)
 class ImageEditorSheetTest {
@@ -130,6 +137,72 @@ class ImageEditorSheetTest {
         } finally {
             LibraryScreenHooks.imeDefaultOverride = null
         }
+    }
+
+    /** The editor preview is a fixed 220dp-tall box; it must stay that height after open. */
+    @Test
+    fun editorPreviewHasFixedHeight() {
+        UiTestFixtures.seedImage(db, "a.png")
+        openInfoSheet()
+        rule.onNodeWithTag("editor-preview").assertHeightIsEqualTo(220.dp)
+    }
+
+    /**
+     * Rotating with the edit form open must not reset the sheet to read-only or drop the
+     * typed name: sheet form state is [androidx.compose.runtime.saveable.rememberSaveable].
+     */
+    @Test
+    fun editFormSurvivesRecreation() {
+        UiTestFixtures.seedImage(db, "a.png")
+        openInfoSheet()
+        morphToEdit()
+        rule.onNode(hasTestTag("edit-name")).performTextReplacement("rotated-name")
+        rule.activityRule.scenario.recreate()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag("edit-name")).fetchSemanticsNodes().isNotEmpty()
+        }
+        // Editable fields expose the value via the EditableText semantics entry,
+        // not the Text property (which holds the field label).
+        val editableText =
+            rule
+                .onNode(hasTestTag("edit-name"))
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.EditableText]
+        assertEquals("rotated-name", editableText?.text)
+    }
+
+    /**
+     * In landscape the sheet is height-constrained; the editable fields must stay in the
+     * semantics tree (they vanished when the scrollable measured only the 220dp preview).
+     */
+    @Test
+    fun editFieldsSurviveLandscapeRecreation() {
+        UiTestFixtures.seedImage(db, "a.png")
+        openInfoSheet()
+        morphToEdit()
+        try {
+            setSystemRotation(1)
+            rule.activityRule.scenario.recreate()
+            rule.waitUntil(timeoutMillis = 5_000) {
+                rule.onAllNodes(hasTestTag("edit-name")).fetchSemanticsNodes().isNotEmpty()
+            }
+            rule.onNode(hasTestTag("edit-name")).assertExists()
+            rule.onNode(hasTestTag("edit-new-tag")).assertExists()
+        } finally {
+            setSystemRotation(0)
+        }
+    }
+
+    /** App process lacks WRITE_SETTINGS; rotate via UiAutomation shell instead. */
+    private fun setSystemRotation(rotation: Int) {
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val pfd =
+            uiAutomation.executeShellCommand(
+                "settings put system accelerometer_rotation 0; " +
+                    "settings put system user_rotation $rotation",
+            )
+        FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
+        pfd.close()
     }
 
     @Test
