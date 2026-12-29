@@ -2,7 +2,7 @@
 
 **Source of truth:** `.omp/skills/material-expressive-skill` (`SKILL.md` + `references/components-and-patterns.md`, `design-foundations.md`, `motion-and-feedback.md`, `compose-recipes.md`, `api-version-matrix.md`, `accessibility-and-internationalization.md`), cross-checked via Context7 / m3.material.io. Task before treatment: pick components by behavior and semantics, not novelty.
 **Stack:** `androidx.compose.material3:material3` **1.5.0** stable (via Compose BOM `2026.12.00`). Project direction: Reactum brand palette (default) + optional Material You dynamic color + `MotionScheme.expressive()`.
-**Rules:** every API named below is used in this repo (see §9) or verified against the resolved 1.5.0 artifact. Never invent APIs. Stable over experimental: `LoadingIndicator`, `MaterialShapes`, `AppBarWithSearch`, and `Wavy*` indicators are experimental in 1.5.0 — opt in and verify before use.
+**Rules:** every API named below is used in this repo (see §9) or verified against the resolved 1.5.0 artifact. Never invent APIs. Gating in the resolved 1.5.0 artifact: `LoadingIndicator` and `MaterialShapes` carry `@ExperimentalMaterial3ExpressiveApi`; `AppBarWithSearch` carries `@ExperimentalMaterial3Api`; the `Wavy*` progress indicators are UNGATED (no experimental annotation — correction, 2026-12-29). All four expressive APIs are adopted on production surfaces, each behind one contained wrapper file that localizes its opt-in (§9).
 
 ## 1. Selection controls
 
@@ -29,10 +29,10 @@
 | Settings row anatomy | headline `bodyLarge` + supporting `bodyMedium` (`onSurfaceVariant`) + trailing control; whole row is the tap target |
 | Link inside a settings card / footer | Underlined `Text` (`colorScheme.primary`, `textDecoration = TextDecoration.Underline`, `bodyMedium`) + `Modifier.clickable`; tap target is the link, not the row or page (footer GitHub entry) |
 | Primary contextual action | `ExtendedFloatingActionButton(onClick)` with `Icon` + `Text` |
-| Search | Filled pill (variant C, color spec §4.6): `TextField` with `surfaceBright` container, `CircleShape`, no outline/underline; `placeholder` + leading search icon (`onSurfaceVariant`); focus = 2dp `primary` border; keep the `search-field` tag, debounce, and clear button |
+| Search (library top bar) | `AppBarWithSearch` (`@ExperimentalMaterial3Api`, wrapper `LibrarySearchAppBar.kt`): the field lives IN the bar beside the actions; `surfaceBright` container on the `surfaceContainer` canvas (variant C §4.6 parity); keep the `search-field` tag, `search_hint` name, 300ms debounce, and clear button; the component has no title slot, so the library screen title is dropped |
 | Reorderable image grid | `LazyVerticalGrid` + `itemsIndexed` + `rememberReorderableLazyGridState` / `ReorderableItem` (sh.calvin.reorderable) |
 | Destructive confirmation | `AlertDialog` with `confirmButton` / `dismissButton` = `TextButton` |
-| Status/backup dialog (progress, summary, mode, failure notice) | Shared `Dialog` + `Surface` shell (surfaceContainerHigh, 28dp radius): status icon badge (32dp, `primary`/`error`) + centered `headlineSmall` title + content + single action; stats as emphasized-number cells; failure lists per entry (name + reason), scrollable past 180dp (`LibraryBackup.kt`) |
+| Status/backup dialog (progress, summary, mode, failure notice) | Shared `Dialog` + `Surface` shell (surfaceContainerHigh, 28dp radius): status icon badge (32dp, `primary`/`error`) + centered `headlineSmall` title + content + single action; stats as emphasized-number cells; failure lists per entry (name + reason), scrollable past 180dp (`BackupDialogs.kt`); progress uses `LinearWavyProgressIndicator` (ungated in 1.5.0; fixed 240dp container width) |
 | Stepped setting (4 stops) | `Slider(value, onValueChange, valueRange, steps)` — material3 1.5.0 `steps` counts values BETWEEN the endpoints, so 4 endpoint-inclusive stops = `steps = 2` (verified against the resolved artifact: `tickFractions = steps + 2` ticks at `i/(steps+1)`) |
 
 ## 2a. Keyboard size (derived geometry)
@@ -55,7 +55,7 @@
 
 - Token scale `MaterialTheme.shapes.extraSmall` → `extraLarge`; never ad-hoc corner radii.
 - Grouped-list container: `shapes.medium`; large in-hierarchy confirm card: `shapes.extraLarge`.
-- Expressive decorative shapes / `MaterialShapes`: experimental in 1.5.0 — verify before use.
+- Expressive decorative shapes / `MaterialShapes`: `@ExperimentalMaterial3ExpressiveApi` in 1.5.0. Adopted once: the empty-library hero is `MaterialShapes.Flower` (wrapper `EmptyStateHero.kt`), tied to the app's flower mark (§8) and drawn without semantics (decorative). Never ad-hoc decoration.
 
 ## 5. Color
 
@@ -96,11 +96,12 @@ Feedback hierarchy (skill): inline state < component state < transient message <
 | Pattern | File |
 |---|---|
 | Per-row card settings list (tinted canvas, 2dp gaps, labels on canvas; page footer = centered GitHub link + version on the canvas) + paired backup card | `app/src/main/kotlin/app/pjb/reactum/ui/settings/SettingsScreen.kt` |
-| Backup dialog shell + summary/progress/mode/error dialogs | `app/src/main/kotlin/app/pjb/reactum/ui/settings/LibraryBackup.kt` |
+| Backup dialog shell + summary/progress/mode/error dialogs (wavy progress) | `app/src/main/kotlin/app/pjb/reactum/ui/settings/BackupDialogs.kt` |
 | Connected `ToggleButton` group in trailing slot (local `standard()` motion) | same |
 | Share-mode radio dialog (select-to-apply-and-close) | same |
 | Brand palette (default) + dynamic-color opt-in branch + `MotionScheme.expressive()` theme | `app/src/main/kotlin/app/pjb/reactum/ui/theme/Theme.kt` + `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/BrandPalette.kt` |
-| Import `ExtendedFloatingActionButton`, search field, bulk-delete confirm | `app/src/main/kotlin/app/pjb/reactum/ui/library/LibraryScreen.kt` |
+| Import `ExtendedFloatingActionButton`, bulk-delete confirm | `app/src/main/kotlin/app/pjb/reactum/ui/library/LibraryScreen.kt` |
+| M3 Expressive wrappers (localized opt-ins): `AppBarWithSearch` search bar, `LoadingIndicator` first-load state, `MaterialShapes.Flower` hero | `app/src/main/kotlin/app/pjb/reactum/ui/library/LibrarySearchAppBar.kt` + `app/src/main/kotlin/app/pjb/reactum/ui/components/LibraryLoadingIndicator.kt` + `app/src/main/kotlin/app/pjb/reactum/ui/library/EmptyStateHero.kt` |
 | Tag `FilterChip` row | `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/KeyboardPanel.kt` (panel chips) + `app/src/main/kotlin/app/pjb/reactum/ui/components/TagChipRow.kt` (library filter bar); shape morph shared via `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/ExpressiveChipShapes.kt` |
 | Keyboard-size derived geometry (§2a) + stepped slider | `keyboard-ui/src/main/kotlin/app/pjb/reactum/keyboardui/KeyboardPanel.kt` (formula) + `app/src/main/kotlin/app/pjb/reactum/ui/settings/SettingsScreen.kt` (slider) + seam: `LibraryContract.COL_KEYBOARD_HEIGHT_STEP` → `LibraryClient.keyboardHeightStep()` |
 | Preview drawer host wiring (Library + Settings, shared `previewExpanded`) | `app/src/main/kotlin/app/pjb/reactum/ui/library/LibraryScreen.kt` + `app/src/main/kotlin/app/pjb/reactum/ui/settings/SettingsScreen.kt`; sheet + dismiss layer in `app/src/main/kotlin/app/pjb/reactum/ui/preview/PreviewSheet.kt` |

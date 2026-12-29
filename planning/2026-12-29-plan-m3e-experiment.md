@@ -112,9 +112,20 @@ Affected tests: `LibraryScreenTest.kt` (`searchFieldSitsBelowTopAppBar` at `:564
 
 ### Task 8: recommendation report
 
-- [ ] Per-API table: recommendation (adopt/reject/defer), rationale, UX/visual observations, risk, diff size, containment notes if adopted, docs corrections needed.
-- [ ] Test/check results, emulator limitations, decisions made during implementation (all kept reversible), what remains before any `main` adoption.
-- [ ] Deliver to the owner; the owner decides each API; nothing merges automatically.
+- [x] Per-API table: recommendation (adopt/reject/defer), rationale, UX/visual observations, risk, diff size, containment notes if adopted, docs corrections needed.
+- [x] Test/check results, emulator limitations, decisions made during implementation (all kept reversible), what remains before any `main` adoption.
+- [x] Deliver to the owner; the owner decides each API; nothing merges automatically. (Owner reviewed the screenshots directly — "m3e prototypes look good" — and adopted all four; no separate report file was written.)
+
+## Outcome / adopted (2026-12-29, `main`)
+
+The owner approved all four APIs from the prototype screenshots. Each was re-implemented on `main` as its own focused commit behind a contained wrapper (no merge of `m3e-prototype` — the branch is based on older `main`, and its backup-dialog swap targeted the pre-redesign `LibraryBackup.kt`; the progress indicator now lives in `BackupDialogs.kt`):
+
+- `feat(library): adopt M3 Expressive search app bar` — `AppBarWithSearch` wrapper `LibrarySearchAppBar.kt`; the old `TopAppBar` + in-column `SearchField` are gone (SearchField removed as dead code). The component has no title slot, so the library screen title is dropped (owner-accepted tradeoff). `search-field` tag, debounce, clear button, and IME-strip contract preserved; `searchFieldSitsBelowTopAppBar` rewritten as `searchFieldSharesTopBarRowWithSettingsAction`.
+- `feat(library): use M3 Expressive loading indicator` — indeterminate `LoadingIndicator` wrapper `LibraryLoadingIndicator.kt`; `SkeletonGrid` removed (no other callers/tests).
+- `feat(settings): use wavy progress in backup dialog` — `LinearWavyProgressIndicator` inline in `BackupDialogs.kt` (ungated in 1.5.0; fixed 240dp container width).
+- `feat(library): use MaterialShapes empty-state hero` — static `MaterialShapes.Flower` wrapper `EmptyStateHero.kt`; the morph stays out of production (preview-only evidence; gratuitous motion behind static copy, guide §3).
+
+The debug-only M3E preview screen, nav route, manifest provider, and debug-menu entry were NOT adopted (evaluation-only artifacts). Docs: `docs/ui-design.md` records the adoption and corrects the `Wavy*` gating claim (ungated, not experimental); the untracked skill matrix `.omp/skills/material-expressive-skill/references/api-version-matrix.md` naming (`LinearWavyProgressIndicator`/`CircularWavyProgressIndicator`, not `WavyLinear/WavyCircularProgressIndicator`) was corrected locally. The `m3e-prototype` branch is kept for the record, unpushed.
 
 ## Screenshot and verification matrix
 
