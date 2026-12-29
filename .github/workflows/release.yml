@@ -73,7 +73,7 @@ jobs:
           version="$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | head -1 | sed -E 's/.*"(.*)".*/\1/')"
           apk="app/build/outputs/apk/release/reactum-$version.apk"
           hash="$(awk '{print $1}' "$apk.sha256")"
-          sed -i "s|^SHA-256: .*|SHA-256: $hash|" docs/release-notes.md
+          sed -i "s|\`SHA-256: .*\`|\`SHA-256: $hash\`|" docs/release-notes.md
           gh release create "$tag" "$apk" "$apk.sha256" \
             --title "Reactum $tag" \
             --notes-file docs/release-notes.md
