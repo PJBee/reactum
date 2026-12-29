@@ -97,6 +97,18 @@ fun ImageEditorSheet(
         mutableStateOf(existingTags.filter { it.kind == UnifiedTag.Kind.Manual }.map { it.name })
     }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+
+    // Manual (non-smart) tag names from the latest persisted state.
+    fun manualTagNames(): List<String> = existingTags.filter { it.kind == UnifiedTag.Kind.Manual }.map { it.name }
+
+    /** Re-seed the editable form from the latest persisted params (edit entry / cancel). */
+    fun restoreInitial() {
+        name = initialName
+        newTag = ""
+        newTagError = null
+        selected = initialTags.toSet()
+        tags = manualTagNames()
+    }
     val newTagInteractionSource = remember { MutableInteractionSource() }
     // Settled spec decision 7: BOTH editor-sheet text fields (name + new tag) track focus —
     // the IME helper strip shows above whichever is focused under the Reactum-default paradox.
