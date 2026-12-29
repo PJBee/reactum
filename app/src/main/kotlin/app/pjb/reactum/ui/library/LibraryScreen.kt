@@ -11,7 +11,10 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -62,7 +65,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -563,11 +568,32 @@ private fun LibraryGrid(
         modifier = Modifier.fillMaxWidth(),
     ) {
         itemsIndexed(images, key = { _, row -> row.image.id }) { _, row ->
-            ReorderableItem(reorderState, row.image.id) {
+            ReorderableItem(reorderState, row.image.id) { isDragging ->
                 // Outer Box carries NO semantics: a clickable/semantics node here would merge
                 // descendant semantics, swallowing the handle's testTag. Clickable + cell
                 // semantics live on the image; the handle is a sibling node.
-                Box(modifier = Modifier.aspectRatio(1f)) {
+                // Picked-up treatment while dragging (owner 2026-12-29): slight scale-up +
+                // elevation shadow, draw-time only (graphicsLayer/shadow) so layout and the
+                // reorder geometry are untouched; the library already zIndex-lifts the item.
+                val liftScale by animateFloatAsState(
+                    targetValue = if (isDragging) DRAG_TILE_LIFT_SCALE else 1f,
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                    label = "dragTileLift",
+                )
+                val liftElevation by animateDpAsState(
+                    targetValue = if (isDragging) DRAG_TILE_LIFT_ELEVATION else 0.dp,
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                    label = "dragTileElevation",
+                )
+                Box(
+                    modifier =
+                        Modifier
+                            .aspectRatio(1f)
+                            .graphicsLayer {
+                                scaleX = liftScale
+                                scaleY = liftScale
+                            }.shadow(elevation = liftElevation, shape = MaterialTheme.shapes.small, clip = false),
+                ) {
                     AsyncImage(
                         model = LocalLibrarySource.fileUri(row.image.id),
                         contentDescription = null,
@@ -606,10 +632,12 @@ private fun LibraryGrid(
                                     .semantics { testTag = "drag-handle" },
                             contentAlignment = Alignment.Center,
                         ) {
-                            // Grip pill: single translucent-white capsule. Owner 2026-12-29:
-                            // the dark pad + light bar stood out too much; one low-alpha pill
-                            // stays readable on light AND dark tiles without a heavy overlay.
-                            // Fixed color (not a theme token) because the tile behind is
+                            // Grip pill: translucent-white capsule with a hairline dark
+                            // outline. Owner 2026-12-29: the plain white pill washed out on
+                            // light surfaces (e.g. white shirts); the 1dp black@0.4 outline
+                            // keeps the edge legible everywhere while staying low-key —
+                            // fill 0.85 / outline 0.40 tuned against real tile screenshots.
+                            // Fixed colors (not theme tokens) because the tile behind is
                             // arbitrary; fully rounded ends keep it a pill, not a box.
                             Box(
                                 modifier =
@@ -617,7 +645,12 @@ private fun LibraryGrid(
                                         .width(GRIP_PILL_WIDTH)
                                         .height(GRIP_PILL_HEIGHT)
                                         .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = GRIP_PILL_ALPHA)),
+                                        .background(Color.White.copy(alpha = GRIP_PILL_FILL_ALPHA))
+                                        .border(
+                                            width = GRIP_PILL_BORDER_WIDTH,
+                                            color = Color.Black.copy(alpha = GRIP_PILL_BORDER_ALPHA),
+                                            shape = CircleShape,
+                                        ),
                             )
                         }
                     }
@@ -706,13 +739,22 @@ private fun EmptyState() {
 internal const val SEARCH_DEBOUNCE_MS = 300L
 
 // Drag-handle grip geometry (LibraryGrid): a transparent 20dp touch strip along each tile's
-// bottom edge carrying one centered translucent-white pill (36x8dp, fully rounded, alpha
-// 0.6). Sized to read as a handle at 2-5 grid columns without covering tile content; the
-// alpha/color are fixed (not theme tokens) because the image behind is arbitrary.
+// bottom edge carrying one centered capsule (36x8dp, fully rounded) — white@0.85 fill with a
+// 1dp black@0.40 hairline outline so the edge stays legible on light tiles (owner 2026-12-29:
+// plain white washed out on white clothing). Sized to read as a handle at 2-5 grid columns
+// without covering tile content; colors/alphas fixed (not theme tokens) because the image
+// behind is arbitrary.
 private val DRAG_HANDLE_STRIP_HEIGHT = 20.dp
 private val GRIP_PILL_WIDTH = 36.dp
 private val GRIP_PILL_HEIGHT = 8.dp
-private const val GRIP_PILL_ALPHA = 0.6f
+private val GRIP_PILL_BORDER_WIDTH = 1.dp
+private const val GRIP_PILL_FILL_ALPHA = 0.85f
+private const val GRIP_PILL_BORDER_ALPHA = 0.40f
+
+// Picked-up treatment for the dragged tile (LibraryGrid): scale/elevation at draw time only,
+// animation via MaterialTheme.motionScheme so it stays subtle and token-driven.
+private const val DRAG_TILE_LIFT_SCALE = 1.05f
+private val DRAG_TILE_LIFT_ELEVATION = 6.dp
 
 /** Cadence of the live IME-status poll behind the enable-keyboard banner. */
 internal const val IME_STATUS_POLL_INTERVAL_MS = 500L
