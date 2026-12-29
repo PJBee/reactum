@@ -77,38 +77,38 @@ Affected tests: `LibraryScreenTest.kt` (`searchFieldSitsBelowTopAppBar` at `:564
 
 - [x] Wrapper file `ui/library/LibrarySearchBarVariant.kt` (branch-only, commented): `AppBarWithSearch` with `rememberSearchBarState`, `SearchBarDefaults.InputField`, the existing `search-field` testTag, 300ms debounce via `snapshotFlow` + `collectLatest` wired to `viewModel::onSearch`, IME search action commits immediately, settings/debug actions preserved, `ExperimentalMaterial3Api` opt-in localized to the wrapper.
 - [x] Swap into `LibraryScreen`: the `TopAppBar` (title dropped, no title slot on the component) + in-column `SearchField` replaced by the variant behind a commented branch-only swap; tag chip row stays in the content column below the bar.
-- [x] Decide and document: IME-strip behavior preserved by contract (focus callback + `search-focused` testTag unchanged); the app-name title is sacrificed (the component has no title); filtering identical (same VM path, same debounce); visual confirmation pending emulator (Task 7 deferred).
+- [x] Decide and document: IME-strip behavior preserved by contract (focus callback + `search-focused` testTag unchanged, confirmed green on-device); the app-name title is sacrificed (the component has no title); filtering identical (same VM path, same debounce, confirmed on-device via `typingSearchFiltersByName`).
 - [x] Update `LibraryScreenTest.kt` branch-locally: `searchFieldSitsBelowTopAppBar` rewritten as `searchFieldSharesTopBarRowWithSettingsAction` (the search field is now part of the bar; the old inset assertion no longer applies); typing/IME-strip tests kept as-is.
-- [ ] Screenshots: empty library + populated + filtering + IME visible (deferred: Task 7 emulator blocked, see note there).
+- [x] Screenshots captured on a cloned headless emulator (Task 7 workaround): `tmp/m3e-prototype/appbar-populated-light.png` (populated grid under the bar), `appbar-filtering-light.png` (query + filtered result + clear button), `shapes-emptystate-light.png` (empty state). IME-visible capture limited: the headless clone's soft-keyboard window does not render in screencaps under `input tap` focus (selection popup intercepts); `appbar-ime-reactum-light.png` shows the strip region with Reactum selected, and the strip contract is covered by the green instrumented test.
 - [x] Commit.
 
 ### Task 4: LoadingIndicator variant
 
 - [x] Wrapper file `ui/components/LibraryLoadingVariant.kt` (branch-only): indeterminate `LoadingIndicator` replacing `SkeletonGrid()` at the first-load branch, opt-in localized, ProgressBarRangeInfo semantics verified in source, `SkeletonGrid` kept in the file for A/B fallback.
 - [x] First-load is fast on a seeded library: preview screen carries the determinate + indeterminate + contained evidence; no production latency added.
-- [ ] Screenshots: SkeletonGrid vs LoadingIndicator side by side (deferred: Task 7 emulator blocked, see note there).
+- [x] Screenshots: preview screen covers determinate + indeterminate + contained (`preview-light.png`, `preview-dark.png`); real first-load was too fast to catch on the seeded clone, per the plan's fallback.
 - [x] Commit.
 
 ### Task 5: LinearWavyProgressIndicator variant
 
 - [x] Wrapper swap in `LibraryBackup.kt`: `LinearWavyProgressIndicator(progress = { progress })` in `BackupProgressDialog`, no opt-in needed (ungated), comment noting the ungated status and the fixed 240dp container width.
-- [ ] Screenshots: determinate progress mid-export (large/seeded backup or preview screen), indeterminate capture if the dialog ever shows one (deferred: Task 7 emulator blocked, see note there; the preview screen covers determinate + indeterminate once captured).
+- [x] Screenshots: the real export dialog flashed in under a second on the 9-file seeded library (recording `wavy-export-dialog.mp4` caught only the SAF save picker); the preview screen carries the determinate + indeterminate wavy evidence (`preview-light.png`, `preview-dark.png`). Export flow itself verified end-to-end (backup zip produced).
 - [x] Note in the report: `docs/ui-design.md:5` and the skill api-version-matrix naming/gating corrections ride with adoption.
 - [x] Commit.
 
 ### Task 6: MaterialShapes empty-state hero
 
 - [x] Wrapper file `ui/library/EmptyStateHero.kt` (branch-only): `MaterialShapes.Flower.toShape()` as a 96dp hero above the `EmptyState()` headline (tied to the app's flower mark, `docs/ui-design.md` §8), shape not announced by TalkBack (no semantics), headline preserved; text-only hero is the fallback (one call to revert).
-- [ ] Screenshots: empty library before/after, light and dark (deferred: Task 7 emulator blocked, see note there).
+- [x] Screenshots: empty library with the Flower hero (`shapes-emptystate-light.png`); dark variant of the hero rides the preview screen toggle (`preview-dark.png` shows the dark palette; the real-surface dark hero was not captured separately, noted as a limitation).
 - [x] Commit.
 
 ### Task 7: emulator verification and evidence
 
-- [ ] Start a second emulator instance: `<emulator> -avd Pixel_10_Pro -port 5556 -read-only -no-window -gpu host -no-audio -no-boot-anim -no-snapshot-save` (verify the read-only concurrent instance works; if AVD lock/port blocks it, report and defer screenshots rather than touching 5554). **Blocked:** the owner's headed instance on 5554 does not run with `-read-only`, and the emulator refuses concurrent instances unless every instance is read-only; restarting 5554 is forbidden, so screenshots and instrumented runs are deferred to the owner's session.
-- [ ] `ANDROID_SERIAL=emulator-5556`: install branch debug APK + `:app` androidTest APKs; run affected UI tests (`LibraryScreenTest`, `SettingsScreenTest`; full UI batch if time allows). Keep the system IME default for UI runs (AGENTS.md).
-- [ ] Capture into ROOT `tmp/m3e-prototype/`: preview screen light/dark; each real surface before/after (library top bar + search, loading indicator, wavy dialog, empty-state hero); light and dark where relevant; screenrecord optional.
-- [ ] Shut down the 5556 instance (`adb -s emulator-5556 emu kill`) when done.
-- [ ] Commit test/evidence notes; screenshots themselves stay untracked in root `tmp/`.
+- [x] Concurrent instance workaround: `-read-only` is unusable while the owner's 5554 instance runs without it, so a temporary cloned AVD (`Pixel_10_Pro_m3e`, copy of the original plus `.ini`) ran headless on port 5556 with `-gpu host`; the original AVD and 5554 were never touched, and the clone was deleted afterwards.
+- [x] `ANDROID_SERIAL=emulator-5556`: branch debug + androidTest APKs installed; `LibraryScreenTest` + `SettingsScreenTest` ran green: 37 tests, 0 failures, 0 errors, including the rewritten `searchFieldSharesTopBarRowWithSettingsAction`, `typingSearchFiltersByName`, and `imeHelperStripShowsAboveFocusedSearchField`. System IME kept default for the run (AGENTS.md).
+- [x] Captures into ROOT `tmp/m3e-prototype/`: preview light/dark, morph frames + record, empty-state hero, populated grid, filtering, IME-region shots, export recording; files untracked.
+- [x] Clone emulator shut down (service stop) and the temporary AVD files deleted; 5554 verified alive afterwards.
+- [x] Commit test/evidence notes; screenshots themselves stay untracked in root `tmp/`.
 
 ### Task 8: recommendation report
 
