@@ -559,23 +559,31 @@ class LibraryScreenTest {
         return runBlocking { settingsRepository.settings.first().seededImages }
     }
 
-    /** Inset regression: the first content row must clear the top app bar (status-bar insets). */
+    /** The search field lives INSIDE the top app bar (AppBarWithSearch replaces the old
+     * TopAppBar + in-column pill), so the field is part of the bar, not floating in the
+     * content column: it shares the top-bar row with the settings action. Status-bar inset
+     * handling belongs to the component's own windowInsets (verified visually, not here). */
     @Test
-    fun searchFieldSitsBelowTopAppBar() {
+    fun searchFieldSharesTopBarRowWithSettingsAction() {
         rule.waitForIdle()
-        val searchTop =
+        val search =
             rule
                 .onNodeWithTag("search-field")
                 .fetchSemanticsNode()
-                .boundsInRoot.top
-        val titleBottom =
+                .boundsInRoot
+        val settings =
             rule
-                .onNodeWithText(rule.activity.getString(app.pjb.reactum.R.string.app_name))
-                .fetchSemanticsNode()
-                .boundsInRoot.bottom
+                .onNodeWithContentDescription(
+                    rule.activity.getString(app.pjb.reactum.R.string.action_settings),
+                ).fetchSemanticsNode()
+                .boundsInRoot
+        // Both are vertically centered in the same bar row; 48px (~18dp at this density)
+        // is a generous tolerance for center alignment of differing control heights.
+        val delta = kotlin.math.abs(search.center.y - settings.center.y)
         assertTrue(
-            "search field top ($searchTop) must be at or below the app bar title bottom ($titleBottom)",
-            searchTop >= titleBottom,
+            "search field center y (${search.center.y}) must share the top-bar row " +
+                "with the settings action center y (${settings.center.y})",
+            delta < 48f,
         )
     }
 }

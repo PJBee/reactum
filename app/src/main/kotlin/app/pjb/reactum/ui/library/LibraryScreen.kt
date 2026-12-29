@@ -50,8 +50,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -259,39 +257,32 @@ fun LibraryScreen(
         // (seamless) and surfaceBright surfaces (search pill, cards) lift off the page.
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
-            TopAppBar(
-                // Variant C §4.8: resting bar color = page canvas; emphasized title (§4.7).
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ),
-                title = {
-                    Text(
-                        stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleLargeEmphasized,
+            // M3 Expressive: search lives IN the bar (AppBarWithSearch); the component has
+            // no title slot, so the app-name title is dropped (guide §2, adoption note).
+            LibrarySearchAppBar(
+                query = state.query,
+                onQueryChange = viewModel::onSearch,
+                onFocusedChange = { searchFocused = it },
+            ) {
+                if (BuildConfig.DEBUG) {
+                    // Debug-only menu: seed quick-toggle (same flag + seeder path as the
+                    // Settings switch; filled icon = seeded, outlined = clear) plus the
+                    // real-IME test screen.
+                    DebugMenuAction(
+                        seeded = settings.seededImages,
+                        onToggleSeed = { enabled ->
+                            toggleSeedDemo(enabled, context, koin, scope, snackbarHostState)
+                        },
+                        onOpenKeyboardTest = onOpenKeyboardTest,
                     )
-                },
-                actions = {
-                    if (BuildConfig.DEBUG) {
-                        // Debug-only menu: seed quick-toggle (same flag + seeder path as the
-                        // Settings switch; filled icon = seeded, outlined = clear) plus the
-                        // real-IME test screen.
-                        DebugMenuAction(
-                            seeded = settings.seededImages,
-                            onToggleSeed = { enabled ->
-                                toggleSeedDemo(enabled, context, koin, scope, snackbarHostState)
-                            },
-                            onOpenKeyboardTest = onOpenKeyboardTest,
-                        )
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = stringResource(R.string.action_settings),
-                        )
-                    }
-                },
-            )
+                }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.action_settings),
+                    )
+                }
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
@@ -339,11 +330,6 @@ fun LibraryScreen(
                         },
                     )
                 }
-                SearchField(
-                    query = state.query,
-                    onQueryChange = viewModel::onSearch,
-                    onFocusedChange = { searchFocused = it },
-                )
                 TagChipRowWithSeat(
                     tags = state.tags,
                     activeTag = state.activeTag,
