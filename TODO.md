@@ -13,7 +13,7 @@ Pre-release work from the audit at `planning/2026-12-28-pre-release-audit.md`. C
 - [ ] Manual device pass per `docs/device-verification.md`, including the TalkBack grid pass.
 - [ ] GitHub release secrets set up by the owner (keystore secrets documented in BUILD.md) and the first tag-triggered release run verified.
 - [ ] F-Droid metadata and screenshots (deferred; 0.2 candidate).
-- [ ] detekt kept on 2.0.0-alpha.8 by owner decision (2026-12-28): no stable 2.x exists; do not downgrade to 1.23.8. Decision to be recorded in `gradle/libs.versions.toml` with the dependency bump.
+- [x] detekt kept on 2.0.0-alpha.8 by owner decision (2026-12-28): no stable 2.x exists; do not downgrade to 1.23.8. Decision recorded in `gradle/libs.versions.toml`.
 - [x] Push plan commits to origin/main (local `main` is ahead of `origin/main` by the docs commits)
 - [x] UI rewrite Phase 1 — Library + nav (contracts: `planning/ui-rewrite-plan.md` Task 1.1; gate: screenshots approved)
 - [x] UI rewrite Phase 2 — onboarding/import/preview/tags/edit-sheet (plan Task 2.1–2.5; gate: screenshots approved)
