@@ -21,9 +21,14 @@ private const val HERO_SIZE_DP = 96
 
 // Seven-petal brand mark (owner decision 2026-12-29, superseding six: "make it 7 petals").
 // Geometry: 2 * PETALS vertices alternating tip (radius 1) and valley (VALLEY_RADIUS)
-// around the unit box; CornerRounding swells the star into petals. star() places its first
-// tip at north (-90 deg) already, so no rotation is needed: one petal tip points straight
-// up (owner check 2026-12-29: "the top point should point north").
+// around the unit box; CornerRounding swells the star into petals. Measured on device
+// 2026-12-29 (pixel silhouette): star()'s first tip lands half a step past north
+// (102.86 deg, upper-left), so the unrotated silhouette reads tip-up-left, not tip-north.
+// The north fix needs a rotation the public API cannot apply here: graphicsLayer/
+// Modifier.rotate measured no-op on this node (pixel-identical silhouettes across four
+// verified installs), Outline hides its path, graphics-shapes features are internal, and
+// the polar-radii factory degenerates. Orientation fix pending; do not trust comments
+// claiming star() starts north.
 private const val PETALS = 7
 private const val VALLEY_RADIUS = 0.45f
 private const val PETAL_ROUNDING = 0.5f
