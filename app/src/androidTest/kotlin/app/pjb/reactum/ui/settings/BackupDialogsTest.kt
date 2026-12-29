@@ -44,7 +44,9 @@ class BackupDialogsTest {
         }
         rule.onNode(hasTestTag("backup-summary-dialog")).assertExists()
         rule.onNodeWithText("Backup complete").assertExists()
-        rule.onNodeWithText("reactum-backup-2026-12-29.zip").assertExists()
+        // substring = true is explicit: the resolved compose ui-test defaults substring to
+        // false, and the destination renders inside "name · size" text.
+        rule.onNodeWithText("reactum-backup-2026-12-29.zip", substring = true).assertExists()
         // Failure list: one tagged row carrying name + reason, never a joined blob.
         rule.onAllNodes(hasTestTag("backup-failure-row")).assertCountEquals(1)
         rule.onNodeWithText("unreadable").assertExists()
