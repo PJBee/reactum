@@ -1,5 +1,6 @@
 # TODO
 
+- [ ] **Priority:** Migrate image loading from Coil 2.7.0 to Coil 3 (`io.coil-kt.coil3` artifacts, `coil3.*` packages; shared loader registration, image decoder/GIF path, cache behavior). Coil 2.7.0 is the final 2.x release (July 2024); latest stable is 3.7.0.
 - [x] Push plan commits to origin/main (local `main` is ahead of `origin/main` by the docs commits)
 - [x] UI rewrite Phase 1 — Library + nav (contracts: `planning/ui-rewrite-plan.md` Task 1.1; gate: screenshots approved)
 - [x] UI rewrite Phase 2 — onboarding/import/preview/tags/edit-sheet (plan Task 2.1–2.5; gate: screenshots approved)
