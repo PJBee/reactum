@@ -25,8 +25,9 @@ android {
         // Keep versionCode and versionName as literals (release workflow greps the
         // literal versionName; F-Droid reads static metadata). versionCode never
         // regresses and increments by 1 per published release, independent of the
-        // minor and revision letter. versionName is <major>.<minor> with an
-        // optional lowercase letter for fix-only releases (0.1, 0.1a, 0.2, ...).
+        // minor and patch number. versionName is <major>.<minor> for feature
+        // releases; fix-only releases append a numeric patch starting at 1
+        // (0.1, 0.1.1, 0.1.2, ...). Never a .0 patch suffix (no 0.1.0).
         versionCode = 1
         versionName = "0.1"
     }
