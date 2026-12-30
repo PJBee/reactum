@@ -1,6 +1,7 @@
 package app.pjb.reactum.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -34,19 +35,24 @@ import app.pjb.reactum.keyboardui.ExpressiveChipShapes
  * (§4.10: the default `outlineVariant` border is under the 3:1 control-boundary floor).
  * Smart tags carry a decorative sparkle (AutoAwesome) identity icon (tinted by the chip's
  * content color, so it follows `onPrimary` when selected) and a `smart-tag-chip-$name`
- * testTag; manual chips keep the stable `tag-chip-$name` contract.
+ * testTag; manual chips keep the stable `tag-chip-$name` contract. [scrollState] is hoistable
+ * so a hosting wrapper can read the scroll position (library filter bar's edge fades); the
+ * row carries the stable `library-tag-chip-row` testTag (distinct from the keyboard's
+ * `tag-chip-row` — both can be composed in one app tree via the preview panel).
  */
 @Composable
 fun TagChipRow(
     tags: List<UnifiedTag>,
     activeTag: String?,
     onTagSelected: (String?) -> Unit,
+    scrollState: ScrollState = rememberScrollState(),
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier =
             modifier
-                .horizontalScroll(rememberScrollState())
+                .semantics { testTag = "library-tag-chip-row" }
+                .horizontalScroll(scrollState)
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

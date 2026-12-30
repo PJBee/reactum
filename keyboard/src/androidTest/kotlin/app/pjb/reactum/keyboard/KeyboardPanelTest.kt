@@ -4,10 +4,13 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.test.hasContentDescription
@@ -16,6 +19,9 @@ import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.core.ImageMeta
@@ -36,6 +42,8 @@ import app.pjb.reactum.keyboardui.KeyboardPanel as KeyboardSurface
 
 /** Expressive IME surface contracts: chip filtering, grid order, disabled/empty/loading states. */
 class KeyboardPanelTest {
+    /** Scroll distance (px) far past any content width; the scroll range clamps it to the end. */
+    private val scrollPastEndPx = 100_000f
     internal class HostScenarioRule : TestRule {
         var scenario: androidx.test.core.app.ActivityScenario<TestHostActivity>? = null
 
@@ -230,6 +238,9 @@ class KeyboardPanelTest {
         )
     }
 
+    /** The chip viewport's fades follow the same scroll-driven symmetry rule as the image
+     * strip (owner report 2026-12-30, TODO 7): at rest-start only the end fade shows, at the
+     * scroll end only the start fade, none when the chips fit the viewport. */
     @Test
     fun disabledStateShowsMessageAndNoCells() {
         rule.setContent {

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -110,6 +111,12 @@ class LibraryScreenTest {
         )
     }
 
+    /**
+     * Owner report 2026-12-30 (TODO 7): the filter bar's edge fades are symmetric and
+     * scroll-driven — at rest only the seat-side (end) fade shows, once scrolled away from
+     * the start the leading fade shows and the end fade hides at the scroll end. Pre-fix the
+     * end fade was a static always-on gradient and no start fade existed at all.
+     */
     @Test
     fun selectingTagFiltersToTaggedImagesInPositionOrder() {
         UiTestFixtures.seedImage(db, "a.png", 1, tags = listOf("pets"))

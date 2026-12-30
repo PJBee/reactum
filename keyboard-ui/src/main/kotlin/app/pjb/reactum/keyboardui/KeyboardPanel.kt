@@ -6,12 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -42,8 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -65,16 +60,6 @@ private const val SKELETON_CELL_COUNT = 12
 
 /** Alpha of the grid under a preview overlay message (guide §7 disabled overlay). */
 private const val OVERLAY_GRID_ALPHA = 0.4f
-
-/**
- * Width of the dynamic gradient edge fades on horizontally scrolling rows — the action-row
- * chip viewport AND the image strip, which share [HorizontalScrollEdgeFades] (library-screen
- * parity: LibraryTagChipRow's TAG_FADE_WIDTH_DP, :app). Narrower than the library's 48dp
- * because the keyboard viewports are bounded by the 48dp action buttons (chips) / the panel
- * gutter (strip) instead of a dedicated seat: 24dp (half a button) fades the content without
- * veiling more of the row than needed.
- */
-private const val ROW_FADE_WIDTH_DP = 24
 
 /**
  * Expressive keyboard surface (guide docs/ui-design.md): tinted container, chip row for tag
@@ -350,7 +335,7 @@ private fun panelColorScheme(
  * right — the real-keyboard surface only; the app preview uses the chips-only bar.
  */
 @Composable
-@Suppress("LongMethod") // Compose row: two buttons + chip viewport + two conditional fades
+@Suppress("LongMethod") // Compose row: two buttons + chip viewport + two animated edge fades
 private fun KeyboardActionRow(
     tags: List<String>,
     smartTags: Set<String>,
@@ -399,6 +384,8 @@ private fun KeyboardActionRow(
             HorizontalScrollEdgeFades(
                 chipScrollState.canScrollBackward,
                 chipScrollState.canScrollForward,
+                startTestTag = "tag-fade-start",
+                endTestTag = "tag-fade-end",
             )
         }
         IconButton(
@@ -459,56 +446,8 @@ private fun KeyboardGrid(
         HorizontalScrollEdgeFades(
             gridScrollState.canScrollBackward,
             gridScrollState.canScrollForward,
-            "grid-fade-start",
-            "grid-fade-end",
-        )
-    }
-}
-
-/**
- * Dynamic horizontal edge fades (guide §5 "Chip row edge fade"), shared by the chip
- * viewport (ScrollState) and the image strip (LazyListState) so both overflow
- * identically: overlaid `surfaceContainer`→transparent gradients on whichever ends
- * report hidden content — dynamic (unlike the library's always-on seat fade), overlaid
- * (never resizes the row), and Start/End-aligned so RTL mirrors correctly. The two
- * scrollable row kinds expose their scrollability differently, so the caller reads the
- * flags (still inside composition → snapshot-observed). [startTestTag] / [endTestTag]
- * optionally expose the fade nodes to instrumented tests.
- */
-@Composable
-private fun BoxScope.HorizontalScrollEdgeFades(
-    canScrollBackward: Boolean,
-    canScrollForward: Boolean,
-    startTestTag: String? = null,
-    endTestTag: String? = null,
-) {
-    val surface = MaterialTheme.colorScheme.surfaceContainer
-    if (canScrollBackward) {
-        Box(
-            modifier =
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .fillMaxHeight()
-                    .width(ROW_FADE_WIDTH_DP.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(surface, Color.Transparent),
-                        ),
-                    ).then(startTestTag?.let { Modifier.semantics { testTag = it } } ?: Modifier),
-        )
-    }
-    if (canScrollForward) {
-        Box(
-            modifier =
-                Modifier
-                    .align(Alignment.CenterEnd)
-                    .fillMaxHeight()
-                    .width(ROW_FADE_WIDTH_DP.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(Color.Transparent, surface),
-                        ),
-                    ).then(endTestTag?.let { Modifier.semantics { testTag = it } } ?: Modifier),
+            startTestTag = "grid-fade-start",
+            endTestTag = "grid-fade-end",
         )
     }
 }
