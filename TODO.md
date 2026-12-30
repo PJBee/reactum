@@ -16,7 +16,7 @@ Deferred NICE items from the pre-release audit at `planning/2026-12-28-pre-relea
 8. [x] Configuration cache, Gradle build caching, and Gradle daemon JVM pin (F-13)
 9. [x] Gradle wrapper `distributionSha256Sum` pin (F-14)
 10. [ ] Clipboard timeout and clearing, and FLAG_SECURE option for the IME window (F-26)
-11. [ ] Localization and RTL smoke check (F-38)
+11. [x] Localization and RTL smoke check (F-38)
 12. [x] Material 3 Expressive conformance review pass (F-43)
 13. [ ] F-Droid metadata and screenshots (deferred; 0.2 candidate).
 14. [ ] Replace or remove the bundled seed meme fixtures once library import/export works (e.g. a private test package); `app/src/debug/assets/seed_images/ATTRIBUTION.md` is the current stopgap. Unblocked: import/export landed (item 3; `planning/2026-12-29-plan-library-import-export.md`), so seed images can now travel as a restore fixture instead of bundled debug assets.

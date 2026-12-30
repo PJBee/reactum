@@ -373,3 +373,37 @@ class errors, and TalkBack can activate grid tiles.
 Does not prove. Native password-field behavior (FLAG_SECURE blocks observation), the
 toast visual, TalkBack spoken announcements and focus order, and anything about the
 cover-display layout beyond the single 1248x1972 screen tested.
+
+## RTL / localization smoke check (emulator-5554, 2026-12-29)
+
+Per-app locale pass for F-38 (TODO item 11): `adb shell cmd locale set-app-locales
+app.pjb.reactum --locales ar-EG` (API 33+ per-app locale; system locale untouched, no
+reboot). `he-IL` not run — `ar-EG` covers the RTL direction check. Screens exercised in
+RTL: Library (grid, tag-chip row, drag-handle strips, GIF badges, selection toolbar +
+per-cell check badge, search app bar, import FAB), Settings (theme segment, switches,
+keyboard-size slider, section rows, back arrow), Tag manager (smart-tag row + switch,
+manual rows: handle/kebab swap), preview sheet (name field, chip row, Edit/Delete row),
+and the delete-confirm dialog (positive/negative swap, system-localized Cancel).
+
+Result: **no layout defects.** All directional glyphs are `Icons.AutoMirrored.*` or
+start/end-pinned; Compose mirrors Row order, chip order, FAB side, switch knobs, dialog
+buttons, and selection-badge corner automatically — verified visually against the LTR
+layout after resetting the locale. Untranslated English strings render with bidi
+punctuation flips (expected for untranslated text; real translations would carry their
+own punctuation). Plurals declare `one`/`other` only — valid for English; Arabic/Hebrew
+translations would need their CLDR categories added at translation time.
+
+**IME keyboard in RTL: NOT covered (blocked).** With Reactum as default IME, the IME
+window came up empty (transparent, requested height ~144–233 px; logcat
+`ImeTracker … onFailed at PHASE_IME_ON_SHOW_SOFT_INPUT_TRUE`) in Chrome's omnibox.
+Reproduced identically after resetting the app locale to `en-US`, so it is not
+layout-direction-specific — an environment/service-show issue on this emulator state,
+recorded here as a gap, not an RTL defect. Chrome onboarding also had to be dismissed
+first; the in-app search field never raised any soft IME on this emulator
+(`mInputShown=false` with both IMEs defaulted), so no third-party-field IME capture
+was obtainable in-session.
+
+Cleanup: per-app locales cleared (`get-app-locales` → `[]`), demo library cleared and
+seeder off, theme System / Material You off / night off (untouched), default IME
+restored to Google Latin, device-side uiautomator fixture dumps removed, main debug
+build relaunched and focused. Evidence: `tmp/rtl-smoke/01…23-*.png` (gitignored).
