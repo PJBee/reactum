@@ -687,7 +687,10 @@ class LibraryScreenTest {
         // The overlay's semantics bounds merge with its positioning wrapper, so absolute
         // anchors are proven by screenshots; here we prove continuous travel: one node whose
         // bounds move monotonically from the resting slot into the pill and never vanish.
+        val settings = rule.onNodeWithTag("settings").fetchSemanticsNode().boundsInRoot
         val rest = rule.onNodeWithTag("search").fetchSemanticsNode().boundsInRoot
+        // Leading glyph centerline must match the settings/debug icon centerline.
+        assertEquals("resting magnifier must align with the action icons", settings.center.y, rest.center.y, 1f)
         rule.onNodeWithTag("search").performClick()
         clock.advanceTimeBy(60)
         val mid1 = rule.onNodeWithTag("search").fetchSemanticsNode().boundsInRoot
@@ -697,6 +700,8 @@ class LibraryScreenTest {
         clock.autoAdvance = true
         rule.waitForIdle()
         val active = rule.onNodeWithTag("search").fetchSemanticsNode().boundsInRoot
+        assertEquals("mid-flight magnifier must stay aligned", settings.center.y, mid1.center.y, 1f)
+        assertEquals("settled magnifier must align with the action icons", settings.center.y, active.center.y, 1f)
         val count = rule.onAllNodes(hasTestTag("search")).fetchSemanticsNodes().size
         assertEquals("exactly one magnifier node", 1, count)
         assertTrue(

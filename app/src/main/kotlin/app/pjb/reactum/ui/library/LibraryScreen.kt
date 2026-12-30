@@ -854,7 +854,10 @@ private fun MorphMagnifier(
         Box(
             Modifier
                 .align(Alignment.TopStart)
-                .padding(start = lerp(restLeft, activeLeft, unroll.coerceIn(0f, 1f)), top = MorphLeadingTop)
+                // Vertical center derived from the overlay's own measured height (the 64dp
+                // bar content band, insets excluded), matching the CenterVertically Row that
+                // places the settings/debug icons and the pill centerline.
+                .padding(start = lerp(restLeft, activeLeft, unroll.coerceIn(0f, 1f)), top = (maxHeight - 48.dp) / 2)
                 .size(48.dp)
                 .semantics { testTag = "search" }
                 .clickable(onClick = onToggleSearch),
@@ -881,9 +884,6 @@ private fun MorphMagnifier(
         }
     }
 }
-
-// Vertical centering of the 48dp leading target inside the 56dp pill height band.
-private val MorphLeadingTop = (SearchPillHeight - 48.dp) / 2
 
 // Quarter-turn each glyph travels while the other crossfades out.
 private const val MORPH_GLYPH_ROTATE_DEG = 45f
