@@ -84,6 +84,32 @@ class LibraryScreenTest {
         assertEquals(listOf("c.png", "a.png", "b.png"), cellNames())
     }
 
+    /**
+     * Owner bug 2026-12-30 (one-row library): the LazyVerticalGrid sized to CONTENT height,
+     * so the reorderable drag lift — translated inside the grid — got clipped at the row's
+     * bottom edge when dragged down. The grid must take the Column's remaining height
+     * (weight(1f)), making the viewport span the canvas. Pre-fix the grid ended one
+     * contentPadding (8dp) below the single row; the assertion demands at least one full
+     * row of empty viewport below the last cell, which only the filled layout satisfies.
+     */
+    @Test
+    fun gridViewportFillsCanvasWithOneRow() {
+        UiTestFixtures.seedImage(db, "a.png", 1)
+        UiTestFixtures.seedImage(db, "b.png", 2)
+        UiTestFixtures.seedImage(db, "c.png", 3)
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag("image-cell")).fetchSemanticsNodes().size == 3
+        }
+        val grid = rule.onNode(hasTestTag("library-grid")).fetchSemanticsNode().boundsInRoot
+        val cells = rule.onAllNodes(hasTestTag("image-cell")).fetchSemanticsNodes()
+        val contentBottom = cells.maxOf { it.boundsInRoot.bottom }
+        val rowHeight = cells[0].boundsInRoot.height
+        assertTrue(
+            "grid=$grid contentBottom=$contentBottom rowHeight=$rowHeight",
+            grid.bottom >= contentBottom + rowHeight,
+        )
+    }
+
     @Test
     fun selectingTagFiltersToTaggedImagesInPositionOrder() {
         UiTestFixtures.seedImage(db, "a.png", 1, tags = listOf("pets"))

@@ -351,6 +351,12 @@ fun LibraryScreen(
                     LibraryLoadingIndicator()
                 } else if (!state.images.isEmpty()) {
                     LibraryGrid(
+                        // weight(1f): the grid takes the Column's REMAINING height, so the
+                        // scroll viewport spans the whole canvas even with one row. Lazy
+                        // grids size to content otherwise, and reorderable translates the
+                        // dragged tile inside the grid — a content-height viewport clips the
+                        // lift at the row's bottom edge (owner bug 2026-12-30).
+                        modifier = Modifier.weight(1f),
                         images = state.images,
                         selectedIds = state.selectedIds,
                         columns = settings.gridColumns,
@@ -546,6 +552,7 @@ private fun toggleSeedDemo(
 @Composable
 @Suppress("LongMethod") // Compose grid: single scrollable surface
 private fun LibraryGrid(
+    modifier: Modifier = Modifier,
     images: List<ImageEntityWithTags>,
     selectedIds: Set<Long>,
     columns: Int,
@@ -566,7 +573,7 @@ private fun LibraryGrid(
         columns = GridCells.Fixed(columns),
         contentPadding = PaddingValues(8.dp),
         state = gridState,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().semantics { testTag = "library-grid" },
     ) {
         itemsIndexed(images, key = { _, row -> row.image.id }) { _, row ->
             ReorderableItem(reorderState, row.image.id) { isDragging ->
