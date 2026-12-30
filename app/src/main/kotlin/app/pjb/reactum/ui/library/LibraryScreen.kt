@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,8 +86,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Dp
@@ -859,8 +862,17 @@ private fun MorphMagnifier(
                 // places the settings/debug icons and the pill centerline.
                 .padding(start = lerp(restLeft, activeLeft, unroll.coerceIn(0f, 1f)), top = (maxHeight - 48.dp) / 2)
                 .size(48.dp)
-                .semantics { testTag = "search" }
-                .clickable(onClick = onToggleSearch),
+                .semantics {
+                    testTag = "search"
+                    role = Role.Button
+                }
+                // No tap indication: the icon's own morph/travel is the feedback; the default
+                // rectangular ripple flashed an ephemeral square on press.
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onToggleSearch,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
