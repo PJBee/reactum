@@ -150,6 +150,18 @@ class BackupArchiveTest {
         assertNull(parsed.images.first().widthPx)
     }
 
+    /** 0.2 backups carry a `secureIme` settings key removed after 0.2; readers ignore unknown keys. */
+    @Test
+    fun manifestIgnoresRemovedSecureImeSettingsKey() {
+        val manifest = manifest(images = emptyList())
+        val json = manifest.toJson()
+        json.getJSONObject("settings").put("secureIme", true)
+
+        val parsed = BackupManifest.fromJson(json)
+
+        assertEquals(manifest.settings, parsed.settings)
+    }
+
     @Test
     fun validArchiveStagesImageFiles() {
         val bytes = byteArrayOf(9, 8, 7)

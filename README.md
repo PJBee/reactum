@@ -54,8 +54,6 @@ Most keyboards let you search for GIFs, but you have to hunt down the ones you u
 - Reactum can't go online, so it can't upload your images or what you type
 - No account, no ads, no tracking
 - Your images live on your phone. If you use Android's backup, they may be saved there too
-- When Reactum copies an image so you can paste it, that copy clears itself after a minute
-- You can block screenshots and screen recording while the keyboard is open
 
 ---
 

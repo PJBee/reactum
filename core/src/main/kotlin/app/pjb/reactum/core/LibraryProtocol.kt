@@ -41,9 +41,6 @@ object LibraryProtocol {
     /** Keyboard-size step 0..3 (AppSettings.keyboardHeightStep, 2026-12-27 decision). */
     const val COL_KEYBOARD_HEIGHT_STEP = "keyboard_height_step"
 
-    /** FLAG_SECURE opt-in as 0/1 (AppSettings.secureIme, F-26); 0 = screenshots allowed (default). */
-    const val COL_SECURE_IME = "secure_ime"
-
     /**
      * Criteria-driven smart-tag names matching this row (design decision 8: evaluated in SQL by
      * the provider, e.g. "GIF" ↔ isAnimated). Same unit-separator (`\u001F`) joining semantics as

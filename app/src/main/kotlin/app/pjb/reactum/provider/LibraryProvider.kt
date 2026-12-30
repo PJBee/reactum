@@ -105,7 +105,6 @@ class LibraryProvider : ContentProvider() {
                 LibraryContract.COL_THEME,
                 LibraryContract.COL_WALLPAPER_COLORS,
                 LibraryContract.COL_KEYBOARD_HEIGHT_STEP,
-                LibraryContract.COL_SECURE_IME,
             ),
         ).apply {
             addRow(
@@ -118,8 +117,6 @@ class LibraryProvider : ContentProvider() {
                     // Keyboard-size step 0..3 (2026-12-27 decision): same int seam
                     // as the grid column count.
                     settings.keyboardHeightStep,
-                    // FLAG_SECURE opt-in (F-26): same 0/1 int seam as wallpaper colors.
-                    if (settings.secureIme) 1 else 0,
                 ),
             )
         }

@@ -37,9 +37,6 @@ object LibraryContract {
 
     /** Keyboard-size step 0..3 (AppSettings.keyboardHeightStep, 2026-12-27 decision); drives the IME strip geometry. */
     const val COL_KEYBOARD_HEIGHT_STEP = LibraryProtocol.COL_KEYBOARD_HEIGHT_STEP
-
-    /** FLAG_SECURE opt-in as 0/1 (AppSettings.secureIme, F-26); 0 = screenshots allowed (default). */
-    const val COL_SECURE_IME = LibraryProtocol.COL_SECURE_IME
     const val COL_NAME = LibraryProtocol.COL_NAME
     const val COL_MIME = LibraryProtocol.COL_MIME
     const val COL_TAGS = LibraryProtocol.COL_TAGS

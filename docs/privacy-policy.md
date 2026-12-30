@@ -46,12 +46,7 @@ Reactum's IME:
 - **does not read, store, or transmit your typed text anywhere**. Insertion hands the
   chosen image to the target app via the system Commit Content API, or falls back to the
   system clipboard (with a user-visible prompt) when the field cannot accept images;
-- marks that fallback clipboard copy as sensitive on Android 13+ (the system hides the
-  clipboard preview) and clears its own copy after 60 seconds, unless you have copied
-  something else since;
-- disables its grid in password and other secure fields and cannot insert there;
-- optionally blanks screenshots and screen recording while its keyboard window is open
-  (**Block keyboard screenshots**, default off).
+- disables its grid in password and other secure fields and cannot insert there.
 
 Android itself may offer OS-level typing features (e.g. on-device spellcheck or your
 account's typing settings); those are governed by your device's OS policy, not by

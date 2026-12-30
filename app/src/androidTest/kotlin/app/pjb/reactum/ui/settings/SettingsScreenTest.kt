@@ -57,7 +57,6 @@ class SettingsScreenTest {
         runBlocking {
             settingsRepository.setSeededImages(false)
             settingsRepository.setWallpaperColors(false)
-            settingsRepository.setSecureIme(false)
             settingsRepository.setPreviewExpanded(false)
             DebugSeeder.remove(UiTestFixtures.context, libraryRepository)
         }
@@ -156,21 +155,6 @@ class SettingsScreenTest {
         toggle.performClick()
         rule.waitForIdle()
         assertEquals(false, pollWallpaperColors(false))
-    }
-
-    /** F-26: the Block keyboard screenshots switch flips the persisted FLAG_SECURE opt-in. */
-    @Test
-    fun secureImeSwitchTogglesAndPersists() {
-        UiTestFixtures.openSettings(rule)
-        val toggle = rule.onNode(hasTestTag("secure-ime-switch"))
-        assertEquals(ToggleableState.Off, toggle.fetchSemanticsNode().config[SemanticsProperties.ToggleableState])
-        toggle.performClick()
-        rule.waitForIdle()
-        assertEquals(true, pollSecureIme(true))
-        assertEquals(ToggleableState.On, toggle.fetchSemanticsNode().config[SemanticsProperties.ToggleableState])
-        toggle.performClick()
-        rule.waitForIdle()
-        assertEquals(false, pollSecureIme(false))
     }
 
     /** Library backup pair: export + import cells exist side by side (one card). */
@@ -343,17 +327,6 @@ class SettingsScreenTest {
             .onNode(hasTestTag("seed-demo-switch"))
             .performScrollTo()
             .performSemanticsAction(SemanticsActions.OnClick)
-    }
-
-    /** Polls the persisted FLAG_SECURE opt-in until it reaches [expected] (DataStore write is async). */
-    private fun pollSecureIme(expected: Boolean): Boolean {
-        repeat(50) {
-            val value = runBlocking { settingsRepository.settings.first().secureIme }
-            if (value == expected) return value
-            rule.waitForIdle()
-            Thread.sleep(100)
-        }
-        return runBlocking { settingsRepository.settings.first().secureIme }
     }
 
     /** Polls the persisted wallpaper-colors flag until it reaches [expected] (DataStore write is async). */

@@ -42,11 +42,9 @@ class SettingsRepositoryTest {
             assertEquals(ShareInMode.REVIEW, settings.shareInMode)
             assertEquals(false, settings.previewExpanded)
             assertEquals(DEFAULT_GRID_COLUMNS, settings.gridColumns)
-            // FLAG_SECURE is opt-in: screenshots allowed by default.
-            assertEquals(false, settings.secureIme)
         }
 
-    /** Backup snapshot: exports the seven user settings; the debug-only seeded flag stays out. */
+    /** Backup snapshot: exports the six user settings; the debug-only seeded flag stays out. */
     @Test
     fun exportSettingsCoversUserKeysOnly() =
         runTest {
@@ -57,22 +55,21 @@ class SettingsRepositoryTest {
             repo.setPreviewExpanded(true)
             repo.setGridColumns(5)
             repo.setKeyboardHeightStep(1)
-            repo.setSecureIme(true)
             repo.setSeededImages(true) // debug-only flag must not leak into the backup
 
             val snapshot = repo.exportSettings()
 
-            assertEquals(BackupSettings("DARK", true, "QUICK", true, 5, 1, true), snapshot)
+            assertEquals(BackupSettings("DARK", true, "QUICK", true, 5, 1), snapshot)
         }
 
-    /** applyBackupSettings applies the seven keys and leaves seededImages untouched. */
+    /** applyBackupSettings applies the six keys and leaves seededImages untouched. */
     @Test
-    fun applyBackupSettingsAppliesSevenKeysAndKeepsSeededFlag() =
+    fun applyBackupSettingsAppliesSixKeysAndKeepsSeededFlag() =
         runTest {
             val repo = SettingsRepository(dataStore("apply"))
             repo.setSeededImages(true)
 
-            repo.applyBackupSettings(BackupSettings("LIGHT", false, "REVIEW", true, 4, 0, true))
+            repo.applyBackupSettings(BackupSettings("LIGHT", false, "REVIEW", true, 4, 0))
 
             val settings = repo.settings.first()
             assertEquals(ThemeMode.LIGHT, settings.theme)
@@ -81,23 +78,7 @@ class SettingsRepositoryTest {
             assertEquals(true, settings.previewExpanded)
             assertEquals(4, settings.gridColumns)
             assertEquals(0, settings.keyboardHeightStep)
-            assertEquals(true, settings.secureIme)
             assertEquals(true, settings.seededImages) // excluded from restore
-        }
-
-    /** FLAG_SECURE opt-in: the flag round-trips and survives repository recreation. */
-    @Test
-    fun setSecureImePersistsAcrossRepositoryRecreation() =
-        runTest {
-            val firstScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-            SettingsRepository(
-                PreferenceDataStoreFactory.create(scope = firstScope) { File(tmp.root, "secure.preferences_pb") },
-            ).apply { setSecureIme(true) }
-            // DataStore singleton rule: cancel AND wait for the store actor to
-            // release the file before recreating on the same file.
-            firstScope.cancel()
-            firstScope.coroutineContext[Job]?.join()
-            assertEquals(true, SettingsRepository(dataStore("secure")).settings.first().secureIme)
         }
 
     /** Brand/Wallpaper toggle: the flag round-trips and survives repository recreation. */

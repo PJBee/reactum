@@ -376,34 +376,6 @@ class ProviderContractTest {
         }
     }
 
-    /** F-26: the settings query exposes the FLAG_SECURE opt-in (0/1) to the IME. */
-    @Test
-    fun settingsQueryReflectsStoredSecureIme() {
-        val repository =
-            org.koin.core.context.GlobalContext
-                .get()
-                .get<SettingsRepository>()
-
-        fun queryFlag(): Int =
-            checkNotNull(
-                context.contentResolver.query(LibraryContract.SETTINGS_URI, null, null, null, null),
-            ).use { cursor ->
-                assertEquals(1, cursor.count)
-                cursor.moveToFirst()
-                cursor.getInt(cursor.getColumnIndexOrThrow(LibraryContract.COL_SECURE_IME))
-            }
-
-        try {
-            // Default is off (0 = screenshots allowed); the stored flag must surface verbatim.
-            runBlocking { repository.setSecureIme(false) }
-            assertEquals(0, queryFlag())
-            runBlocking { repository.setSecureIme(true) }
-            assertEquals(1, queryFlag())
-        } finally {
-            runBlocking { repository.setSecureIme(false) }
-        }
-    }
-
     /** Gap 4: the settings query also exposes the stored ThemeMode name to the IME. */
     @Test
     fun settingsQueryReflectsStoredThemeMode() {
