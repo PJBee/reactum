@@ -646,6 +646,14 @@ private fun LibraryGrid(
                             // fill 0.85 / outline 0.40 tuned against real tile screenshots.
                             // Fixed colors (not theme tokens) because the tile behind is
                             // arbitrary; fully rounded ends keep it a pill, not a box.
+                            // Grip pill: translucent neutral-gray capsule with a hairline dark
+                            // outline. Owner 2026-12-29: the white@0.85 pill with its black@0.40
+                            // outline stuck out too loud; the mid-gray fill composites to a soft
+                            // ~#93 on light tiles and ~#6C on dark ones — still legible on both,
+                            // quieter than either white fill or heavy dark box. Fill 0.85 /
+                            // outline 0.25 tuned against real tile screenshots. Fixed colors (not
+                            // theme tokens) because the tile behind is arbitrary; fully rounded
+                            // ends keep it a pill, not a box.
                             Box(
                                 modifier =
                                     Modifier
@@ -653,6 +661,7 @@ private fun LibraryGrid(
                                         .height(GRIP_PILL_HEIGHT)
                                         .clip(CircleShape)
                                         .background(Color.White.copy(alpha = GRIP_PILL_FILL_ALPHA))
+                                        .background(GRIP_PILL_FILL_COLOR.copy(alpha = GRIP_PILL_FILL_ALPHA))
                                         .border(
                                             width = GRIP_PILL_BORDER_WIDTH,
                                             color = Color.Black.copy(alpha = GRIP_PILL_BORDER_ALPHA),
@@ -755,6 +764,7 @@ private val DRAG_HANDLE_STRIP_HEIGHT = 20.dp
 private val GRIP_PILL_WIDTH = 36.dp
 private val GRIP_PILL_HEIGHT = 8.dp
 private val GRIP_PILL_BORDER_WIDTH = 1.dp
+
 // Neutral mid-gray fill: on light imagery it composites to a soft ~#93 gray (a quieter
 // "transparent black"), on dark imagery lighter than the background so it still reads.
 private val GRIP_PILL_FILL_COLOR = Color(0xFF808080)
