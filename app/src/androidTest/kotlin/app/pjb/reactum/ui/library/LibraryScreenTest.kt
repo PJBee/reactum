@@ -15,9 +15,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import app.pjb.reactum.MainActivity
 import app.pjb.reactum.UiTestFixtures
 import app.pjb.reactum.data.LibraryRepository
@@ -606,18 +608,25 @@ class LibraryScreenTest {
         return runBlocking { settingsRepository.settings.first().seededImages }
     }
 
-    /** 0.2 header: stable 64dp `TopAppBar` — app-title left, actions left→right settings then
-     * debug sparkle (debug build). No search UI ships in 0.2 (deferred; see IDEAS.md). */
+    /** Collapsed search: the resting 64dp `TopAppBar` reads search → settings → debug
+     * (debug build) left to right; no query field exists at rest. */
     @Test
-    fun headerShowsSettingsThenDebugWithoutSearchField() {
+    fun headerShowsSearchThenSettingsThenDebugWithoutField() {
         rule.waitForIdle()
         assertTrue(
-            "0.2 header must not compose the search field",
+            "resting header must not compose the search field",
             rule
                 .onAllNodes(hasTestTag("search-field"))
                 .fetchSemanticsNodes()
                 .isEmpty(),
         )
+        val search =
+            rule
+                .onNodeWithTag("search")
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .center
+                .x
         val settings =
             rule
                 .onNodeWithTag("settings")
@@ -632,8 +641,192 @@ class LibraryScreenTest {
                 ).fetchSemanticsNode()
                 .boundsInRoot.center.x
         assertTrue(
-            "header actions must read settings ($settings) then debug ($debug) left to right",
-            settings < debug,
+            "header actions must read search ($search), settings ($settings), debug ($debug) left to right",
+            search < settings && settings < debug,
         )
+    }
+
+    /** Tapping the search icon unrolls the pill; the action cluster stays anchored. */
+    @Test
+    fun tapSearchUnrollsPillKeepingActions() {
+        rule.onNodeWithTag("search").performClick()
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
+        // Exactly one leading control in both states: the morph node (tag "search") whose
+        // glyph/semantics toggle magnifier <-> Close X; settings and debug stay anchored.
+        assertEquals(1, rule.onAllNodes(hasTestTag("search")).fetchSemanticsNodes().size)
+        rule.onNode(hasTestTag("search")).assertExists()
+        rule.onNodeWithTag("settings").assertIsDisplayed()
+        rule.onNodeWithTag("seed-demo-quick").assertIsDisplayed()
+        // The pill reaches the settings slot: no reserved 48dp gap between pill and actions,
+        // and its left edge matches the resting title inset so the open bar is not flush.
+        val titleLeft =
+            rule
+                .onNode(hasTestTag("app-title"))
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .left
+        val pill = rule.onNode(hasTestTag("search-pill")).fetchSemanticsNode().boundsInRoot
+        val settings = rule.onNodeWithTag("settings").fetchSemanticsNode().boundsInRoot
+        // Settings semantics bounds are the 24dp icon inside its 48dp slot: the pill's right
+        // edge lands on the slot boundary, i.e. icon left minus the 12dp inset.
+        assertEquals("pill must extend to the settings slot", settings.left - 12f, pill.right, 2f)
+        // Title semantics bounds exclude its start padding; the pill left equals the text
+        // left plus the 12dp title inset (i.e. 16dp from the screen edge).
+        val density =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext
+                .resources
+                .displayMetrics
+                .density
+        assertEquals(
+            "pill left must match the resting title inset",
+            titleLeft + 12f * density,
+            pill.left,
+            2f,
+        )
+    }
+
+    /** Live filter-as-you-type through the collapsed field. */
+    @Test
+    fun typingSearchFiltersLive() {
+        UiTestFixtures.seedImage(db, "cat.png", 1)
+        UiTestFixtures.seedImage(db, "dog.png", 2)
+        rule.onNodeWithTag("search").performClick()
+        rule.onNode(hasTestTag("search-field")).performTextInput("cat")
+        rule.waitForIdle()
+        assertEquals(listOf("cat.png"), cellNames())
+    }
+
+    /** Back arrow closes search, clears the query (list not invisibly filtered), and a
+     * reopen starts clean. */
+    @Test
+    fun backClosesSearchClearsQueryAndRestoresGrid() {
+        UiTestFixtures.seedImage(db, "cat.png", 1)
+        UiTestFixtures.seedImage(db, "dog.png", 2)
+        rule.onNodeWithTag("search").performClick()
+        rule.onNode(hasTestTag("search-field")).performTextInput("cat")
+        rule.waitForIdle()
+        assertEquals(listOf("cat.png"), cellNames())
+        rule.onNode(hasTestTag("search")).performClick()
+        rule.waitForIdle()
+        assertTrue(
+            "search field must be gone after close",
+            rule.onAllNodes(hasTestTag("search-field")).fetchSemanticsNodes().isEmpty(),
+        )
+        assertEquals(listOf("cat.png", "dog.png"), cellNames())
+        rule.onNodeWithTag("search").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("cat.png", "dog.png"), cellNames())
+    }
+
+    /** Closing search must not disturb the active tag filter. */
+    @Test
+    fun tagFilterPreservedAcrossSearchClose() {
+        UiTestFixtures.seedImage(db, "a.png", 1, tags = listOf("pets"))
+        UiTestFixtures.seedImage(db, "b.png", 2, tags = listOf("pets"))
+        UiTestFixtures.seedImage(db, "c.png", 3)
+        rule.onNode(hasTestTag("tag-chip-pets")).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("search").performClick()
+        rule.onNode(hasTestTag("search-field")).performTextInput("zzz")
+        rule.waitForIdle()
+        assertTrue(cellNames().isEmpty())
+        rule.onNode(hasTestTag("search")).performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("a.png", "b.png"), cellNames())
+    }
+
+    /** The unroll settles both ways: pill visible after open, resting header restored after
+     * close (animations auto-advance via waitForIdle). */
+    @Test
+    fun searchUnrollSettlesOpenAndClose() {
+        rule.onNodeWithTag("search").performClick()
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
+        rule.onNodeWithTag("settings").assertIsDisplayed()
+        rule.onNode(hasTestTag("search")).performClick()
+        rule.waitForIdle()
+        assertTrue(
+            "resting header must return after close settles",
+            rule.onAllNodes(hasTestTag("search-field")).fetchSemanticsNodes().isEmpty(),
+        )
+        rule.onNodeWithTag("settings").assertIsDisplayed()
+    }
+
+    /** Mid-unroll the pill content and action cluster must not re-measure: sample bounds with
+     * the test clock paused across the spring and assert widths/positions stay constant. */
+    @Test
+    fun unrollKeepsPillContentAndActionsFixed() {
+        val clock = rule.mainClock
+        clock.autoAdvance = false
+        rule.onNodeWithTag("search").performClick()
+        clock.advanceTimeBy(60)
+        val settings0 = rule.onNodeWithTag("settings").fetchSemanticsNode().boundsInRoot
+        val debug0 = rule.onNodeWithTag("seed-demo-quick").fetchSemanticsNode().boundsInRoot
+        rule.onNode(hasTestTag("search-field")).assertExists()
+        clock.advanceTimeBy(120)
+        val settings1 = rule.onNodeWithTag("settings").fetchSemanticsNode().boundsInRoot
+        val debug1 = rule.onNodeWithTag("seed-demo-quick").fetchSemanticsNode().boundsInRoot
+        rule.onNode(hasTestTag("search-field")).assertExists()
+        clock.advanceTimeBy(1000)
+        clock.autoAdvance = true
+        rule.waitForIdle()
+        // Actions stay anchored mid-flight; the pill content is laid out once at full width
+        // (requiredWidth + reserved slots) and only revealed by the clip, so mid-flight
+        // internal bounds are clipped by design and not asserted.
+        assertEquals("settings must not move during unroll", settings0, settings1)
+        assertEquals("debug must not move during unroll", debug0, debug1)
+    }
+
+    /** The magnifier travels continuously: one node, interpolated bounds, no duplicate. */
+    @Test
+    fun magnifierMorphsContinuouslyBetweenAnchors() {
+        val clock = rule.mainClock
+        clock.autoAdvance = false
+        // The overlay's semantics bounds merge with its positioning wrapper, so absolute
+        // anchors are proven by screenshots; here we prove continuous travel: one node whose
+        // bounds move monotonically from the resting slot into the pill and never vanish.
+        val settings = rule.onNodeWithTag("settings").fetchSemanticsNode().boundsInRoot
+        val rest = rule.onNodeWithTag("search").fetchSemanticsNode().boundsInRoot
+        // Leading glyph centerline must match the settings/debug icon centerline.
+        assertEquals("resting magnifier must align with the action icons", settings.center.y, rest.center.y, 1f)
+        rule.onNodeWithTag("search").performClick()
+        clock.advanceTimeBy(60)
+        val mid1 = rule.onNodeWithTag("search").fetchSemanticsNode().boundsInRoot
+        clock.advanceTimeBy(120)
+        val mid2 = rule.onNodeWithTag("search").fetchSemanticsNode().boundsInRoot
+        clock.advanceTimeBy(1000)
+        clock.autoAdvance = true
+        rule.waitForIdle()
+        val active = rule.onNodeWithTag("search").fetchSemanticsNode().boundsInRoot
+        assertEquals("mid-flight magnifier must stay aligned", settings.center.y, mid1.center.y, 1f)
+        assertEquals("settled magnifier must align with the action icons", settings.center.y, active.center.y, 1f)
+        val count = rule.onAllNodes(hasTestTag("search")).fetchSemanticsNodes().size
+        assertEquals("exactly one magnifier node", 1, count)
+        assertTrue(
+            "magnifier must travel monotonically into the pill",
+            rest.right > mid1.right && mid1.right > mid2.right && mid2.right > active.right,
+        )
+        assertTrue(
+            "magnifier must stay between the anchors",
+            active.right <= mid2.right && mid2.right <= rest.right,
+        )
+    }
+
+    /** System back closes the search first instead of leaving the screen. */
+    @Test
+    fun systemBackClosesSearchFirst() {
+        rule.onNodeWithTag("search").performClick()
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
+        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
+        rule.waitForIdle()
+        assertTrue(
+            "system back must close the search field first",
+            rule.onAllNodes(hasTestTag("search-field")).fetchSemanticsNodes().isEmpty(),
+        )
+        rule.onNodeWithTag("settings").assertIsDisplayed()
     }
 }

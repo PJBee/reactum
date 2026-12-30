@@ -15,32 +15,43 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.AlertDialog
@@ -55,27 +66,34 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -189,6 +207,8 @@ fun LibraryScreen(
     val context = LocalContext.current
     val activity = checkNotNull(LocalActivity.current)
     val imeEnabled = liveImeEnabled(context)
+    // Collapsed search: the resting 64dp TopAppBar swaps in place for AppBarWithSearch.
+    var searchActive by rememberSaveable { mutableStateOf(false) }
     val koin = activity.getKoin()
     val viewModel: LibraryViewModel =
         viewModel(
@@ -276,32 +296,38 @@ fun LibraryScreen(
         // (seamless) and surfaceBright surfaces (search pill, cards) lift off the page.
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-                actions = {
-                    IconButton(
-                        onClick = onOpenSettings,
-                        modifier = Modifier.semantics { testTag = "settings" },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = stringResource(R.string.action_settings),
-                        )
-                    }
-                    if (BuildConfig.DEBUG) {
-                        // Debug-only menu: seed quick-toggle (same flag + seeder path as the
-                        // Settings switch; filled icon = seeded, outlined = clear) plus the
-                        // real-IME test screen.
-                        DebugMenuAction(
-                            seeded = settings.seededImages,
-                            onToggleSeed = { enabled ->
-                                toggleSeedDemo(enabled, context, koin, scope, snackbarHostState)
-                            },
-                            onOpenKeyboardTest = onOpenKeyboardTest,
-                        )
-                    }
+            LibraryHeaderBar(
+                searchActive = searchActive,
+                query = state.query,
+                onToggleSearch = {
+                    searchActive = !searchActive
+                    // Close must not leave an invisibly filtered list behind.
+                    if (!searchActive) viewModel.onSearch("")
                 },
-            )
+                onQueryChange = viewModel::onSearch,
+            ) {
+                IconButton(
+                    onClick = onOpenSettings,
+                    modifier = Modifier.semantics { testTag = "settings" },
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.action_settings),
+                    )
+                }
+                if (BuildConfig.DEBUG) {
+                    // Debug-only menu: seed quick-toggle (same flag + seeder path as the
+                    // Settings switch; filled icon = seeded, outlined = clear) plus the
+                    // real-IME test screen.
+                    DebugMenuAction(
+                        seeded = settings.seededImages,
+                        onToggleSeed = { enabled ->
+                            toggleSeedDemo(enabled, context, koin, scope, snackbarHostState)
+                        },
+                        onOpenKeyboardTest = onOpenKeyboardTest,
+                    )
+                }
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
@@ -748,6 +774,258 @@ private fun EmptyState() {
             text = stringResource(R.string.empty_library_hero),
             style = MaterialTheme.typography.headlineMedium,
         )
+    }
+}
+
+// Header geometry: 64dp bar (M3 small top app bar token), 56dp search pill, 4dp edge padding,
+// 12dp title inset (matches TopAppBar title padding so the resting header is unchanged).
+private val SearchHeaderHeight = 64.dp
+private val SearchPillHeight = 56.dp
+private val SearchHeaderEdgePadding = 4.dp
+private val SearchHeaderTitleInset = 12.dp
+private const val SEARCH_PILL_CORNER_PERCENT = 50
+
+// 64dp library header: title at rest; tapping search unrolls a 56dp pill leftward across the
+// title area (trailing edge anchored at the fixed action cluster) with a token-driven spatial
+// spring; the title cross-fades out; actions never move; closing collapses rightward and the
+// caller clears the query. Reduced motion (zeroed animator durations) snaps instantly.
+@Composable
+private fun LibraryHeaderBar(
+    searchActive: Boolean,
+    query: String,
+    onToggleSearch: () -> Unit,
+    onQueryChange: (String) -> Unit,
+    actions: @Composable () -> Unit,
+) {
+    val motionScheme = MaterialTheme.motionScheme
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    LaunchedEffect(searchActive) {
+        if (searchActive) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        } else {
+            keyboardController?.hide()
+        }
+    }
+    // System back closes the search first instead of leaving the screen.
+    BackHandler(searchActive) { onToggleSearch() }
+    val unroll by animateFloatAsState(
+        targetValue = if (searchActive) 1f else 0f,
+        animationSpec = motionScheme.defaultSpatialSpec(),
+        label = "searchUnroll",
+    )
+    val titleAlpha by animateFloatAsState(
+        targetValue = if (searchActive) 0f else 1f,
+        animationSpec = motionScheme.fastEffectsSpec(),
+        label = "titleFade",
+    )
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .height(SearchHeaderHeight)
+            .padding(horizontal = SearchHeaderEdgePadding),
+    ) {
+        Row(
+            Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                SearchTitlePillArea(
+                    maxWidth,
+                    unroll,
+                    titleAlpha,
+                    query,
+                    onQueryChange,
+                    onToggleSearch,
+                    focusRequester,
+                    searchActive,
+                )
+            }
+            actions()
+        }
+        // The single magnifier: glides between its resting action slot and the pill's leading
+        // slot along the same spring, alpha 1 the whole way (no vanish/reappear). The action
+        // button and the pill slot keep invisible placeholders, so exactly one is ever drawn.
+        MorphMagnifier(unroll, searchActive, onToggleSearch, Modifier.align(Alignment.TopStart))
+    }
+}
+
+// The single leading control: at rest it is the search action icon; on open the same node
+// travels to the pill's leading slot while its glyph morphs magnifier -> Close X (crossfade +
+// quarter-turn), so exactly one icon is ever drawn on the left. Anchors are pure geometry off
+// the header width, so travel cannot desync from the clip reveal.
+@Composable
+private fun MorphMagnifier(
+    unroll: Float,
+    searchActive: Boolean,
+    onToggleSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val searchNudgePx = with(density) { MORPH_SEARCH_OPTICAL_NUDGE_DP.toPx() }
+    BoxWithConstraints(modifier) {
+        val restLeft = maxWidth - 144.dp
+        val activeLeft = SearchHeaderEdgePadding + SearchHeaderTitleInset
+        Box(
+            Modifier
+                .align(Alignment.TopStart)
+                // Vertical center derived from the overlay's own measured height (the 64dp
+                // bar content band, insets excluded), matching the CenterVertically Row that
+                // places the settings/debug icons and the pill centerline.
+                .padding(start = lerp(restLeft, activeLeft, unroll.coerceIn(0f, 1f)), top = (maxHeight - 48.dp) / 2)
+                .size(48.dp)
+                .semantics {
+                    testTag = "search"
+                    role = Role.Button
+                }
+                // No tap indication: the icon's own morph/travel is the feedback; the default
+                // rectangular ripple flashed an ephemeral square on press.
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onToggleSearch,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Search,
+                contentDescription = stringResource(R.string.search_library),
+                modifier =
+                    Modifier.graphicsLayer {
+                        alpha = 1f - unroll
+                        rotationZ = MORPH_GLYPH_ROTATE_DEG * unroll
+                        // Stock filled Search ink centroid sits ~1dp above the action
+                        // centerline; compensate at rest and fade it out as the X takes over.
+                        translationY = searchNudgePx * (1f - unroll)
+                    },
+            )
+            Icon(
+                imageVector = Icons.Filled.Close,
+                contentDescription = stringResource(R.string.close_search),
+                modifier =
+                    Modifier.graphicsLayer {
+                        alpha = unroll
+                        rotationZ = -MORPH_GLYPH_ROTATE_DEG * (1f - unroll)
+                    },
+            )
+        }
+    }
+}
+
+// Optical compensation for the stock filled Search glyph (measured luminance centroid
+// 248.3px vs the gear/sparkle 251.5px centerline at density 3.0).
+private val MORPH_SEARCH_OPTICAL_NUDGE_DP = 1.07.dp
+
+// Quarter-turn each glyph travels while the other crossfades out.
+private const val MORPH_GLYPH_ROTATE_DEG = 45f
+
+private fun lerp(
+    from: Dp,
+    to: Dp,
+    fraction: Float,
+): Dp = from + (to - from) * fraction
+
+// Title cross-fading out while the search pill unrolls over it; the pill reveals leftward from
+// the fixed action cluster edge. At full unroll its left edge matches the resting title inset
+// (edge padding + title inset) so the open bar is not flush against the screen edge.
+@Composable
+private fun SearchTitlePillArea(
+    availableWidth: Dp,
+    unroll: Float,
+    titleAlpha: Float,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onToggleSearch: () -> Unit,
+    focusRequester: FocusRequester,
+    searchActive: Boolean,
+) {
+    Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.fillMaxSize()) {
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.titleLarge,
+            modifier =
+                Modifier
+                    .semantics { testTag = "app-title" }
+                    .align(Alignment.CenterStart)
+                    .padding(start = SearchHeaderTitleInset)
+                    .graphicsLayer { alpha = titleAlpha },
+        )
+        Box(
+            Modifier
+                .width((availableWidth - SearchHeaderTitleInset) * unroll)
+                .height(SearchPillHeight)
+                .semantics { testTag = "search-pill" }
+                .clip(RoundedCornerShape(SEARCH_PILL_CORNER_PERCENT))
+                .background(MaterialTheme.colorScheme.surfaceBright),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            SearchPillRow(
+                query,
+                onQueryChange,
+                onToggleSearch,
+                focusRequester,
+                availableWidth - SearchHeaderTitleInset,
+                searchActive,
+            )
+        }
+    }
+}
+
+// Pill content at full unroll width: close affordance, magnifier, query field, conditional
+// clear. Clipped by the parent's animating width, so it reveals leftward as the pill unrolls.
+@Composable
+private fun SearchPillRow(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onToggleSearch: () -> Unit,
+    focusRequester: FocusRequester,
+    pillWidth: Dp,
+    active: Boolean,
+) {
+    Row(
+        Modifier
+            .requiredWidth(pillWidth)
+            .height(SearchPillHeight)
+            .padding(horizontal = SearchHeaderEdgePadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Leading slot: the overlay morph node (magnifier at rest, Close X active) is the
+        // only leading icon; this reserves its 48dp target inside the pill.
+        Spacer(Modifier.width(48.dp))
+        BasicTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .then(if (active) Modifier.semantics { testTag = "search-field" } else Modifier),
+            textStyle = MaterialTheme.typography.titleMedium,
+            singleLine = true,
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            decorationBox = { inner ->
+                Box {
+                    if (query.isEmpty()) {
+                        Text(stringResource(R.string.search_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    inner()
+                }
+            },
+        )
+        // Reserved clear slot: the field width never shifts when the X appears.
+        val clearDesc = stringResource(R.string.clear_search)
+        Box(Modifier.size(48.dp)) {
+            if (query.isNotEmpty()) {
+                IconButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier.semantics { testTag = "search-clear" },
+                ) {
+                    Icon(imageVector = Icons.Filled.Close, contentDescription = clearDesc)
+                }
+            }
+        }
     }
 }
 
