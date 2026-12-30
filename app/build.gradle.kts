@@ -28,8 +28,8 @@ android {
         // minor and patch number. versionName is <major>.<minor> for feature
         // releases; fix-only releases append a numeric patch starting at 1
         // (0.1, 0.1.1, 0.1.2, ...). Never a .0 patch suffix (no 0.1.0).
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
     }
 
     compileOptions {
