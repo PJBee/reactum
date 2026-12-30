@@ -581,6 +581,12 @@ class LibraryScreenTest {
         )
         rule.onNodeWithTag("settings").assertIsDisplayed()
         rule.onNodeWithTag("seed-demo-quick").assertIsDisplayed()
+        // The pill reaches the settings slot: no reserved 48dp gap between pill and actions.
+        val pill = rule.onNode(hasTestTag("search-pill")).fetchSemanticsNode().boundsInRoot
+        val settings = rule.onNodeWithTag("settings").fetchSemanticsNode().boundsInRoot
+        // Settings semantics bounds are the 24dp icon inside its 48dp slot: the pill's right
+        // edge lands on the slot boundary, i.e. icon left minus the 12dp inset.
+        assertEquals("pill must extend to the settings slot", settings.left - 12f, pill.right, 2f)
     }
 
     /** Live filter-as-you-type through the collapsed field. */
@@ -604,7 +610,7 @@ class LibraryScreenTest {
         rule.onNode(hasTestTag("search-field")).performTextInput("cat")
         rule.waitForIdle()
         assertEquals(listOf("cat.png"), cellNames())
-        rule.onNode(hasTestTag("search-back")).performClick()
+        rule.onNode(hasTestTag("search-close")).performClick()
         rule.waitForIdle()
         assertTrue(
             "search field must be gone after close",
@@ -628,7 +634,7 @@ class LibraryScreenTest {
         rule.onNode(hasTestTag("search-field")).performTextInput("zzz")
         rule.waitForIdle()
         assertTrue(cellNames().isEmpty())
-        rule.onNode(hasTestTag("search-back")).performClick()
+        rule.onNode(hasTestTag("search-close")).performClick()
         rule.waitForIdle()
         assertEquals(listOf("a.png", "b.png"), cellNames())
     }
@@ -641,7 +647,7 @@ class LibraryScreenTest {
         rule.waitForIdle()
         rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
         rule.onNodeWithTag("settings").assertIsDisplayed()
-        rule.onNode(hasTestTag("search-back")).performClick()
+        rule.onNode(hasTestTag("search-close")).performClick()
         rule.waitForIdle()
         assertTrue(
             "resting header must return after close settles",

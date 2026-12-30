@@ -44,7 +44,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
@@ -297,12 +296,10 @@ fun LibraryScreen(
                 },
                 onQueryChange = viewModel::onSearch,
             ) {
-                // The unrolled pill owns the search entry point while active; the standalone
-                // action hides but keeps its 48dp slot so the title area (and therefore the
-                // pill's target width) never re-measures mid-animation.
-                if (searchActive) {
-                    Spacer(Modifier.size(48.dp))
-                } else {
+                // The unrolled pill owns the search entry point while active: the standalone
+                // action disappears entirely so the pill extends to the settings slot with no
+                // reserved gap; settings/debug are right-aligned and never move.
+                if (!searchActive) {
                     IconButton(
                         onClick = { searchActive = !searchActive },
                         modifier = Modifier.semantics { testTag = "search" },
@@ -845,6 +842,7 @@ private fun LibraryHeaderBar(
                     Modifier
                         .width(availableWidth * unroll)
                         .height(SearchPillHeight)
+                        .semantics { testTag = "search-pill" }
                         .clip(RoundedCornerShape(SEARCH_PILL_CORNER_PERCENT))
                         .background(MaterialTheme.colorScheme.surfaceBright),
                     contentAlignment = Alignment.CenterEnd,
@@ -877,10 +875,10 @@ private fun SearchPillRow(
     ) {
         IconButton(
             onClick = onToggleSearch,
-            modifier = Modifier.semantics { testTag = "search-back" },
+            modifier = Modifier.semantics { testTag = "search-close" },
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                imageVector = Icons.Filled.Close,
                 contentDescription = stringResource(R.string.close_search),
             )
         }
