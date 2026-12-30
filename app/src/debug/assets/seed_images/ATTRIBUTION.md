@@ -14,11 +14,3 @@ Debug-only test fixtures for the demo seeder (`DebugSeeder`, debug source set); 
 | `rogers.gif` | Rogers | Fred Rogers (Mister Rogers' Neighborhood) |
 | `smart.jpg` | Roll Safe | Roll Safe meme |
 | `spongemock.jpg` | Mocking SpongeBob | Mocking SpongeBob meme |
-
-The five GIFs were re-encoded on 2026-12-29 to remove an ordered-dither dot lattice that
-was baked into their source frames at GIF-encode time (period-2 dither between palette
-colors, visible as a dot grid when tiles are downscaled). Re-encode pipeline: light
-smoothing (`boxblur=2:2`) applied to both the palette source and the frames, 256-color
-palette, `dither=none` quantization, then `gifsicle -O3 --lossy=80` (perry.gif skips the
-gifsicle step to preserve its exact frame count). Dimensions, frame counts, frame
-timings, and loop semantics are unchanged; subjects and provenance above are unchanged.

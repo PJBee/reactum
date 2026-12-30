@@ -14,16 +14,16 @@ import coil3.request.allowRgb565
  * [AnimatedImageDecoder] path and explicit registration does not depend on service-loader
  * behavior under R8.
  *
- * The visible ordered-dither dot lattice on coarse-palette GIFs (e.g. Chang) was baked
- * into the source frames at GIF-encode time (a period-2 dither between palette colors),
- * not introduced by Coil decoding or RGB_565; it is fixed by re-encoding the debug seed
- * GIFs (see `app/src/debug/assets/seed_images/ATTRIBUTION.md`). The earlier 1a474b9
- * claim that `allowRgb565(false)` removed it was incorrect.
- *
  * `allowRgb565` is an extension in `coil3.request` that defaults to `false` in Coil 3,
  * so `.allowRgb565(false)` below is an explicit guard, not a behavior change: when it is
  * enabled, [AnimatedImageDecoder] decodes GIF frames with `MEMORY_POLICY_LOW_RAM`
  * (5-6-5 bitmaps) instead of the default policy.
+ *
+ * The ordered-dither dot lattice on coarse-palette GIFs (e.g. Chang) is baked into the
+ * source frames at GIF-encode time (a period-2 dither between palette colors) and shows
+ * up when frames are downscaled to grid-tile size; it is not introduced by Coil decoding
+ * or RGB_565, and the seed GIFs keep their originals (lattice and all). Handling the
+ * lattice at render time is out of scope for this loader.
  */
 object ReactumImageLoader {
     @Volatile
