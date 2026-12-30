@@ -14,14 +14,16 @@ import coil3.request.allowRgb565
  * [AnimatedImageDecoder] path and explicit registration does not depend on service-loader
  * behavior under R8.
  *
- * RGB_565 is disabled: `allowRgb565` is an extension in `coil3.request` and defaults to
- * `false` in Coil 3; it is kept explicit to preserve the 1a474b9 fix. When RGB_565 is
- * allowed, [AnimatedImageDecoder] decodes GIF frames into 5-6-5 bitmaps. Coarse-palette
- * GIFs (e.g. Chang: 728x728, palette steps of 36/85) pick up a visible ordered-dither dot
- * lattice when those frames are downscaled
- * to grid-tile size; at the info preview's near-1:1 scale the quantization hides in the
- * texture. Decoding at full 8-8-8 depth costs more memory per frame, but animated tiles
- * are bounded by the visible grid rows, so the quality win is worth it.
+ * The visible ordered-dither dot lattice on coarse-palette GIFs (e.g. Chang) was baked
+ * into the source frames at GIF-encode time (a period-2 dither between palette colors),
+ * not introduced by Coil decoding or RGB_565; it is fixed by re-encoding the debug seed
+ * GIFs (see `app/src/debug/assets/seed_images/ATTRIBUTION.md`). The earlier 1a474b9
+ * claim that `allowRgb565(false)` removed it was incorrect.
+ *
+ * `allowRgb565` is an extension in `coil3.request` that defaults to `false` in Coil 3,
+ * so `.allowRgb565(false)` below is an explicit guard, not a behavior change: when it is
+ * enabled, [AnimatedImageDecoder] decodes GIF frames with `MEMORY_POLICY_LOW_RAM`
+ * (5-6-5 bitmaps) instead of the default policy.
  */
 object ReactumImageLoader {
     @Volatile
