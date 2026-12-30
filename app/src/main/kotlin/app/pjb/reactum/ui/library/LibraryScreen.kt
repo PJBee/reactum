@@ -13,6 +13,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,7 +52,6 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.AlertDialog
@@ -60,6 +60,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -79,8 +80,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -875,25 +879,77 @@ private fun MorphMagnifier(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = Icons.Filled.Search,
-                contentDescription = stringResource(R.string.search_library),
-                modifier =
-                    Modifier.graphicsLayer {
-                        alpha = 1f - unroll
-                        rotationZ = MORPH_GLYPH_ROTATE_DEG * unroll
-                    },
+            MagnifierGlyph(
+                Modifier.graphicsLayer {
+                    alpha = 1f - unroll
+                    rotationZ = MORPH_GLYPH_ROTATE_DEG * unroll
+                },
             )
-            Icon(
-                imageVector = Icons.Filled.Close,
-                contentDescription = stringResource(R.string.close_search),
-                modifier =
-                    Modifier.graphicsLayer {
-                        alpha = unroll
-                        rotationZ = -MORPH_GLYPH_ROTATE_DEG * (1f - unroll)
-                    },
+            CloseGlyph(
+                Modifier.graphicsLayer {
+                    alpha = unroll
+                    rotationZ = -MORPH_GLYPH_ROTATE_DEG * (1f - unroll)
+                },
             )
         }
+    }
+}
+
+// Custom glyphs tuned to the visual weight of the filled settings gear and sparkle icons:
+// Material's filled Search ring and Close cross read noticeably thinner beside them, and the
+// filled Search ink centroid sits ~3px above the action-icon centerline. These draw symmetric
+// 2.8dp round-capped strokes centered in the 24dp box, so centroid = box center = bar centerline
+// in resting, active, and mid-travel.
+private const val MORPH_GLYPH_STROKE_DP = 2.8f
+
+// Lens/handle geometry in dp within the 24dp box, balanced so ink centroid ≈ box center.
+private const val MORPH_LENS_CENTER_DP = 10.5f
+private const val MORPH_LENS_RADIUS_DP = 6f
+private const val MORPH_HANDLE_START_DP = 14.7f
+private const val MORPH_HANDLE_END_DP = 21f
+
+@Composable
+private fun MagnifierGlyph(modifier: Modifier = Modifier) {
+    val color = LocalContentColor.current
+    Canvas(modifier.size(24.dp)) {
+        val stroke = MORPH_GLYPH_STROKE_DP * density
+        val center = Offset(MORPH_LENS_CENTER_DP * density, MORPH_LENS_CENTER_DP * density)
+        drawCircle(
+            color = color,
+            radius = MORPH_LENS_RADIUS_DP * density,
+            center = center,
+            style = Stroke(width = stroke, cap = StrokeCap.Round),
+        )
+        drawLine(
+            color = color,
+            start = Offset(MORPH_HANDLE_START_DP * density, MORPH_HANDLE_START_DP * density),
+            end = Offset(MORPH_HANDLE_END_DP * density, MORPH_HANDLE_END_DP * density),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+@Composable
+private fun CloseGlyph(modifier: Modifier = Modifier) {
+    val color = LocalContentColor.current
+    Canvas(modifier.size(24.dp)) {
+        val stroke = MORPH_GLYPH_STROKE_DP * density
+        val inset = stroke
+        drawLine(
+            color = color,
+            start = Offset(inset, inset),
+            end = Offset(size.width - inset, size.height - inset),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = color,
+            start = Offset(size.width - inset, inset),
+            end = Offset(inset, size.height - inset),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
     }
 }
 
@@ -991,16 +1047,14 @@ private fun SearchPillRow(
             },
         )
         // Reserved clear slot: the field width never shifts when the X appears.
+        val clearDesc = stringResource(R.string.clear_search)
         Box(Modifier.size(48.dp)) {
             if (query.isNotEmpty()) {
                 IconButton(
                     onClick = { onQueryChange("") },
                     modifier = Modifier.semantics { testTag = "search-clear" },
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.clear_search),
-                    )
+                    CloseGlyph(Modifier.semantics { contentDescription = clearDesc })
                 }
             }
         }
