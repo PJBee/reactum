@@ -50,6 +50,7 @@
 - Custom animation: `MaterialTheme.motionScheme.defaultSpatialSpec<T>()` for position/size (springs overshoot); `defaultEffectsSpec<T>()` for color/opacity (no overshoot). Never hand-roll tweens or damping constants.
 - Damp with a local `MotionScheme.standard()` when expressive bounce would miscommunicate state — the expressive `fastSpatial` spring overshoots the connected-group shape morph, flashing the squared resting silhouette before the pill settles (`ConnectedGroupScope`, `SettingsScreen.kt`).
 - Prefer component built-in motion; animate only when movement explains state/continuity; never delay task completion; respect reduced motion.
+- Library image info sheet pops in by sliding up from below the bottom screen edge on the theme's `defaultSpatialSpec` (the overshoot is the "pop") — a draw-only `translationY`, so it never affects layout or hit-testing; snaps in under reduced motion (`ImageEditorSheet.kt`). Dismissal keeps M3 defaults (drag animates, scrim/back snap).
 
 ## 4. Shape
 

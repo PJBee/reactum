@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -58,6 +59,20 @@ class ImageEditorSheetTest {
     private fun morphToEdit() {
         rule.onNode(hasTestTag("info-edit")).performClick()
         rule.onNode(hasTestTag("edit-name")).assertExists()
+    }
+
+    /** TODO 9: the info sheet pops in with a spatial spring; once the entrance
+     * settles the sheet must be fully on-screen with its actions reachable. */
+    @Test
+    fun openingInfoSheetSettlesInteractive() {
+        UiTestFixtures.seedImage(db, "a.png")
+        rule.onAllNodes(hasTestTag("image-cell"))[0].performClick()
+        // The entrance spring runs on the test clock; settle it, then the sheet and its
+        // actions must be displayed (no stuck/off-screen state from the pop-in).
+        rule.mainClock.advanceTimeBy(2_000L)
+        rule.onNode(hasTestTag("info-sheet")).assertIsDisplayed()
+        rule.onNode(hasTestTag("info-edit")).assertIsDisplayed()
+        rule.onNode(hasTestTag("info-delete")).assertIsDisplayed()
     }
 
     @Test

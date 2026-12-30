@@ -1,9 +1,11 @@
 package app.pjb.reactum.ui.library
 
+import android.animation.ValueAnimator
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.horizontalScroll
@@ -38,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,7 +48,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -65,6 +70,10 @@ import coil3.compose.AsyncImage
  * Unified import/edit surface (Task 2.6): aspect-fit preview, name, tag chips, new-tag field.
  * INFO mode shows read-only state and morphs into the editable form on [info-edit] tap —
  * one instance, no close/reopen, no stacked sheets.
+ *
+ * Motion (TODO 9): the sheet pops in by sliding up from below the bottom screen edge with
+ * the theme's default spatial spring — the overshoot past rest is the "pop"; reduced motion
+ * snaps it in. Dismissal keeps M3's defaults (drag-down animates, scrim/back snap).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -147,8 +156,26 @@ fun ImageEditorSheet(
                 initialValue = SheetValue.Expanded,
             )
         }
+    val motionScheme = MaterialTheme.motionScheme
+    // Expressive pop-in (TODO 9): slide up from below the bottom screen edge with the
+    // theme's spatial spring — the overshoot past rest is the "pop". translationY is a
+    // draw-only transform, so it never affects layout or hit-testing: the sheet stays
+    // interactive and correctly positioned mid-animation. Reduced motion snaps in.
+    val entrance = remember { Animatable(0f) }
+    var sheetHeightPx by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            entrance.animateTo(1f, motionScheme.defaultSpatialSpec())
+        } else {
+            entrance.snapTo(1f)
+        }
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier =
+            Modifier
+                .onSizeChanged { sheetHeightPx = it.height }
+                .graphicsLayer { translationY = sheetHeightPx * (1f - entrance.value) },
         sheetState = sheetState,
     ) {
         Column(
