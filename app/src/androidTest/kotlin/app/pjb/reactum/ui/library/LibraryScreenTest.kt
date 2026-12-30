@@ -14,7 +14,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -83,37 +82,6 @@ class LibraryScreenTest {
         UiTestFixtures.seedImage(db, "b.png", 3)
         rule.waitForIdle()
         assertEquals(listOf("c.png", "a.png", "b.png"), cellNames())
-    }
-
-    /** Settled spec decision 7/8: with Reactum forced as default IME, focusing the search
-     * field shows the helper strip above it; "Pick another" routes through the test sink. */
-    @Test
-    fun imeHelperStripShowsAboveFocusedSearchField() {
-        UiTestFixtures.seedImage(db, "cat.png", 1)
-        var picked = 0
-        LibraryScreenHooks.imeDefaultOverride = true
-        LibraryScreenHooks.imePickerSink = { picked++ }
-        try {
-            rule.onNode(hasTestTag("search-field")).performClick()
-            rule.waitUntil(timeoutMillis = 5_000) {
-                rule.onAllNodes(hasTestTag("ime-helper-strip")).fetchSemanticsNodes().isNotEmpty()
-            }
-            rule.onNode(hasTestTag("ime-helper-pick")).performClick()
-            assertEquals(1, picked)
-        } finally {
-            LibraryScreenHooks.imeDefaultOverride = null
-            LibraryScreenHooks.imePickerSink = null
-        }
-    }
-
-    @Test
-    fun typingSearchFiltersByName() {
-        UiTestFixtures.seedImage(db, "cat.png", 1)
-        UiTestFixtures.seedImage(db, "dog.png", 2)
-        rule.onNode(hasTestTag("search-field")).performTextInput("cat")
-        rule.mainClock.advanceTimeBy(SEARCH_DEBOUNCE_MS + 100)
-        rule.waitForIdle()
-        assertEquals(listOf("cat.png"), cellNames())
     }
 
     @Test
@@ -524,7 +492,7 @@ class LibraryScreenTest {
                 "quick control must share the gear's row",
                 quick.boundsInRoot.bottom > gear.boundsInRoot.top && quick.boundsInRoot.top < gear.boundsInRoot.bottom,
             )
-            assertTrue("quick control must sit next to the gear", quick.boundsInRoot.left < gear.boundsInRoot.left)
+            assertTrue("quick control must sit right of the gear", quick.boundsInRoot.left > gear.boundsInRoot.left)
             // Tap ON → the menu opens, seed item toggles: flag persists, demo rows appear.
             rule.onNode(hasTestTag("seed-demo-quick")).performClick()
             rule.waitForIdle()
@@ -559,31 +527,34 @@ class LibraryScreenTest {
         return runBlocking { settingsRepository.settings.first().seededImages }
     }
 
-    /** The search field lives INSIDE the top app bar (AppBarWithSearch replaces the old
-     * TopAppBar + in-column pill), so the field is part of the bar, not floating in the
-     * content column: it shares the top-bar row with the settings action. Status-bar inset
-     * handling belongs to the component's own windowInsets (verified visually, not here). */
+    /** 0.2 header: stable 64dp `TopAppBar` — app-title left, actions left→right settings then
+     * debug sparkle (debug build). No search UI ships in 0.2 (deferred; see IDEAS.md). */
     @Test
-    fun searchFieldSharesTopBarRowWithSettingsAction() {
+    fun headerShowsSettingsThenDebugWithoutSearchField() {
         rule.waitForIdle()
-        val search =
+        assertTrue(
+            "0.2 header must not compose the search field",
             rule
-                .onNodeWithTag("search-field")
-                .fetchSemanticsNode()
-                .boundsInRoot
+                .onAllNodes(hasTestTag("search-field"))
+                .fetchSemanticsNodes()
+                .isEmpty(),
+        )
         val settings =
             rule
-                .onNodeWithContentDescription(
-                    rule.activity.getString(app.pjb.reactum.R.string.action_settings),
-                ).fetchSemanticsNode()
+                .onNodeWithTag("settings")
+                .fetchSemanticsNode()
                 .boundsInRoot
-        // Both are vertically centered in the same bar row; 48px (~18dp at this density)
-        // is a generous tolerance for center alignment of differing control heights.
-        val delta = kotlin.math.abs(search.center.y - settings.center.y)
+                .center
+                .x
+        val debug =
+            rule
+                .onNodeWithContentDescription(
+                    rule.activity.getString(app.pjb.reactum.R.string.developer_options),
+                ).fetchSemanticsNode()
+                .boundsInRoot.center.x
         assertTrue(
-            "search field center y (${search.center.y}) must share the top-bar row " +
-                "with the settings action center y (${settings.center.y})",
-            delta < 48f,
+            "header actions must read settings ($settings) then debug ($debug) left to right",
+            settings < debug,
         )
     }
 }

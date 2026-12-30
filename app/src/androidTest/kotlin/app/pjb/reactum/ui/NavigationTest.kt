@@ -25,28 +25,26 @@ class NavigationTest {
 
     @Test
     fun libraryScreenShowsAtStart() {
-        rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
+        rule.onNodeWithContentDescription("Settings").assertIsDisplayed()
     }
 
     @Test
     fun systemBackFromSettingsReturnsToLibrary() {
-        rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
         rule.onNodeWithContentDescription("Settings").performClick()
         rule.waitForIdle()
         rule.onNode(hasTestTag("settings-screen")).assertExists()
         // System back (gesture/button), not the top-bar arrow: the NavHost pop path
         // that predictive-back transitions drive.
         UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
-        rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
+        rule.onNodeWithContentDescription("Settings").assertIsDisplayed()
     }
 
     @Test
     fun gearNavigatesToSettingsAndBack() {
-        rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
         rule.onNodeWithContentDescription("Settings").performClick()
         rule.waitForIdle()
         rule.onNode(hasTestTag("settings-screen")).assertExists()
         rule.onNodeWithContentDescription("Back").performClick()
-        rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
+        rule.onNodeWithContentDescription("Settings").assertIsDisplayed()
     }
 }

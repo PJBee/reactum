@@ -55,6 +55,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -91,13 +92,10 @@ import app.pjb.reactum.data.seed.DebugSeeder
 import app.pjb.reactum.data.source.LocalLibrarySource
 import app.pjb.reactum.keyboardui.ReactumImageLoader
 import app.pjb.reactum.ui.components.LibraryLoadingIndicator
-import app.pjb.reactum.ui.ime.ImeHelperStrip
 import app.pjb.reactum.ui.ime.isReactumImeEnabled
 import app.pjb.reactum.ui.ime.keyboardSettingsIntent
-import app.pjb.reactum.ui.ime.openImePicker
 import app.pjb.reactum.ui.preview.PreviewDismissLayer
 import app.pjb.reactum.ui.preview.PreviewSheet
-import app.pjb.reactum.ui.reactumImeDefault
 import app.pjb.reactum.ui.theme.darkOrNull
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.CoroutineScope
@@ -190,8 +188,6 @@ fun LibraryScreen(
     val context = LocalContext.current
     val activity = checkNotNull(LocalActivity.current)
     val imeEnabled = liveImeEnabled(context)
-    // Search-field focus drives the IME-helper strip (settled spec decision 8).
-    var searchFocused by remember { mutableStateOf(false) }
     val koin = activity.getKoin()
     val viewModel: LibraryViewModel =
         viewModel(
@@ -275,32 +271,32 @@ fun LibraryScreen(
         // (seamless) and surfaceBright surfaces (search pill, cards) lift off the page.
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
-            // M3 Expressive: search lives IN the bar (AppBarWithSearch); the component has
-            // no title slot, so the app-name title is dropped (guide §2, adoption note).
-            LibrarySearchAppBar(
-                query = state.query,
-                onQueryChange = viewModel::onSearch,
-                onFocusedChange = { searchFocused = it },
-            ) {
-                if (BuildConfig.DEBUG) {
-                    // Debug-only menu: seed quick-toggle (same flag + seeder path as the
-                    // Settings switch; filled icon = seeded, outlined = clear) plus the
-                    // real-IME test screen.
-                    DebugMenuAction(
-                        seeded = settings.seededImages,
-                        onToggleSeed = { enabled ->
-                            toggleSeedDemo(enabled, context, koin, scope, snackbarHostState)
-                        },
-                        onOpenKeyboardTest = onOpenKeyboardTest,
-                    )
-                }
-                IconButton(onClick = onOpenSettings) {
-                    Icon(
-                        imageVector = Icons.Filled.Settings,
-                        contentDescription = stringResource(R.string.action_settings),
-                    )
-                }
-            }
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name)) },
+                actions = {
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier.semantics { testTag = "settings" },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription = stringResource(R.string.action_settings),
+                        )
+                    }
+                    if (BuildConfig.DEBUG) {
+                        // Debug-only menu: seed quick-toggle (same flag + seeder path as the
+                        // Settings switch; filled icon = seeded, outlined = clear) plus the
+                        // real-IME test screen.
+                        DebugMenuAction(
+                            seeded = settings.seededImages,
+                            onToggleSeed = { enabled ->
+                                toggleSeedDemo(enabled, context, koin, scope, snackbarHostState)
+                            },
+                            onOpenKeyboardTest = onOpenKeyboardTest,
+                        )
+                    }
+                },
+            )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
@@ -335,16 +331,6 @@ fun LibraryScreen(
                             val intent = keyboardSettingsIntent()
                             val sink = debugHook { LibraryScreenHooks.intentSink }
                             if (sink != null) sink(intent) else context.startActivity(intent)
-                        },
-                    )
-                }
-                // Settled tag-manager spec decision 8: Reactum-as-default-IME helper above
-                // the focused search field (typing is impossible while Reactum eats keys).
-                if (searchFocused && reactumImeDefault(context) == true) {
-                    ImeHelperStrip(
-                        onPick = {
-                            val sink = debugHook { LibraryScreenHooks.imePickerSink }
-                            if (sink != null) sink() else context.openImePicker()
                         },
                     )
                 }
@@ -752,8 +738,6 @@ private fun EmptyState() {
         )
     }
 }
-
-internal const val SEARCH_DEBOUNCE_MS = 300L
 
 // Drag-handle grip geometry (LibraryGrid): a transparent 20dp touch strip along each tile's
 // bottom edge carrying one centered capsule (36x8dp, fully rounded) — charcoal scrim fill with

@@ -1,10 +1,8 @@
 package app.pjb.reactum.ui.library
 
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.pjb.reactum.MainActivity
 import app.pjb.reactum.UiTestFixtures
@@ -24,19 +22,6 @@ class LibraryRecreateTest {
 
     @Before
     fun setUp() = UiTestFixtures.ensureReady()
-
-    @Test
-    fun searchStateSurvivesRecreation() {
-        // Wait for the library screen (seeded by @Before) before typing.
-        rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodes(hasTestTag("search-field")).fetchSemanticsNodes().isNotEmpty()
-        }
-        rule.onNode(hasTestTag("search-field")).performTextInput("seed")
-        rule.activityRule.scenario.recreate()
-        rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodes(hasText("seed")).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
 
     @After
     fun tearDown() {
