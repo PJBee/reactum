@@ -842,7 +842,9 @@ class PreviewPanelTest {
         // first): the persisted flag must survive into Library's host.
         rule.onNodeWithContentDescription("Back").performClick()
         rule.waitForIdle()
-        awaitNode(hasTestTag("search-field"))
+        // Library's 0.2 top bar (settings action) is the "back on Library" anchor;
+        // the search field it replaced was removed in 0.2.
+        awaitNode(hasTestTag("settings"))
         awaitNode(hasTestTag("preview-panel"))
         assertEquals(
             true,
@@ -869,6 +871,6 @@ class PreviewPanelTest {
             .getInstance(InstrumentationRegistry.getInstrumentation())
             .pressBack()
         rule.waitForIdle()
-        awaitNode(hasTestTag("search-field"))
+        awaitNode(hasTestTag("settings"))
     }
 }
