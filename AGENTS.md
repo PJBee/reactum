@@ -70,3 +70,4 @@
 
 ## UI design
 - Before UI work, read `docs/ui-design.md` — situation→component selection guide for Compose material3 APIs, derived from `.omp/skills/material-expressive-skill`.
+- **Motion is a default, not optional polish:** M3 Expressive motion is core to the design language. For any interaction or state change (opening/closing sheets, dialogs, menus, expanding/collapsing the search bar, selection/filter chip changes, theme/color swaps, list reorder/drop, navigation/preview transitions), consider and normally add purposeful motion using `MaterialTheme.motionScheme` spatial/effects tokens (no hand-rolled curves unless justified); snap under reduced motion (`ValueAnimator.areAnimatorsEnabled()`); verify the motion on emulator/tests. Avoid jarring instant swaps unless there is a concrete reason (owner directive 2026-12-30).

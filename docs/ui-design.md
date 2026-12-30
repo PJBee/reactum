@@ -46,6 +46,7 @@
 
 ## 3. Motion
 
+- **Default to motion:** motion is a core part of M3 Expressive, not optional polish. For every interaction/state change — sheets, dialogs, menus, search expansion, chip/selection changes, theme swaps, reorder/drop, navigation/preview transitions — add purposeful motion via the `motionScheme` tokens for continuity and feedback, snapping under reduced motion. Motion serves the state change: never animate for its own sake or to delay task completion (owner directive 2026-12-30).
 - Theme level: `MaterialTheme(motionScheme = MotionScheme.expressive())` — spatial springs with overshoot (project direction, `Theme.kt`).
 - Custom animation: `MaterialTheme.motionScheme.defaultSpatialSpec<T>()` for position/size (springs overshoot); `defaultEffectsSpec<T>()` for color/opacity (no overshoot). Never hand-roll tweens or damping constants.
 - Damp with a local `MotionScheme.standard()` when expressive bounce would miscommunicate state — the expressive `fastSpatial` spring overshoots the connected-group shape morph, flashing the squared resting silhouette before the pill settles (`ConnectedGroupScope`, `SettingsScreen.kt`).
