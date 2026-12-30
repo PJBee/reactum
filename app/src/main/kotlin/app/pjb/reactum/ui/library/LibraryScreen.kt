@@ -360,7 +360,9 @@ fun LibraryScreen(
                         multiSelect = state.multiSelect,
                         onImageTap = viewModel::onImageTap,
                         onImageLongPress = viewModel::onImageLongPress,
-                        onReorder = viewModel::onReordered,
+                        onDragStarted = viewModel::onDragStarted,
+                        onMove = viewModel::onMove,
+                        onDragStopped = viewModel::onDragStopped,
                     )
                 }
             }
@@ -553,12 +555,14 @@ private fun LibraryGrid(
     multiSelect: Boolean,
     onImageTap: (Long) -> Unit,
     onImageLongPress: (Long) -> Unit,
-    onReorder: (Int, Int) -> Unit,
+    onDragStarted: () -> Unit,
+    onMove: (Int, Int) -> Unit,
+    onDragStopped: () -> Unit,
 ) {
     val gridState = rememberLazyGridState()
     val reorderState =
         rememberReorderableLazyGridState(gridState) { from, to ->
-            onReorder(from.index, to.index)
+            onMove(from.index, to.index)
         }
     LazyVerticalGrid(
         // Fixed user column count (feature A) — the same value the IME grid renders.
@@ -628,8 +632,11 @@ private fun LibraryGrid(
                                     .align(Alignment.BottomCenter)
                                     .fillMaxWidth()
                                     .height(DRAG_HANDLE_STRIP_HEIGHT)
-                                    .draggableHandle()
-                                    .semantics { testTag = "drag-handle" },
+                                    .semantics { testTag = "drag-handle" }
+                                    .draggableHandle(
+                                        onDragStarted = { onDragStarted() },
+                                        onDragStopped = { onDragStopped() },
+                                    ),
                             contentAlignment = Alignment.Center,
                         ) {
                             // Grip pill: translucent-white capsule with a hairline dark

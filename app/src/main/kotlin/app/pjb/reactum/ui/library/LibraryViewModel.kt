@@ -16,11 +16,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** One-shot import feedback event (Channel-delivered; consumed, never replayed). */
 sealed interface ImportEvent {
@@ -69,10 +71,18 @@ class LibraryViewModel(
     private val multiSelectFlow = MutableStateFlow(false)
     private val selectedIdsFlow = MutableStateFlow<Set<Long>>(emptySet())
 
+    // Drag-aware working order (fix 2026-12-29, sideways oscillation): display-id order being
+    // dragged, null when not dragging. While set, the grid renders [applyWorkingOrder] over the
+    // Room chain — reorderable's onMove contract ("the list is updated before the callback
+    // returns", README FAQ) is met synchronously, and Room order emissions cannot fight or
+    // overwrite the drag mid-flight. The final order persists once on drag stop.
+    private val dragWorkingOrder = MutableStateFlow<List<Long>?>(null)
+    private var dragStartOrder: List<Long> = emptyList()
+
     // Full position-ASC list (for global reorder mapping when a filtered view is showing).
-    // Eagerly, NOT WhileSubscribed: nothing ever collects this StateFlow — onReordered reads
-    // .value on drag — and WhileSubscribed never launches its upstream without a subscriber,
-    // leaving it permanently emptyList() (every reorder drag died in reorderedFullIds,
+    // Eagerly, NOT WhileSubscribed: nothing ever collects this StateFlow — onDragStopped reads
+    // .value on commit — and WhileSubscribed never launches its upstream without a subscriber,
+    // leaving it permanently emptyList() (every reorder drag died in the global mapping,
     // 2026-12-29 FATAL). The unfiltered tag branch below reuses it, so the library table is
     // still queried once.
     private val fullImages: StateFlow<List<ImageEntityWithTags>> =
@@ -116,9 +126,10 @@ class LibraryViewModel(
             repository.observeAllTagsUnified(),
             multiSelectFlow,
             selectedIdsFlow,
-        ) { (images, queryTag), unifiedTags, multiSelect, selectedIds ->
+            dragWorkingOrder,
+        ) { (images, queryTag), unifiedTags, multiSelect, selectedIds, workingOrder ->
             LibraryUiState(
-                images = images,
+                images = applyWorkingOrder(images, workingOrder),
                 tags = unifiedTags,
                 activeTag = queryTag.second,
                 query = queryTag.first,
@@ -166,15 +177,51 @@ class LibraryViewModel(
         }
     }
 
-    /** Drag-drop in the grid: maps view indices onto the ONE global order and persists. */
-    fun onReordered(
+    /** Drag start (handle `onDragStarted`): snapshot the current display order as the working order. */
+    fun onDragStarted() {
+        dragStartOrder = state.value.images.map { it.image.id }
+        dragWorkingOrder.value = dragStartOrder
+    }
+
+    /**
+     * reorderable's onMove callback — applied SYNCHRONOUSLY to the working order, no coroutine.
+     * The README FAQ is explicit: the list must be updated before onMove returns ("do NOT wrap
+     * the updateList call in `launch`"). The old fire-and-forget DB write let consecutive
+     * crossings compute against stale order and each whole-list write erased the previous one —
+     * tiles jumped between two positions while held (owner report 2026-12-29, sideways grid
+     * drags). Persistence happens once, on drag stop.
+     */
+    fun onMove(
         from: Int,
         to: Int,
     ) {
+        dragWorkingOrder.update { order -> order?.let { movedOrder(it, from, to) } }
+    }
+
+    /** Drag stop (end/cancel/dispose — the library calls `onDragStopped` on all three): persist once, then release. */
+    fun onDragStopped() {
+        val displayIds = dragWorkingOrder.value ?: return
         val fullIds = fullImages.value.map { it.image.id }
-        val displayIds = state.value.images.map { it.image.id }
-        val newOrder = reorderedFullIds(from, to, fullIds, displayIds)
-        viewModelScope.launch { repository.reorder(newOrder) }
+        // No-op drags (unchanged display order, filtered or not) splice back to the same
+        // global order → nothing to commit.
+        val newOrder = applyDisplayOrder(displayIds, dragStartOrder.firstOrNull(), fullIds)
+        if (newOrder == fullIds) {
+            dragWorkingOrder.value = null
+            return
+        }
+        viewModelScope.launch {
+            repository.reorder(newOrder)
+            // Hold the working order until Room re-emits the committed order, so the grid never
+            // snaps back to the pre-drag order between commit and emission (Reorderable #88).
+            // The release is guarded: a newer drag that already replaced the working order
+            // keeps its own.
+            withTimeoutOrNull(DRAG_COMMIT_SETTLE_MS) {
+                fullImages.first { it.map { row -> row.image.id } == newOrder }
+            }
+            if (dragWorkingOrder.value == displayIds) {
+                dragWorkingOrder.value = null
+            }
+        }
     }
 
     fun onSearch(query: String) {
@@ -238,25 +285,53 @@ class LibraryViewModel(
     }
 
     companion object {
-        /**
-         * Maps a drag (view indices) onto the global id order.
-         * Ungfiltered view → plain move. Filtered view → move within the subset, then splice
-         * the reordered subset back at the first subset member's global position.
-         */
-        internal fun reorderedFullIds(
+        /** Cap on waiting for Room to reflect a committed drag order before releasing the
+         * working order: far above typical commit+re-emit latency; only bounds the hold if the
+         * write was lost (the grid then falls back to the Room order). */
+        internal const val DRAG_COMMIT_SETTLE_MS = 5_000L
+
+        /** Applies one reorder crossing to an id order; same-index/out-of-range is a no-op
+         * (stale crossing callbacks from a since-changed list must not crash). */
+        internal fun movedOrder(
+            order: List<Long>,
             from: Int,
             to: Int,
-            fullIds: List<Long>,
-            displayIds: List<Long>,
         ): List<Long> {
-            val display = displayIds.toMutableList()
-            val moved = display.removeAt(from)
-            display.add(to, moved)
-            if (displayIds == fullIds) return display
-            val firstIdx = fullIds.indexOf(displayIds.first())
+            if (from == to || from !in order.indices || to !in order.indices) return order
+            return order.toMutableList().apply { add(to, removeAt(from)) }
+        }
+
+        /**
+         * Maps a finished drag's display order onto the ONE global id order.
+         * Ungfiltered view (displayIds == fullIds) → identity. Filtered view → splice the
+         * reordered subset back at [anchorId]'s global position (the pre-drag display order's
+         * first member — the same anchor rule as the old single-move mapping).
+         */
+        internal fun applyDisplayOrder(
+            displayIds: List<Long>,
+            anchorId: Long?,
+            fullIds: List<Long>,
+        ): List<Long> {
+            if (displayIds == fullIds) return displayIds
+            val firstIdx = fullIds.indexOf(anchorId).coerceAtLeast(0)
             val subset = displayIds.toSet()
             val rest = fullIds.filterNot { it in subset }
-            return rest.subList(0, firstIdx) + display + rest.subList(firstIdx, rest.size)
+            return rest.subList(0, firstIdx) + displayIds + rest.subList(firstIdx, rest.size)
+        }
+
+        /**
+         * Renders the Room list under the drag working order: the working order wins for
+         * ordering (gating Room order emissions mid-drag), items imported during the drag (not
+         * in the snapshot) stay appended, items deleted mid-drag drop out.
+         */
+        internal fun applyWorkingOrder(
+            images: List<ImageEntityWithTags>,
+            workingOrder: List<Long>?,
+        ): List<ImageEntityWithTags> {
+            if (workingOrder == null) return images
+            val byId = images.associateBy { it.image.id }
+            val working = workingOrder.toSet()
+            return workingOrder.mapNotNull { byId[it] } + images.filter { it.image.id !in working }
         }
     }
 }
