@@ -15,7 +15,7 @@ Deferred NICE items from the pre-release audit at `planning/2026-12-28-pre-relea
 7. [x] Baseline profile and macrobenchmark for IME cold start and first grid render (F-21)
 8. [x] Configuration cache, Gradle build caching, and Gradle daemon JVM pin (F-13)
 9. [x] Gradle wrapper `distributionSha256Sum` pin (F-14)
-10. [ ] Clipboard timeout and clearing, and FLAG_SECURE option for the IME window (F-26)
+10. [x] Clipboard timeout and clearing, and FLAG_SECURE option for the IME window (F-26)
 11. [x] Localization and RTL smoke check (F-38)
 12. [x] Material 3 Expressive conformance review pass (F-43)
 13. [ ] F-Droid metadata and screenshots (deferred; 0.2 candidate).

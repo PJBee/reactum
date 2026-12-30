@@ -1,6 +1,7 @@
 package app.pjb.reactum.ui.settings
 
 import android.net.Uri
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -56,6 +57,7 @@ class SettingsScreenTest {
         runBlocking {
             settingsRepository.setSeededImages(false)
             settingsRepository.setWallpaperColors(false)
+            settingsRepository.setSecureIme(false)
             settingsRepository.setPreviewExpanded(false)
             DebugSeeder.remove(UiTestFixtures.context, libraryRepository)
         }
@@ -156,6 +158,21 @@ class SettingsScreenTest {
         assertEquals(false, pollWallpaperColors(false))
     }
 
+    /** F-26: the Block keyboard screenshots switch flips the persisted FLAG_SECURE opt-in. */
+    @Test
+    fun secureImeSwitchTogglesAndPersists() {
+        UiTestFixtures.openSettings(rule)
+        val toggle = rule.onNode(hasTestTag("secure-ime-switch"))
+        assertEquals(ToggleableState.Off, toggle.fetchSemanticsNode().config[SemanticsProperties.ToggleableState])
+        toggle.performClick()
+        rule.waitForIdle()
+        assertEquals(true, pollSecureIme(true))
+        assertEquals(ToggleableState.On, toggle.fetchSemanticsNode().config[SemanticsProperties.ToggleableState])
+        toggle.performClick()
+        rule.waitForIdle()
+        assertEquals(false, pollSecureIme(false))
+    }
+
     /** Library backup pair: export + import cells exist side by side (one card). */
     @Test
     fun backupRowsExist() {
@@ -206,10 +223,11 @@ class SettingsScreenTest {
     }
 
     /**
-     * Geometric morph evidence: early in the open transition the dialog surface's
-     * on-screen bounds (boundsInRoot) must still overlap the row card it grew from —
-     * the morph is layout-driven, so the tagged node's bounds track the animation.
-     * The clock is frozen to sample mid-transition deterministically.
+     * Geometric morph evidence: the first frame of the morph rect branch must sit
+     * on the row card the dialog grew from (boundsInRoot overlap) — the morph is
+     * layout-driven, so the tagged node's bounds track the animation. The clock
+     * is frozen and stepped until the morph rect branch appears, so the sample is
+     * deterministic regardless of the list layout above the row.
      */
     @Test
     fun shareDialogMorphsFromRowCardBounds() {
@@ -221,18 +239,39 @@ class SettingsScreenTest {
                 .boundsInRoot
         rule.mainClock.autoAdvance = false
         rule.onNode(hasTestTag("share-row")).performClick()
-        // ~100ms into the ~300ms morph: the surface has left the card rect only
-        // partially, so the two rects must still intersect.
-        rule.mainClock.advanceTimeBy(100)
-        val dialogBounds =
-            rule
-                .onNode(hasTestTag("share-dialog"))
-                .fetchSemanticsNode()
-                .boundsInRoot
+        // The surface first renders as the invisible pre-measurement centered
+        // slab; step the frozen clock until the morph rect branch is laid out.
+        // The first morph frame is t=0 — exactly the card rect it grew from —
+        // so the two rects must intersect there. Time-based sampling is too
+        // fragile: the slab→morph gap and the morph travel distance both move
+        // with the settings list above the row.
+        val dialogNodes = rule.onAllNodes(hasTestTag("share-dialog"))
+        var prev: Rect? = null
+        var morphBounds: Rect? = null
+        var step = 0
+        while (morphBounds == null && step < 30) {
+            rule.mainClock.advanceTimeBy(10)
+            val next = dialogNodes.fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+            if (next == null) {
+                // Not composed yet (the frozen clock runs no frames on its own).
+                step++
+                continue
+            }
+            val p = prev
+            if (p != null && next != p) {
+                // First frame whose rect moved off the baseline: the morph rect
+                // branch just laid out (t≈0, still on the card).
+                morphBounds = next
+            } else {
+                prev = next
+            }
+            step++
+        }
+        val firstMorph = checkNotNull(morphBounds) { "morph rect branch never laid out" }
         rule.mainClock.autoAdvance = true
         assertTrue(
-            "mid-morph dialog bounds $dialogBounds must overlap card bounds $cardBounds",
-            dialogBounds.overlaps(cardBounds),
+            "first morph frame $firstMorph must sit on the card it grew from $cardBounds",
+            firstMorph.overlaps(cardBounds),
         )
         // Settle, then dismiss through a selection to leave a clean store.
         rule.waitForIdle()
@@ -304,6 +343,17 @@ class SettingsScreenTest {
             .onNode(hasTestTag("seed-demo-switch"))
             .performScrollTo()
             .performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    /** Polls the persisted FLAG_SECURE opt-in until it reaches [expected] (DataStore write is async). */
+    private fun pollSecureIme(expected: Boolean): Boolean {
+        repeat(50) {
+            val value = runBlocking { settingsRepository.settings.first().secureIme }
+            if (value == expected) return value
+            rule.waitForIdle()
+            Thread.sleep(100)
+        }
+        return runBlocking { settingsRepository.settings.first().secureIme }
     }
 
     /** Polls the persisted wallpaper-colors flag until it reaches [expected] (DataStore write is async). */

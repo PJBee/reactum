@@ -393,6 +393,24 @@ fun SettingsScreen(
                     }
                 }
 
+                // FLAG_SECURE opt-in (F-26): ON blocks screenshots/screen recording of
+                // the keyboard panel while it is visible; OFF (default) = allowed.
+                // Same switch-row anatomy as the Material You row above.
+                SettingsRow {
+                    RowText(
+                        headline = stringResource(R.string.secure_ime_title),
+                        supporting = stringResource(R.string.secure_ime_supporting),
+                    )
+                    Switch(
+                        checked = settings.secureIme,
+                        onCheckedChange = { viewModel.setSecureIme(it) },
+                        modifier =
+                            Modifier.semantics {
+                                testTag = "secure-ime-switch"
+                            },
+                    )
+                }
+
                 // Library section: the Share mode picker row, then the paired backup
                 // card below (owner feedback 2026-12-29: export + import are one paired
                 // action, so they share a card). One tap target per row/card segment

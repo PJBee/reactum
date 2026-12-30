@@ -49,6 +49,8 @@
     <string name="keyboard_size_title">Keyboard size</string>
     <string name="keyboard_size_short">Short</string>
     <string name="keyboard_size_tall">Tall</string>
+    <string name="secure_ime_title">Block keyboard screenshots</string>
+    <string name="secure_ime_supporting">Screenshots and screen recording come out blank while the keyboard is open</string>
     <string name="about_github" translatable="false">PJBee/Reactum</string>
     <string name="default_image_name">image</string>
     <string name="about_github_url" translatable="false">https://github.com/PJBee/reactum</string>

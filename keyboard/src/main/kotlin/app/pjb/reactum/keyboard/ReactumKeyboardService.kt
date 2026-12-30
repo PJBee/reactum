@@ -4,6 +4,7 @@ import android.content.Intent
 import android.inputmethodservice.InputMethodService
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.Toast
 import androidx.compose.runtime.Composable
@@ -89,7 +90,7 @@ class ReactumKeyboardService : InputMethodService() {
             GridCache(libraryClient, serviceScope) {
                 ReactumImageLoader.get(this).memoryCache?.clear()
             }
-        insertion = InsertionController(this)
+        insertion = InsertionController(AndroidClipboard(this), serviceScope)
         return ComposeView(this).apply {
             setContent { KeyboardRoot(this@ReactumKeyboardService) }
         }
@@ -177,6 +178,10 @@ class ReactumKeyboardService : InputMethodService() {
             val dark = libraryClient.darkTheme()
             val wallpaper = libraryClient.wallpaperColors()
             val heightStep = libraryClient.keyboardHeightStep()
+            val secure = libraryClient.secureIme()
+            // FLAG_SECURE (F-26): applied per show — toggling the setting lands on the
+            // next keyboard show, matching the service's refresh-on-show design.
+            applySecureWindow(secure)
             val metas = gridCache.show()
             images = metas
             // Chip order via [GridCache.tags] (TagOrdering: smart first alphabetical, then
@@ -188,6 +193,20 @@ class ReactumKeyboardService : InputMethodService() {
             wallpaperColors = wallpaper
             keyboardHeightStep = heightStep
             loading = false
+        }
+    }
+
+    /**
+     * Applies/clears FLAG_SECURE on the IME dialog window (F-26 opt-in). The flag is
+     * per-window: only the keyboard panel goes black in screenshots/screen recordings
+     * while it is set; the rest of the screen is unaffected.
+     */
+    private fun applySecureWindow(secure: Boolean) {
+        val w = window?.window ?: return
+        if (secure) {
+            w.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
 

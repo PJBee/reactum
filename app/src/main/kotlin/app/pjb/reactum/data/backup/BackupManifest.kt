@@ -48,6 +48,8 @@ data class BackupSettings(
     val previewExpanded: Boolean,
     val gridColumns: Int,
     val keyboardHeightStep: Int,
+    // FLAG_SECURE opt-in (F-26). Default false keeps older backups (no key) readable.
+    val secureIme: Boolean = false,
 )
 
 /**
@@ -160,6 +162,8 @@ data class BackupManifest(
                             previewExpanded = o.optBoolean("previewExpanded", false),
                             gridColumns = o.getInt("gridColumns"),
                             keyboardHeightStep = o.getInt("keyboardHeightStep"),
+                            // optBoolean: backups written before F-26 carry no key (default false).
+                            secureIme = o.optBoolean("secureIme", false),
                         )
                     },
             )
@@ -206,3 +210,4 @@ internal fun BackupSettings.toJson(): JSONObject =
         .put("previewExpanded", previewExpanded)
         .put("gridColumns", gridColumns)
         .put("keyboardHeightStep", keyboardHeightStep)
+        .put("secureIme", secureIme)

@@ -44,6 +44,9 @@ data class AppSettings(
     // Keyboard-size step 0..3 (2026-12-27 decision): drives the IME strip geometry
     // through the provider settings query; 2 = the settled default.
     val keyboardHeightStep: Int = DEFAULT_KEYBOARD_HEIGHT_STEP,
+    // FLAG_SECURE opt-in (F-26): false (default) = screenshots allowed; true = the
+    // IME window blocks screenshots/screen recording while visible.
+    val secureIme: Boolean = false,
     val seededImages: Boolean = false,
 )
 
@@ -59,6 +62,7 @@ class SettingsRepository(
                 previewExpanded = prefs[KEY_PREVIEW_EXPANDED] ?: false,
                 gridColumns = coerceGridColumns(prefs[KEY_GRID_COLUMNS]),
                 keyboardHeightStep = coerceKeyboardHeightStep(prefs[KEY_KEYBOARD_HEIGHT_STEP]),
+                secureIme = prefs[KEY_SECURE_IME] ?: false,
                 seededImages = prefs[KEY_SEEDED_IMAGES] ?: false,
             )
         }
@@ -92,11 +96,15 @@ class SettingsRepository(
         dataStore.edit { it[KEY_KEYBOARD_HEIGHT_STEP] = bounded }
     }
 
+    suspend fun setSecureIme(enabled: Boolean) {
+        dataStore.edit { it[KEY_SECURE_IME] = enabled }
+    }
+
     suspend fun setSeededImages(seeded: Boolean) {
         dataStore.edit { it[KEY_SEEDED_IMAGES] = seeded }
     }
 
-    /** Backup snapshot of the six user settings; the debug-only seeded flag is excluded. */
+    /** Backup snapshot of the seven user settings; the debug-only seeded flag is excluded. */
     suspend fun exportSettings(): BackupSettings =
         settings.first().let {
             BackupSettings(
@@ -106,6 +114,7 @@ class SettingsRepository(
                 previewExpanded = it.previewExpanded,
                 gridColumns = it.gridColumns,
                 keyboardHeightStep = it.keyboardHeightStep,
+                secureIme = it.secureIme,
             )
         }
 
@@ -121,6 +130,7 @@ class SettingsRepository(
         setPreviewExpanded(snapshot.previewExpanded)
         setGridColumns(snapshot.gridColumns)
         setKeyboardHeightStep(snapshot.keyboardHeightStep)
+        setSecureIme(snapshot.secureIme)
     }
 
     private companion object {
@@ -130,6 +140,7 @@ class SettingsRepository(
         val KEY_PREVIEW_EXPANDED = booleanPreferencesKey("previewExpanded")
         val KEY_GRID_COLUMNS = intPreferencesKey("gridColumns")
         val KEY_KEYBOARD_HEIGHT_STEP = intPreferencesKey("keyboard_height_step")
+        val KEY_SECURE_IME = booleanPreferencesKey("secure_ime")
         val KEY_SEEDED_IMAGES = booleanPreferencesKey("seededImages")
     }
 }

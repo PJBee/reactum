@@ -32,6 +32,8 @@ class GridCacheTest {
         override suspend fun wallpaperColors(): Boolean = false
 
         override suspend fun keyboardHeightStep(): Int = LibraryClient.DEFAULT_KEYBOARD_HEIGHT_STEP
+
+        override suspend fun secureIme(): Boolean = false
     }
 
     private fun meta(

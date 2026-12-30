@@ -37,6 +37,12 @@ interface ImageLibrary {
      * app default of 2, tolerant of an older provider).
      */
     suspend fun keyboardHeightStep(): Int
+
+    /**
+     * FLAG_SECURE opt-in (F-26), same provider settings query as [wallpaperColors];
+     * missing column/unreachable → false (screenshots allowed — the app default).
+     */
+    suspend fun secureIme(): Boolean
 }
 
 class LibraryClient(
@@ -127,6 +133,24 @@ class LibraryClient(
                         }
                     } ?: DEFAULT_KEYBOARD_HEIGHT_STEP
             }.getOrDefault(DEFAULT_KEYBOARD_HEIGHT_STEP)
+        }
+
+    override suspend fun secureIme(): Boolean =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val cursor = context.contentResolver.query(Uri.parse(SETTINGS), null, null, null, null)
+                cursor
+                    ?.use {
+                        if (it.moveToFirst()) {
+                            // Tolerant lookup: an older provider without the column simply
+                            // yields the app default (false — screenshots allowed).
+                            val index = it.getColumnIndex(LibraryProtocol.COL_SECURE_IME)
+                            index >= 0 && it.getInt(index) != 0
+                        } else {
+                            false
+                        }
+                    } ?: false
+            }.getOrDefault(false)
         }
 
     override suspend fun query(
