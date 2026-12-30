@@ -20,3 +20,4 @@ Deferred NICE items from the pre-release audit at `planning/2026-12-28-pre-relea
 12. [x] Material 3 Expressive conformance review pass (F-43)
 13. [ ] F-Droid metadata and screenshots (deferred; 0.2 candidate).
 14. [ ] Replace or remove the bundled seed meme fixtures once library import/export works (e.g. a private test package); `app/src/debug/assets/seed_images/ATTRIBUTION.md` is the current stopgap. Unblocked: import/export landed (item 3; `planning/2026-12-29-plan-library-import-export.md`), so seed images can now travel as a restore fixture instead of bundled debug assets.
+15. [ ] Library: two-state Import FAB — extended labeled `+ Import` FAB when the library is empty (clear first-run CTA), icon-only 56dp FAB with `contentDescription = "Import images"` once the library has images (covers less of the grid while keeping import discoverability). Idea approved 2026-12-30; not in 0.2; no implementation yet.
