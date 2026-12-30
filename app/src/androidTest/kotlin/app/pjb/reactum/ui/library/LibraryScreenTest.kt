@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import app.pjb.reactum.MainActivity
 import app.pjb.reactum.UiTestFixtures
 import app.pjb.reactum.data.LibraryRepository
@@ -527,18 +528,25 @@ class LibraryScreenTest {
         return runBlocking { settingsRepository.settings.first().seededImages }
     }
 
-    /** 0.2 header: stable 64dp `TopAppBar` — app-title left, actions left→right settings then
-     * debug sparkle (debug build). No search UI ships in 0.2 (deferred; see IDEAS.md). */
+    /** Collapsed search: the resting 64dp `TopAppBar` reads search → settings → debug
+     * (debug build) left to right; no query field exists at rest. */
     @Test
-    fun headerShowsSettingsThenDebugWithoutSearchField() {
+    fun headerShowsSearchThenSettingsThenDebugWithoutField() {
         rule.waitForIdle()
         assertTrue(
-            "0.2 header must not compose the search field",
+            "resting header must not compose the search field",
             rule
                 .onAllNodes(hasTestTag("search-field"))
                 .fetchSemanticsNodes()
                 .isEmpty(),
         )
+        val search =
+            rule
+                .onNodeWithTag("search")
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .center
+                .x
         val settings =
             rule
                 .onNodeWithTag("settings")
@@ -553,8 +561,90 @@ class LibraryScreenTest {
                 ).fetchSemanticsNode()
                 .boundsInRoot.center.x
         assertTrue(
-            "header actions must read settings ($settings) then debug ($debug) left to right",
-            settings < debug,
+            "header actions must read search ($search), settings ($settings), debug ($debug) left to right",
+            search < settings && settings < debug,
         )
+    }
+
+    /** Tapping the collapsed search icon swaps the bar in place: field visible, other
+     * actions hidden while searching. */
+    @Test
+    fun tapSearchRevealsFieldAndHidesOtherActions() {
+        rule.onNodeWithTag("search").performClick()
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
+        assertTrue(
+            "settings must hide while searching",
+            rule.onAllNodes(hasTestTag("settings")).fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
+            "debug must hide while searching",
+            rule.onAllNodes(hasTestTag("seed-demo-quick")).fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    /** Live filter-as-you-type through the collapsed field. */
+    @Test
+    fun typingSearchFiltersLive() {
+        UiTestFixtures.seedImage(db, "cat.png", 1)
+        UiTestFixtures.seedImage(db, "dog.png", 2)
+        rule.onNodeWithTag("search").performClick()
+        rule.onNode(hasTestTag("search-field")).performTextInput("cat")
+        rule.waitForIdle()
+        assertEquals(listOf("cat.png"), cellNames())
+    }
+
+    /** Back arrow closes search, clears the query (list not invisibly filtered), and a
+     * reopen starts clean. */
+    @Test
+    fun backClosesSearchClearsQueryAndRestoresGrid() {
+        UiTestFixtures.seedImage(db, "cat.png", 1)
+        UiTestFixtures.seedImage(db, "dog.png", 2)
+        rule.onNodeWithTag("search").performClick()
+        rule.onNode(hasTestTag("search-field")).performTextInput("cat")
+        rule.waitForIdle()
+        assertEquals(listOf("cat.png"), cellNames())
+        rule.onNode(hasTestTag("search-back")).performClick()
+        rule.waitForIdle()
+        assertTrue(
+            "search field must be gone after close",
+            rule.onAllNodes(hasTestTag("search-field")).fetchSemanticsNodes().isEmpty(),
+        )
+        assertEquals(listOf("cat.png", "dog.png"), cellNames())
+        rule.onNodeWithTag("search").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("cat.png", "dog.png"), cellNames())
+    }
+
+    /** Closing search must not disturb the active tag filter. */
+    @Test
+    fun tagFilterPreservedAcrossSearchClose() {
+        UiTestFixtures.seedImage(db, "a.png", 1, tags = listOf("pets"))
+        UiTestFixtures.seedImage(db, "b.png", 2, tags = listOf("pets"))
+        UiTestFixtures.seedImage(db, "c.png", 3)
+        rule.onNode(hasTestTag("tag-chip-pets")).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("search").performClick()
+        rule.onNode(hasTestTag("search-field")).performTextInput("zzz")
+        rule.waitForIdle()
+        assertTrue(cellNames().isEmpty())
+        rule.onNode(hasTestTag("search-back")).performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("a.png", "b.png"), cellNames())
+    }
+
+    /** System back closes the search first instead of leaving the screen. */
+    @Test
+    fun systemBackClosesSearchFirst() {
+        rule.onNodeWithTag("search").performClick()
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
+        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
+        rule.waitForIdle()
+        assertTrue(
+            "system back must close the search field first",
+            rule.onAllNodes(hasTestTag("search-field")).fetchSemanticsNodes().isEmpty(),
+        )
+        rule.onNodeWithTag("settings").assertIsDisplayed()
     }
 }

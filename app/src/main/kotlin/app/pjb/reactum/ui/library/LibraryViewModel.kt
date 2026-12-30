@@ -46,6 +46,7 @@ data class LibraryUiState(
     val images: List<ImageEntityWithTags> = emptyList(),
     val tags: List<UnifiedTag> = emptyList(),
     val activeTag: String? = null,
+    val query: String = "",
     val multiSelect: Boolean = false,
     val selectedIds: Set<Long> = emptySet(),
     val loading: Boolean = true,
@@ -71,6 +72,7 @@ class LibraryViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(REPLAY_CACHE_MS), emptyList())
 
     private val activeTagFlow = MutableStateFlow<String?>(null)
+    private val queryFlow = MutableStateFlow("")
     private val multiSelectFlow = MutableStateFlow(false)
     private val selectedIdsFlow = MutableStateFlow<Set<Long>>(emptySet())
 
@@ -108,25 +110,31 @@ class LibraryViewModel(
                 emptyList(),
             )
 
-    private val tagViewWithActive: StateFlow<Pair<List<ImageEntityWithTags>, String?>> =
-        combine(tagViewImages, activeTagFlow) { images, tag -> images to tag }.stateIn(
+    // Collapsed-search query: name substring filter layered over the tag view (blank = no filter).
+    private val filteredImages: StateFlow<Pair<List<ImageEntityWithTags>, Pair<String, String?>>> =
+        combine(tagViewImages, queryFlow, activeTagFlow) { images, query, tag ->
+            val filtered =
+                if (query.isBlank()) images else images.filter { it.image.name.contains(query, ignoreCase = true) }
+            filtered to (query to tag)
+        }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(REPLAY_CACHE_MS),
-            emptyList<ImageEntityWithTags>() to null,
+            emptyList<ImageEntityWithTags>() to ("" to null),
         )
 
     val state: StateFlow<LibraryUiState> =
         combine(
-            tagViewWithActive,
+            filteredImages,
             repository.observeAllTagsUnified(),
             multiSelectFlow,
             selectedIdsFlow,
             dragWorkingOrder,
-        ) { (images, activeTag), unifiedTags, multiSelect, selectedIds, workingOrder ->
+        ) { (images, queryTag), unifiedTags, multiSelect, selectedIds, workingOrder ->
             LibraryUiState(
                 images = applyWorkingOrder(images, workingOrder),
                 tags = unifiedTags,
-                activeTag = activeTag,
+                activeTag = queryTag.second,
+                query = queryTag.first,
                 multiSelect = multiSelect,
                 selectedIds = selectedIds,
                 loading = false,
@@ -217,6 +225,10 @@ class LibraryViewModel(
                 dragWorkingOrder.value = null
             }
         }
+    }
+
+    fun onSearch(query: String) {
+        queryFlow.value = query
     }
 
     fun onTagSelected(tag: String?) {

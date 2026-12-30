@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.AlertDialog
@@ -62,6 +63,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -188,6 +190,8 @@ fun LibraryScreen(
     val context = LocalContext.current
     val activity = checkNotNull(LocalActivity.current)
     val imeEnabled = liveImeEnabled(context)
+    // Collapsed search: the resting 64dp TopAppBar swaps in place for AppBarWithSearch.
+    var searchActive by rememberSaveable { mutableStateOf(false) }
     val koin = activity.getKoin()
     val viewModel: LibraryViewModel =
         viewModel(
@@ -271,32 +275,53 @@ fun LibraryScreen(
         // (seamless) and surfaceBright surfaces (search pill, cards) lift off the page.
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-                actions = {
-                    IconButton(
-                        onClick = onOpenSettings,
-                        modifier = Modifier.semantics { testTag = "settings" },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = stringResource(R.string.action_settings),
-                        )
-                    }
-                    if (BuildConfig.DEBUG) {
-                        // Debug-only menu: seed quick-toggle (same flag + seeder path as the
-                        // Settings switch; filled icon = seeded, outlined = clear) plus the
-                        // real-IME test screen.
-                        DebugMenuAction(
-                            seeded = settings.seededImages,
-                            onToggleSeed = { enabled ->
-                                toggleSeedDemo(enabled, context, koin, scope, snackbarHostState)
-                            },
-                            onOpenKeyboardTest = onOpenKeyboardTest,
-                        )
-                    }
-                },
-            )
+            if (searchActive) {
+                LibrarySearchAppBar(
+                    query = state.query,
+                    onQueryChange = viewModel::onSearch,
+                    onClose = {
+                        searchActive = false
+                        // Close must not leave an invisibly filtered list behind.
+                        viewModel.onSearch("")
+                    },
+                )
+            } else {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.app_name)) },
+                    actions = {
+                        IconButton(
+                            onClick = { searchActive = true },
+                            modifier = Modifier.semantics { testTag = "search" },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = stringResource(R.string.search_library),
+                            )
+                        }
+                        IconButton(
+                            onClick = onOpenSettings,
+                            modifier = Modifier.semantics { testTag = "settings" },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Settings,
+                                contentDescription = stringResource(R.string.action_settings),
+                            )
+                        }
+                        if (BuildConfig.DEBUG) {
+                            // Debug-only menu: seed quick-toggle (same flag + seeder path as the
+                            // Settings switch; filled icon = seeded, outlined = clear) plus the
+                            // real-IME test screen.
+                            DebugMenuAction(
+                                seeded = settings.seededImages,
+                                onToggleSeed = { enabled ->
+                                    toggleSeedDemo(enabled, context, koin, scope, snackbarHostState)
+                                },
+                                onOpenKeyboardTest = onOpenKeyboardTest,
+                            )
+                        }
+                    },
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
