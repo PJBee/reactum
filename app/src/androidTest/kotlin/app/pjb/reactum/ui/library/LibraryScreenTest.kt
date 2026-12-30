@@ -118,6 +118,52 @@ class LibraryScreenTest {
      * end fade was a static always-on gradient and no start fade existed at all.
      */
     @Test
+    fun filterChipFadesOnlyAtScrollableEnds() {
+        // 18 tags (~chip+gap each) overflow the row viewport for sure — overflow drives the
+        // fades; a fitting row shows none (next test).
+        val tags = (1..18).map { "t%02d".format(it) }
+        UiTestFixtures.seedImage(db, "a.png", 1, tags = tags)
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag("library-fade-end")).fetchSemanticsNodes().size == 1
+        }
+        assertTrue(
+            "start fade must stay hidden at scroll 0",
+            rule.onAllNodes(hasTestTag("library-fade-start")).fetchSemanticsNodes().isEmpty(),
+        )
+        rule.onNode(hasTestTag("library-tag-chip-row")).performScrollToNode(hasTestTag("tag-chip-t18"))
+        // performScrollToNode only makes the node VISIBLE — for the last chip that can
+        // stop one chip-width short of max scroll; push past the end (the scroll range
+        // clamps it; 100k px far exceeds any row width) so the forward flag clears.
+        rule
+            .onNode(hasTestTag("library-tag-chip-row"))
+            .performSemanticsAction(SemanticsActions.ScrollBy) { it(100_000f, 0f) }
+        rule.waitForIdle()
+        assertTrue(
+            "start fade must show once content hides behind",
+            rule.onAllNodes(hasTestTag("library-fade-start")).fetchSemanticsNodes().isNotEmpty(),
+        )
+        assertTrue(
+            "end fade must hide at the scroll end",
+            rule.onAllNodes(hasTestTag("library-fade-end")).fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    /** A chip set that fits the row carries no edge fades (nothing hides at either end). */
+    @Test
+    fun filterChipFadesAbsentWhenChipsFit() {
+        UiTestFixtures.seedImage(db, "a.png", 1, tags = listOf("pets"))
+        rule.waitForIdle()
+        assertTrue(
+            "no start fade when the chips fit",
+            rule.onAllNodes(hasTestTag("library-fade-start")).fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
+            "no end fade when the chips fit",
+            rule.onAllNodes(hasTestTag("library-fade-end")).fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    @Test
     fun selectingTagFiltersToTaggedImagesInPositionOrder() {
         UiTestFixtures.seedImage(db, "a.png", 1, tags = listOf("pets"))
         UiTestFixtures.seedImage(db, "b.png", 2)

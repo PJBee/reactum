@@ -44,6 +44,7 @@ import app.pjb.reactum.keyboardui.KeyboardPanel as KeyboardSurface
 class KeyboardPanelTest {
     /** Scroll distance (px) far past any content width; the scroll range clamps it to the end. */
     private val scrollPastEndPx = 100_000f
+
     internal class HostScenarioRule : TestRule {
         var scenario: androidx.test.core.app.ActivityScenario<TestHostActivity>? = null
 
@@ -241,6 +242,113 @@ class KeyboardPanelTest {
     /** The chip viewport's fades follow the same scroll-driven symmetry rule as the image
      * strip (owner report 2026-12-30, TODO 7): at rest-start only the end fade shows, at the
      * scroll end only the start fade, none when the chips fit the viewport. */
+    @Test
+    fun chipRowFadesOnlyAtScrollableEnds() {
+        val tags = (1..30).map { "t$it" }
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png")),
+                tags = tags,
+                activeTag = null,
+                gridColumns = 4,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onBackspace = {},
+                onOpenApp = {},
+            )
+        }
+        assertEquals(
+            "end fade must show while chips hide ahead",
+            1,
+            rule.onAllNodes(hasTestTag("tag-fade-end")).fetchSemanticsNodes().size,
+        )
+        assertTrue(
+            "start fade must stay hidden at scroll 0",
+            rule.onAllNodes(hasTestTag("tag-fade-start")).fetchSemanticsNodes().isEmpty(),
+        )
+        rule.onNode(hasTestTag("tag-chip-row")).performScrollToNode(hasTestTag("tag-chip-t30"))
+        assertTrue(
+            "start fade must show once chips hide behind",
+            rule.onAllNodes(hasTestTag("tag-fade-start")).fetchSemanticsNodes().isNotEmpty(),
+        )
+        // performScrollToNode only makes the node VISIBLE — for the last chip that can
+        // stop one chip-width short of max scroll; push past the end (the scroll range
+        // clamps it) so the forward flag clears and the end fade must hide.
+        rule
+            .onNode(hasTestTag("tag-chip-row"))
+            .performSemanticsAction(SemanticsActions.ScrollBy) { it(scrollPastEndPx, 0f) }
+        rule.waitForIdle()
+        assertTrue(
+            "end fade must hide at the scroll end",
+            rule.onAllNodes(hasTestTag("tag-fade-end")).fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    /** A chip set that fits its viewport carries no edge fades (nothing hides at either end). */
+    @Test
+    fun chipRowHasNoFadesWhenItFits() {
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png")),
+                tags = listOf("pets", "memes"),
+                activeTag = null,
+                gridColumns = 4,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onBackspace = {},
+                onOpenApp = {},
+            )
+        }
+        assertTrue(
+            "no start fade when the chips fit",
+            rule.onAllNodes(hasTestTag("tag-fade-start")).fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
+            "no end fade when the chips fit",
+            rule.onAllNodes(hasTestTag("tag-fade-end")).fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    /** RTL mirrors the fades: the leading (start) fade rides the RIGHT edge and the trailing
+     * (end) fade the LEFT edge — alignment mirrors, and the gradient colors follow the
+     * resolved layout direction (Brush.horizontalGradient alone is absolute left-to-right). */
+    @Test
+    fun chipRowFadesMirrorInRtl() {
+        val tags = (1..30).map { "t$it" }
+        rule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KeyboardPanel(
+                    images = listOf(meta("1", "a.png")),
+                    tags = tags,
+                    activeTag = null,
+                    gridColumns = 4,
+                    fieldState = FieldState.AcceptsImages,
+                    loading = false,
+                    onTagSelected = {},
+                    onImageTap = {},
+                    onBackspace = {},
+                    onOpenApp = {},
+                )
+            }
+        }
+        val row = rule.onNode(hasTestTag("tag-chip-row")).fetchSemanticsNode().boundsInRoot
+        val endFade = rule.onNode(hasTestTag("tag-fade-end")).fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "RTL end (trailing) fade must sit on the row's left half",
+            endFade.center.x < row.center.x,
+        )
+        rule.onNode(hasTestTag("tag-chip-row")).performScrollToNode(hasTestTag("tag-chip-t30"))
+        val startFade = rule.onNode(hasTestTag("tag-fade-start")).fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "RTL start (leading) fade must sit on the row's right half",
+            startFade.center.x > row.center.x,
+        )
+    }
+
     @Test
     fun disabledStateShowsMessageAndNoCells() {
         rule.setContent {
