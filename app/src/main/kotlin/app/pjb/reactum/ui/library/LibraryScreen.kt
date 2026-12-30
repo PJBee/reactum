@@ -100,6 +100,7 @@ import app.pjb.reactum.ui.theme.darkOrNull
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
 import org.koin.core.Koin
@@ -217,27 +218,31 @@ fun LibraryScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingDelete by remember { mutableStateOf(false) }
     // One-shot events (Channel): each import result/failure shows exactly once — no
-    // dropped repeat while a snackbar is up, no replay when the screen returns.
+    // dropped repeat while a snackbar is up, no replay when the screen returns. A single
+    // successful image is silent; summaries and failures keep their snackbar.
     LaunchedEffect(Unit) {
-        viewModel.importFeedback.collect { event ->
-            val message =
-                when (event) {
-                    is ImportEvent.Imported ->
-                        when (event.storageFailure) {
-                            ImportFailureKind.StorageFull -> activity.getString(R.string.import_storage_full)
-                            ImportFailureKind.StorageIo -> activity.getString(R.string.import_storage_io)
-                            else ->
-                                activity.getString(
-                                    R.string.import_result,
-                                    event.imported,
-                                    event.duplicates,
-                                    event.failed,
-                                )
-                        }
-                    ImportEvent.Failed -> activity.getString(R.string.import_failed)
-                }
-            snackbarHostState.showSnackbar(message)
-        }
+        viewModel
+            .importFeedback
+            .filter { event -> event !is ImportEvent.Imported || !event.isSilentSingleImport }
+            .collect { event ->
+                val message =
+                    when (event) {
+                        is ImportEvent.Imported ->
+                            when (event.storageFailure) {
+                                ImportFailureKind.StorageFull -> activity.getString(R.string.import_storage_full)
+                                ImportFailureKind.StorageIo -> activity.getString(R.string.import_storage_io)
+                                else ->
+                                    activity.getString(
+                                        R.string.import_result,
+                                        event.imported,
+                                        event.duplicates,
+                                        event.failed,
+                                    )
+                            }
+                        ImportEvent.Failed -> activity.getString(R.string.import_failed)
+                    }
+                snackbarHostState.showSnackbar(message)
+            }
     }
     if (pendingDelete) {
         // Guide §2: destructive confirmations are real AlertDialogs (TextButton confirm/dismiss).

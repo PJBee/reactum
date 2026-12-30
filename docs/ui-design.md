@@ -77,7 +77,7 @@
 
 | Situation | Use |
 |---|---|
-| Transient confirmation (import result, seed demo) | `SnackbarHostState().showSnackbar(...)` + `SnackbarHost(snackbarHostState)` in `Scaffold` — wins over Toast: accessible, in-hierarchy, supports actions |
+| Transient confirmation (import summary/failure, seed demo) | `SnackbarHostState().showSnackbar(...)` + `SnackbarHost(snackbarHostState)` in `Scaffold` — wins over Toast: accessible, in-hierarchy, supports actions. A single successful picker import is silent: the grid update is the confirmation; summaries and failures keep the snackbar |
 | Destructive / high-risk confirmation | `AlertDialog` (modal interruption) |
 | Persistent state (keyboard enabled/disabled) | Inline on the library screen (enable banner — the single enable CTA; the empty state carries only hero + import) — not a snackbar |
 

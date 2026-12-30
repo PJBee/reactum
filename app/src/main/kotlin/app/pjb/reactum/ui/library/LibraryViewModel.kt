@@ -36,7 +36,11 @@ sealed interface ImportEvent {
         val duplicates: Int,
         val failed: Int,
         val storageFailure: ImportFailureKind? = null,
-    ) : ImportEvent
+    ) : ImportEvent {
+        /** A single successful image needs no snackbar: the grid update is the confirmation. */
+        val isSilentSingleImport: Boolean
+            get() = imported == 1 && duplicates == 0 && failed == 0 && storageFailure == null
+    }
 
     /** Cap rejection / dead URI / I/O — surfaced as the failure Snackbar. */
     data object Failed : ImportEvent
