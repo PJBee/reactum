@@ -381,7 +381,9 @@ class TagManagerTest {
      * row's top-start (the old direct-Row-child placement dropped the menu over the next
      * row's drag handle at the left edge). The menu lives in a separate popup window, so its
      * bounds come from uiautomator screen coordinates; the fullscreen activity's Compose
-     * boundsInRoot coordinates sit in the same space, so kebab/row bounds come from Compose. */
+     * boundsInRoot coordinates sit in the same space, so kebab/row bounds come from Compose.
+     * The item bounds are read while the entry animation may still be running — the contract
+     * assertions hold at every observed point of that animation (see the comment below). */
     @Test
     fun kebabMenuOpensBelowItsIconNotAtRowLeft() {
         UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
@@ -405,17 +407,21 @@ class TagManagerTest {
         }
         assertTrue("menu item must appear after tapping the kebab", menuBounds != null)
         val menu = checkNotNull(menuBounds)
-        // Below the icon (popup shadow/rounding allowance), and horizontally over the icon's
-        // side of the row — never anchored at the row's left edge where the handle lives.
+        // Below the icon (popup shadow/rounding allowance), and on the icon's side of the row
+        // — never anchored at the row's left edge where the handle lives (the regression this
+        // test guards). NO icon-overlap check: M3 clamps the popup inside the screen, so a
+        // trailing kebab near the right edge legitimately drops the menu left of the icon
+        // (measured: the settled menu ends just left of the icon; the popup WINDOW stays
+        // anchored under it with its right edge at the row's right edge). These two checks
+        // hold at every point of the entry animation observed on-device, so reading the
+        // item as soon as it is visible is sound — no sleeps, no settle-polling.
         assertTrue(
             "menu must open below the kebab icon, got menu=$menu icon=$kebab",
             menu.top >= kebab.bottom - 16,
         )
         assertTrue(
-            "menu must sit under the icon's side of the row, got menu=$menu icon=$kebab row=$row",
-            menu.left <= kebab.right &&
-                menu.right >= kebab.left &&
-                menu.left > row.left + row.width / 2,
+            "menu must sit on the icon's side of the row, got menu=$menu icon=$kebab row=$row",
+            menu.left > row.left + row.width / 2,
         )
     }
 
