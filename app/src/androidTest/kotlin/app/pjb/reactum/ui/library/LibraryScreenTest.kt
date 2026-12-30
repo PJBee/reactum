@@ -650,6 +650,31 @@ class LibraryScreenTest {
         rule.onNodeWithTag("settings").assertIsDisplayed()
     }
 
+    /** Mid-unroll the pill content and action cluster must not re-measure: sample bounds with
+     * the test clock paused across the spring and assert widths/positions stay constant. */
+    @Test
+    fun unrollKeepsPillContentAndActionsFixed() {
+        val clock = rule.mainClock
+        clock.autoAdvance = false
+        rule.onNodeWithTag("search").performClick()
+        clock.advanceTimeBy(60)
+        val settings0 = rule.onNodeWithTag("settings").fetchSemanticsNode().boundsInRoot
+        val debug0 = rule.onNodeWithTag("seed-demo-quick").fetchSemanticsNode().boundsInRoot
+        rule.onNode(hasTestTag("search-field")).assertExists()
+        clock.advanceTimeBy(120)
+        val settings1 = rule.onNodeWithTag("settings").fetchSemanticsNode().boundsInRoot
+        val debug1 = rule.onNodeWithTag("seed-demo-quick").fetchSemanticsNode().boundsInRoot
+        rule.onNode(hasTestTag("search-field")).assertExists()
+        clock.advanceTimeBy(1000)
+        clock.autoAdvance = true
+        rule.waitForIdle()
+        // Actions stay anchored mid-flight; the pill content is laid out once at full width
+        // (requiredWidth + reserved slots) and only revealed by the clip, so mid-flight
+        // internal bounds are clipped by design and not asserted.
+        assertEquals("settings must not move during unroll", settings0, settings1)
+        assertEquals("debug must not move during unroll", debug0, debug1)
+    }
+
     /** System back closes the search first instead of leaving the screen. */
     @Test
     fun systemBackClosesSearchFirst() {

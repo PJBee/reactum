@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
@@ -297,8 +298,11 @@ fun LibraryScreen(
                 onQueryChange = viewModel::onSearch,
             ) {
                 // The unrolled pill owns the search entry point while active; the standalone
-                // action stays hidden so no duplicate magnifier sits beside the pill.
-                if (!searchActive) {
+                // action hides but keeps its 48dp slot so the title area (and therefore the
+                // pill's target width) never re-measures mid-animation.
+                if (searchActive) {
+                    Spacer(Modifier.size(48.dp))
+                } else {
                     IconButton(
                         onClick = { searchActive = !searchActive },
                         modifier = Modifier.semantics { testTag = "search" },
@@ -866,7 +870,7 @@ private fun SearchPillRow(
 ) {
     Row(
         Modifier
-            .width(pillWidth)
+            .requiredWidth(pillWidth)
             .height(SearchPillHeight)
             .padding(horizontal = SearchHeaderEdgePadding),
         verticalAlignment = Alignment.CenterVertically,
@@ -901,12 +905,18 @@ private fun SearchPillRow(
                 }
             },
         )
-        if (query.isNotEmpty()) {
-            IconButton(
-                onClick = { onQueryChange("") },
-                modifier = Modifier.semantics { testTag = "search-clear" },
-            ) {
-                Icon(imageVector = Icons.Filled.Close, contentDescription = stringResource(R.string.clear_search))
+        // Reserved clear slot: the field width never shifts when the X appears.
+        Box(Modifier.size(48.dp)) {
+            if (query.isNotEmpty()) {
+                IconButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier.semantics { testTag = "search-clear" },
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.clear_search),
+                    )
+                }
             }
         }
     }
