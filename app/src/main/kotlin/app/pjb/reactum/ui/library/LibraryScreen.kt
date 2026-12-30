@@ -639,13 +639,6 @@ private fun LibraryGrid(
                                     ),
                             contentAlignment = Alignment.Center,
                         ) {
-                            // Grip pill: translucent-white capsule with a hairline dark
-                            // outline. Owner 2026-12-29: the plain white pill washed out on
-                            // light surfaces (e.g. white shirts); the 1dp black@0.4 outline
-                            // keeps the edge legible everywhere while staying low-key —
-                            // fill 0.85 / outline 0.40 tuned against real tile screenshots.
-                            // Fixed colors (not theme tokens) because the tile behind is
-                            // arbitrary; fully rounded ends keep it a pill, not a box.
                             // Grip pill: translucent neutral-gray capsule with a hairline dark
                             // outline. Owner 2026-12-29: the white@0.85 pill with its black@0.40
                             // outline stuck out too loud; the mid-gray fill composites to a soft
@@ -660,7 +653,6 @@ private fun LibraryGrid(
                                         .width(GRIP_PILL_WIDTH)
                                         .height(GRIP_PILL_HEIGHT)
                                         .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = GRIP_PILL_FILL_ALPHA))
                                         .background(GRIP_PILL_FILL_COLOR.copy(alpha = GRIP_PILL_FILL_ALPHA))
                                         .border(
                                             width = GRIP_PILL_BORDER_WIDTH,
