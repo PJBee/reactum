@@ -567,21 +567,15 @@ class LibraryScreenTest {
         )
     }
 
-    /** Tapping the collapsed search icon swaps the bar in place: field visible, other
-     * actions hidden while searching. */
+    /** Tapping the search icon unrolls the pill; the action cluster stays anchored. */
     @Test
-    fun tapSearchRevealsFieldAndHidesOtherActions() {
+    fun tapSearchUnrollsPillKeepingActions() {
         rule.onNodeWithTag("search").performClick()
         rule.waitForIdle()
         rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
-        assertTrue(
-            "settings must hide while searching",
-            rule.onAllNodes(hasTestTag("settings")).fetchSemanticsNodes().isEmpty(),
-        )
-        assertTrue(
-            "debug must hide while searching",
-            rule.onAllNodes(hasTestTag("seed-demo-quick")).fetchSemanticsNodes().isEmpty(),
-        )
+        // The unroll keeps the action cluster anchored: settings and debug stay in view.
+        rule.onNodeWithTag("settings").assertIsDisplayed()
+        rule.onNodeWithTag("seed-demo-quick").assertIsDisplayed()
     }
 
     /** Live filter-as-you-type through the collapsed field. */
@@ -634,13 +628,14 @@ class LibraryScreenTest {
         assertEquals(listOf("a.png", "b.png"), cellNames())
     }
 
-    /** The AnimatedContent header swap settles both ways: field visible after open, resting
-     * header restored after close (animations auto-advance via waitForIdle). */
+    /** The unroll settles both ways: pill visible after open, resting header restored after
+     * close (animations auto-advance via waitForIdle). */
     @Test
-    fun headerSwapAnimationSettlesOpenAndClose() {
+    fun searchUnrollSettlesOpenAndClose() {
         rule.onNodeWithTag("search").performClick()
         rule.waitForIdle()
         rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
+        rule.onNodeWithTag("settings").assertIsDisplayed()
         rule.onNode(hasTestTag("search-back")).performClick()
         rule.waitForIdle()
         assertTrue(
