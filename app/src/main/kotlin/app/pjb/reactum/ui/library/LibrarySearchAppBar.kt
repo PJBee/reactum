@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -46,8 +45,9 @@ internal fun LibrarySearchAppBar(
     val searchBarState = rememberSearchBarState()
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
-    val scope = rememberCoroutineScope()
 
+    // Live filter-as-you-type: the field only reports via onSearch, so mirror text changes.
+    LaunchedEffect(textFieldState.text.toString()) { onQueryChange(textFieldState.text.toString()) }
     // System back closes the search first instead of leaving the screen.
     BackHandler { onClose() }
     // Focus leaves with the composable; make sure the IME goes with it.
@@ -89,7 +89,7 @@ private fun SearchInputField(
     onQueryChange: (String) -> Unit,
 ) {
     SearchBarDefaults.InputField(
-        modifier = Modifier.focusRequester(focusRequester),
+        modifier = Modifier.focusRequester(focusRequester).semantics { testTag = "search-field" },
         textFieldState = textFieldState,
         searchBarState = searchBarState,
         onSearch = { onQueryChange(it) },
