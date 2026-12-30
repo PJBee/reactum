@@ -21,7 +21,7 @@ Debug builds have a **Seed demo images** switch in Settings, which fills the lib
    ./gradlew :app:assembleRelease
    ```
 
-The APK is written to `app/build/outputs/apk/release/reactum-0.1.apk` (the name follows `versionName`). Without a keystore, release builds fail, and so does `./gradlew build`. To test a release build without one, sign it with the debug key:
+The APK is written to `app/build/outputs/apk/release/reactum-0.2.apk` (the name follows `versionName`). Without a keystore, release builds fail, and so does `./gradlew build`. To test a release build without one, sign it with the debug key:
 
 ```bash
 ./gradlew :app:assembleRelease -PallowDebugSignedRelease=true
@@ -30,7 +30,7 @@ The APK is written to `app/build/outputs/apk/release/reactum-0.1.apk` (the name 
 ## Publishing a release
 
 Releases are built and published by `.github/workflows/release.yml`. Push a tag
-such as `v0.1` from the verified commit; the workflow checks out that tag,
+such as `v0.2` from the verified commit; the workflow checks out that tag,
 restores the keystore from secrets, builds `:app:assembleRelease`, verifies the
 signer is not the debug key, computes the SHA-256, and creates a GitHub Release
 with the APK and its `.sha256` file. The release notes in
@@ -61,7 +61,7 @@ verified:
 
 - Prune the completed release-checklist items from `TODO.md`: delete the
   checked `[x]` lines and keep the open ones, moving deferred leftovers to
-  `## Post-0.1` or `IDEAS.md` as appropriate. Release history lives in GitHub
+  `## Post-0.2` or `IDEAS.md` as appropriate. Release history lives in GitHub
   Releases and git, not in TODO checkboxes.
 - Leave the version literals in `app/build.gradle.kts` alone right after
   publishing. Bump `versionName` and `versionCode` only when starting work on

@@ -43,6 +43,8 @@ Most keyboards let you search for GIFs, but you have to hunt down the ones you u
 - Give them names and tags so they're easy to find
 - Drag your favorites to the front
 - GIFs get their own tag automatically
+- Back up your whole library to a file you keep, and restore it later
+- Adding an image you already have skips the duplicate
 
 ### Appearance
 - Light and dark themes
@@ -52,6 +54,8 @@ Most keyboards let you search for GIFs, but you have to hunt down the ones you u
 - Reactum can't go online, so it can't upload your images or what you type
 - No account, no ads, no tracking
 - Your images live on your phone. If you use Android's backup, they may be saved there too
+- When Reactum copies an image so you can paste it, that copy clears itself after a minute
+- You can block screenshots and screen recording while the keyboard is open
 
 ---
 

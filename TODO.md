@@ -7,7 +7,7 @@
 4. [ ] Keyboard: user-selectable two-row (column-major) grid + size setting — post-first-release (decided 2026-12-26: one row, 144–160dp total surface; column-major keeps order→horizontal position stable across scroll)
 5. [x] Keyboard: fade the horizontal image row at the ends like the tag bar
 
-## Post-0.1
+## Post-0.2
 
 Deferred NICE items from the pre-release audit at `planning/2026-12-28-pre-release-audit.md`.
 
