@@ -579,12 +579,34 @@ class LibraryScreenTest {
         rule.onNode(hasTestTag("search")).assertExists()
         rule.onNodeWithTag("settings").assertIsDisplayed()
         rule.onNodeWithTag("seed-demo-quick").assertIsDisplayed()
-        // The pill reaches the settings slot: no reserved 48dp gap between pill and actions.
+        // The pill reaches the settings slot: no reserved 48dp gap between pill and actions,
+        // and its left edge matches the resting title inset so the open bar is not flush.
+        val titleLeft =
+            rule
+                .onNode(hasTestTag("app-title"))
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .left
         val pill = rule.onNode(hasTestTag("search-pill")).fetchSemanticsNode().boundsInRoot
         val settings = rule.onNodeWithTag("settings").fetchSemanticsNode().boundsInRoot
         // Settings semantics bounds are the 24dp icon inside its 48dp slot: the pill's right
         // edge lands on the slot boundary, i.e. icon left minus the 12dp inset.
         assertEquals("pill must extend to the settings slot", settings.left - 12f, pill.right, 2f)
+        // Title semantics bounds exclude its start padding; the pill left equals the text
+        // left plus the 12dp title inset (i.e. 16dp from the screen edge).
+        val density =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext
+                .resources
+                .displayMetrics
+                .density
+        assertEquals(
+            "pill left must match the resting title inset",
+            titleLeft + 12f * density,
+            pill.left,
+            2f,
+        )
     }
 
     /** Live filter-as-you-type through the collapsed field. */

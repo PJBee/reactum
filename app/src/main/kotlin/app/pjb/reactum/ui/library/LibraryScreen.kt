@@ -856,7 +856,7 @@ private fun MorphMagnifier(
     val searchNudgePx = with(density) { MORPH_SEARCH_OPTICAL_NUDGE_DP.toPx() }
     BoxWithConstraints(modifier) {
         val restLeft = maxWidth - 144.dp
-        val activeLeft = SearchHeaderEdgePadding
+        val activeLeft = SearchHeaderEdgePadding + SearchHeaderTitleInset
         Box(
             Modifier
                 .align(Alignment.TopStart)
@@ -917,7 +917,8 @@ private fun lerp(
 ): Dp = from + (to - from) * fraction
 
 // Title cross-fading out while the search pill unrolls over it; the pill reveals leftward from
-// the fixed action cluster edge at full unroll width.
+// the fixed action cluster edge. At full unroll its left edge matches the resting title inset
+// (edge padding + title inset) so the open bar is not flush against the screen edge.
 @Composable
 private fun SearchTitlePillArea(
     availableWidth: Dp,
@@ -935,13 +936,14 @@ private fun SearchTitlePillArea(
             style = MaterialTheme.typography.titleLarge,
             modifier =
                 Modifier
+                    .semantics { testTag = "app-title" }
                     .align(Alignment.CenterStart)
                     .padding(start = SearchHeaderTitleInset)
                     .graphicsLayer { alpha = titleAlpha },
         )
         Box(
             Modifier
-                .width(availableWidth * unroll)
+                .width((availableWidth - SearchHeaderTitleInset) * unroll)
                 .height(SearchPillHeight)
                 .semantics { testTag = "search-pill" }
                 .clip(RoundedCornerShape(SEARCH_PILL_CORNER_PERCENT))
@@ -953,7 +955,7 @@ private fun SearchTitlePillArea(
                 onQueryChange,
                 onToggleSearch,
                 focusRequester,
-                availableWidth,
+                availableWidth - SearchHeaderTitleInset,
                 searchActive,
             )
         }
