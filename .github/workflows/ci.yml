@@ -1,9 +1,21 @@
 name: CI
 
+# Docs-only commits (markdown, docs/, planning/, LICENSE) skip the JVM gates below.
+# Code/build changes still trigger CI; tag releases still build via release.yml.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '*.md'
+      - 'docs/**'
+      - 'planning/**'
+      - 'LICENSE'
   pull_request:
+    paths-ignore:
+      - '*.md'
+      - 'docs/**'
+      - 'planning/**'
+      - 'LICENSE'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
