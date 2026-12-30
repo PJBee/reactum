@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- TODO 7 / F-21: shell-traceable debug builds for macrobenchmark/baseline-profile
+         capture. Merges into the debug APK only — the release APK stays non-profileable
+         (release ships the committed baseline profile instead). -->
+    <application>
+        <profileable android:shell="true" />
+    </application>
+</manifest>

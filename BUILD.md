@@ -78,6 +78,35 @@ Run these before sending a change:
 
 `./gradlew ktlintFormat` fixes most formatting errors.
 
+## Benchmarks and baseline profiles
+
+The `:benchmark` module (AndroidX Benchmark 1.5.0) produces the release baseline
+profile and the IME cold-start macrobenchmark. Both run against an emulator
+(`ANDROID_SERIAL` pin recommended); macrobenchmark refuses emulators unless the
+documented `androidx.benchmark.suppressErrors=EMULATOR` escape hatch is set
+(already configured in the module) — emulator numbers are directional and
+regression-tracking only, never absolute.
+
+- **Baseline profile** (release variant, non-minified):
+  `ANDROID_SERIAL=<device> ./gradlew :app:generateReleaseBaselineProfile`
+  writes `app/src/release/generated/baselineProfiles/baseline-prof.txt`
+  (`saveInSrc = true`; never auto-regenerated during release assembly). Commit
+  the file when regenerating; verify with
+  `rg -c "app/pjb/reactum" app/build/intermediates/merged_art_profile/release/mergeReleaseArtProfile/baseline-prof.txt`
+  after `./gradlew :app:assembleRelease` (app rules > 0).
+- **Macrobenchmark** (benchmark variant of the app; `StartupTimingMetric` cannot
+  measure an IME service, so this uses `FrameTimingMetric` + perfetto traces):
+  `ANDROID_SERIAL=<device> ./gradlew :benchmark:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.enabledRules=Macrobenchmark`
+  Results: `benchmark/build/outputs/androidTest-results/connected/benchmarkRelease/`
+  and `…/connected_android_test_additional_output/benchmarkRelease/` (JSON +
+  perfetto traces). The tests set Reactum as the default IME and restore the
+  previous one afterwards; connected runs uninstall the tested APK — reinstall
+  `app-debug.apk` afterwards.
+- The profiled journey is a cold IME open with an **empty library** (the
+  generator runs on the release variant; `DebugSeeder` is debug-only and seed
+  data never ships). Image decoding is async and lands after the first frame,
+  so it is out of scope for both the profile and the benchmark.
+
 ## Build performance
 
 Configuration cache (`org.gradle.configuration-cache`) and the build cache (`org.gradle.caching`) are enabled in `gradle.properties`. The Gradle daemon runs on Temurin 17, pinned by `gradle/gradle-daemon-jvm.properties` to match `jvmToolchain(17)` and CI.
@@ -90,5 +119,6 @@ Configuration cache entries are stored in `.gradle/configuration-cache`; build c
 - `:keyboard`: the keyboard service.
 - `:keyboard-ui`: the keyboard's interface, also used for the preview in the app.
 - `:core`: shared models, with no Android code.
+- `:benchmark`: baseline profile producer + macrobenchmarks (never ships).
 
 The [implementation plan](planning/implementation-plan.md) covers the architecture, and the [UI design guide](docs/ui-design.md) covers the interface. Runtime dependency licenses are listed in [docs/third-party-licenses.md](docs/third-party-licenses.md).

@@ -53,6 +53,7 @@
 - Debug APKs: `app/build/outputs/apk/debug/app-debug.apk` (single APK — `:keyboard` is a library, produces no APK).
 - Scratch artifacts (screenshots, uiautomator dumps, extracted jars, one-off scripts) go in `tmp/` at the repo root (gitignored) — never `/tmp`.
 - Launch rule (companion app): `adb install -r app/build/outputs/apk/debug/app-debug.apk` then `adb shell monkey -p app.pjb.reactum -c android.intent.category.LAUNCHER 1`.
+- Benchmarks/baseline profile (`:benchmark`): see BUILD.md "Benchmarks and baseline profiles". Emulator-only runs; suppress-emulator error already configured. `:app:connectedDebugAndroidTest`-style runs uninstall the tested APK — reinstall after IME work.
 - Signing: `:app` signs the single APK (debug key by default); release reads gitignored `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). When absent, release builds FAIL (including keystore-less `./gradlew build` / `assemble`, which fail at release packaging) unless `-PallowDebugSignedRelease=true` explicitly opts into a debug-signed release (logs `Reactum release signing: DEBUG KEY`); `:app:assembleDebug` and the CI gate tasks work fine without a keystore. `:keyboard` is a library and has no signing config.
 
 ## Kotlin/Android work
