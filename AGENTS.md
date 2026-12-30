@@ -18,6 +18,7 @@
 | Architecture, phases, stack pins, risks | `planning/implementation-plan.md` |
 | Research (IMEs, Morphe stack, licensing) | `planning/research.md` |
 | Usage documentation; UI design guidance | `docs/` (M3 Expressive: `docs/ui-design.md`) |
+| Build, release, benchmark, publishing | `BUILD.md` |
 | Next steps | `TODO.md` |
 | Deferred features | `IDEAS.md` |
 
@@ -27,13 +28,14 @@
   - Idea promoted into scope → remove its `IDEAS.md` line and reflect it in `planning/implementation-plan.md`.
   - Work completes a `TODO.md` item → check it off `[x]` in the same commit (verify completion first, e.g. against git state).
   - Completed item discovered after the fact → check it off with a docs commit; never leave `[ ]` on done work.
-- After each release, prune the completed release-checklist `[x]` items from `TODO.md` (BUILD.md, "After publishing"); GitHub Releases and git are the record, checked boxes are clutter.
+- Clean `TODO.md` before each release (BUILD.md, "Before tagging"); GitHub Releases and git are the record, checked boxes are clutter.
 - `TODO.md` = ad-hoc next steps only; roadmap items live in the plan's phases — do not duplicate plan phases into TODO.md.
 - `IDEAS.md` = deferred backlog; do not duplicate settled plan content; prune entries that become obsolete.
 
 ## Commits
 - Always use Conventional Commits (`feat:`, `fix:`, `chore:`, ...).
 - Always commit via the `git-commit` skill; never hand-write commit messages or run `git commit` directly.
+- Docs-only commits (`*.md`, `docs/**`, `planning/**`, `LICENSE`) skip CI via `.github/workflows/ci.yml` `paths-ignore` — no need to wait on CI for docs-only changes.
 - **Commit after every task:** once a task (feature, fix, refactor, investigation with a result) is complete and verified, commit it immediately — don't batch unrelated work or leave verified changes uncommitted across tasks.
 
 ## Versioning
@@ -43,6 +45,7 @@
 - Debug builds append `-dev` to the versionName via `versionNameSuffix` (e.g. `0.1-dev`); debug builds are not release versions and never get tags, release APK names, or release-notes entries.
 
 ## Build & Test
+- **Read `BUILD.md` before build work:** before any build, release, benchmark/baseline-profile, publishing, or build-troubleshooting task, read `BUILD.md` — canonical commands, release signing/publishing steps, pre-release checklist, and post-publish housekeeping.
 - Full build: `./gradlew build` (green required at every task boundary). ktlint + detekt gate the build (violations fail it); fix formatting with `./gradlew ktlintFormat`, then re-check with `./gradlew detekt ktlintCheck`.
 - Pure-JVM unit tests (`:core`): `./gradlew :core:test`.
 - Instrumented tests (emulator required). `:app` runs as TWO split invocations for fast iteration (UI/Compose vs data+provider; full suite still available for task boundaries):

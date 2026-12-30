@@ -38,6 +38,42 @@ with the APK and its `.sha256` file. The release notes in
 the release is created, and its bare relative doc links are rewritten to
 absolute blob URLs pinned to the tag so they resolve in the release body.
 
+### Before tagging (pre-release checklist)
+
+Do this before pushing the release tag:
+
+- Set the version literals in `app/build.gradle.kts`: `versionName` follows
+  the AGENTS.md scheme (`<major>.<minor>`; fix-only appends a numeric patch;
+  the `-dev` suffix is debug-only), `versionCode` is a monotonic positive
+  integer.
+- Clean `TODO.md` before the release: prune completed `[x]` items, keep and
+  verify open items, renumber the remaining items sequentially (renumber
+  whenever the list is cleaned — owner rule 2026-12-30), and move deferred
+  leftovers to `## Post-<version>` or `IDEAS.md`. Confirm nothing
+  release-blocking remains.
+- Finalize `docs/release-notes.md`: the artifact name follows `versionName`
+  (`reactum-<versionName>.apk`), keep the SHA placeholder line format, and
+  leave doc links bare relative — the workflow rewrites them pinned to the
+  tag.
+- Update the README, privacy policy, this file, and device-verification notes
+  as the release requires; verify every claim against the app/manifest.
+- Run final QA: `./gradlew build :app:lintRelease detekt ktlintCheck`, the
+  relevant unit/instrumented batches pinned to the emulator
+  (`ANDROID_SERIAL=emulator-5554`; never a phone), a release-artifact check
+  (signer not debug, version matches, baseline-profile rules present), and an
+  emulator smoke test where possible.
+- Scan the diff for PII (no user paths, account names, device models or
+  serials, IPs, hostnames), commit and push, then tag `v<versionName>` and
+  push the tag.
+- After the workflow runs, verify the published release: assets include the
+  `.apk` and its `.sha256`, the hash matches the notes body and the downloaded
+  asset, the signer is not the debug key, the version matches, and the links
+  resolve. Then do the "After publishing" housekeeping.
+- CI note: docs-only commits (`*.md`, `docs/**`, `planning/**`, `LICENSE`)
+  skip the CI gates via `paths-ignore` in `.github/workflows/ci.yml` — no need
+  to wait on CI for docs-only updates. Code/build changes still trigger
+  `jvm-gates`, and tag pushes still run `release.yml`.
+
 The workflow requires these repository secrets (Settings, Actions, Secrets):
 
 | Secret | Contents |
@@ -59,10 +95,10 @@ not written ahead of the build: after the workflow runs, check the published
 Housekeeping once the release is published and its body and asset hash are
 verified:
 
-- Prune the completed release-checklist items from `TODO.md`: delete the
-  checked `[x]` lines and keep the open ones, moving deferred leftovers to
-  `## Post-0.2` or `IDEAS.md` as appropriate. Release history lives in GitHub
-  Releases and git, not in TODO checkboxes.
+- If anything completed during release verification, prune it from `TODO.md`
+  with the same rules as the pre-release checklist (delete the `[x]` lines,
+  renumber the rest). Release history lives in GitHub Releases and git, not in
+  TODO checkboxes.
 - Leave the version literals in `app/build.gradle.kts` alone right after
   publishing. Bump `versionName` and `versionCode` only when starting work on
   the next release.
