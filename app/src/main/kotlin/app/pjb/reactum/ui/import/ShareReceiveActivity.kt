@@ -23,6 +23,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.pjb.reactum.R
+import app.pjb.reactum.data.ImportFailureKind
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.ShareInMode
@@ -74,17 +75,23 @@ class ShareReceiveActivity : ComponentActivity() {
                 if (state.invalid || (state.finished && !reviewPending)) {
                     if (state.finished && !toastShown) {
                         toastShown = true
-                        // Counts Toast covers every outcome: imported, duplicate-skipped, failed.
+                        // Storage-classified failures get the actionable message; otherwise the
+                        // counts Toast covers every outcome: imported, duplicate-skipped, failed.
                         val text =
-                            if (state.importFailed) {
-                                getString(R.string.import_failed)
-                            } else {
-                                getString(
-                                    R.string.share_quick_result,
-                                    state.importedCount,
-                                    state.duplicatesSkipped,
-                                    state.failedCount,
-                                )
+                            when (state.storageFailure) {
+                                ImportFailureKind.StorageFull -> getString(R.string.import_storage_full)
+                                ImportFailureKind.StorageIo -> getString(R.string.import_storage_io)
+                                else ->
+                                    if (state.importFailed) {
+                                        getString(R.string.import_failed)
+                                    } else {
+                                        getString(
+                                            R.string.share_quick_result,
+                                            state.importedCount,
+                                            state.duplicatesSkipped,
+                                            state.failedCount,
+                                        )
+                                    }
                             }
                         Toast
                             .makeText(this@ShareReceiveActivity, text, Toast.LENGTH_SHORT)
@@ -136,15 +143,20 @@ private fun ReviewResultEffect(
     onFinished: () -> Unit,
 ) {
     val text =
-        if (state.importFailed) {
-            stringResource(R.string.import_failed)
-        } else {
-            stringResource(
-                R.string.import_result,
-                state.importedCount,
-                state.duplicatesSkipped,
-                state.failedCount,
-            )
+        when (state.storageFailure) {
+            ImportFailureKind.StorageFull -> stringResource(R.string.import_storage_full)
+            ImportFailureKind.StorageIo -> stringResource(R.string.import_storage_io)
+            else ->
+                if (state.importFailed) {
+                    stringResource(R.string.import_failed)
+                } else {
+                    stringResource(
+                        R.string.import_result,
+                        state.importedCount,
+                        state.duplicatesSkipped,
+                        state.failedCount,
+                    )
+                }
         }
     LaunchedEffect(state.finished, state.shareInMode) {
         if (state.finished && state.shareInMode == ShareInMode.REVIEW) {

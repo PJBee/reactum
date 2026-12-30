@@ -3,9 +3,11 @@ package app.pjb.reactum.ui.library
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pjb.reactum.data.ImportFailureKind
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.UnifiedTag
 import app.pjb.reactum.data.db.ImageEntityWithTags
+import app.pjb.reactum.data.firstStorageFailureKind
 import app.pjb.reactum.data.import.ImageImporter
 import app.pjb.reactum.data.prefs.ShareInMode
 import app.pjb.reactum.ui.REPLAY_CACHE_MS
@@ -26,11 +28,14 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** One-shot import feedback event (Channel-delivered; consumed, never replayed). */
 sealed interface ImportEvent {
-    /** imported = rows landed; duplicates = byte-identical to an existing image; failed = per-entry failures. */
+    /** imported = rows landed; duplicates = byte-identical to an existing image; failed = per-entry
+     * failures. [storageFailure] is the first storage-classified failure kind (null when none), so
+     * the screen can replace the counts line with an actionable storage message (F-34). */
     data class Imported(
         val imported: Int,
         val duplicates: Int,
         val failed: Int,
+        val storageFailure: ImportFailureKind? = null,
     ) : ImportEvent
 
     /** Cap rejection / dead URI / I/O — surfaced as the failure Snackbar. */
@@ -167,6 +172,7 @@ class LibraryViewModel(
                         outcome.importedIds.size,
                         outcome.duplicatesSkipped,
                         outcome.failures.size,
+                        outcome.failures.firstStorageFailureKind(),
                     ),
                 )
             } catch (e: CancellationException) {

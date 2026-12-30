@@ -82,6 +82,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.pjb.reactum.BuildConfig
 import app.pjb.reactum.R
+import app.pjb.reactum.data.ImportFailureKind
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.db.ImageEntityWithTags
 import app.pjb.reactum.data.prefs.AppSettings
@@ -226,7 +227,17 @@ fun LibraryScreen(
             val message =
                 when (event) {
                     is ImportEvent.Imported ->
-                        activity.getString(R.string.import_result, event.imported, event.duplicates, event.failed)
+                        when (event.storageFailure) {
+                            ImportFailureKind.StorageFull -> activity.getString(R.string.import_storage_full)
+                            ImportFailureKind.StorageIo -> activity.getString(R.string.import_storage_io)
+                            else ->
+                                activity.getString(
+                                    R.string.import_result,
+                                    event.imported,
+                                    event.duplicates,
+                                    event.failed,
+                                )
+                        }
                     ImportEvent.Failed -> activity.getString(R.string.import_failed)
                 }
             snackbarHostState.showSnackbar(message)

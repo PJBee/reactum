@@ -11,7 +11,7 @@
 
 Deferred NICE items from the pre-release audit at `planning/2026-12-28-pre-release-audit.md`.
 
-6. [ ] Disk-full and storage IO import error messaging (F-34)
+6. [x] Disk-full and storage IO import error messaging (F-34)
 7. [ ] Baseline profile and macrobenchmark for IME cold start and first grid render (F-21)
 8. [x] Configuration cache, Gradle build caching, and Gradle daemon JVM pin (F-13)
 9. [x] Gradle wrapper `distributionSha256Sum` pin (F-14)

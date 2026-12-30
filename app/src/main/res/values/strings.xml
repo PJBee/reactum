@@ -120,6 +120,8 @@
     <string name="restore_merge">Merge</string>
     <string name="restore_replace">Replace</string>
     <string name="import_failed">Couldn\'t import image</string>
+    <string name="import_storage_full">Not enough storage — free up space and try again.</string>
+    <string name="import_storage_io">Couldn\'t save image — storage error.</string>
     <string name="clear_search">Clear search</string>
     <string name="action_delete">Delete</string>
     <string name="all_label">All</string>

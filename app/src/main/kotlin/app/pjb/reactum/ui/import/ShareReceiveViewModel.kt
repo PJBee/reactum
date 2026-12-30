@@ -5,8 +5,10 @@ import android.net.Uri
 import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pjb.reactum.data.ImportFailureKind
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.UnifiedTag
+import app.pjb.reactum.data.firstStorageFailureKind
 import app.pjb.reactum.data.import.ImageImporter
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.ShareInMode
@@ -31,6 +33,9 @@ data class ShareReceiveUiState(
     val finished: Boolean = false,
     /** Import failed — the UI Toasts before finishing. */
     val importFailed: Boolean = false,
+    /** First storage-classified failure kind (null when none) — drives the actionable storage
+     * message ahead of the generic failure/counts copy (F-34). */
+    val storageFailure: ImportFailureKind? = null,
     /** QUICK import counts for the finish Toast (imported / duplicates skipped / failed). */
     val importedCount: Int = 0,
     val duplicatesSkipped: Int = 0,
@@ -126,6 +131,7 @@ class ShareReceiveViewModel(
                         importedCount = outcome.importedIds.size,
                         duplicatesSkipped = outcome.duplicatesSkipped,
                         failedCount = outcome.failures.size,
+                        storageFailure = outcome.failures.firstStorageFailureKind(),
                     )
             } catch (e: CancellationException) {
                 throw e

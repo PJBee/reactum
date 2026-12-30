@@ -43,10 +43,12 @@ sealed interface TagCreateResult {
     data object Reserved : TagCreateResult
 }
 
-/** Per-entry import failure: display name + short reason, counted instead of thrown. */
+/** Per-entry import failure: display name + short reason, counted instead of thrown.
+ * [kind] classifies the failure so the UI can show an actionable storage message (F-34). */
 data class ImportFailure(
     val name: String,
     val reason: String,
+    val kind: ImportFailureKind = ImportFailureKind.Other,
 )
 
 /** Full-library read snapshot for backup export (single read transaction). */
@@ -153,7 +155,12 @@ class LibraryRepository(
                 throw e
             } catch (e: Exception) {
                 copiedRelPath?.let { storage.delete(it) } // no bytes leak from a failed entry
-                failures += ImportFailure(resolveName(uri, nameFor), e.message ?: e::class.simpleName.orEmpty())
+                failures +=
+                    ImportFailure(
+                        resolveName(uri, nameFor),
+                        e.message ?: e::class.simpleName.orEmpty(),
+                        classifyImportFailure(e),
+                    )
             }
         }
         return ImportOutcome(imported, duplicates, failures)

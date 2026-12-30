@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.pjb.reactum.UiTestFixtures
 import app.pjb.reactum.data.ImageStorage
+import app.pjb.reactum.data.ImportFailureKind
 import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.db.LibraryDatabase
 import app.pjb.reactum.data.prefs.ShareInMode
@@ -163,6 +164,8 @@ class ImageImporterTest {
 
             assertTrue(outcome.importedIds.isEmpty())
             assertEquals(1, outcome.failures.size)
+            // F-34 wiring: the cap rejection is classified, not just counted.
+            assertEquals(ImportFailureKind.Rejected, outcome.failures.single().kind)
             assertTrue(
                 db
                     .imageDao()
@@ -232,6 +235,8 @@ class ImageImporterTest {
             val outcome = importer.importFrom(listOf(dead), ShareInMode.QUICK)
             assertTrue(outcome.importedIds.isEmpty())
             assertEquals(1, outcome.failures.size)
+            // F-34 wiring: a dead source URI is a source failure, never a storage message.
+            assertEquals(ImportFailureKind.SourceUnavailable, outcome.failures.single().kind)
             assertTrue(
                 db
                     .imageDao()
