@@ -650,14 +650,12 @@ private fun LibraryGrid(
                                     ),
                             contentAlignment = Alignment.Center,
                         ) {
-                            // Grip pill: translucent neutral-gray capsule with a hairline dark
-                            // outline. Owner 2026-12-29: the white@0.85 pill with its black@0.40
-                            // outline stuck out too loud; the mid-gray fill composites to a soft
-                            // ~#93 on light tiles and ~#6C on dark ones — still legible on both,
-                            // quieter than either white fill or heavy dark box. Fill 0.85 /
-                            // outline 0.25 tuned against real tile screenshots. Fixed colors (not
-                            // theme tokens) because the tile behind is arbitrary; fully rounded
-                            // ends keep it a pill, not a box.
+                            // Grip pill: charcoal scrim capsule with a white hairline rim
+                            // (owner-selected Option C, 2026-12-29). The dark translucent fill
+                            // reads as a soft scrim on light tiles; on dark tiles the white@0.40
+                            // rim carries the edge. Fixed colors (not theme tokens) because the
+                            // tile behind is arbitrary; fully rounded ends keep it a pill, not a
+                            // box.
                             Box(
                                 modifier =
                                     Modifier
@@ -667,7 +665,7 @@ private fun LibraryGrid(
                                         .background(GRIP_PILL_FILL_COLOR.copy(alpha = GRIP_PILL_FILL_ALPHA))
                                         .border(
                                             width = GRIP_PILL_BORDER_WIDTH,
-                                            color = Color.Black.copy(alpha = GRIP_PILL_BORDER_ALPHA),
+                                            color = GRIP_PILL_BORDER_COLOR.copy(alpha = GRIP_PILL_BORDER_ALPHA),
                                             shape = CircleShape,
                                         ),
                             )
@@ -758,26 +756,29 @@ private fun EmptyState() {
 internal const val SEARCH_DEBOUNCE_MS = 300L
 
 // Drag-handle grip geometry (LibraryGrid): a transparent 20dp touch strip along each tile's
-// bottom edge carrying one centered capsule (36x8dp, fully rounded) — neutral mid-gray@0.85
-// fill with a 1dp black@0.25 hairline outline (owner 2026-12-29: the earlier white@0.85 /
-// black@0.40 pill stuck out too much). Sized to read as a handle at 2-5 grid columns without
-// covering tile content; colors/alphas fixed (not theme tokens) because the image behind is
-// arbitrary.
+// bottom edge carrying one centered capsule (36x8dp, fully rounded) — charcoal scrim fill with
+// a 1dp white hairline rim (owner-selected Option C, 2026-12-29). Sized to read as a handle at
+// 2-5 grid columns without covering tile content; colors/alphas fixed (not theme tokens) because
+// the image behind is arbitrary.
 private val DRAG_HANDLE_STRIP_HEIGHT = 20.dp
 private val GRIP_PILL_WIDTH = 36.dp
 private val GRIP_PILL_HEIGHT = 8.dp
 private val GRIP_PILL_BORDER_WIDTH = 1.dp
 
-// Neutral mid-gray fill: on light imagery it composites to a soft ~#93 gray (a quieter
-// "transparent black"), on dark imagery lighter than the background so it still reads.
-private val GRIP_PILL_FILL_COLOR = Color(0xFF808080)
-private const val GRIP_PILL_FILL_ALPHA = 0.85f
-private const val GRIP_PILL_BORDER_ALPHA = 0.25f
+// Charcoal scrim fill: dark translucent body reads on light tiles; on dark tiles the white
+// rim carries the edge instead. RGB(32,32,32) @0.55 composites to ~#3B on white, ~#1B on black.
+private val GRIP_PILL_FILL_COLOR = Color(0xFF202020)
+private const val GRIP_PILL_FILL_ALPHA = 0.55f
+
+// White hairline rim: edge definition on dark imagery where the charcoal scrim would vanish.
+private val GRIP_PILL_BORDER_COLOR = Color.White
+private const val GRIP_PILL_BORDER_ALPHA = 0.40f
 
 // Picked-up treatment for the dragged tile (LibraryGrid): scale/elevation at draw time only,
-// animation via MaterialTheme.motionScheme so it stays subtle and token-driven.
-private const val DRAG_TILE_LIFT_SCALE = 1.05f
-private val DRAG_TILE_LIFT_ELEVATION = 6.dp
+// animation via MaterialTheme.motionScheme so it stays token-driven. Owner 2026-12-29 ("try
+// more"): 1.05/6dp read too subtle, so the lift is stronger at 1.08 scale + 8dp shadow.
+private const val DRAG_TILE_LIFT_SCALE = 1.08f
+private val DRAG_TILE_LIFT_ELEVATION = 8.dp
 
 /** Cadence of the live IME-status poll behind the enable-keyboard banner. */
 internal const val IME_STATUS_POLL_INTERVAL_MS = 500L
