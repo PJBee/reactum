@@ -11,8 +11,14 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -78,6 +84,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -275,52 +282,70 @@ fun LibraryScreen(
         // (seamless) and surfaceBright surfaces (search pill, cards) lift off the page.
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
-            if (searchActive) {
-                LibrarySearchAppBar(
-                    query = state.query,
-                    onQueryChange = viewModel::onSearch,
-                    onClose = {
-                        searchActive = false
-                        // Close must not leave an invisibly filtered list behind.
-                        viewModel.onSearch("")
-                    },
-                )
-            } else {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.app_name)) },
-                    actions = {
-                        IconButton(
-                            onClick = { searchActive = true },
-                            modifier = Modifier.semantics { testTag = "search" },
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Search,
-                                contentDescription = stringResource(R.string.search_library),
-                            )
-                        }
-                        IconButton(
-                            onClick = onOpenSettings,
-                            modifier = Modifier.semantics { testTag = "settings" },
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Settings,
-                                contentDescription = stringResource(R.string.action_settings),
-                            )
-                        }
-                        if (BuildConfig.DEBUG) {
-                            // Debug-only menu: seed quick-toggle (same flag + seeder path as the
-                            // Settings switch; filled icon = seeded, outlined = clear) plus the
-                            // real-IME test screen.
-                            DebugMenuAction(
-                                seeded = settings.seededImages,
-                                onToggleSeed = { enabled ->
-                                    toggleSeedDemo(enabled, context, koin, scope, snackbarHostState)
-                                },
-                                onOpenKeyboardTest = onOpenKeyboardTest,
-                            )
-                        }
-                    },
-                )
+            val motionScheme = MaterialTheme.motionScheme
+            AnimatedContent(
+                targetState = searchActive,
+                // Token-driven M3 motion (guide §3): spatial spring slides the swapped header
+                // in from the search-icon side while the effects spec cross-fades; reduced
+                // motion (zeroed animator durations) snaps instantly.
+                transitionSpec = {
+                    val spatial = motionScheme.defaultSpatialSpec<IntOffset>()
+                    val effects = motionScheme.fastEffectsSpec<Float>()
+                    val slideIn =
+                        fadeIn(effects) + slideInHorizontally(spatial) { it / SEARCH_HEADER_SLIDE_DIVISOR }
+                    val slideOut =
+                        fadeOut(effects) + slideOutHorizontally(spatial) { -it / SEARCH_HEADER_SLIDE_DIVISOR }
+                    slideIn togetherWith slideOut
+                },
+                label = "librarySearchHeader",
+            ) { active ->
+                if (active) {
+                    LibrarySearchAppBar(
+                        query = state.query,
+                        onQueryChange = viewModel::onSearch,
+                        onClose = {
+                            searchActive = false
+                            // Close must not leave an invisibly filtered list behind.
+                            viewModel.onSearch("")
+                        },
+                    )
+                } else {
+                    TopAppBar(
+                        title = { Text(stringResource(R.string.app_name)) },
+                        actions = {
+                            IconButton(
+                                onClick = { searchActive = true },
+                                modifier = Modifier.semantics { testTag = "search" },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Search,
+                                    contentDescription = stringResource(R.string.search_library),
+                                )
+                            }
+                            IconButton(
+                                onClick = onOpenSettings,
+                                modifier = Modifier.semantics { testTag = "settings" },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Settings,
+                                    contentDescription = stringResource(R.string.action_settings),
+                                )
+                            }
+                            if (BuildConfig.DEBUG) {
+                                // Debug-only menu: seed quick-toggle (same flag + seeder path as the
+                                // Settings switch; filled icon = seeded, outlined = clear) plus the
+                                // real-IME test screen.
+                                DebugMenuAction(
+                                    seeded = settings.seededImages,
+                                    onToggleSeed = { enabled ->
+                                        toggleSeedDemo(enabled, context, koin, scope, snackbarHostState)
+                                    },
+                                    onOpenKeyboardTest = onOpenKeyboardTest,
+                                )
+                            }
+                        },
+                    )
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -763,6 +788,9 @@ private fun EmptyState() {
         )
     }
 }
+
+// Horizontal slide fraction for the search-header open/close transition (AnimatedContent).
+private const val SEARCH_HEADER_SLIDE_DIVISOR = 5
 
 // Drag-handle grip geometry (LibraryGrid): a transparent 20dp touch strip along each tile's
 // bottom edge carrying one centered capsule (36x8dp, fully rounded) — charcoal scrim fill with

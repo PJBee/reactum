@@ -634,6 +634,22 @@ class LibraryScreenTest {
         assertEquals(listOf("a.png", "b.png"), cellNames())
     }
 
+    /** The AnimatedContent header swap settles both ways: field visible after open, resting
+     * header restored after close (animations auto-advance via waitForIdle). */
+    @Test
+    fun headerSwapAnimationSettlesOpenAndClose() {
+        rule.onNodeWithTag("search").performClick()
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
+        rule.onNode(hasTestTag("search-back")).performClick()
+        rule.waitForIdle()
+        assertTrue(
+            "resting header must return after close settles",
+            rule.onAllNodes(hasTestTag("search-field")).fetchSemanticsNodes().isEmpty(),
+        )
+        rule.onNodeWithTag("settings").assertIsDisplayed()
+    }
+
     /** System back closes the search first instead of leaving the screen. */
     @Test
     fun systemBackClosesSearchFirst() {
