@@ -573,7 +573,12 @@ class LibraryScreenTest {
         rule.onNodeWithTag("search").performClick()
         rule.waitForIdle()
         rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
-        // The unroll keeps the action cluster anchored: settings and debug stay in view.
+        // The unrolled pill owns the search entry point: the standalone search action is
+        // hidden, while settings and debug stay anchored in view.
+        assertTrue(
+            "search action must hide while the pill owns search",
+            rule.onAllNodes(hasTestTag("search")).fetchSemanticsNodes().isEmpty(),
+        )
         rule.onNodeWithTag("settings").assertIsDisplayed()
         rule.onNodeWithTag("seed-demo-quick").assertIsDisplayed()
     }

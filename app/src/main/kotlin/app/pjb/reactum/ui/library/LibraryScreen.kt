@@ -296,14 +296,18 @@ fun LibraryScreen(
                 },
                 onQueryChange = viewModel::onSearch,
             ) {
-                IconButton(
-                    onClick = { searchActive = !searchActive },
-                    modifier = Modifier.semantics { testTag = "search" },
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Search,
-                        contentDescription = stringResource(R.string.search_library),
-                    )
+                // The unrolled pill owns the search entry point while active; the standalone
+                // action stays hidden so no duplicate magnifier sits beside the pill.
+                if (!searchActive) {
+                    IconButton(
+                        onClick = { searchActive = !searchActive },
+                        modifier = Modifier.semantics { testTag = "search" },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Search,
+                            contentDescription = stringResource(R.string.search_library),
+                        )
+                    }
                 }
                 IconButton(
                     onClick = onOpenSettings,
