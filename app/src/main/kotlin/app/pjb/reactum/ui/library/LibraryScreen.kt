@@ -746,17 +746,20 @@ private fun EmptyState() {
 internal const val SEARCH_DEBOUNCE_MS = 300L
 
 // Drag-handle grip geometry (LibraryGrid): a transparent 20dp touch strip along each tile's
-// bottom edge carrying one centered capsule (36x8dp, fully rounded) — white@0.85 fill with a
-// 1dp black@0.40 hairline outline so the edge stays legible on light tiles (owner 2026-12-29:
-// plain white washed out on white clothing). Sized to read as a handle at 2-5 grid columns
-// without covering tile content; colors/alphas fixed (not theme tokens) because the image
-// behind is arbitrary.
+// bottom edge carrying one centered capsule (36x8dp, fully rounded) — neutral mid-gray@0.85
+// fill with a 1dp black@0.25 hairline outline (owner 2026-12-29: the earlier white@0.85 /
+// black@0.40 pill stuck out too much). Sized to read as a handle at 2-5 grid columns without
+// covering tile content; colors/alphas fixed (not theme tokens) because the image behind is
+// arbitrary.
 private val DRAG_HANDLE_STRIP_HEIGHT = 20.dp
 private val GRIP_PILL_WIDTH = 36.dp
 private val GRIP_PILL_HEIGHT = 8.dp
 private val GRIP_PILL_BORDER_WIDTH = 1.dp
+// Neutral mid-gray fill: on light imagery it composites to a soft ~#93 gray (a quieter
+// "transparent black"), on dark imagery lighter than the background so it still reads.
+private val GRIP_PILL_FILL_COLOR = Color(0xFF808080)
 private const val GRIP_PILL_FILL_ALPHA = 0.85f
-private const val GRIP_PILL_BORDER_ALPHA = 0.40f
+private const val GRIP_PILL_BORDER_ALPHA = 0.25f
 
 // Picked-up treatment for the dragged tile (LibraryGrid): scale/elevation at draw time only,
 // animation via MaterialTheme.motionScheme so it stays subtle and token-driven.
