@@ -573,12 +573,9 @@ class LibraryScreenTest {
         rule.onNodeWithTag("search").performClick()
         rule.waitForIdle()
         rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
-        // The unrolled pill owns the search entry point: the standalone search action is
-        // hidden, while settings and debug stay anchored in view.
-        assertTrue(
-            "search action must hide while the pill owns search",
-            rule.onAllNodes(hasTestTag("search")).fetchSemanticsNodes().isEmpty(),
-        )
+        // The morph keeps the action slot composed (zero-width while active) so the magnifier
+        // has a resting anchor; settings and debug stay anchored in view.
+        rule.onNode(hasTestTag("search")).assertExists()
         rule.onNodeWithTag("settings").assertIsDisplayed()
         rule.onNodeWithTag("seed-demo-quick").assertIsDisplayed()
         // The pill reaches the settings slot: no reserved 48dp gap between pill and actions.
@@ -679,6 +676,36 @@ class LibraryScreenTest {
         // internal bounds are clipped by design and not asserted.
         assertEquals("settings must not move during unroll", settings0, settings1)
         assertEquals("debug must not move during unroll", debug0, debug1)
+    }
+
+    /** The magnifier travels continuously: one node, interpolated bounds, no duplicate. */
+    @Test
+    fun magnifierMorphsContinuouslyBetweenAnchors() {
+        val clock = rule.mainClock
+        clock.autoAdvance = false
+        // The overlay's semantics bounds merge with its positioning wrapper, so absolute
+        // anchors are proven by screenshots; here we prove continuous travel: one node whose
+        // bounds move monotonically from the resting slot into the pill and never vanish.
+        val rest = rule.onNodeWithTag("search-morph").fetchSemanticsNode().boundsInRoot
+        rule.onNodeWithTag("search").performClick()
+        clock.advanceTimeBy(60)
+        val mid1 = rule.onNodeWithTag("search-morph").fetchSemanticsNode().boundsInRoot
+        clock.advanceTimeBy(120)
+        val mid2 = rule.onNodeWithTag("search-morph").fetchSemanticsNode().boundsInRoot
+        clock.advanceTimeBy(1000)
+        clock.autoAdvance = true
+        rule.waitForIdle()
+        val active = rule.onNodeWithTag("search-morph").fetchSemanticsNode().boundsInRoot
+        val count = rule.onAllNodes(hasTestTag("search-morph")).fetchSemanticsNodes().size
+        assertEquals("exactly one magnifier node", 1, count)
+        assertTrue(
+            "magnifier must travel monotonically into the pill",
+            rest.right > mid1.right && mid1.right > mid2.right && mid2.right > active.right,
+        )
+        assertTrue(
+            "magnifier must stay between the anchors",
+            active.right <= mid2.right && mid2.right <= rest.right,
+        )
     }
 
     /** System back closes the search first instead of leaving the screen. */
