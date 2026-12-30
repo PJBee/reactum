@@ -15,6 +15,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -296,22 +297,6 @@ fun LibraryScreen(
                 },
                 onQueryChange = viewModel::onSearch,
             ) {
-                // Touch/semantics slot for the morph magnifier's resting anchor. The overlay
-                // draws the only visible magnifier; while active the slot collapses to zero
-                // width so the pill extends to the settings with no reserved gap.
-                IconButton(
-                    onClick = { if (!searchActive) searchActive = true },
-                    modifier =
-                        Modifier
-                            .semantics { testTag = "search" }
-                            .then(if (searchActive) Modifier.width(0.dp) else Modifier),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Search,
-                        contentDescription = stringResource(R.string.search_library),
-                        modifier = Modifier.graphicsLayer { alpha = 0f },
-                    )
-                }
                 IconButton(
                     onClick = onOpenSettings,
                     modifier = Modifier.semantics { testTag = "settings" },
@@ -819,11 +804,6 @@ private fun LibraryHeaderBar(
         animationSpec = motionScheme.fastEffectsSpec(),
         label = "titleFade",
     )
-    val closeAlpha by animateFloatAsState(
-        targetValue = if (searchActive) 1f else 0f,
-        animationSpec = motionScheme.fastEffectsSpec(),
-        label = "closeFade",
-    )
     Box(
         Modifier
             .fillMaxWidth()
@@ -846,7 +826,6 @@ private fun LibraryHeaderBar(
                     onToggleSearch,
                     focusRequester,
                     searchActive,
-                    closeAlpha,
                 )
             }
             actions()
@@ -854,36 +833,60 @@ private fun LibraryHeaderBar(
         // The single magnifier: glides between its resting action slot and the pill's leading
         // slot along the same spring, alpha 1 the whole way (no vanish/reappear). The action
         // button and the pill slot keep invisible placeholders, so exactly one is ever drawn.
-        MorphMagnifier(unroll, Modifier.align(Alignment.TopStart))
+        MorphMagnifier(unroll, searchActive, onToggleSearch, Modifier.align(Alignment.TopStart))
     }
 }
 
-// Resting anchor: center of the search action slot (search, settings, debug are right-aligned
-// 48dp slots). Active anchor: center of the pill's leading magnifier slot, which is fixed once
-// the row is laid out at full pill width. Both are pure geometry off the header width, so the
-// travel needs no measured positions and cannot desync from the clip reveal.
+// The single leading control: at rest it is the search action icon; on open the same node
+// travels to the pill's leading slot while its glyph morphs magnifier -> Close X (crossfade +
+// quarter-turn), so exactly one icon is ever drawn on the left. Anchors are pure geometry off
+// the header width, so travel cannot desync from the clip reveal.
 @Composable
 private fun MorphMagnifier(
     unroll: Float,
+    searchActive: Boolean,
+    onToggleSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier) {
-        val restX = maxWidth - 120.dp
-        val activeX = SearchHeaderEdgePadding + 60.dp
-        Icon(
-            imageVector = Icons.Filled.Search,
-            contentDescription = null,
-            modifier =
-                Modifier
-                    .align(Alignment.TopStart)
-                    .semantics { testTag = "search-morph" }
-                    .padding(start = lerp(restX, activeX, unroll) - 12.dp, top = MorphMagnifierTop),
-        )
+        val restLeft = maxWidth - 144.dp
+        val activeLeft = SearchHeaderEdgePadding
+        Box(
+            Modifier
+                .align(Alignment.TopStart)
+                .padding(start = lerp(restLeft, activeLeft, unroll.coerceIn(0f, 1f)), top = MorphLeadingTop)
+                .size(48.dp)
+                .semantics { testTag = "search" }
+                .clickable(onClick = onToggleSearch),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Search,
+                contentDescription = stringResource(R.string.search_library),
+                modifier =
+                    Modifier.graphicsLayer {
+                        alpha = 1f - unroll
+                        rotationZ = MORPH_GLYPH_ROTATE_DEG * unroll
+                    },
+            )
+            Icon(
+                imageVector = Icons.Filled.Close,
+                contentDescription = stringResource(R.string.close_search),
+                modifier =
+                    Modifier.graphicsLayer {
+                        alpha = unroll
+                        rotationZ = -MORPH_GLYPH_ROTATE_DEG * (1f - unroll)
+                    },
+            )
+        }
     }
 }
 
-// Vertical centering of the 24dp magnifier inside the 56dp pill height band.
-private val MorphMagnifierTop = (SearchPillHeight - 24.dp) / 2
+// Vertical centering of the 48dp leading target inside the 56dp pill height band.
+private val MorphLeadingTop = (SearchPillHeight - 48.dp) / 2
+
+// Quarter-turn each glyph travels while the other crossfades out.
+private const val MORPH_GLYPH_ROTATE_DEG = 45f
 
 private fun lerp(
     from: Dp,
@@ -903,7 +906,6 @@ private fun SearchTitlePillArea(
     onToggleSearch: () -> Unit,
     focusRequester: FocusRequester,
     searchActive: Boolean,
-    closeAlpha: Float,
 ) {
     Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.fillMaxSize()) {
         Text(
@@ -931,7 +933,6 @@ private fun SearchTitlePillArea(
                 focusRequester,
                 availableWidth,
                 searchActive,
-                closeAlpha,
             )
         }
     }
@@ -947,7 +948,6 @@ private fun SearchPillRow(
     focusRequester: FocusRequester,
     pillWidth: Dp,
     active: Boolean,
-    closeAlpha: Float,
 ) {
     Row(
         Modifier
@@ -956,22 +956,9 @@ private fun SearchPillRow(
             .padding(horizontal = SearchHeaderEdgePadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(
-            onClick = onToggleSearch,
-            modifier =
-                Modifier
-                    .semantics { testTag = "search-close" }
-                    .graphicsLayer { alpha = closeAlpha },
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Close,
-                contentDescription = stringResource(R.string.close_search),
-            )
-        }
-        // Space holder for the morph magnifier's active anchor; the overlay draws the only
-        // visible magnifier, so this slot stays invisible in both states.
-        Box(Modifier.size(24.dp))
-        Spacer(Modifier.width(SearchHeaderEdgePadding))
+        // Leading slot: the overlay morph node (magnifier at rest, Close X active) is the
+        // only leading icon; this reserves its 48dp target inside the pill.
+        Spacer(Modifier.width(48.dp))
         BasicTextField(
             value = query,
             onValueChange = onQueryChange,

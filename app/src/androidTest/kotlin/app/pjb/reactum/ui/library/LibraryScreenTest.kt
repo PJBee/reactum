@@ -573,8 +573,9 @@ class LibraryScreenTest {
         rule.onNodeWithTag("search").performClick()
         rule.waitForIdle()
         rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
-        // The morph keeps the action slot composed (zero-width while active) so the magnifier
-        // has a resting anchor; settings and debug stay anchored in view.
+        // Exactly one leading control in both states: the morph node (tag "search") whose
+        // glyph/semantics toggle magnifier <-> Close X; settings and debug stay anchored.
+        assertEquals(1, rule.onAllNodes(hasTestTag("search")).fetchSemanticsNodes().size)
         rule.onNode(hasTestTag("search")).assertExists()
         rule.onNodeWithTag("settings").assertIsDisplayed()
         rule.onNodeWithTag("seed-demo-quick").assertIsDisplayed()
@@ -607,7 +608,7 @@ class LibraryScreenTest {
         rule.onNode(hasTestTag("search-field")).performTextInput("cat")
         rule.waitForIdle()
         assertEquals(listOf("cat.png"), cellNames())
-        rule.onNode(hasTestTag("search-close")).performClick()
+        rule.onNode(hasTestTag("search")).performClick()
         rule.waitForIdle()
         assertTrue(
             "search field must be gone after close",
@@ -631,7 +632,7 @@ class LibraryScreenTest {
         rule.onNode(hasTestTag("search-field")).performTextInput("zzz")
         rule.waitForIdle()
         assertTrue(cellNames().isEmpty())
-        rule.onNode(hasTestTag("search-close")).performClick()
+        rule.onNode(hasTestTag("search")).performClick()
         rule.waitForIdle()
         assertEquals(listOf("a.png", "b.png"), cellNames())
     }
@@ -644,7 +645,7 @@ class LibraryScreenTest {
         rule.waitForIdle()
         rule.onNode(hasTestTag("search-field")).assertIsDisplayed()
         rule.onNodeWithTag("settings").assertIsDisplayed()
-        rule.onNode(hasTestTag("search-close")).performClick()
+        rule.onNode(hasTestTag("search")).performClick()
         rule.waitForIdle()
         assertTrue(
             "resting header must return after close settles",
@@ -686,17 +687,17 @@ class LibraryScreenTest {
         // The overlay's semantics bounds merge with its positioning wrapper, so absolute
         // anchors are proven by screenshots; here we prove continuous travel: one node whose
         // bounds move monotonically from the resting slot into the pill and never vanish.
-        val rest = rule.onNodeWithTag("search-morph").fetchSemanticsNode().boundsInRoot
+        val rest = rule.onNodeWithTag("search").fetchSemanticsNode().boundsInRoot
         rule.onNodeWithTag("search").performClick()
         clock.advanceTimeBy(60)
-        val mid1 = rule.onNodeWithTag("search-morph").fetchSemanticsNode().boundsInRoot
+        val mid1 = rule.onNodeWithTag("search").fetchSemanticsNode().boundsInRoot
         clock.advanceTimeBy(120)
-        val mid2 = rule.onNodeWithTag("search-morph").fetchSemanticsNode().boundsInRoot
+        val mid2 = rule.onNodeWithTag("search").fetchSemanticsNode().boundsInRoot
         clock.advanceTimeBy(1000)
         clock.autoAdvance = true
         rule.waitForIdle()
-        val active = rule.onNodeWithTag("search-morph").fetchSemanticsNode().boundsInRoot
-        val count = rule.onAllNodes(hasTestTag("search-morph")).fetchSemanticsNodes().size
+        val active = rule.onNodeWithTag("search").fetchSemanticsNode().boundsInRoot
+        val count = rule.onAllNodes(hasTestTag("search")).fetchSemanticsNodes().size
         assertEquals("exactly one magnifier node", 1, count)
         assertTrue(
             "magnifier must travel monotonically into the pill",
