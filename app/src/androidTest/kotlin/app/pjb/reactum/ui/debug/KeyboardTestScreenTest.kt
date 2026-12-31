@@ -1,0 +1,56 @@
+package app.pjb.reactum.ui.debug
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Regression guard for the owner-reported bug (2026-12-31): leaving the debug Test
+ * keyboard screen left the Reactum IME on screen. The screen's dispose path must
+ * clear focus and run the IME-hide exit seam for every pop path; the seam is observed
+ * through [KeyboardTestHooks.imeHideSink] so the test never needs a real IME.
+ */
+@RunWith(AndroidJUnit4::class)
+class KeyboardTestScreenTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun disposingScreenClearsFocusAndRunsImeHideExit() {
+        val exited = mutableListOf<android.view.View>()
+        KeyboardTestHooks.imeHideSink = { exited.add(it) }
+        val visible = mutableStateOf(true)
+        try {
+            rule.setContent {
+                if (visible.value) {
+                    KeyboardTestScreen(onBack = {})
+                }
+            }
+            rule.waitForIdle()
+            rule.onNode(hasTestTag("keyboard-test-screen")).assertIsDisplayed()
+            // Focus the drop target so the exit path has real focus to clear.
+            rule.onNode(hasTestTag("keyboard-test-field")).performTouchInput {
+                down(center)
+                up()
+            }
+            rule.waitForIdle()
+            rule.onNodeWithText("Focused").assertIsDisplayed()
+            // Pop the screen the way the toolbar arrow / nav pop disposes it.
+            visible.value = false
+            rule.waitForIdle()
+        } finally {
+            KeyboardTestHooks.imeHideSink = null
+        }
+        assertEquals("exit seam runs once on dispose", 1, exited.size)
+        rule.onNode(hasTestTag("keyboard-test-screen")).assertDoesNotExist()
+    }
+}

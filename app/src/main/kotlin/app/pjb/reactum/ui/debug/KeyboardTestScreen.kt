@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -45,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -54,12 +56,14 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.ContentInfoCompat
 import androidx.core.view.OnReceiveContentListener
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import app.pjb.reactum.R
 import app.pjb.reactum.keyboardui.ReactumImageLoader
 import app.pjb.reactum.ui.ime.currentImePackage
 import app.pjb.reactum.ui.ime.isReactumImeDefault
 import app.pjb.reactum.ui.ime.isReactumImeEnabled
 import app.pjb.reactum.ui.ime.keyboardSettingsIntent
+import app.pjb.reactum.ui.library.debugHook
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import androidx.core.view.inputmethod.EditorInfoCompat as CoreEditorInfoCompat
@@ -79,6 +83,7 @@ import androidx.core.view.inputmethod.InputConnectionCompat as CoreInputConnecti
 @Composable
 fun KeyboardTestScreen(onBack: () -> Unit) {
     val activity = checkNotNull(LocalActivity.current)
+    ScreenExitImeGuard()
     val status = rememberImeStatus()
     var fieldFocused by remember { mutableStateOf(false) }
     val committed = remember { mutableStateListOf<CommittedImage>() }
@@ -133,10 +138,7 @@ fun KeyboardTestScreen(onBack: () -> Unit) {
                 connectedPackage = status.connectedPackage,
                 onOpenSettings = { activity.startActivity(keyboardSettingsIntent()) },
             )
-            ImageField(
-                onCommitted = { committed.add(it) },
-                onFocusChanged = { fieldFocused = it },
-            )
+            ImageField(onCommitted = { committed.add(it) }, onFocusChanged = { fieldFocused = it })
             CommittedSection(committed = committed, onClear = { committed.clear() })
         }
     }
@@ -456,3 +458,36 @@ private const val COMMITTED_THUMBNAIL_DP = 72
 private const val FIELD_MIN_HEIGHT_DP = 160
 private const val FIELD_PADDING_DP = 16
 private const val UNKNOWN_MIME = "unknown"
+
+/**
+ * Test seam for the screen-exit IME hide (debug builds only, [debugHook]): tests set
+ * [imeHideSink] to observe the dispose path without a real IME.
+ */
+internal object KeyboardTestHooks {
+    @Volatile
+    var imeHideSink: ((View) -> Unit)? = null
+}
+
+/** Retract the IME over the whole window when this screen is disposed. */
+private fun hideImeOnExit(view: View) {
+    ViewCompat.getWindowInsetsController(view)?.hide(WindowInsetsCompat.Type.ime())
+}
+
+/**
+ * Owner bug (2026-12-31): leaving this screen via any pop path (toolbar arrow,
+ * system back, nav pop) left the Reactum IME on screen over the previous screen:
+ * the disposed EditText never closed its input connection, so IMS kept the IME
+ * window served and shown. Clear focus and hide the IME on dispose so every
+ * exit path retracts it.
+ */
+@Composable
+private fun ScreenExitImeGuard() {
+    val hostView = LocalView.current
+    DisposableEffect(Unit) {
+        onDispose {
+            hostView.clearFocus()
+            debugHook { KeyboardTestHooks.imeHideSink }?.invoke(hostView)
+                ?: hideImeOnExit(hostView)
+        }
+    }
+}
