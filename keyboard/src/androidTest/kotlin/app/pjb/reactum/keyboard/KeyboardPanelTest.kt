@@ -269,8 +269,8 @@ class KeyboardPanelTest {
         assertEquals(0f, row.left, 1f)
         val first = rule.onNodeWithContentDescription("1.png").fetchSemanticsNode().boundsInRoot
         assertEquals("first tile rests at the contentPadding inset", inset, first.left, 1f)
-        rule.onNode(hasTestTag("image-row")).performScrollToIndex(23)
-        val last = rule.onNodeWithContentDescription("24.png").fetchSemanticsNode().boundsInRoot
+        rule.onNode(hasTestTag("image-row")).performScrollToIndex(24)
+        val last = rule.onNode(hasTestTag("open-app-tile")).fetchSemanticsNode().boundsInRoot
         assertEquals("last tile rests inset at scroll end", row.right - inset, last.right, 1f)
     }
 
