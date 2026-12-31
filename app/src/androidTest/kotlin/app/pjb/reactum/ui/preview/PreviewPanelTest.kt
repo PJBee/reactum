@@ -615,14 +615,14 @@ class PreviewPanelTest {
         }
     }
 
-    /** User-reported fact: the preview's action row hides the delete and previous-keyboard
-     * buttons (inert there); the row reduces to the chips-only bar and the panel height is
-     * unchanged (the drift guard above still passes on the same surface). */
+    /** User-reported fact: the preview hides the IME action-row buttons (open-app flower and
+     * previous-keyboard are inert there); the row reduces to the chips-only bar and the panel
+     * height is unchanged (the drift guard above still passes on the same surface). */
     @Test
-    fun previewHidesDeleteAndPreviousKeyboardButtons() {
+    fun previewHidesActionRowButtons() {
         collapseIfOpen()
         expandViaTap()
-        rule.onNode(hasTestTag("action-backspace")).assertDoesNotExist()
+        rule.onNode(hasTestTag("action-open-app")).assertDoesNotExist()
         rule.onNode(hasTestTag("action-previous-keyboard")).assertDoesNotExist()
     }
 

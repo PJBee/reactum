@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Backspace
 import androidx.compose.material.icons.outlined.KeyboardAlt
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
@@ -112,7 +111,6 @@ fun KeyboardPanel(
     imageUri: (ImageMeta) -> Uri,
     onTagSelected: (String?) -> Unit,
     onImageTap: (ImageMeta) -> Unit,
-    onBackspace: () -> Unit = {},
     onOpenApp: () -> Unit = {},
     /** "Previous keyboard" button TAP: switch back to the previously used input method. */
     onPreviousKeyboard: () -> Unit = {},
@@ -304,7 +302,7 @@ fun KeyboardPanel(
                             smartTags = smartTagNames,
                             activeTag = activeTag,
                             onTagSelected = onTagSelected,
-                            onBackspace = onBackspace,
+                            onOpenApp = onOpenApp,
                             onPreviousKeyboard = onPreviousKeyboard,
                             onShowImePicker = onShowImePicker,
                         )
@@ -361,8 +359,10 @@ private fun panelColorScheme(
     }
 
 /**
- * IME action row (guide §8, 48dp targets): backspace left, tag chips center, previous-keyboard
- * right — the real-keyboard surface only; the app preview uses the chips-only bar.
+ * IME action row (guide §8, 48dp targets): open-app flower left, tag chips center,
+ * previous-keyboard right — the real-keyboard surface only; the app preview uses the
+ * chips-only bar. The backspace button was removed by owner decision (2026-12-31): the
+ * left seat returns to the pre-TODO5 flower "Open Reactum" button.
  */
 @Composable
 @Suppress("LongMethod") // Compose row: two buttons + chip viewport + two animated edge fades
@@ -371,7 +371,7 @@ private fun KeyboardActionRow(
     smartTags: Set<String>,
     activeTag: String?,
     onTagSelected: (String?) -> Unit,
-    onBackspace: () -> Unit,
+    onOpenApp: () -> Unit,
     onPreviousKeyboard: () -> Unit,
     onShowImePicker: () -> Unit,
 ) {
@@ -388,13 +388,14 @@ private fun KeyboardActionRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(
-            onClick = onBackspace,
-            modifier = Modifier.semantics { testTag = "action-backspace" },
+            onClick = onOpenApp,
+            modifier = Modifier.semantics { testTag = "action-open-app" },
         ) {
+            // Custom mono flower mark (2026-12-27 decision) replaces ExitToApp;
+            // painterResource + Icon's default tint keeps it on LocalContentColor.
             Icon(
-                // Outlined weight (2026-12-27 decision): matches the mono flower mark.
-                Icons.AutoMirrored.Outlined.Backspace,
-                contentDescription = stringResource(R.string.action_backspace),
+                painterResource(R.drawable.ic_reactum_flower),
+                contentDescription = stringResource(R.string.open_app),
             )
         }
         // Centered when the chips fit; the scrollable Row fills and starts left on overflow.

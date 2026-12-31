@@ -240,7 +240,6 @@ class ReactumKeyboardService : InputMethodService() {
             onImageTap = { meta -> insert(service, meta) },
             darkTheme = service.darkTheme,
             wallpaperColors = service.wallpaperColors,
-            onBackspace = { currentInputConnection?.deleteSurroundingText(1, 0) },
             onOpenApp = {
                 startActivity(
                     Intent()
