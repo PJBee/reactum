@@ -397,9 +397,7 @@ private fun KeyboardActionRow(
                 scrollState = chipScrollState,
             )
             HorizontalScrollEdgeFades(
-                chipScrollState.canScrollBackward,
                 chipScrollState.canScrollForward,
-                startTestTag = "tag-fade-start",
                 endTestTag = "tag-fade-end",
             )
         }
@@ -460,8 +458,8 @@ private fun PreviousKeyboardButton(
 /**
  * Key-tap grid: list order IS display order; the grid is a single horizontally scrolling
  * row of derived-size sticker tiles; built-in ripple is the press feedback (§3); image
- * tiles clipped to the small shape token (feature B); gradient edge fades at the scrollable
- * ends, shared with the chip viewport ([HorizontalScrollEdgeFades]).
+ * tiles clipped to the small shape token (feature B); soft trailing edge fade where content
+ * hides ahead, shared with the chip viewport ([HorizontalScrollEdgeFades]).
  */
 @Composable
 private fun KeyboardGrid(
@@ -499,9 +497,7 @@ private fun KeyboardGrid(
             }
         }
         HorizontalScrollEdgeFades(
-            gridScrollState.canScrollBackward,
             gridScrollState.canScrollForward,
-            startTestTag = "grid-fade-start",
             endTestTag = "grid-fade-end",
         )
     }

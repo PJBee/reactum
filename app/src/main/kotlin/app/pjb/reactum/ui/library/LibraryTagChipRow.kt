@@ -28,16 +28,18 @@ import app.pjb.reactum.ui.components.TagChipRow
 
 // Settled tag-manager spec decision 6: the manage-tags pencil sits in a fixed seat OUTSIDE
 // the scrolling chip row. 48dp = M3 minimum interactive component size (guide §8); the
-// gradient fade matches the seat width so it ends exactly where the opaque seat begins.
+// trailing fade is narrower (32dp) — a soft vignette over the chips ahead of the seat,
+// not a seat-width gradient (owner report 2026-12-31: full-width white wash read as a bar).
 internal const val TAG_SEAT_WIDTH_DP = 48
-internal const val TAG_FADE_WIDTH_DP = 48
+internal const val TAG_FADE_WIDTH_DP = 32
 
 /**
  * Tag filter row (settled spec decision 6): the scrolling [TagChipRow] with the manage-tags
- * pencil in a FIXED 48dp seat OUTSIDE the chips (never clipped); surfaceContainer gradient
- * fades let chips slide under the seat instead of hitting a hard edge — symmetric and
- * scroll-driven via the shared [HorizontalScrollEdgeFades] (owner report 2026-12-30, TODO 7:
- * pre-fix the seat-side fade was a static always-on gradient and the leading edge had none).
+ * pencil in a FIXED 48dp seat OUTSIDE the chips (never clipped); a soft surfaceContainer
+ * trailing fade lets chips slide under the seat instead of hitting a hard edge — end-edge
+ * only via the shared [HorizontalScrollEdgeFades] (owner report 2026-12-31: the leading-edge
+ * fade washed the clipped selected chip white at scroll end; peeking content signals the
+ * hidden side, so the fade is an affordance for content ahead only).
  */
 @Composable
 internal fun TagChipRowWithSeat(
@@ -60,12 +62,8 @@ internal fun TagChipRowWithSeat(
                 scrollState = chipScrollState,
             )
             HorizontalScrollEdgeFades(
-                chipScrollState.canScrollBackward,
                 chipScrollState.canScrollForward,
-                // Fade width = the seat's 48dp so the gradient ends exactly where
-                // the opaque seat begins (no seam) — both edges.
                 fadeWidth = TAG_FADE_WIDTH_DP.dp,
-                startTestTag = "library-fade-start",
                 endTestTag = "library-fade-end",
             )
         }

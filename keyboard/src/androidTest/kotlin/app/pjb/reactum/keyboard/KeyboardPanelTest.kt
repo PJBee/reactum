@@ -21,7 +21,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.LayoutDirection
@@ -182,11 +181,11 @@ class KeyboardPanelTest {
         assertEquals(listOf("b.png"), tapped)
     }
 
-    /** The image strip fades at the ends only where content hides there (parity with the
-     * chip viewport's dynamic edge fade): at rest the end fade shows, the start fade does
-     * not; after scrolling to the last tile the roles swap. */
+    /** The image strip's soft fade shows only where content hides AHEAD (parity with the
+     * chip viewport): at rest the end fade shows; at the scroll end it hides — the leading
+     * edge never fades (owner report 2026-12-31). */
     @Test
-    fun imageRowFadesOnlyAtScrollableEnds() {
+    fun imageRowFadeOnlyAtScrollableEnd() {
         rule.setContent {
             KeyboardPanel(
                 images = (1..30).map { meta("$it", "img$it.png") },
@@ -208,24 +207,17 @@ class KeyboardPanelTest {
             1,
             rule.onAllNodes(hasTestTag("grid-fade-end")).fetchSemanticsNodes().size,
         )
-        assertTrue(
-            "start fade must stay hidden at scroll 0",
-            rule.onAllNodes(hasTestTag("grid-fade-start")).fetchSemanticsNodes().isEmpty(),
-        )
         rule.onNode(hasTestTag("image-row")).performScrollToIndex(29)
-        assertTrue(
-            "start fade must show once content hides behind",
-            rule.onAllNodes(hasTestTag("grid-fade-start")).fetchSemanticsNodes().isNotEmpty(),
-        )
+        rule.waitForIdle()
         assertTrue(
             "end fade must hide at the scroll end",
             rule.onAllNodes(hasTestTag("grid-fade-end")).fetchSemanticsNodes().isEmpty(),
         )
     }
 
-    /** A strip that fits its viewport carries no edge fades (nothing hides at either end). */
+    /** A strip that fits its viewport carries no edge fade (nothing hides ahead). */
     @Test
-    fun imageRowHasNoFadesWhenItFits() {
+    fun imageRowHasNoFadeWhenItFits() {
         rule.setContent {
             KeyboardPanel(
                 images = listOf(meta("1", "a.png"), meta("2", "b.png")),
@@ -243,20 +235,16 @@ class KeyboardPanelTest {
             )
         }
         assertTrue(
-            "no start fade when the strip fits",
-            rule.onAllNodes(hasTestTag("grid-fade-start")).fetchSemanticsNodes().isEmpty(),
-        )
-        assertTrue(
             "no end fade when the strip fits",
             rule.onAllNodes(hasTestTag("grid-fade-end")).fetchSemanticsNodes().isEmpty(),
         )
     }
 
-    /** The chip viewport's fades follow the same scroll-driven symmetry rule as the image
-     * strip (owner report 2026-12-30, TODO 7): at rest-start only the end fade shows, at the
-     * scroll end only the start fade, none when the chips fit the viewport. */
+    /** The chip viewport's fade follows the same trailing-only rule as the image strip
+     * (owner report 2026-12-31): at rest-start the end fade shows, at the scroll end it
+     * hides, none when the chips fit the viewport. */
     @Test
-    fun chipRowFadesOnlyAtScrollableEnds() {
+    fun chipRowFadeOnlyAtScrollableEnd() {
         val tags = (1..30).map { "t$it" }
         rule.setContent {
             KeyboardPanel(
@@ -279,15 +267,6 @@ class KeyboardPanelTest {
             1,
             rule.onAllNodes(hasTestTag("tag-fade-end")).fetchSemanticsNodes().size,
         )
-        assertTrue(
-            "start fade must stay hidden at scroll 0",
-            rule.onAllNodes(hasTestTag("tag-fade-start")).fetchSemanticsNodes().isEmpty(),
-        )
-        rule.onNode(hasTestTag("tag-chip-row")).performScrollToNode(hasTestTag("tag-chip-t30"))
-        assertTrue(
-            "start fade must show once chips hide behind",
-            rule.onAllNodes(hasTestTag("tag-fade-start")).fetchSemanticsNodes().isNotEmpty(),
-        )
         // performScrollToNode only makes the node VISIBLE — for the last chip that can
         // stop one chip-width short of max scroll; push past the end (the scroll range
         // clamps it) so the forward flag clears and the end fade must hide.
@@ -301,9 +280,9 @@ class KeyboardPanelTest {
         )
     }
 
-    /** A chip set that fits its viewport carries no edge fades (nothing hides at either end). */
+    /** A chip set that fits its viewport carries no edge fade (nothing hides ahead). */
     @Test
-    fun chipRowHasNoFadesWhenItFits() {
+    fun chipRowHasNoFadeWhenItFits() {
         rule.setContent {
             KeyboardPanel(
                 images = listOf(meta("1", "a.png")),
@@ -321,20 +300,16 @@ class KeyboardPanelTest {
             )
         }
         assertTrue(
-            "no start fade when the chips fit",
-            rule.onAllNodes(hasTestTag("tag-fade-start")).fetchSemanticsNodes().isEmpty(),
-        )
-        assertTrue(
             "no end fade when the chips fit",
             rule.onAllNodes(hasTestTag("tag-fade-end")).fetchSemanticsNodes().isEmpty(),
         )
     }
 
-    /** RTL mirrors the fades: the leading (start) fade rides the RIGHT edge and the trailing
-     * (end) fade the LEFT edge — alignment mirrors, and the gradient colors follow the
-     * resolved layout direction (Brush.horizontalGradient alone is absolute left-to-right). */
+    /** RTL mirrors the fade: the trailing (end) fade rides the LEFT edge — alignment mirrors,
+     * and the gradient colors follow the resolved layout direction (Brush.horizontalGradient
+     * alone is absolute left-to-right). */
     @Test
-    fun chipRowFadesMirrorInRtl() {
+    fun chipRowFadeMirrorsInRtl() {
         val tags = (1..30).map { "t$it" }
         rule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -359,12 +334,6 @@ class KeyboardPanelTest {
         assertTrue(
             "RTL end (trailing) fade must sit on the row's left half",
             endFade.center.x < row.center.x,
-        )
-        rule.onNode(hasTestTag("tag-chip-row")).performScrollToNode(hasTestTag("tag-chip-t30"))
-        val startFade = rule.onNode(hasTestTag("tag-fade-start")).fetchSemanticsNode().boundsInRoot
-        assertTrue(
-            "RTL start (leading) fade must sit on the row's right half",
-            startFade.center.x > row.center.x,
         )
     }
 
