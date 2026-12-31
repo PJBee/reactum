@@ -312,20 +312,15 @@ class LibraryScreenTest {
         rule.onNode(hasTestTag("enable-keyboard-cta")).assertIsDisplayed()
     }
 
-    /** Migrated from OnboardingTest: disabled IME → inline banner with CTA on the library. */
+    /** Migrated from OnboardingTest: disabled IME → inline banner with CTA on the library,
+     * and the CTA opens system input-method settings. Merged from the former banner-presence
+     * + CTA-intent pair: same screen setup, one sequential flow. */
     @Test
-    fun disabledImeShowsEnableBannerWithCta() {
+    fun disabledImeBannerCtaFiresSettingsIntent() {
         LibraryScreenHooks.imeEnabledOverride = false
         rule.waitForIdle()
         rule.onNode(hasTestTag("enable-keyboard-banner")).assertIsDisplayed()
         rule.onNode(hasTestTag("enable-keyboard-cta")).assertIsDisplayed()
-    }
-
-    /** Migrated from OnboardingTest: the banner CTA opens system input-method settings. */
-    @Test
-    fun bannerCtaFiresInputMethodSettingsIntent() {
-        LibraryScreenHooks.imeEnabledOverride = false
-        rule.waitForIdle()
         rule.onNode(hasTestTag("enable-keyboard-cta")).performClick()
         rule.waitForIdle()
         assertEquals(Settings.ACTION_INPUT_METHOD_SETTINGS, capturedIntent?.action)
@@ -435,13 +430,17 @@ class LibraryScreenTest {
         rule.onNode(hasTestTag("info-sheet")).assertIsDisplayed()
     }
 
-    /** Guide §5/§7: selection must carry a non-color signal — a badge per selected cell. */
+    /** Guide §5/§7 + §2: long-press enters multi-select (the selection counter shows) and
+     * each selected cell carries a badge — selection must carry a non-color signal. Merged
+     * from the former long-press + badge-count pair: same screen setup, one sequential
+     * flow (seedImageWithFile covers both contracts; the badge is UI-only). */
     @Test
-    fun selectedCellsShowCheckBadgeMatchingSelectionCount() {
-        UiTestFixtures.seedImage(db, "a.png", 1)
-        UiTestFixtures.seedImage(db, "b.png", 2)
+    fun longPressEntersMultiSelectWithCheckBadges() {
+        UiTestFixtures.seedImageWithFile(db, "a.png", 1)
+        UiTestFixtures.seedImageWithFile(db, "b.png", 2)
         rule.onAllNodes(hasTestTag("image-cell"))[0].performTouchInput { longClick(center) }
         rule.waitForIdle()
+        rule.onNode(hasTestTag("selection-count")).assertIsDisplayed()
         assertEquals(1, rule.onAllNodes(hasTestTag("cell-selected")).fetchSemanticsNodes().size)
         rule.onAllNodes(hasTestTag("image-cell"))[1].performClick()
         rule.waitForIdle()
@@ -455,15 +454,6 @@ class LibraryScreenTest {
             Thread.sleep(100)
         }
         return false
-    }
-
-    @Test
-    fun longPressEntersMultiSelect() {
-        UiTestFixtures.seedImageWithFile(db, "a.png", 1)
-        UiTestFixtures.seedImageWithFile(db, "b.png", 2)
-        rule.onAllNodes(hasTestTag("image-cell"))[0].performTouchInput { longClick(center) }
-        rule.waitForIdle()
-        rule.onNode(hasTestTag("selection-count")).assertIsDisplayed()
     }
 
     @Test
@@ -487,9 +477,12 @@ class LibraryScreenTest {
         }
     }
 
-    /** Guide §2: dismissing the destructive confirm keeps the selection intact. */
+    /** Guide §2: dismissing the destructive confirm keeps the selection intact (row kept),
+     * and confirming deletes the row and exits selection mode. Merged from the former
+     * cancel + confirm pair: same screen setup, one sequential flow (cancel first, the
+     * destructive confirm last). */
     @Test
-    fun bulkDeleteDialogCancelKeepsSelection() {
+    fun bulkDeleteCancelKeepsThenConfirmExitsSelection() {
         val a = UiTestFixtures.seedImageWithFile(db, "a.png", 1)
         rule.onAllNodes(hasTestTag("image-cell"))[0].performTouchInput { longClick(center) }
         rule.waitForIdle()
@@ -499,13 +492,6 @@ class LibraryScreenTest {
         rule.waitForIdle()
         rule.onNode(hasTestTag("selection-count")).assertIsDisplayed()
         assertTrue(runBlocking { db.imageDao().getById(a) } != null)
-    }
-
-    @Test
-    fun bulkDeleteExitsSelectionMode() {
-        val a = UiTestFixtures.seedImageWithFile(db, "a.png", 1)
-        rule.onAllNodes(hasTestTag("image-cell"))[0].performTouchInput { longClick(center) }
-        rule.waitForIdle()
         rule.onNode(hasTestTag("bulk-delete")).performClick()
         UiTestFixtures.awaitDeleteDialog(rule)
         rule.onNode(hasTestTag("confirm-delete")).performSemanticsAction(SemanticsActions.OnClick)
@@ -736,19 +722,9 @@ class LibraryScreenTest {
         )
     }
 
-    /** Live filter-as-you-type through the collapsed field. */
-    @Test
-    fun typingSearchFiltersLive() {
-        UiTestFixtures.seedImage(db, "cat.png", 1)
-        UiTestFixtures.seedImage(db, "dog.png", 2)
-        rule.onNodeWithTag("search").performClick()
-        rule.onNode(hasTestTag("search-field")).performTextInput("cat")
-        rule.waitForIdle()
-        assertEquals(listOf("cat.png"), cellNames())
-    }
-
     /** Back arrow closes search, clears the query (list not invisibly filtered), and a
-     * reopen starts clean. */
+     * reopen starts clean. (Subsumes the former typingSearchFiltersLive: its live-filter
+     * assertions are the first half of this flow — same screen setup, no separate launch.) */
     @Test
     fun backClosesSearchClearsQueryAndRestoresGrid() {
         UiTestFixtures.seedImage(db, "cat.png", 1)

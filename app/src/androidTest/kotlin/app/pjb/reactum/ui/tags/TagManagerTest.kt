@@ -63,18 +63,6 @@ class TagManagerTest {
         rule.onNode(hasTestTag(rowTag)).assertExists()
     }
 
-    /** Manual rows are calm: name + count + drag handle + kebab — no inline field at rest. */
-    @Test
-    fun manualRowShowsNameCountHandleAndKebabOnly() {
-        UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
-        openTagManager()
-        rule.onNode(hasTestTag("tag-count-pets")).assertExists()
-        rule.onNode(hasTestTag("tag-drag-pets")).assertExists()
-        rule.onNode(hasTestTag("tag-menu-pets")).assertExists()
-        // No inline rename field until the kebab's Rename is chosen.
-        rule.onNode(hasTestTag("tag-rename-pets")).assertDoesNotExist()
-    }
-
     /** Kebab opens the stable DropdownMenu; Rename swaps the row into its inline field. */
     @Test
     fun kebabOpensMenuAndRenameEditsInline() {
@@ -310,9 +298,11 @@ class TagManagerTest {
     /** Design decision 9 + user override 2026-12-27: the pinned smart block lists
      * criteria-driven tags with NO manual-tag affordances — membership is criteria-driven, so
      * a rename field or delete button on a smart row would be a lie — and NO "Smart" section
-     * label (the block reads on its own). Manual rows keep the kebab. */
+     * label (the block reads on its own). Manual rows stay calm: name + count + drag handle +
+     * kebab, no inline field at rest. Merged from the former smart-section + manual-row pair:
+     * the smart-tag setup is a superset, so both contracts share one screen launch. */
     @Test
-    fun smartSectionHasNoRenameDeleteAffordances() {
+    fun smartRowsInertAndManualRowCalm() {
         runBlocking { db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}")) }
         UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
         openTagManager()
@@ -323,9 +313,11 @@ class TagManagerTest {
         // Smart rows hide the kebab (and thus rename/delete).
         rule.onNode(hasTestTag("tag-menu-GIF")).assertDoesNotExist()
         rule.onNode(hasTestTag("tag-drag-GIF")).assertDoesNotExist()
-        // Manual rows keep them.
+        // Manual rows keep them, plus the count; no inline rename field at rest.
         rule.onNode(hasTestTag("tag-menu-pets")).assertExists()
         rule.onNode(hasTestTag("tag-drag-pets")).assertExists()
+        rule.onNode(hasTestTag("tag-count-pets")).assertExists()
+        rule.onNode(hasTestTag("tag-rename-pets")).assertDoesNotExist()
     }
 
     /** Per-smart-tag keyboard visibility (settled spec 2026-12-27): the smart row's trailing
@@ -363,10 +355,12 @@ class TagManagerTest {
     }
 
     /** Smart rows carry the decorative sparkle (AutoAwesome) identity icon inside the row;
-     * manual rows stay icon-free. The row is a plain (non-merging) semantics node, so the
-     * icon is its own node under testTag "smart-icon". */
+     * manual rows stay icon-free, and both row kinds give the title the same leading seat
+     * (row padding + 24dp icon padded 8dp + 8dp gap). Merged from the former sparkle-icon +
+     * title-alignment pair: identical static-layout setup, one screen launch. The row is a
+     * plain (non-merging) semantics node, so the icon is its own node under "smart-icon". */
     @Test
-    fun smartRowShowsSparkleIconAndManualRowsDoNot() {
+    fun smartRowSparkleIconAndTitlesAlignVsManual() {
         runBlocking { db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}")) }
         UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
         openTagManager()
@@ -375,6 +369,11 @@ class TagManagerTest {
         assertTrue("sparkle icon must sit inside the smart row", smartRow.contains(icon.boundsInRoot.center))
         val petsRow = rule.onNode(hasTestTag("tag-row-pets")).fetchSemanticsNode().boundsInRoot
         assertFalse("manual row must not carry the sparkle icon", petsRow.contains(icon.boundsInRoot.center))
+        // User override 2026-12-27 (D): titles align column-to-column (within 2px).
+        val smartTitle = rule.onNode(hasTestTag("tag-title-GIF")).fetchSemanticsNode().boundsInRoot
+        val manualTitle = rule.onNode(hasTestTag("tag-title-pets")).fetchSemanticsNode().boundsInRoot
+        val delta = kotlin.math.abs(smartTitle.left - manualTitle.left)
+        assertTrue("smart/manual titles must start at the same x (within 2px), delta=$delta", delta <= 2)
     }
 
     /** User override 2026-12-27 (C): the kebab DropdownMenu anchors UNDER its icon, not the
@@ -423,19 +422,5 @@ class TagManagerTest {
             "menu must sit on the icon's side of the row, got menu=$menu icon=$kebab row=$row",
             menu.left > row.left + row.width / 2,
         )
-    }
-
-    /** User override 2026-12-27 (D): smart and manual titles align column-to-column — both
-     * rows give the title the same leading seat (row padding + 24dp icon padded 8dp + 8dp
-     * gap), so the title text starts at the same x. */
-    @Test
-    fun smartAndManualTitlesAlign() {
-        runBlocking { db.smartTagDao().insert(SmartTagEntity(name = "GIF", predicate = "ANIMATED", params = "{}")) }
-        UiTestFixtures.seedImage(db, "a.png", tags = listOf("pets"))
-        openTagManager()
-        val smartTitle = rule.onNode(hasTestTag("tag-title-GIF")).fetchSemanticsNode().boundsInRoot
-        val manualTitle = rule.onNode(hasTestTag("tag-title-pets")).fetchSemanticsNode().boundsInRoot
-        val delta = kotlin.math.abs(smartTitle.left - manualTitle.left)
-        assertTrue("smart/manual titles must start at the same x (within 2px), delta=$delta", delta <= 2)
     }
 }

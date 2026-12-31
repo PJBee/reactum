@@ -24,11 +24,6 @@ class NavigationTest {
     fun setUp() = UiTestFixtures.ensureReady()
 
     @Test
-    fun libraryScreenShowsAtStart() {
-        rule.onNodeWithContentDescription("Settings").assertIsDisplayed()
-    }
-
-    @Test
     fun systemBackFromSettingsReturnsToLibrary() {
         rule.onNodeWithContentDescription("Settings").performClick()
         rule.waitForIdle()
@@ -41,6 +36,10 @@ class NavigationTest {
 
     @Test
     fun gearNavigatesToSettingsAndBack() {
+        // Library is the start destination: its top bar shows the Settings gear at launch
+        // (subsumes the former libraryScreenShowsAtStart — same first assertion, no extra
+        // launch).
+        rule.onNodeWithContentDescription("Settings").assertIsDisplayed()
         rule.onNodeWithContentDescription("Settings").performClick()
         rule.waitForIdle()
         rule.onNode(hasTestTag("settings-screen")).assertExists()

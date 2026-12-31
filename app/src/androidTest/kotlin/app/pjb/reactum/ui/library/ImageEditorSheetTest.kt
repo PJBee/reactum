@@ -102,8 +102,12 @@ class ImageEditorSheetTest {
         assertEquals("sunset.png-edited", pollName(id))
     }
 
+    /** INFO → Edit → Save morphs back to the same sheet's read-only state with the updated
+     * name (it must NOT dismiss to the library); a following edit Cancelled reverts to the
+     * persisted name. Merged from the former save + cancel pair: identical entry setup, one
+     * sequential flow (save first, then the discarded-edit round-trip). */
     @Test
-    fun saveFromEditReturnsToInfoWithUpdatedName() {
+    fun saveAndCancelFromEditReturnToInfoWithUpdatedAndRevertedNames() {
         val id = UiTestFixtures.seedImage(db, "sunset.png")
         openInfoSheet()
         morphToEdit()
@@ -116,8 +120,6 @@ class ImageEditorSheetTest {
                 )
             }
         rule.onNode(hasTestTag("edit-confirm")).performClick()
-        // INFO → Edit → Save morphs back to the same sheet's read-only state:
-        // it must NOT dismiss to the library.
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodes(hasTestTag("info-edit")).fetchSemanticsNodes().isNotEmpty()
         }
@@ -125,12 +127,7 @@ class ImageEditorSheetTest {
         rule.onNode(hasTestTag("edit-name")).assertDoesNotExist()
         rule.onNodeWithText("sunset.png-edited").assertExists()
         assertEquals("sunset.png-edited", pollName(id))
-    }
-
-    @Test
-    fun cancelFromEditReturnsToInfoWithRevertedName() {
-        val id = UiTestFixtures.seedImage(db, "sunset.png")
-        openInfoSheet()
+        // Cancel path: a second edit that is discarded must revert to the persisted name.
         morphToEdit()
         rule
             .onNode(hasTestTag("edit-name"))
@@ -146,9 +143,9 @@ class ImageEditorSheetTest {
         }
         rule.onNode(hasTestTag("info-sheet")).assertExists()
         rule.onNode(hasTestTag("edit-name")).assertDoesNotExist()
-        rule.onNodeWithText("sunset.png").assertExists()
+        rule.onNodeWithText("sunset.png-edited").assertExists()
         rule.onNodeWithText("discarded-name").assertDoesNotExist()
-        assertEquals("sunset.png", runBlocking { db.imageDao().getById(id)?.name })
+        assertEquals("sunset.png-edited", runBlocking { db.imageDao().getById(id)?.name })
     }
 
     @Test

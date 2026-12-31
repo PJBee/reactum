@@ -212,22 +212,19 @@ class PreviewPanelTest {
 
     /**
      * The folding chevron handle is present in both sheet extremes (fold geometry: manual
-     * check). The tag lives inside the clickable strip, whose merged semantics drop
-     * descendant tags — look it up in the unmerged tree.
+     * check), and the collapsed sheet shows the handle strip with no panel. Merged from the
+     * former chevron + handle-bar pair: same collapsed setup, one sequential flow. The tag
+     * lives inside the clickable strip, whose merged semantics drop descendant tags — look
+     * it up in the unmerged tree.
      */
     @Test
-    fun chevronVisibleCollapsedAndExpanded() {
-        collapseIfOpen()
-        rule.onNode(hasTestTag("handle-chevron"), useUnmergedTree = true).assertExists()
-        expandViaTap()
-        rule.onNode(hasTestTag("handle-chevron"), useUnmergedTree = true).assertExists()
-    }
-
-    @Test
-    fun handleBarVisibleWhenCollapsed() {
+    fun chevronAndHandleBarVisibleCollapsedAndExpanded() {
         collapseIfOpen()
         rule.onNode(hasTestTag("handle-bar")).assertExists()
         rule.onNode(hasTestTag("preview-panel")).assertDoesNotExist()
+        rule.onNode(hasTestTag("handle-chevron"), useUnmergedTree = true).assertExists()
+        expandViaTap()
+        rule.onNode(hasTestTag("handle-chevron"), useUnmergedTree = true).assertExists()
     }
 
     /** The handle lives in a dedicated top bar: it rises with the drawer and the panel
@@ -651,20 +648,15 @@ class PreviewPanelTest {
     }
 
     /** The collapsed drawer's handle strip is present on the Settings screen (same sheet,
-     *  bottom-center) — the handle is visible before expanding. */
+     * bottom-center), and expanding there persists the SHARED previewExpanded flag and shows
+     * the panel. Merged from the former collapsed-handle + expand-persist pair: same screen
+     * path, one sequential flow. */
     @Test
-    fun settingsShowsCollapsedPreviewHandle() {
+    fun settingsCollapsedHandleAndExpandPersistsSharedState() {
         collapseIfOpen()
         openSettings()
         rule.onNode(hasTestTag("handle-bar")).assertExists()
         rule.onNode(hasTestTag("preview-panel")).assertDoesNotExist()
-    }
-
-    /** Expanding on Settings persists the SHARED previewExpanded flag and shows the panel. */
-    @Test
-    fun settingsExpandPersistsSharedState() {
-        collapseIfOpen()
-        openSettings()
         rule.onNode(hasTestTag("handle-bar-expand")).performClick()
         rule.mainClock.advanceTimeBy(1_000)
         rule.waitForIdle()
@@ -676,9 +668,12 @@ class PreviewPanelTest {
     }
 
     /** Height equivalence on Settings: the drawer's panel area equals keyboardSurfaceHeight
-     *  at the current step (the same formula the Library-hosted drift guard pins). */
+     * at the current step (the same formula the Library-hosted drift guard pins), and the
+     * drawer left EXPANDED renders expanded on Library via the persisted flag. Merged from
+     * the former height + carry-back pair: both start from the same expanded-on-Settings
+     * state; the carry-back's Back navigation runs last. */
     @Test
-    fun settingsPreviewHeightEqualsKeyboardHeightAtCurrentStep() {
+    fun settingsPreviewHeightAndExpandedCarryBackToLibrary() {
         collapseIfOpen()
         openSettingsExpanded()
         val configuration = context.resources.configuration
@@ -691,6 +686,22 @@ class PreviewPanelTest {
             expected.value * context.resources.displayMetrics.density,
             panel.height,
             2f,
+        )
+        assertEquals(
+            true,
+            runBlocking { SettingsRepository(context.settingsDataStore).settings.first().previewExpanded },
+        )
+        // Leave through the top bar's back arrow (not the system Back, which collapses
+        // first): the persisted flag must survive into Library's host.
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.waitForIdle()
+        // Library's 0.2 top bar (settings action) is the "back on Library" anchor;
+        // the search field it replaced was removed in 0.2.
+        awaitNode(hasTestTag("settings"))
+        awaitNode(hasTestTag("preview-panel"))
+        assertEquals(
+            true,
+            runBlocking { SettingsRepository(context.settingsDataStore).settings.first().previewExpanded },
         )
     }
 
@@ -825,31 +836,6 @@ class PreviewPanelTest {
         assertEquals("theme flag did not land (theme=$theme)", ThemeMode.DARK, theme)
         // The drawer survived the theme change (same live sheet, not collapsed).
         rule.onNode(hasTestTag("preview-panel")).assertExists()
-    }
-
-    /** State hand-off: the drawer left EXPANDED on Settings renders expanded on Library
-     *  (the same persisted flag drives both hosts; leaving via the top-bar arrow bypasses
-     *  the collapse-first BackHandler). */
-    @Test
-    fun settingsExpandedStateCarriesBackToLibrary() {
-        collapseIfOpen()
-        openSettingsExpanded()
-        assertEquals(
-            true,
-            runBlocking { SettingsRepository(context.settingsDataStore).settings.first().previewExpanded },
-        )
-        // Leave through the top bar's back arrow (not the system Back, which collapses
-        // first): the persisted flag must survive into Library's host.
-        rule.onNodeWithContentDescription("Back").performClick()
-        rule.waitForIdle()
-        // Library's 0.2 top bar (settings action) is the "back on Library" anchor;
-        // the search field it replaced was removed in 0.2.
-        awaitNode(hasTestTag("settings"))
-        awaitNode(hasTestTag("preview-panel"))
-        assertEquals(
-            true,
-            runBlocking { SettingsRepository(context.settingsDataStore).settings.first().previewExpanded },
-        )
     }
 
     /** Back on Settings collapses the drawer first (the panel disappears, the handle stays,

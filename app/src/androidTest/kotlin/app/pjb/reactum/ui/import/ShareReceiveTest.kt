@@ -134,22 +134,24 @@ class ShareReceiveTest {
     }
 
     /**
-     * Review fix (finding 1): a dead URI must reject cleanly in QUICK mode — the
-     * activity Toasts and finishes instead of crashing the share flow. An uncaught
-     * exception in lifecycleScope would kill the app process and fail this test.
+     * Review fix (finding 1) + malformed-share contract, merged: both bad inputs must
+     * reject cleanly in QUICK mode — the activity Toasts and finishes instead of
+     * crashing the share flow or sitting on a blank screen, and nothing lands in the
+     * library. An uncaught exception in lifecycleScope would kill the app process and
+     * fail this test. One sequential flow: dead URI first, then a missing stream.
      */
     @Test
-    fun deadUriFinishesCleanlyInQuickMode() {
+    fun malformedSharesFinishCleanlyWithoutImporting() {
         clearLibrary()
         runBlocking {
             SettingsRepository(context.settingsDataStore).setShareInMode(ShareInMode.QUICK)
         }
-        val intent =
+        val deadUriIntent =
             shareIntent().apply {
                 // Valid authority, nonexistent path → FileProvider rejects with IllegalArgumentException.
                 putExtra(Intent.EXTRA_STREAM, Uri.parse("content://app.pjb.reactum.filesystem/nope.png"))
             }
-        ActivityScenario.launch<ShareReceiveActivity>(intent).use { scenario ->
+        ActivityScenario.launch<ShareReceiveActivity>(deadUriIntent).use { scenario ->
             // Poll the scenario STATE (not onActivity: the error path finishes the
             // activity, and onActivity throws once it is destroyed).
             val deadline = System.currentTimeMillis() + OBSERVE_TIMEOUT_MS
@@ -164,25 +166,23 @@ class ShareReceiveTest {
                 state,
             )
         }
-        val rows = runBlocking { db.imageDao().observeAll().first() }
-        assertTrue("rejected import must not land in the library", rows.isEmpty())
-        clearLibrary()
-    }
-
-    /**
-     * Malformed share (image type, no EXTRA_STREAM): the exported entry point must
-     * finish instead of sitting on a blank screen.
-     */
-    @Test
-    fun missingStreamFinishesCleanly() {
-        clearLibrary()
-        val intent =
+        assertTrue(
+            "rejected import must not land in the library",
+            runBlocking {
+                db
+                    .imageDao()
+                    .observeAll()
+                    .first()
+                    .isEmpty()
+            },
+        )
+        val missingStreamIntent =
             Intent(Intent.ACTION_SEND).apply {
                 setClassName(context.packageName, "app.pjb.reactum.ui.import.ShareReceiveActivity")
                 type = "image/png"
                 // No EXTRA_STREAM extra.
             }
-        ActivityScenario.launch<ShareReceiveActivity>(intent).use { scenario ->
+        ActivityScenario.launch<ShareReceiveActivity>(missingStreamIntent).use { scenario ->
             // Poll the scenario STATE (not onActivity: the activity finishes).
             val deadline = System.currentTimeMillis() + OBSERVE_TIMEOUT_MS
             var state = scenario.state
@@ -206,6 +206,7 @@ class ShareReceiveTest {
                     .isEmpty()
             },
         )
+        clearLibrary()
     }
 
     /** REVIEW opens the unified sheet in CREATE mode; nothing imports until confirm. */
