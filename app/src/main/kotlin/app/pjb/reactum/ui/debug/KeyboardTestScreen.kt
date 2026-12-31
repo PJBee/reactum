@@ -138,6 +138,7 @@ fun KeyboardTestScreen(onBack: () -> Unit) {
                 isDefault = status.isDefault,
                 fieldFocused = fieldFocused,
                 connectedPackage = status.connectedPackage,
+                onChangeKeyboard = { openImePicker(context) },
                 onOpenSettings = { activity.startActivity(keyboardSettingsIntent()) },
             )
             ImageField(onCommitted = { committed.add(it) }, onFocusChanged = { fieldFocused = it })

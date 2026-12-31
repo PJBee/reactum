@@ -23,7 +23,6 @@ fun KeyboardPanel(
     keyboardHeightStep: Int = KEYBOARD_HEIGHT_STEP_DEFAULT,
     onTagSelected: (String?) -> Unit,
     onImageTap: (ImageMeta) -> Unit,
-    onBackspace: () -> Unit,
     onOpenApp: () -> Unit,
     // "Previous keyboard" action button (TODO item 5): tap switches to the previously
     // used IME (picker fallback), long-press opens the system input-method picker.
@@ -53,7 +52,6 @@ fun KeyboardPanel(
         imageUri = { LibraryClient.fileUri(it.refId) },
         onTagSelected = onTagSelected,
         onImageTap = onImageTap,
-        onBackspace = onBackspace,
         onOpenApp = onOpenApp,
         onPreviousKeyboard = onPreviousKeyboard,
         onShowImePicker = onShowImePicker,
