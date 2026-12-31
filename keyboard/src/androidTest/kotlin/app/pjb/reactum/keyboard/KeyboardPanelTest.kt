@@ -240,6 +240,46 @@ class KeyboardPanelTest {
         )
     }
 
+    /** Full-bleed strip (2026-12-31): the viewport spans the physical edge (no panel
+     * gutter), the resting inset comes from contentPadding, and the last tile rests
+     * inset at scroll end. */
+    @Test
+    fun imageStripIsFullBleedWithContentPadding() {
+        val density =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext
+                .resources
+                .displayMetrics
+                .density
+        val inset = 8f * density
+        val many = (1..24).map { meta("$it", "$it.png") }
+        rule.setContent {
+            KeyboardPanel(
+                images = many,
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onBackspace = {},
+                onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
+            )
+        }
+        val row = rule.onNode(hasTestTag("image-row")).fetchSemanticsNode().boundsInRoot
+        // Full-bleed: the strip viewport starts at the physical edge — no panel gutter.
+        assertEquals(0f, row.left, 1f)
+        val first = rule.onNodeWithContentDescription("1.png").fetchSemanticsNode().boundsInRoot
+        assertEquals("first tile rests at the contentPadding inset", inset, first.left, 1f)
+        rule.onNode(hasTestTag("image-row")).performScrollToIndex(23)
+        val last = rule.onNodeWithContentDescription("24.png").fetchSemanticsNode().boundsInRoot
+        assertEquals("last tile rests inset at scroll end", row.right - inset, last.right, 1f)
+    }
+
     /** The chip viewport's fade follows the same trailing-only rule as the image strip
      * (owner report 2026-12-31): at rest-start the end fade shows, at the scroll end it
      * hides, none when the chips fit the viewport. */

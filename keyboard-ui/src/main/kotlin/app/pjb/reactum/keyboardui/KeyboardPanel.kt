@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -156,7 +157,10 @@ fun KeyboardPanel(
                 modifier
                     .fillMaxWidth(),
         ) {
-            // Subtle margin around panel content.
+            // Vertical margin only (2026-12-31): the image strip is FULL-BLEED to the
+            // physical screen edge (contentPadding on its LazyRow restores the resting
+            // inset), so every other child carries its own horizontal inset and rests
+            // exactly where it did under the old panel-wide gutter.
             Column(
                 modifier =
                     Modifier
@@ -167,7 +171,7 @@ fun KeyboardPanel(
                             } else {
                                 Modifier
                             },
-                        ).padding(horizontal = 8.dp, vertical = 8.dp),
+                        ).padding(vertical = 8.dp),
             ) {
                 when {
                     fieldState == FieldState.Disabled -> {
@@ -178,6 +182,7 @@ fun KeyboardPanel(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
+                                    .padding(horizontal = 8.dp)
                                     .semantics { testTag = "disabled-slot" }
                                     .then(
                                         if (gridFillsHeight) {
@@ -205,6 +210,7 @@ fun KeyboardPanel(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
+                                    .padding(horizontal = 8.dp)
                                     .padding(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -234,12 +240,12 @@ fun KeyboardPanel(
                             tileSize = tileSize,
                             modifier =
                                 if (gridFillsHeight) {
-                                    Modifier.weight(1f)
+                                    Modifier.weight(1f).padding(horizontal = 8.dp)
                                 } else {
                                     // Wrap-content hosts (IME): size the slot to one strip row;
                                     // a scrollable viewport given a bounded max FILLS it, so
                                     // heightIn(max) would reserve the whole cap as blank space.
-                                    Modifier.height(tileSize)
+                                    Modifier.height(tileSize).padding(horizontal = 8.dp)
                                 },
                         )
                     }
@@ -287,20 +293,30 @@ fun KeyboardPanel(
                     }
                 }
                 if (showActionRow) {
-                    KeyboardActionRow(
-                        tags = tags,
-                        smartTags = smartTagNames,
-                        activeTag = activeTag,
-                        onTagSelected = onTagSelected,
-                        onBackspace = onBackspace,
-                        onPreviousKeyboard = onPreviousKeyboard,
-                        onShowImePicker = onShowImePicker,
-                    )
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp),
+                    ) {
+                        KeyboardActionRow(
+                            tags = tags,
+                            smartTags = smartTagNames,
+                            activeTag = activeTag,
+                            onTagSelected = onTagSelected,
+                            onBackspace = onBackspace,
+                            onPreviousKeyboard = onPreviousKeyboard,
+                            onShowImePicker = onShowImePicker,
+                        )
+                    }
                 } else {
                     // Chips-only bar: same centering/overflow rule, no action buttons
                     // (and no edge fades — nothing occludes the chips on either side).
                     Box(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         KeyboardTagChips(
@@ -480,6 +496,10 @@ private fun KeyboardGrid(
                 Modifier
                     .fillMaxWidth()
                     .semantics { testTag = "image-row" },
+            // Full-bleed viewport (2026-12-31): no horizontal gutter on the strip, so
+            // scrolling tiles travel edge-to-edge under the trailing fade; contentPadding
+            // restores the resting 8dp inset of the first/last tile (mirrors in RTL).
+            contentPadding = PaddingValues(horizontal = 8.dp),
             // Small breathing room between tiles; tiles stay square.
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             userScrollEnabled = true,
