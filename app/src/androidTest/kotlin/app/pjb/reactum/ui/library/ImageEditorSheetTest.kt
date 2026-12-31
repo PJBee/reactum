@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -206,6 +207,54 @@ class ImageEditorSheetTest {
         UiTestFixtures.seedImage(db, "a.png")
         openInfoSheet()
         rule.onNodeWithTag("editor-preview").assertHeightIsEqualTo(220.dp)
+    }
+
+    /** Regression: the sheet used to weight-expand to the full window height, which
+     * oversized the canvas area and made the first ~60dp of a drag-down dead. It must wrap
+     * its content under the height cap instead of filling the screen. */
+    @Test
+    fun infoSheetWrapsContentUnderHeightCap() {
+        UiTestFixtures.seedImage(db, "a.png")
+        openInfoSheet()
+        rule.mainClock.advanceTimeBy(2_000L)
+        val screenHeight =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext
+                .resources
+                .displayMetrics
+                .heightPixels
+        val sheetHeight =
+            rule
+                .onNode(hasTestTag("info-sheet"))
+                .fetchSemanticsNode()
+                .boundsInWindow.height
+        assertTrue(
+            "sheet must wrap content, not fill the screen: $sheetHeight of $screenHeight",
+            sheetHeight < screenHeight * 0.8f,
+        )
+    }
+
+    /** Regression: a drag-down starting on the preview canvas must move the sheet with the
+     * first gesture (no dead zone) and dismiss it past the settle threshold. */
+    @Test
+    fun dragDownFromPreviewDismissesInfoSheet() {
+        UiTestFixtures.seedImage(db, "a.png")
+        openInfoSheet()
+        rule.mainClock.advanceTimeBy(2_000L)
+        val sheetHeight =
+            rule
+                .onNode(hasTestTag("info-sheet"))
+                .fetchSemanticsNode()
+                .boundsInWindow.height
+        rule.onNodeWithTag("editor-preview").performTouchInput {
+            down(center)
+            moveTo(center.copy(y = center.y + (sheetHeight * 0.7f).toInt()))
+            up()
+        }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag("info-sheet")).fetchSemanticsNodes().isEmpty()
+        }
     }
 
     /**
