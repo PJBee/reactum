@@ -193,6 +193,7 @@ private fun StatusSection(
         // Owner refinements (2026-12-31): row right-aligned; the picker control is a round
         // filled button in the settings button's container colors, immediately right.
         Row(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {

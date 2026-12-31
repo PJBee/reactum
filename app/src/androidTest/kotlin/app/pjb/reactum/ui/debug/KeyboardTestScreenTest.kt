@@ -77,4 +77,28 @@ class KeyboardTestScreenTest {
             KeyboardTestHooks.imePickerSink = null
         }
     }
+
+    /** Owner refinement (2026-12-31): the settings + picker button row sits right-aligned
+     * with the parameter values above it, not hugging the start edge. */
+    @Test
+    fun actionRowRightAlignsWithStatusValues() {
+        rule.setContent { KeyboardTestScreen(onBack = {}) }
+        rule.waitForIdle()
+        // Status values and the drop target share the 16dp content edge; the button
+        // row must end flush with them (owner refinement 2026-12-31).
+        val contentEdge =
+            rule
+                .onNode(hasTestTag("keyboard-test-field"))
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .right
+        val picker =
+            rule
+                .onNode(hasTestTag("keyboard-test-change-keyboard"))
+                .fetchSemanticsNode()
+                .boundsInRoot
+        // Glyph bearings and icon-button insets make the flush edge differ by a couple
+        // of pixels; the guard is against the row hugging the start edge instead.
+        assertEquals("picker right edge matches content edge", contentEdge, picker.right, 32f)
+    }
 }
