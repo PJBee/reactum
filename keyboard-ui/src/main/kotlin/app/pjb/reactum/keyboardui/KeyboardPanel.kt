@@ -26,8 +26,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.KeyboardAlt
-import androidx.compose.material.icons.outlined.KeyboardHide
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -396,10 +396,11 @@ private fun KeyboardActionRow(
             onClick = onHideKeyboard,
             modifier = Modifier.semantics { testTag = "action-hide-keyboard" },
         ) {
-            // Outlined weight (2026-12-27 decision); keyboard_hide reads as "dismiss
-            // the keyboard" (verified in the resolved material-icons-extended artifact).
+            // Owner (2026-12-31): only ONE keyboard glyph in the action row (previous-
+            // keyboard keeps KeyboardAlt); the hide seat uses a clean outlined chevron-
+            // down (expand_more, verified in the resolved material-icons-extended artifact).
             Icon(
-                Icons.Outlined.KeyboardHide,
+                Icons.Outlined.ExpandMore,
                 contentDescription = stringResource(R.string.hide_keyboard),
             )
         }
@@ -616,7 +617,10 @@ private fun OpenAppTile(
                 text = stringResource(R.string.open_app),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                textAlign = TextAlign.Center,
+                // Two lines keep the full label visible at the Short step's tile width;
+                // ellipsis is the safety net for extreme font scales.
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
