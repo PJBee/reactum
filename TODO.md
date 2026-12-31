@@ -1,6 +1,6 @@
 # TODO
 
-## Post-0.3
+## Post-0.3.1
 
 Deferred NICE items from the pre-release audit at `planning/2026-12-28-pre-release-audit.md` and owner reports; completed items pruned per BUILD.md "After publishing" (release history lives in GitHub Releases). Items are renumbered when the checklist is cleaned up after a release; refer to items by title in commits/docs.
 
