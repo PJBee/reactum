@@ -10,10 +10,7 @@ import android.view.inputmethod.InputConnection
 import android.widget.EditText
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,16 +28,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -55,7 +52,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -216,26 +212,28 @@ private fun StatusSection(
  * picker (owner refinement 2026-12-31). */
 @Composable
 private fun KeyboardPickerButton(onChangeKeyboard: () -> Unit) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Box(
-        modifier =
-            Modifier
-                .semantics { testTag = "keyboard-test-change-keyboard" }
-                .minimumInteractiveComponentSize()
-                .size(48.dp)
-                .background(MaterialTheme.colorScheme.primary, CircleShape)
-                .combinedClickable(
-                    interactionSource = interactionSource,
-                    onClick = onChangeKeyboard,
-                    role = Role.Button,
-                    indication = ripple(focusRingShape = CircleShape),
-                ),
-        contentAlignment = Alignment.Center,
+    val colors =
+        MaterialTheme.colorScheme.let { scheme ->
+            IconButtonColors(
+                containerColor = scheme.primary,
+                contentColor = scheme.onPrimary,
+                disabledContainerColor = scheme.primary,
+                disabledContentColor = scheme.onPrimary,
+            )
+        }
+    // Stock FilledIconButton: same container/content colors as the adjacent settings
+    // Button, circular shape so the press indication clips to the circle (owner bug
+    // 2026-12-31: square ripple artifact), and the icon-button container height
+    // matches the Button's visual height (owner bug: mismatched row heights).
+    FilledIconButton(
+        onClick = onChangeKeyboard,
+        modifier = Modifier.semantics { testTag = "keyboard-test-change-keyboard" },
+        shape = CircleShape,
+        colors = colors,
     ) {
         Icon(
             Icons.Outlined.Keyboard,
             contentDescription = stringResource(R.string.keyboard_test_change_keyboard),
-            tint = MaterialTheme.colorScheme.onPrimary,
         )
     }
 }
