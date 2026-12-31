@@ -79,6 +79,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -889,7 +890,11 @@ private fun MorphMagnifier(
     val density = LocalDensity.current
     val searchNudgePx = with(density) { MORPH_SEARCH_OPTICAL_NUDGE_DP.toPx() }
     BoxWithConstraints(modifier) {
-        val restLeft = maxWidth - 144.dp
+        // Rest slot sits immediately left of the action cluster. The debug cluster carries
+        // an extra 48dp action (the sparkle menu); subtracting it in release keeps the slot
+        // hugging the gear instead of leaving dead header space there.
+        val clusterWidth = if (BuildConfig.DEBUG) 144.dp else 96.dp
+        val restLeft = maxWidth - clusterWidth
         val activeLeft = SearchHeaderEdgePadding + SearchHeaderTitleInset
         Box(
             Modifier
@@ -984,6 +989,10 @@ private fun SearchTitlePillArea(
                 .background(MaterialTheme.colorScheme.surfaceBright),
             contentAlignment = Alignment.CenterEnd,
         ) {
+            // The collapsed pill's row overflows leftward out of the zero-width clipped
+            // pill, so its search field sits hit-testable across the title area; a tap on
+            // "empty" header space focused it and raised the IME. The field stays unfocusable
+            // while inactive, so collapsed pill content can never grab focus.
             SearchPillRow(
                 query,
                 onQueryChange,
@@ -1023,7 +1032,8 @@ private fun SearchPillRow(
             modifier =
                 Modifier
                     .weight(1f)
-                    .then(if (active) Modifier.semantics { testTag = "search-field" } else Modifier),
+                    .then(if (active) Modifier.semantics { testTag = "search-field" } else Modifier)
+                    .focusProperties { canFocus = active },
             textStyle = MaterialTheme.typography.titleMedium,
             singleLine = true,
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),

@@ -2,16 +2,20 @@ package app.pjb.reactum.ui.library
 
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
@@ -526,6 +530,39 @@ class LibraryScreenTest {
         // tmp/two-state-fab/ screenshots), clickable.
         rule.onNodeWithContentDescription("Import").performClick()
         assertEquals(android.provider.MediaStore.ACTION_PICK_IMAGES, capturedIntent?.action)
+    }
+
+    @Test
+    fun tapInEmptyHeaderAreaDoesNotActivateSearch() {
+        // The resting header hides no hit-testable content: tapping the empty space between
+        // the title and the magnifier must not focus anything or raise the IME (the collapsed
+        // pill used to overflow a full-width hidden search field across this area). The
+        // magnifier rest slot also hugs the action cluster, leaving no dead gap by the gear.
+        val title = rule.onNode(hasTestTag("app-title")).fetchSemanticsNode().boundsInRoot
+        val search = rule.onNode(hasTestTag("search")).fetchSemanticsNode().boundsInRoot
+        val settings = rule.onNode(hasTestTag("settings")).fetchSemanticsNode().boundsInRoot
+        val gapCenter = Offset((title.right + search.left) / 2f, (search.top + search.bottom) / 2f)
+        rule.onRoot().performTouchInput { click(gapCenter) }
+        rule.waitForIdle()
+        rule.onNode(isFocused()).assertDoesNotExist()
+        // Search stays collapsed: the pill has no width and the title is still on screen.
+        val pillWidth =
+            rule
+                .onNodeWithTag("search-pill")
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .width
+        assertTrue("search must stay collapsed", pillWidth < 4f)
+        rule.onNode(hasTestTag("app-title")).assertExists()
+        // The resting magnifier hugs the action cluster: no dead header space beside the gear.
+        val density =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext
+                .resources
+                .displayMetrics
+                .density
+        assertTrue("dead gap beside the gear", settings.left - search.right <= 14f * density)
     }
 
     /** Feature A: the library grid renders the shared column-count setting (fixed columns). */
