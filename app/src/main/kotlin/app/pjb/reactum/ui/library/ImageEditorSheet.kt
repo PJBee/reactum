@@ -27,8 +27,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +57,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.R
 import app.pjb.reactum.data.UnifiedTag
-import app.pjb.reactum.keyboardui.ExpressiveChipShapes
+import app.pjb.reactum.keyboardui.ExpressiveTagChip
 import app.pjb.reactum.keyboardui.ReactumImageLoader
 import app.pjb.reactum.ui.ime.ImeHelperStrip
 import app.pjb.reactum.ui.ime.openImePicker
@@ -280,33 +278,19 @@ fun ImageEditorSheet(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             tags.forEach { tag ->
-                                FilterChip(
+                                // Variant C emphasis + motion-pass selection morph live in the
+                                // shared wrapper (keyboard-ui ExpressiveTagChip); read-mode
+                                // disabled chips keep the component defaults inside it.
+                                ExpressiveTagChip(
                                     selected = tag in selected,
                                     onClick = {
-                                        if (!isEditing) return@FilterChip
+                                        if (!isEditing) return@ExpressiveTagChip
                                         val next = selected.toMutableSet()
                                         if (!next.add(tag)) next.remove(tag)
                                         selected = next.toSet()
                                     },
                                     enabled = isEditing,
                                     label = { Text(tag) },
-                                    shapes = ExpressiveChipShapes,
-                                    // Variant C (planning/color-contrast-spec.md §4.4/§4.10):
-                                    // selected = accent fill; unselected border = `outline`
-                                    // (default `outlineVariant` fails the 3:1 floor). Read-mode
-                                    // disabled chips keep the component defaults.
-                                    border =
-                                        FilterChipDefaults.filterChipBorder(
-                                            enabled = isEditing,
-                                            selected = tag in selected,
-                                            borderColor = MaterialTheme.colorScheme.outline,
-                                        ),
-                                    colors =
-                                        FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                                            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
-                                        ),
                                     modifier = Modifier.semantics { testTag = "edit-tag-chip-$tag" },
                                 )
                             }

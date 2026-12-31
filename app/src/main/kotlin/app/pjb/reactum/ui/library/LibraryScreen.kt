@@ -11,8 +11,14 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -356,7 +362,23 @@ fun LibraryScreen(
                 // Inline first-run prompt: persists while the IME is disabled, gone once
                 // enabled. Full-bleed (no horizontal margin); 8.dp vertical keeps the
                 // rhythm against the top bar and the search field below.
-                if (!imeEnabled) {
+                // Motion pass: the banner folds instead of popping — it shifts the grid
+                // when it appears/disappears, and the fold explains the shift (spatial
+                // spec for the size change, effects spec for the fade; reduced motion
+                // auto-snaps via the platform duration scale).
+                AnimatedVisibility(
+                    visible = !imeEnabled,
+                    enter =
+                        expandVertically(
+                            expandFrom = Alignment.Top,
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        ) + fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+                    exit =
+                        shrinkVertically(
+                            shrinkTowards = Alignment.Top,
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        ) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                ) {
                     EnableKeyboardBanner(
                         modifier = Modifier.padding(vertical = 8.dp),
                         onEnableClick = {
@@ -372,7 +394,21 @@ fun LibraryScreen(
                     onTagSelected = viewModel::onTagSelected,
                     onOpenTags = onOpenTags,
                 )
-                if (state.multiSelect) {
+                // Motion pass: the toolbar folds in/out with the grid shifting under it —
+                // expand/shrink on the spatial spec, fade on the effects spec.
+                AnimatedVisibility(
+                    visible = state.multiSelect,
+                    enter =
+                        expandVertically(
+                            expandFrom = Alignment.Top,
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        ) + fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+                    exit =
+                        shrinkVertically(
+                            shrinkTowards = Alignment.Top,
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        ) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                ) {
                     SelectionToolbar(
                         count = state.selectedIds.size,
                         onDelete = { pendingDelete = true },
@@ -749,12 +785,23 @@ private fun LibraryGrid(
                         }
                     }
                     // Guide §5: selection carries a non-color signal — a check badge per cell.
-                    if (row.image.id in selectedIds) {
+                    // Motion pass: the badge pops in place (fast spatial scale + effects
+                    // fade) instead of appearing instantly; 0.6f is a deliberately small
+                    // pop for a 28dp badge — larger scales read as the tile resizing.
+                    AnimatedVisibility(
+                        visible = row.image.id in selectedIds,
+                        modifier = Modifier.align(Alignment.TopEnd),
+                        enter =
+                            scaleIn(
+                                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                initialScale = 0.6f,
+                            ) + fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+                        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                    ) {
                         val selectedLabel = stringResource(R.string.cell_selected)
                         Box(
                             modifier =
                                 Modifier
-                                    .align(Alignment.TopEnd)
                                     .padding(6.dp)
                                     .background(MaterialTheme.colorScheme.primary, CircleShape)
                                     .semantics {

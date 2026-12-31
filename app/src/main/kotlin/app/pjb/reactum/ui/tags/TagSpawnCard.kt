@@ -1,8 +1,6 @@
 package app.pjb.reactum.ui.tags
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -71,12 +69,16 @@ internal fun TagSpawnCard(
     repository: LibraryRepository,
 ) {
     val context = LocalContext.current
+    // Motion pass 2026-12-30: token specs replace the hand-rolled spring (repo rule:
+    // never hand-roll damping constants; reduced motion auto-snaps via duration scale).
     AnimatedVisibility(
         visible = spawning,
         enter =
-            expandVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
+            expandVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) +
+                fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
         exit =
-            shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeOut(),
+            shrinkVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) +
+                fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
     ) {
         Surface(
             color = MaterialTheme.colorScheme.surfaceBright,

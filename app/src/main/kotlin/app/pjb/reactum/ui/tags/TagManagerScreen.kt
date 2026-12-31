@@ -1,9 +1,7 @@
 package app.pjb.reactum.ui.tags
 
 import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -460,10 +458,12 @@ private fun ManualTagRow(
     val renameInteractionSource = remember { MutableInteractionSource() }
     val renameFocused by renameInteractionSource.collectIsFocusedAsState()
     val context = LocalContext.current
-    // Anchor spring: the kebab button scales slightly while its menu is open (stable APIs).
+    // Anchor spring: the kebab button scales slightly while its menu is open. Motion pass
+    // 2026-12-30: token spec instead of a hand-rolled spring (expressive scheme keeps the
+    // slight overshoot; reduced motion auto-snaps).
     val anchorScale by animateFloatAsState(
         targetValue = if (menuOpen) 1.15f else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioMediumBouncy),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "tag-kebab-anchor",
     )
     Row(

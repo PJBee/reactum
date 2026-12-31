@@ -3,7 +3,15 @@ package app.pjb.reactum.keyboardui
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ChipShapes
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+/**
+ * Resting (unselected) chip corner radius — the Expressive 12dp (CornerMedium) token.
+ * Single source shared by [ExpressiveChipShapes] and [ExpressiveTagChip]'s morph target
+ * (motion pass 2026-12-30).
+ */
+public val ExpressiveChipRestCornerRadius: Dp = 12.dp
 
 /**
  * M3 Expressive selection shape morph for every tag chip (user decision 2026-12-27,
@@ -18,7 +26,7 @@ import androidx.compose.ui.unit.dp
 val ExpressiveChipShapes =
     ChipShapes(
         // Resting container: Expressive corner radius (baseline 8dp -> 12dp, m3.material.io).
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(ExpressiveChipRestCornerRadius),
         // Selected: fully rounded pill (CornerFull token).
         selectedShape = CircleShape,
         // Pressed: back to the small corner (CornerSmall token).

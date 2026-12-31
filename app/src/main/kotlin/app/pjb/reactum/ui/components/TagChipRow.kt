@@ -1,6 +1,5 @@
 package app.pjb.reactum.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -10,11 +9,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,7 +20,7 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.R
 import app.pjb.reactum.data.UnifiedTag
-import app.pjb.reactum.keyboardui.ExpressiveChipShapes
+import app.pjb.reactum.keyboardui.ExpressiveTagChip
 
 /**
  * Horizontally scrollable tag chips: one FilterChip per tag + an "All" chip that clears the
@@ -56,17 +52,14 @@ fun TagChipRow(
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        FilterChip(
+        ExpressiveTagChip(
             selected = activeTag == null,
             onClick = { onTagSelected(null) },
             label = { Text(stringResource(R.string.all_label)) },
-            shapes = ExpressiveChipShapes,
-            border = chipBorder(selected = activeTag == null),
-            colors = chipColors(),
         )
         tags.forEach { tag ->
             val smart = tag.kind == UnifiedTag.Kind.Smart
-            FilterChip(
+            ExpressiveTagChip(
                 selected = tag.name == activeTag,
                 onClick = { onTagSelected(tag.name) },
                 label = { Text(tag.name) },
@@ -85,9 +78,6 @@ fun TagChipRow(
                     } else {
                         null
                     },
-                shapes = ExpressiveChipShapes,
-                border = chipBorder(selected = tag.name == activeTag),
-                colors = chipColors(),
                 modifier =
                     Modifier.semantics {
                         testTag = if (smart) "smart-tag-chip-${tag.name}" else "tag-chip-${tag.name}"
@@ -96,30 +86,3 @@ fun TagChipRow(
         }
     }
 }
-
-/**
- * Variant C chip emphasis (planning/color-contrast-spec.md §4.4/§4.5, user override
- * 2026-12-27: no tertiary tint — the smart identity is the sparkle icon alone): selected
- * chips carry a solid `primary`/`onPrimary` fill with the leading icon tinted to match
- * (also fixes the 1.5.0 mismatch where a selected chip's icon could be `onSecondaryContainer`).
- */
-@Composable
-private fun chipColors(): SelectableChipColors =
-    FilterChipDefaults.filterChipColors(
-        selectedContainerColor = MaterialTheme.colorScheme.primary,
-        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
-    )
-
-/**
- * Unselected border override (§4.10): explicit `outline` instead of the 1.5.0 default
- * `outlineVariant`, which fails the 3:1 control-boundary floor against the page. Selected
- * and disabled borders keep the component defaults (transparent / faint).
- */
-@Composable
-private fun chipBorder(selected: Boolean): BorderStroke =
-    FilterChipDefaults.filterChipBorder(
-        enabled = true,
-        selected = selected,
-        borderColor = MaterialTheme.colorScheme.outline,
-    )
