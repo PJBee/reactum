@@ -139,6 +139,31 @@ Each wave: one commit, `feat:` scope per surface group; TODO item 4 checked off 
 - **Visual smoke on emulator-5554:** chip morph, selection pop, banner fold, spawn row, rename morph, grid reflow on import/filter/delete, reorder drop settle; light + dark; standard contrast. Evidence stays in gitignored `tmp/` (screenshots/dumps), never committed; no device models/serials/paths in any committed file.
 - **Build gate:** `./gradlew build` (ktlint + detekt) at each wave boundary; docs-only Phase 1 commit skips CI per repo rules.
 
+## Phase 2 status (implemented 2026-12-31, owner decisions applied)
+
+Owner settled the open questions (2026-12-31): dialogs stay on the platform default (no
+custom scale/fade); empty-state fade-through and IME helper strip slide/fade are accepted;
+chip press state stays instant; the shared wrapper goes in all three chip rows; selection
+logic stays immediate (visual morph only). TODO item 4 stays unchecked until owner review.
+
+- Wave 1 (`656e7c6`): `ExpressiveTagChip` wrapper in `:keyboard-ui` (corner-radius
+  `Animatable` 12dp↔pill on `fastSpatialSpec`, colors on `fastEffectsSpec`; measured-height
+  pill target; pressed 8dp instant; disabled chips render component defaults), swapped into
+  `TagChipRow`, `KeyboardTagChips`, editor sheet; banner + selection toolbar folds; check
+  badge pop; kebab anchor + `TagSpawnCard` springs → tokens.
+- Wave 2 (`f01e9c7`): shared `animatedItemPlacement()` helper (`defaultSpatialSpec`
+  placement + `fastEffectsSpec` fades) applied to `LibraryGrid` and the tag-manager list
+  (replacing its default `animateItem()`); `ManualTagRow` rename swap → `AnimatedContent`
+  size-morph + fade (editor-sheet precedent).
+- Wave 3 (`6123e02`): empty-state hero fade-through (overlay-only `AnimatedVisibility`
+  fade; the grid side rides the shared placement fade); `ImeHelperStrip` gains built-in
+  slide/fade show/hide (`visible` param; all four call sites converted from if-gates).
+  Dialogs: platform default kept per owner decision.
+- Deviations from the plan above: the placement helper is a composable-returning-lambda
+  (`Modifier.animatedItemPlacement()`) because `animateItem` is a `LazyItemScope` extension
+  and specs must be read in composable context; the chip wrapper is split into private
+  helpers to satisfy detekt's LongMethod.
+
 ## Out of scope / explicitly kept
 
 - IME platform behavior (window show/hide, insertion, predictive back).
