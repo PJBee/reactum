@@ -15,14 +15,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -93,22 +91,23 @@ internal fun BackupRestoreDialogs(
     state.restoreError?.let { message ->
         BackupErrorDialog(message = message, onDismiss = { state.restoreError = null })
     }
-    val count = state.modeDialogImageCount
+    val libraryCount = state.modeDialogLibraryCount
     val staged = state.pendingStaged
-    if (count != null && staged != null) {
+    if (libraryCount != null && staged != null) {
         val finish: (RestoreSummary) -> Unit = { summary ->
             state.restoreSummary = summary
-            state.modeDialogImageCount = null
+            state.modeDialogLibraryCount = null
             state.pendingStaged = null
         }
         RestoreModeDialog(
-            imageCount = count,
+            backupImageCount = staged.manifest.images.size,
+            libraryImageCount = libraryCount,
             onCancel = {
-                state.modeDialogImageCount = null
+                state.modeDialogLibraryCount = null
                 state.pendingStaged = null
                 scope.launch { importer.discardStaging() }
             },
-            onMerge = { scope.launch { finish(importer.restore(staged, RestoreMode.MERGE)) } },
+            onImport = { scope.launch { finish(importer.restore(staged, RestoreMode.MERGE)) } },
             onReplace = { scope.launch { finish(importer.restore(staged, RestoreMode.REPLACE)) } },
         )
     }
@@ -121,7 +120,7 @@ internal fun BackupRestoreDialogs(
  * style so progress can offer an outlined Cancel while summaries offer a filled Done.
  */
 @Composable
-private fun BackupDialogScaffold(
+internal fun BackupDialogScaffold(
     testTag: String,
     title: String,
     icon: ImageVector?,
@@ -337,65 +336,5 @@ private fun BackupErrorDialog(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-    }
-}
-
-/**
- * Cancel / Merge / Replace, one dialog (agreed design #3). Replace states the destruction
- * explicitly; three actions exceed AlertDialog's two slots, so this is a Dialog sharing
- * the backup dialogs' card shell. Hierarchy: Merge primary, Cancel neutral, Replace last
- * as the error-tonal destructive action.
- */
-@Composable
-internal fun RestoreModeDialog(
-    imageCount: Int,
-    onCancel: () -> Unit,
-    onMerge: () -> Unit,
-    onReplace: () -> Unit,
-) {
-    Dialog(onDismissRequest = onCancel) {
-        Surface(
-            shape = BackupDialogShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp)
-                        .semantics { this.testTag = "restore-mode-dialog" },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    stringResource(R.string.settings_import_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    pluralStringResource(R.plurals.restore_replace_confirm, imageCount, imageCount),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                Button(onClick = onMerge, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.restore_merge))
-                }
-                TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-                Button(
-                    onClick = onReplace,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                        ),
-                ) {
-                    Text(stringResource(R.string.restore_replace))
-                }
-            }
-        }
     }
 }

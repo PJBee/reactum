@@ -122,20 +122,47 @@ class BackupDialogsTest {
     }
 
     @Test
-    fun restoreModeDialogOffersAllThreeActions() {
+    fun restoreModeDialogShowsBothCountsAndOffersImportReplaceCancel() {
         val actions = mutableListOf<String>()
         rule.setContent {
             RestoreModeDialog(
-                imageCount = 3,
+                backupImageCount = 3,
+                libraryImageCount = 12,
                 onCancel = { actions.add("cancel") },
-                onMerge = { actions.add("merge") },
+                onImport = { actions.add("import") },
                 onReplace = { actions.add("replace") },
             )
         }
         rule.onNode(hasTestTag("restore-mode-dialog")).assertExists()
-        rule.onNodeWithText("Merge").performClick()
-        rule.onNodeWithText("Cancel").performClick()
+        // Intro carries both counts, pluralized independently.
+        rule.onNodeWithText("This backup has 3 images.").assertExists()
+        rule.onNodeWithText("Your library has 12 images.").assertExists()
+        // Option cards are single merged buttons with their supporting copy.
+        rule.onNode(hasTestTag("restore-mode-import")).assertExists()
+        rule
+            .onNodeWithText(
+                "Keep your current library and settings. Adds new images and tags from the backup; duplicate images are skipped.",
+            ).assertExists()
+        rule.onNode(hasTestTag("restore-mode-replace")).assertExists()
+        rule.onNodeWithText("Delete all images, tags, and settings and replace them with the backup.").assertExists()
+        rule.onNodeWithText("Import").performClick()
         rule.onNodeWithText("Replace").performClick()
-        assertTrue(actions == listOf("merge", "cancel", "replace"))
+        rule.onNodeWithText("Cancel").performClick()
+        assertTrue(actions == listOf("import", "replace", "cancel"))
+    }
+
+    @Test
+    fun restoreModeDialogIntroIsSingularAware() {
+        rule.setContent {
+            RestoreModeDialog(
+                backupImageCount = 1,
+                libraryImageCount = 1,
+                onCancel = {},
+                onImport = {},
+                onReplace = {},
+            )
+        }
+        rule.onNodeWithText("This backup has 1 image.").assertExists()
+        rule.onNodeWithText("Your library has 1 image.").assertExists()
     }
 }

@@ -118,11 +118,17 @@
     <string name="backup_done">Done</string>
     <string name="import_newer_format">This backup was created by a newer Reactum</string>
     <string name="import_invalid_backup">This backup file is invalid or corrupted</string>
-    <plurals name="restore_replace_confirm">
-        <item quantity="one">This deletes your current %1$d image and tags and replaces your settings.</item>
-        <item quantity="other">This deletes your current %1$d images and tags and replaces your settings.</item>
+    <plurals name="restore_intro_backup_count">
+        <item quantity="one">This backup has %1$d image.</item>
+        <item quantity="other">This backup has %1$d images.</item>
     </plurals>
-    <string name="restore_merge">Merge</string>
+    <plurals name="restore_intro_library_count">
+        <item quantity="one">Your library has %1$d image.</item>
+        <item quantity="other">Your library has %1$d images.</item>
+    </plurals>
+    <string name="restore_import">Import</string>
+    <string name="restore_import_supporting">Keep your current library and settings. Adds new images and tags from the backup; duplicate images are skipped.</string>
+    <string name="restore_replace_supporting">Delete all images, tags, and settings and replace them with the backup.</string>
     <string name="restore_replace">Replace</string>
     <string name="import_failed">Couldn\'t import image</string>
     <string name="import_storage_full">Not enough storage — free up space and try again.</string>

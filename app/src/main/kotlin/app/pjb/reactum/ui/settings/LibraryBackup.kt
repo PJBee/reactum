@@ -51,7 +51,7 @@ internal class LibraryBackupState {
     var restoreProgress by mutableStateOf<Float?>(null)
     var restoreSummary by mutableStateOf<RestoreSummary?>(null)
     var restoreError by mutableStateOf<String?>(null)
-    var modeDialogImageCount by mutableStateOf<Int?>(null)
+    var modeDialogLibraryCount by mutableStateOf<Int?>(null)
     var pendingStaged by mutableStateOf<StagedBackup?>(null)
     var restoreJob by mutableStateOf<Job?>(null)
 }
@@ -59,7 +59,7 @@ internal class LibraryBackupState {
 /**
  * Library backup coordinator for the Settings rows: SAF launchers (export CreateDocument with
  * a date-suggested name, import OpenDocument accepting zip/octet-stream), a cancelable progress
- * dialog, the Cancel/Merge/Replace mode dialog, and summary dialogs. Validation always runs
+ * dialog, the Import/Replace mode dialog, and summary dialogs. Validation always runs
  * before any library write (agreed design #3).
  */
 @Composable
@@ -140,7 +140,7 @@ private fun rememberImportLauncher(
                             state.restoreSummary = importer.restore(staged, RestoreMode.REPLACE)
                         } else {
                             state.pendingStaged = staged
-                            state.modeDialogImageCount = count
+                            state.modeDialogLibraryCount = count
                         }
                     } catch (e: CancellationException) {
                         importer.discardStaging()
