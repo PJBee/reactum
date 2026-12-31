@@ -29,9 +29,10 @@ files made with 0.2 still restore.
 
 ## Changed
 
-- **Edge fades on scrolling rows.** The fades at the edges of the library grid, tag
-  chips, and keyboard rows are now symmetric and ease in smoothly when scrolling
-  starts, instead of popping in or appearing on one side only.
+- **Edge fades on scrolling rows.** The fades at the edges of the library's
+  tag-chip row and the keyboard's image and tag-chip rows are now symmetric and
+  ease in smoothly when scrolling starts, instead of popping in or appearing on one
+  side only.
 - **Quieter single imports.** Importing one image no longer shows a success
   snackbar; the summary snackbar stays for multi-image imports and failures.
 - **Removed since 0.2 (owner decision).** The opt-in "Block keyboard screenshots"
@@ -43,9 +44,9 @@ files made with 0.2 still restore.
 
 - **Reorder drag in a one-row library** no longer clips the lifted tile.
 - **Edge fades** no longer pop in abruptly or appear asymmetrically (see Changed).
-- **Search pill polish:** the open pill keeps the title's left inset, the search/close
-  icons are optically aligned and weight-matched, and the tap flash on the morph is
-  gone.
+- **Search pill polish:** the open pill keeps the title's left inset, the search
+  and close icons sit on the action-icon centerline with an optical alignment
+  nudge, and the ephemeral tap flash on the morph is gone.
 
 ## Known issues
 

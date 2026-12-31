@@ -21,7 +21,7 @@ backup.
 |---|---|---|
 | Images you import (photo picker or share-in) | App-private storage (`filesDir/images/`) | Reactum only |
 | Image metadata: names, tags, order | App-private Room database (`reactum.db`) | Reactum only |
-| Settings (theme, wallpaper colors, share-in mode, column count, keyboard height) | App-private preferences | Reactum only |
+| Settings (theme, wallpaper colors, share-in mode, preview expanded state, column count, keyboard height, demo-seed flag) | App-private preferences | Reactum only |
 | Backup files you export | Wherever you choose via the system file picker, outside app storage | You and whatever the destination is (the file is a plain, unencrypted ZIP) |
 
 The in-app **Export library** / **Import backup** feature (added in 0.2) writes that
