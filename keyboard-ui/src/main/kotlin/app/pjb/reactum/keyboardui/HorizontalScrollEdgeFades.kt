@@ -29,19 +29,20 @@ import androidx.compose.ui.unit.dp
 /**
  * Default width of the soft trailing edge fade on the keyboard's horizontally scrolling
  * rows — the chip viewport AND the image strip (library parity: LibraryTagChipRow's
- * TAG_FADE_WIDTH_DP, :app). Narrower than the library's 32dp because the keyboard viewports
+ * TAG_FADE_WIDTH_DP, :app). Narrower than the library's 40dp because the keyboard viewports
  * are bounded by the 48dp action buttons (chips) / the panel gutter (strip) instead of a
- * dedicated seat: 20dp fades the content without veiling more of the row than needed.
+ * dedicated seat: 24dp fades the content without veiling more of the row than needed.
  */
-private const val ROW_FADE_WIDTH_DP = 20
+private const val ROW_FADE_WIDTH_DP = 24
 
 /**
  * Alpha cap for the end fade. A full-opacity `surfaceContainer` gradient over row content
  * read as a white bar (owner report 2026-12-31: the old symmetric leading fade washed the
- * clipped selected chip / strip photos white at scroll end); 0.65 keeps it a soft edge
- * vignette while trailing content stays readable.
+ * clipped selected chip / strip photos white at scroll end); 0.65 read too subtle on
+ * device (owner 2026-12-31), so the cap is 0.8: still a soft edge vignette — trailing
+ * content stays readable — with enough presence to signal the hidden edge.
  */
-private const val MAX_FADE_ALPHA = 0.65f
+private const val MAX_FADE_ALPHA = 0.8f
 
 /**
  * Platform reduced-motion signal: `animator_duration_scale == 0` means animations are
@@ -52,7 +53,7 @@ private const val ANIMATOR_DURATION_SCALE_KEY = "animator_duration_scale"
 /**
  * Soft trailing edge fade (guide §5 "Row edge fade") — the ONE shared helper for every
  * horizontally scrolling row: the keyboard chip viewport and image strip (default width)
- * and the library filter bar's pencil-seat edge (32dp, :app).
+ * and the library filter bar's pencil-seat edge (40dp, :app).
  *
  * A fade is an affordance for content AHEAD, so only the end edge fades: it shows while
  * [canScrollForward] hides content and is absent when the row fits or the scroll reaches

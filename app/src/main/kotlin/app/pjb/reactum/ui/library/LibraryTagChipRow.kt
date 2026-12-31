@@ -28,10 +28,10 @@ import app.pjb.reactum.ui.components.TagChipRow
 
 // Settled tag-manager spec decision 6: the manage-tags pencil sits in a fixed seat OUTSIDE
 // the scrolling chip row. 48dp = M3 minimum interactive component size (guide §8); the
-// trailing fade is narrower (32dp) — a soft vignette over the chips ahead of the seat,
+// trailing fade is narrower (40dp) — a soft vignette over the chips ahead of the seat,
 // not a seat-width gradient (owner report 2026-12-31: full-width white wash read as a bar).
 internal const val TAG_SEAT_WIDTH_DP = 48
-internal const val TAG_FADE_WIDTH_DP = 32
+internal const val TAG_FADE_WIDTH_DP = 40
 
 /**
  * Tag filter row (settled spec decision 6): the scrolling [TagChipRow] with the manage-tags
