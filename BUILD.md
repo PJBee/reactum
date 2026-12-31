@@ -114,6 +114,8 @@ Run these before sending a change:
 
 `./gradlew ktlintFormat` fixes most formatting errors.
 
+Instrumented (`connectedDebugAndroidTest`) runs for `:app` and `:keyboard` disable device system animations for the duration of the run (`testOptions.animationsDisabled = true`); the device's animation scales are restored afterwards.
+
 ## Benchmarks and baseline profiles
 
 The `:benchmark` module (AndroidX Benchmark 1.5.0) produces the release baseline

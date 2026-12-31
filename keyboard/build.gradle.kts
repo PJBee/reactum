@@ -29,6 +29,13 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // Disable system window animations during connected instrumentation runs
+    // (same rationale as :app — AGP passes --no-window-animation to
+    // `am instrument` and restores the device's animation scales afterwards).
+    testOptions {
+        animationsDisabled = true
+    }
 }
 
 kotlin {

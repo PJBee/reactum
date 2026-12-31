@@ -43,6 +43,14 @@ android {
         buildConfig = true
     }
 
+    // Disable system window animations during connected instrumentation runs:
+    // AGP passes --no-window-animation to `am instrument` and restores the
+    // device's animation scales afterwards. UI tests otherwise idle-wait on
+    // 1x window/transition animations; app runtime behavior is unchanged.
+    testOptions {
+        animationsDisabled = true
+    }
+
     signingConfigs {
         create("release") {
             if (keystoreProperties.isNotEmpty()) {
