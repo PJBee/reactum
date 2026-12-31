@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -82,7 +82,9 @@ internal fun TagChipRowWithSeat(
                 modifier = Modifier.semantics { testTag = "manage-tags" },
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Edit,
+                    // Stock tag glyph (price-tag silhouette) instead of the pencil: the
+                    // action manages tags, so the icon should name the domain.
+                    imageVector = Icons.Filled.LocalOffer,
                     contentDescription = stringResource(R.string.manage_tags),
                 )
             }
