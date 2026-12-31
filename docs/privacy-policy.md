@@ -1,12 +1,12 @@
 # Reactum Privacy Policy
 
-**Status: Release version for Reactum 0.3.1 (2026-12-30).**
+**Status: Release version for Reactum 0.4 (2026-12-31).**
 
-Applies to Reactum 0.3.1 (2026-12-30).
+Applies to Reactum 0.4 (2026-12-31).
 
 Reactum ("the app") is an Android keyboard (input method) and image-library manager.
 This policy describes what the app does and does not do with data. Every claim below was
-verified against the shipped manifest and source code on 2026-12-30.
+verified against the shipped manifest and source code on 2026-12-31.
 
 ## Summary
 
