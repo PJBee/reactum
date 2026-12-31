@@ -512,8 +512,19 @@ class LibraryScreenTest {
 
     @Test
     fun fabClickFiresPickImagesIntent() {
+        // Populated library: icon-only 56dp FAB named by description, label hidden.
         UiTestFixtures.seedImage(db, "a.png")
-        rule.onNodeWithText("Import").performClick()
+        rule.onNodeWithText("Import").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Import images").performClick()
+        assertEquals(android.provider.MediaStore.ACTION_PICK_IMAGES, capturedIntent?.action)
+    }
+
+    @Test
+    fun fabIsExtendedLabeledWhenLibraryEmpty() {
+        // Empty library: extended labeled "+ Import" first-run CTA; named by description
+        // (the extended label lives inside clearAndSetSemantics, visuals asserted in
+        // tmp/two-state-fab/ screenshots), clickable.
+        rule.onNodeWithContentDescription("Import").performClick()
         assertEquals(android.provider.MediaStore.ACTION_PICK_IMAGES, capturedIntent?.action)
     }
 

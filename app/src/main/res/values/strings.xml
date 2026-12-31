@@ -8,6 +8,7 @@
     <string name="close_search">Close search</string>
     <string name="action_back">Back</string>
     <string name="import_action">Import</string>
+    <string name="import_images">Import images</string>
     <string name="enable_keyboard">Enable Reactum</string>
     <string name="keyboard_status_enabled">Enabled</string>
     <string name="keyboard_status_disabled">Not enabled</string>

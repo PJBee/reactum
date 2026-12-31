@@ -416,6 +416,15 @@ fun LibraryScreen(
             // Anchored bottom-end with the same 16.dp edge spacing Material3's Scaffold gives
             // its FAB slot (FabSpacing); the content Box already applies the Scaffold padding,
             // so the system nav-bar inset is preserved exactly as the slot had it.
+            // Two-state Import FAB (TODO post-0.2 #4): extended labeled "+ Import" while the
+            // library has no images (first-run CTA), icon-only 56dp standard FAB once it has
+            // images (covers less of the grid, stays discoverable). Loading/error states keep
+            // the empty-library rule (images empty) so the FAB never flickers mid-transition.
+            // The expanded↔collapsed switch is M3's built-in AnimatedContent width/alpha morph
+            // on MotionScheme FastSpatial (bounds) + FastEffects (opacity) tokens — snaps under
+            // reduced motion; collapsed state is the 56dp standard FAB size token, so no
+            // literal geometry lives here.
+            val libraryEmpty = state.images.isEmpty()
             ExtendedFloatingActionButton(
                 onClick = {
                     if (debugHook { LibraryScreenHooks.intentSink } != null) {
@@ -432,10 +441,23 @@ fun LibraryScreen(
                 // onPrimary icon/label instead of the default tonal container.
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.import_action))
-                Text(stringResource(R.string.import_action))
-            }
+                expanded = libraryEmpty,
+                icon = {
+                    // The extended label sits inside clearAndSetSemantics, so the icon
+                    // description carries the a11y name in both states: "Import" extended,
+                    // "Import images" collapsed (TODO post-0.2 #4).
+                    Icon(
+                        Icons.Filled.Add,
+                        contentDescription =
+                            if (libraryEmpty) {
+                                stringResource(R.string.import_action)
+                            } else {
+                                stringResource(R.string.import_images)
+                            },
+                    )
+                },
+                text = { Text(stringResource(R.string.import_action)) },
+            )
             // Preview drawer: drag-driven continuous progress between the collapsed bar and
             // the expanded panel (guide §3: MotionScheme.standard, no overshoot).
             PreviewSheet(
