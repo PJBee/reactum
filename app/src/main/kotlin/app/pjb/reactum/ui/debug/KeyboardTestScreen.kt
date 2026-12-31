@@ -63,6 +63,7 @@ import app.pjb.reactum.ui.ime.currentImePackage
 import app.pjb.reactum.ui.ime.isReactumImeDefault
 import app.pjb.reactum.ui.ime.isReactumImeEnabled
 import app.pjb.reactum.ui.ime.keyboardSettingsIntent
+import app.pjb.reactum.ui.ime.showInputMethodPicker
 import app.pjb.reactum.ui.library.debugHook
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
@@ -83,6 +84,7 @@ import androidx.core.view.inputmethod.InputConnectionCompat as CoreInputConnecti
 @Composable
 fun KeyboardTestScreen(onBack: () -> Unit) {
     val activity = checkNotNull(LocalActivity.current)
+    val context = LocalContext.current
     ScreenExitImeGuard()
     val status = rememberImeStatus()
     var fieldFocused by remember { mutableStateOf(false) }
@@ -150,6 +152,7 @@ private fun StatusSection(
     isDefault: Boolean?,
     fieldFocused: Boolean,
     connectedPackage: String?,
+    onChangeKeyboard: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -182,6 +185,12 @@ private fun StatusSection(
             label = stringResource(R.string.keyboard_test_connected_label),
             value = connectedPackage ?: stringResource(R.string.keyboard_test_none),
         )
+        Button(
+            onClick = onChangeKeyboard,
+            modifier = Modifier.semantics { testTag = "keyboard-test-change-keyboard" },
+        ) {
+            Text(stringResource(R.string.keyboard_test_change_keyboard))
+        }
         Button(
             onClick = onOpenSettings,
             modifier = Modifier.semantics { testTag = "keyboard-test-open-settings" },
@@ -466,6 +475,17 @@ private const val UNKNOWN_MIME = "unknown"
 internal object KeyboardTestHooks {
     @Volatile
     var imeHideSink: ((View) -> Unit)? = null
+
+    /** Test seam for the "Change keyboard" button: tests observe the tap without a
+     * real system picker overlay (same sink pattern as [imeHideSink]). */
+    @Volatile
+    var imePickerSink: (() -> Unit)? = null
+}
+
+/** Open the system input-method picker; tests intercept via the [KeyboardTestHooks]
+ * sink seam (debug builds only), production falls through to the platform call. */
+private fun openImePicker(context: android.content.Context) {
+    debugHook { KeyboardTestHooks.imePickerSink }?.invoke() ?: context.showInputMethodPicker()
 }
 
 /** Retract the IME over the whole window when this screen is disposed. */

@@ -76,6 +76,7 @@
     <string name="keyboard_status_focused">Focused</string>
     <string name="keyboard_status_not_focused">Not focused</string>
     <string name="keyboard_test_open_settings">Open input method settings</string>
+    <string name="keyboard_test_change_keyboard">Change keyboard</string>
     <string name="keyboard_test_field_hint">Tap here, then tap an image with Reactum</string>
     <string name="keyboard_test_empty">No images inserted yet.</string>
     <plurals name="keyboard_test_inserted_count">

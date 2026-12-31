@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -52,5 +53,27 @@ class KeyboardTestScreenTest {
         }
         assertEquals("exit seam runs once on dispose", 1, exited.size)
         rule.onNode(hasTestTag("keyboard-test-screen")).assertDoesNotExist()
+    }
+
+    /** Owner request (2026-12-31): the screen needs a way to open the system input-method
+     * picker (switch to Reactum while another IME serves); the button must be discoverable
+     * and route through the [KeyboardTestHooks.imePickerSink] seam in tests. */
+    @Test
+    fun changeKeyboardButtonTriggersPickerSeam() {
+        var picked = 0
+        KeyboardTestHooks.imePickerSink = { picked++ }
+        try {
+            rule.setContent { KeyboardTestScreen(onBack = {}) }
+            rule.waitForIdle()
+            rule
+                .onNode(hasTestTag("keyboard-test-change-keyboard"))
+                .assertIsDisplayed()
+                .performClick()
+            assertEquals("picker seam fires once per tap", 1, picked)
+            // The pre-existing settings action stays intact alongside the new button.
+            rule.onNode(hasTestTag("keyboard-test-open-settings")).assertIsDisplayed()
+        } finally {
+            KeyboardTestHooks.imePickerSink = null
+        }
     }
 }

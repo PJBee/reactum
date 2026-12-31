@@ -51,6 +51,14 @@ internal fun Context.isReactumImeDefault(): Boolean? {
         currentId == "app.pjb.reactum/app.pjb.reactum.keyboard.ReactumKeyboardService"
 }
 
+/** Open the system input-method picker overlay. Works regardless of which IME is
+ * currently default — the owner's debug need (switch to Reactum while Gboard serves).
+ * `showInputMethodPicker()` is the public platform entry (not the deprecated
+ * `setInputMethod`). */
+internal fun Context.showInputMethodPicker() {
+    getSystemService(InputMethodManager::class.java)?.showInputMethodPicker()
+}
+
 /** Package of the IME currently connected to a focused field, or `null` when none is.
  * `currentInputMethodInfo` is API 34+, so below that this is undetectable — callers
  * show "none" rather than guessing. */
