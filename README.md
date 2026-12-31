@@ -41,6 +41,7 @@ Most keyboards let you search for GIFs, but you have to hunt down the ones you u
 ### Library
 - Add images from your photos, or share them to Reactum from another app
 - Give them names and tags so they're easy to find
+- Search your library by name from the library screen
 - Drag your favorites to the front
 - GIFs get their own tag automatically
 - Back up your whole library to a file you keep, and restore it later

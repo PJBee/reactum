@@ -1,94 +1,81 @@
-# Reactum 0.2 release notes
+# Reactum 0.3 release notes
 
-**Version 0.2** · 2026-12-30 · second public release
+**Version 0.3** · 2026-12-30 · third public release
 
-Release artifact: `reactum-0.2.apk`
-`SHA-256: 813f32b46bad618c624a9a8efa7c64f3c2f213178bd40d51f56f4ee290694586`
+Release artifact: `reactum-0.3.apk`
+`SHA-256: to be generated from the release build by the release workflow`
 
-This is the second public release of Reactum, an Android keyboard that lets you send
-images from your own library into any app. Like 0.1, it ships as a FOSS release:
-sideload the APK. A Play Store release is deferred, and an F-Droid listing is not
-published yet. Source is on GitHub under GPLv3.
+This is the third public release of Reactum, an Android keyboard that lets you send
+images from your own library into any app. Like the earlier releases, it ships as a
+FOSS release: sideload the APK. A Play Store release is deferred, and an F-Droid
+listing is not published yet. Source is on GitHub under GPLv3.
 
-Updating from 0.1 needs no migration steps: install the APK over your existing
-install and your library, tags, order, and settings stay where they are.
+Updating from 0.2 needs no migration steps: install the APK over your existing
+install and your library, tags, order, and settings stay where they are. Backup
+files made with 0.2 still restore.
 
 ## Added
 
-- **Library backup and restore.** Export your whole library — images, names, tags,
-  order, and settings — as one backup file, and pick where it goes (local storage,
-  a cloud drive, anything your system file picker can reach). Restore validates the
-  file first, then offers **Merge** (add what's missing, keep your current library)
-  or **Replace** (start from the backup). Progress, summary, and failure dialogs
-  walk you through it. The backup file is a plain, unencrypted ZIP: it stays
-  wherever you put it, so choose the destination accordingly.
-- **Duplicate detection.** Imports — photo picker, share-in, and backup restore —
-  skip images that are already in the library, matched by content hash, and report
-  how many were imported, skipped, and failed.
-- **Block keyboard screenshots.** An optional setting (default off) that makes
-  screenshots and screen recording come out blank while the Reactum keyboard is
-  open.
+- **Search your library by name.** A search action in the library header opens a
+  search pill in place; type to filter images by name, and close it with the X (or
+  back) to clear the query and bring the title back.
+- **Theme changes animate.** Switching theme or palette plays a circular reveal that
+  spreads from where you tapped.
+- **Image info pops in.** Tapping a library image opens its info sheet with a
+  purposeful pop instead of appearing instantly.
+- **Two-state import button.** With an empty library the import button is a wide
+  labeled "+ Import"; once you have images it shrinks to a small icon button
+  ("Import images") that covers less of the grid.
 
 ## Changed
 
-- **Library header.** The library screen now shows the app title with a settings
-  action (plus a developer menu in debug builds). The 0.1 search field and name
-  filtering are **removed in 0.2**; tag filtering remains. A redesigned header
-  search is planned for a later release (see Known issues).
-- **Visual refresh.** New loading indicator, wavy progress in the backup dialogs,
-  image-row edge fade in the keyboard, and a custom brand-flower hero on the empty
-  library screen.
-- **Reorder drag.** Dragging now shows a visible handle pill and lifts the dragged
-  tile, so it's clearer what you're moving.
-- **Clipboard fallback lifetime.** When Reactum copies an image for you to paste,
-  the copy is marked sensitive on Android 13+ (the system hides its clipboard
-  preview) and Reactum clears its own copy after 60 seconds — unless you've copied
-  something else since.
-- **Keyboard empty state.** The button reads "Open Reactum".
+- **Edge fades on scrolling rows.** The fades at the edges of the library grid, tag
+  chips, and keyboard rows are now symmetric and ease in smoothly when scrolling
+  starts, instead of popping in or appearing on one side only.
+- **Quieter single imports.** Importing one image no longer shows a success
+  snackbar; the summary snackbar stays for multi-image imports and failures.
+- **Removed since 0.2 (owner decision).** The opt-in "Block keyboard screenshots"
+  setting and the clipboard-fallback hardening (automatic clear after 60 seconds and
+  sensitive-clipboard marking) are gone; the clipboard fallback is a plain copy
+  again. Settings and backups made with 0.2 that carry the old option still restore.
 
 ## Fixed
 
-- **Reorder reliability.** Drag-reorder no longer crashes mid-drag, and the order
-  no longer oscillates while you drag; the new order is saved once, when the drag
-  stops.
-- **Import failure messages.** Running out of storage or hitting a storage error
-  now says so ("Not enough storage — free up space and try again.") instead of a
-  generic failure.
-- **Brand flower mark.** The monochrome flower now has its true hollow center, and
-  the empty-state hero has better contrast.
+- **Reorder drag in a one-row library** no longer clips the lifted tile.
+- **Edge fades** no longer pop in abruptly or appear asymmetrically (see Changed).
+- **Search pill polish:** the open pill keeps the title's left inset, the search/close
+  icons are optically aligned and weight-matched, and the tap flash on the morph is
+  gone.
 
 ## Known issues
 
-- Library text search is not available in 0.2 (see Changed). Tag chips still
-  filter the library and the keyboard.
-- Backup files are unencrypted plain ZIPs. Anyone who can open the file can read
-  the library it contains.
+- The motion audit is unfinished: some instant UI actions (dialogs, chips, settings
+  navigation, reorder settle) still lack purposeful motion.
+- TalkBack behavior is sanity-checked only: tiles carry image-name descriptions and
+  double-tap activation works, but spoken announcements and focus order are not
+  exhaustively audited.
 - Imports reject files over 50 MiB or 200 megapixels instead of downscaling them.
+- Backup files are unencrypted plain ZIPs: anyone who can open the file can read the
+  library it contains.
 - The demo images bundled with debug builds keep their original baked-in dither
-  pattern; the re-encode that would remove it was reverted to preserve their
-  provenance.
-- TalkBack grid behavior is sanity-checked only: tiles carry image-name
-  descriptions and double-tap activation works, but spoken announcements and focus
-  order are not exhaustively audited.
-- With **Block keyboard screenshots** on, screen captures show a blank area where
-  the keyboard is; the rest of the screen is unaffected.
+  pattern.
 
 ## Deferred
 
 - A two-row (column-major) keyboard layout.
-- Video support. Images only in 0.2, including animated GIFs.
-- A Play Store release and an F-Droid listing.
-- The redesigned library header search.
-- A two-state Import FAB (idea approved, not implemented).
+- F-Droid metadata and screenshots.
+- Replacing the bundled seed meme fixtures with a restore fixture.
+- The remaining motion audit.
+- Import downsizing and a maximum-image-size setting.
+- Video support. Images only in 0.3, including animated GIFs.
+- A Play Store release.
 
 ## Verification
 
-Unit tests (40), instrumented tests (248 across data/provider, UI/Compose, and
-keyboard batches on an Android 16 emulator), and a signed release build were
-verified on 2026-12-30, including the library backup export/restore round-trip.
-The minified release build previously passed an R8 smoke pass on an Android 16
-emulator; insertion behavior was verified on a physical device (Android 17),
-including Commit Content and the clipboard fallback. Details, evidence, and
-remaining caveats: [device verification](device-verification.md). Doc links in
-the published release body are rewritten to tag-pinned absolute URLs by the
-release workflow.
+Unit tests (52) and the full instrumented suites (235 app, 32 keyboard) passed on an
+Android 16 emulator on 2026-12-30, and the signed release build was checked for
+signer, version, and baseline profile. An emulator smoke pass covered the import
+button in both states, search open/type/close, the theme reveal, and the settings
+version line. Details, evidence, and remaining caveats:
+[device verification](device-verification.md). Doc links in the published release
+body are rewritten to tag-pinned absolute URLs by the release workflow.
