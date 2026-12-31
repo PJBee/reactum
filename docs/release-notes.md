@@ -3,7 +3,7 @@
 **Version 0.4** · 2026-12-31 · fifth public release
 
 Release artifact: `reactum-0.4.apk`
-`SHA-256: to be generated from the release build by the release workflow`
+`SHA-256: 1b3cb59a591e847e915c4b1092529d831740cd9d5de4fdd9d8926d6e120bc78d`
 
 This is the fifth public release of Reactum, an Android keyboard that lets you send
 images from your own library into any app. It is a motion and polish release on top
