@@ -96,7 +96,7 @@
     </plurals>
     <string name="import_result">Imported %1$d · Skipped %2$d · Failed %3$d</string>
     <string name="share_quick_result">Imported %1$d · Skipped %2$d · Failed %3$d</string>
-    <string name="settings_backup_title">Back up library</string>
+    <string name="settings_backup_title">Back up library and settings</string>
     <string name="settings_backup_supporting">Save a backup file or restore from one</string>
     <string name="settings_export_title">Export library</string>
     <string name="settings_import_title">Import backup</string>
