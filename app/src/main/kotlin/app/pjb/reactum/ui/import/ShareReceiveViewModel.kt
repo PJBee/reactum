@@ -36,7 +36,7 @@ data class ShareReceiveUiState(
     /** First storage-classified failure kind (null when none) — drives the actionable storage
      * message ahead of the generic failure/counts copy (F-34). */
     val storageFailure: ImportFailureKind? = null,
-    /** QUICK import counts for the finish Toast (imported / duplicates skipped / failed). */
+    /** QUICK import counts for the finish Toast (imported / skipped / failed). */
     val importedCount: Int = 0,
     val duplicatesSkipped: Int = 0,
     val failedCount: Int = 0,
