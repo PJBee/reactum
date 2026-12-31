@@ -236,7 +236,10 @@ fun KeyboardPanel(
                                 if (gridFillsHeight) {
                                     Modifier.weight(1f)
                                 } else {
-                                    Modifier.heightIn(max = KEY_GRID_MAX_HEIGHT)
+                                    // Wrap-content hosts (IME): size the slot to one strip row;
+                                    // a scrollable viewport given a bounded max FILLS it, so
+                                    // heightIn(max) would reserve the whole cap as blank space.
+                                    Modifier.height(tileSize)
                                 },
                         )
                     }
@@ -250,7 +253,7 @@ fun KeyboardPanel(
                                         if (gridFillsHeight) {
                                             Modifier.weight(1f)
                                         } else {
-                                            Modifier.heightIn(max = KEY_GRID_MAX_HEIGHT)
+                                            Modifier.height(tileSize)
                                         },
                                     ),
                         ) {
