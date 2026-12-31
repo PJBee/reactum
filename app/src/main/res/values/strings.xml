@@ -94,8 +94,8 @@
         <item quantity="one">Delete \u201C%1$s\u201D? It is used by %2$d image.</item>
         <item quantity="other">Delete \u201C%1$s\u201D? It is used by %2$d images.</item>
     </plurals>
-    <string name="import_result">Imported %1$d · skipped %2$d · failed %3$d</string>
-    <string name="share_quick_result">Imported %1$d · skipped %2$d · failed %3$d</string>
+    <string name="import_result">Imported %1$d · Skipped %2$d · Failed %3$d</string>
+    <string name="share_quick_result">Imported %1$d · Skipped %2$d · Failed %3$d</string>
     <string name="settings_backup_title">Back up library</string>
     <string name="settings_backup_supporting">Save a backup file or restore from one</string>
     <string name="settings_export_title">Export library</string>
