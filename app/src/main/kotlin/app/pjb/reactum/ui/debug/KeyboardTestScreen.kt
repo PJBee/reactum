@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -138,6 +139,7 @@ fun KeyboardTestScreen(onBack: () -> Unit) {
                 isDefault = status.isDefault,
                 fieldFocused = fieldFocused,
                 connectedPackage = status.connectedPackage,
+                onChangeKeyboard = { openImePicker(context) },
                 onOpenSettings = { activity.startActivity(keyboardSettingsIntent()) },
             )
             ImageField(onCommitted = { committed.add(it) }, onFocusChanged = { fieldFocused = it })
@@ -185,17 +187,27 @@ private fun StatusSection(
             label = stringResource(R.string.keyboard_test_connected_label),
             value = connectedPackage ?: stringResource(R.string.keyboard_test_none),
         )
-        Button(
-            onClick = onChangeKeyboard,
-            modifier = Modifier.semantics { testTag = "keyboard-test-change-keyboard" },
+        // Owner refinement (2026-12-31): a compact stock keyboard icon beside the settings
+        // button opens the system input-method picker (switch to Reactum from any IME).
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.keyboard_test_change_keyboard))
-        }
-        Button(
-            onClick = onOpenSettings,
-            modifier = Modifier.semantics { testTag = "keyboard-test-open-settings" },
-        ) {
-            Text(stringResource(R.string.keyboard_test_open_settings))
+            IconButton(
+                onClick = onChangeKeyboard,
+                modifier = Modifier.semantics { testTag = "keyboard-test-change-keyboard" },
+            ) {
+                Icon(
+                    Icons.Outlined.Keyboard,
+                    contentDescription = stringResource(R.string.keyboard_test_change_keyboard),
+                )
+            }
+            Button(
+                onClick = onOpenSettings,
+                modifier = Modifier.semantics { testTag = "keyboard-test-open-settings" },
+            ) {
+                Text(stringResource(R.string.keyboard_test_open_settings))
+            }
         }
     }
 }

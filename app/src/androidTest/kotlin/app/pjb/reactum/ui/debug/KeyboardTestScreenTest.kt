@@ -56,8 +56,9 @@ class KeyboardTestScreenTest {
     }
 
     /** Owner request (2026-12-31): the screen needs a way to open the system input-method
-     * picker (switch to Reactum while another IME serves); the button must be discoverable
-     * and route through the [KeyboardTestHooks.imePickerSink] seam in tests. */
+     * picker (switch to Reactum while another IME serves) — a compact stock keyboard icon
+     * button beside the settings action; it must be discoverable and route through the
+     * [KeyboardTestHooks.imePickerSink] seam in tests. */
     @Test
     fun changeKeyboardButtonTriggersPickerSeam() {
         var picked = 0
