@@ -511,14 +511,13 @@ private fun ManualTagRow(
                     // applies and this field is focused) sits directly above the field —
                     // never page-top.
                     Column(modifier = Modifier.weight(1f)) {
-                        if (reactumImeDefault && renameFocused) {
-                            ImeHelperStrip(
-                                onPick = {
-                                    val sink = debugHook { LibraryScreenHooks.imePickerSink }
-                                    if (sink != null) sink() else context.openImePicker()
-                                },
-                            )
-                        }
+                        ImeHelperStrip(
+                            visible = reactumImeDefault && renameFocused,
+                            onPick = {
+                                val sink = debugHook { LibraryScreenHooks.imePickerSink }
+                                if (sink != null) sink() else context.openImePicker()
+                            },
+                        )
                         OutlinedTextField(
                             value = text,
                             onValueChange = { text = it },

@@ -443,7 +443,15 @@ fun LibraryScreen(
             // center → visual drift toward the bottom). Filling the whole content Box centers
             // the hero on the screen itself. Composed before the dismiss layer/sheet so
             // the preview strip stays on top and tappable.
-            if (!state.loading && state.images.isEmpty()) {
+            // Motion pass (fade-through, owner-approved 2026-12-31): the hero cross-fades —
+            // out as the grid's first items fade in via the shared animateItem fade, in
+            // again when the library empties. Overlay-only: no size motion (the hero is
+            // full-area, so a size transition would be meaningless).
+            AnimatedVisibility(
+                visible = !state.loading && state.images.isEmpty(),
+                enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+                exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+            ) {
                 EmptyState()
             }
             // Import FAB lives in the content Box instead of the Scaffold floatingActionButton

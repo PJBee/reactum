@@ -218,19 +218,18 @@ fun ImageEditorSheet(
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         val context = LocalContext.current
                         val nameFocused by nameInteractionSource.collectIsFocusedAsState()
-                        if (isEditing &&
-                            nameFocused &&
-                            reactumImeDefault(context) == true
-                        ) {
-                            // Settled spec decision 8: strip above the FOCUSED field (the name
-                            // field), not page-top.
-                            ImeHelperStrip(
-                                onPick = {
-                                    val sink = debugHook { LibraryScreenHooks.imePickerSink }
-                                    if (sink != null) sink() else context.openImePicker()
-                                },
-                            )
-                        }
+                        // Settled spec decision 8: strip above the FOCUSED field (the name
+                        // field), not page-top. Show/hide motion lives in the strip itself.
+                        ImeHelperStrip(
+                            visible =
+                                isEditing &&
+                                    nameFocused &&
+                                    reactumImeDefault(context) == true,
+                            onPick = {
+                                val sink = debugHook { LibraryScreenHooks.imePickerSink }
+                                if (sink != null) sink() else context.openImePicker()
+                            },
+                        )
                         // Name slot: fixed 64dp (measured OutlinedTextField height) in BOTH modes so the
                         // morph keeps the rhythm — info shows the name text in the same slot.
                         Box(
@@ -299,16 +298,15 @@ fun ImageEditorSheet(
                             // Settled spec decision 8: IME-helper strip above the focused field
                             // (the + new-tag field); `context` comes from the column scope above.
                             val newTagFocused by newTagInteractionSource.collectIsFocusedAsState()
-                            if (newTagFocused &&
-                                reactumImeDefault(context) == true
-                            ) {
-                                ImeHelperStrip(
-                                    onPick = {
-                                        val sink = debugHook { LibraryScreenHooks.imePickerSink }
-                                        if (sink != null) sink() else context.openImePicker()
-                                    },
-                                )
-                            }
+                            ImeHelperStrip(
+                                visible =
+                                    newTagFocused &&
+                                        reactumImeDefault(context) == true,
+                                onPick = {
+                                    val sink = debugHook { LibraryScreenHooks.imePickerSink }
+                                    if (sink != null) sink() else context.openImePicker()
+                                },
+                            )
                             OutlinedTextField(
                                 value = newTag,
                                 onValueChange = {

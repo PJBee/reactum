@@ -89,14 +89,13 @@ internal fun TagSpawnCard(
                 // Settled spec decision 8: helper strip adjacent to the spawn
                 // field itself (auto-focused on spawn), not at the top of the
                 // page — the field can sit anywhere in the scrolled list.
-                if (imeDefault && spawnFocused) {
-                    ImeHelperStrip(
-                        onPick = {
-                            val sink = debugHook { LibraryScreenHooks.imePickerSink }
-                            if (sink != null) sink() else context.openImePicker()
-                        },
-                    )
-                }
+                ImeHelperStrip(
+                    visible = imeDefault && spawnFocused,
+                    onPick = {
+                        val sink = debugHook { LibraryScreenHooks.imePickerSink }
+                        if (sink != null) sink() else context.openImePicker()
+                    },
+                )
                 OutlinedTextField(
                     interactionSource = spawnInteractionSource,
                     value = draft,
