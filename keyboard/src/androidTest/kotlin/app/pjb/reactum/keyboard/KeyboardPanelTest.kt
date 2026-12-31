@@ -16,11 +16,13 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -119,6 +121,8 @@ class KeyboardPanelTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
             )
         }
         val icon = rule.onNode(matcher = hasTestTag("smart-icon"), useUnmergedTree = true).fetchSemanticsNode()
@@ -143,6 +147,8 @@ class KeyboardPanelTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
             )
         }
         rule.onNode(hasTestTag("tag-chip-pets")).performClick()
@@ -167,6 +173,8 @@ class KeyboardPanelTest {
                 onImageTap = { tapped += it.name },
                 onBackspace = {},
                 onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
             )
         }
         rule.onNode(hasContentDescription("b.png")).performClick()
@@ -190,6 +198,8 @@ class KeyboardPanelTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
             )
         }
         assertEquals(
@@ -227,6 +237,8 @@ class KeyboardPanelTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
             )
         }
         assertTrue(
@@ -257,6 +269,8 @@ class KeyboardPanelTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
             )
         }
         assertEquals(
@@ -301,6 +315,8 @@ class KeyboardPanelTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
             )
         }
         assertTrue(
@@ -332,6 +348,8 @@ class KeyboardPanelTest {
                     onImageTap = {},
                     onBackspace = {},
                     onOpenApp = {},
+                    onPreviousKeyboard = {},
+                    onShowImePicker = {},
                 )
             }
         }
@@ -363,6 +381,8 @@ class KeyboardPanelTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
             )
         }
         rule.onNode(hasTestTag("disabled-message")).assertExists()
@@ -386,6 +406,8 @@ class KeyboardPanelTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
             )
         }
         val slot = rule.onNode(hasTestTag("disabled-slot")).fetchSemanticsNode().boundsInRoot
@@ -419,11 +441,50 @@ class KeyboardPanelTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = { opened++ },
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
             )
         }
         rule.onNodeWithText("No images yet — add some in the Reactum app").assertExists()
         rule.onNode(hasTestTag("open-app-empty")).performClick()
         assertEquals(1, opened)
+    }
+
+    /** "Previous keyboard" action button (TODO item 5): tap switches to the previous IME,
+     * long-press opens the system picker — one node carries both actions for TalkBack,
+     * labelled "Previous keyboard". */
+    @Test
+    fun previousKeyboardButtonTapLongPressAndA11y() {
+        var taps = 0
+        var picks = 0
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png")),
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onBackspace = {},
+                onOpenApp = {},
+                onPreviousKeyboard = { taps++ },
+                onShowImePicker = { picks++ },
+            )
+        }
+        val button = rule.onNode(hasTestTag("action-previous-keyboard"))
+        button.performClick()
+        assertEquals(1, taps)
+        // Physical long-press opens the picker and must not also fire the tap.
+        button.performTouchInput { longClick() }
+        assertEquals(1, picks)
+        assertEquals("long-press must not also fire the tap", 1, taps)
+        // TalkBack path: both actions live on the same node, plus the label.
+        val config = button.fetchSemanticsNode().config
+        assertTrue(config.contains(SemanticsActions.OnClick))
+        assertTrue(config.contains(SemanticsActions.OnLongClick))
+        rule.onNodeWithContentDescription("Previous keyboard").assertExists()
     }
 
     /** Bar geometry: span between the edge buttons (left button's right .. right button's left). */
@@ -435,7 +496,7 @@ class KeyboardPanelTest {
                 .boundsInRoot.right
         val right =
             rule
-                .onNode(hasTestTag("action-open-app"))
+                .onNode(hasTestTag("action-previous-keyboard"))
                 .fetchSemanticsNode()
                 .boundsInRoot.left
         return left to right
@@ -456,6 +517,8 @@ class KeyboardPanelTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
             )
         }
         // Whole chip Row ([All, a]) centered: midpoint of first..last chip vs bar center.
@@ -481,6 +544,8 @@ class KeyboardPanelTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
             )
         }
         val all = rule.onNodeWithText("All").fetchSemanticsNode().boundsInRoot
@@ -513,6 +578,8 @@ class KeyboardPanelTest {
                 onImageTap = {},
                 onBackspace = {},
                 onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
             )
         }
         rule.onNode(hasTestTag("grid-skeleton")).assertExists()
@@ -558,6 +625,8 @@ class KeyboardPanelTest {
                     onImageTap = {},
                     onBackspace = {},
                     onOpenApp = {},
+                    onPreviousKeyboard = {},
+                    onShowImePicker = {},
                 )
             }
         }

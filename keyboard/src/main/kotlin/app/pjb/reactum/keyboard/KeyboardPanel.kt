@@ -25,6 +25,10 @@ fun KeyboardPanel(
     onImageTap: (ImageMeta) -> Unit,
     onBackspace: () -> Unit,
     onOpenApp: () -> Unit,
+    // "Previous keyboard" action button (TODO item 5): tap switches to the previously
+    // used IME (picker fallback), long-press opens the system input-method picker.
+    onPreviousKeyboard: () -> Unit,
+    onShowImePicker: () -> Unit,
     darkTheme: Boolean? = null,
     wallpaperColors: Boolean = false,
 ) {
@@ -51,5 +55,7 @@ fun KeyboardPanel(
         onImageTap = onImageTap,
         onBackspace = onBackspace,
         onOpenApp = onOpenApp,
+        onPreviousKeyboard = onPreviousKeyboard,
+        onShowImePicker = onShowImePicker,
     )
 }

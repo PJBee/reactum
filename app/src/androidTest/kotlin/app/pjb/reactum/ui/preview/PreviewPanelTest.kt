@@ -615,15 +615,15 @@ class PreviewPanelTest {
         }
     }
 
-    /** User-reported fact: the preview's action row hides the delete and open-app buttons
-     * (inert there); the row reduces to the chips-only bar and the panel height is unchanged
-     * (the drift guard above still passes on the same surface). */
+    /** User-reported fact: the preview's action row hides the delete and previous-keyboard
+     * buttons (inert there); the row reduces to the chips-only bar and the panel height is
+     * unchanged (the drift guard above still passes on the same surface). */
     @Test
-    fun previewHidesDeleteAndOpenAppButtons() {
+    fun previewHidesDeleteAndPreviousKeyboardButtons() {
         collapseIfOpen()
         expandViaTap()
         rule.onNode(hasTestTag("action-backspace")).assertDoesNotExist()
-        rule.onNode(hasTestTag("action-open-app")).assertDoesNotExist()
+        rule.onNode(hasTestTag("action-previous-keyboard")).assertDoesNotExist()
     }
 
     // ── Settings-hosted drawer (2026-12-27 request): the same sheet lives on Settings, and

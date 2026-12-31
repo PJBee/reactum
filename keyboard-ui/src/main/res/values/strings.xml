@@ -5,4 +5,7 @@
     <string name="empty_message">No images yet — add some in the Reactum app</string>
     <string name="open_app">Open Reactum</string>
     <string name="action_backspace">Backspace</string>
+    <string name="action_previous_keyboard">Previous keyboard</string>
+    <string name="action_previous_keyboard_tap">Switch to previous keyboard</string>
+    <string name="action_previous_keyboard_long_press">Open input method picker</string>
 </resources>

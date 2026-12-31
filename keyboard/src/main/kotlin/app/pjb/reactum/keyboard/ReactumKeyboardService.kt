@@ -5,6 +5,7 @@ import android.inputmethodservice.InputMethodService
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +42,20 @@ class ReactumKeyboardService : InputMethodService() {
     private lateinit var libraryClient: LibraryClient
     private lateinit var gridCache: GridCache
     private lateinit var insertion: InsertionController
+
+    /** Platform seam for the "previous keyboard" button; behavior unit-tested via
+     * [switchToPreviousKeyboard] (tap switches IMEs, picker fallback; long-press always picker). */
+    private val imeSwitchDelegate =
+        object : ImeSwitchDelegate {
+            override fun switchToPreviousInputMethod(): Boolean =
+                this@ReactumKeyboardService.switchToPreviousInputMethod()
+
+            override fun showInputMethodPicker() {
+                // InputMethodService.getInputMethodManager() is not public on this SDK;
+                // the service lookup is the documented way to reach the manager.
+                getSystemService(InputMethodManager::class.java)?.showInputMethodPicker()
+            }
+        }
 
     private var editorInfo: EditorInfo? = null
 
@@ -233,6 +248,8 @@ class ReactumKeyboardService : InputMethodService() {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
             },
+            onPreviousKeyboard = { switchToPreviousKeyboard(imeSwitchDelegate) },
+            onShowImePicker = { imeSwitchDelegate.showInputMethodPicker() },
         )
     }
 

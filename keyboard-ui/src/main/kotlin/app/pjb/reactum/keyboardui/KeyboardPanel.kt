@@ -3,6 +3,8 @@ package app.pjb.reactum.keyboardui
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,9 +26,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Backspace
+import androidx.compose.material.icons.outlined.KeyboardAlt
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -107,6 +111,10 @@ fun KeyboardPanel(
     onImageTap: (ImageMeta) -> Unit,
     onBackspace: () -> Unit = {},
     onOpenApp: () -> Unit = {},
+    /** "Previous keyboard" button TAP: switch back to the previously used input method. */
+    onPreviousKeyboard: () -> Unit = {},
+    /** "Previous keyboard" button LONG-PRESS: open the system input-method picker. */
+    onShowImePicker: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -280,7 +288,8 @@ fun KeyboardPanel(
                         activeTag = activeTag,
                         onTagSelected = onTagSelected,
                         onBackspace = onBackspace,
-                        onOpenApp = onOpenApp,
+                        onPreviousKeyboard = onPreviousKeyboard,
+                        onShowImePicker = onShowImePicker,
                     )
                 } else {
                     // Chips-only bar: same centering/overflow rule, no action buttons
@@ -331,7 +340,7 @@ private fun panelColorScheme(
     }
 
 /**
- * IME action row (guide §8, 48dp targets): backspace left, tag chips center, open-app
+ * IME action row (guide §8, 48dp targets): backspace left, tag chips center, previous-keyboard
  * right — the real-keyboard surface only; the app preview uses the chips-only bar.
  */
 @Composable
@@ -342,7 +351,8 @@ private fun KeyboardActionRow(
     activeTag: String?,
     onTagSelected: (String?) -> Unit,
     onBackspace: () -> Unit,
-    onOpenApp: () -> Unit,
+    onPreviousKeyboard: () -> Unit,
+    onShowImePicker: () -> Unit,
 ) {
     // IntrinsicSize.Min: the edge-fade overlay boxes must size to the CHIP row's height
     // (library-screen parity) — against the panel Column's remaining-space constraint
@@ -388,17 +398,57 @@ private fun KeyboardActionRow(
                 endTestTag = "tag-fade-end",
             )
         }
-        IconButton(
-            onClick = onOpenApp,
-            modifier = Modifier.semantics { testTag = "action-open-app" },
-        ) {
-            // Custom mono flower mark (2026-12-27 decision) replaces ExitToApp;
-            // painterResource + Icon's default tint keeps it on LocalContentColor.
-            Icon(
-                painterResource(R.drawable.ic_reactum_flower),
-                contentDescription = stringResource(R.string.open_app),
-            )
-        }
+        PreviousKeyboardButton(
+            onPreviousKeyboard = onPreviousKeyboard,
+            onShowImePicker = onShowImePicker,
+        )
+    }
+}
+
+/**
+ * "Previous keyboard" action button (TODO item 5): tap switches back to the previously used
+ * input method, long-press opens the system input-method picker. Replicates the standard
+ * [IconButton] seat — same geometry chain as material3 1.5.0's `IconButtonImpl` (48dp minimum
+ * interactive target, `smallContainerSize` container, `standardShape` circular clip, circular
+ * ripple; the standard button's transparent container and LocalContentColor icon tint are
+ * the defaults here, so no background/content-color provision is needed) — but built on
+ * [combinedClickable] so ONE semantics node carries both the tap and long-press actions with
+ * distinct accessibility labels (material3's IconButton has no long-press overload).
+ */
+@Composable
+private fun PreviousKeyboardButton(
+    onPreviousKeyboard: () -> Unit,
+    onShowImePicker: () -> Unit,
+) {
+    val shape = IconButtonDefaults.standardShape
+    // The indication-carrying combinedClickable overload requires an explicit interaction
+    // source (IconButtonImpl hoists one the same way for its ripple).
+    val interactionSource = remember { MutableInteractionSource() }
+    Box(
+        modifier =
+            Modifier
+                .semantics { testTag = "action-previous-keyboard" }
+                .minimumInteractiveComponentSize()
+                .size(IconButtonDefaults.smallContainerSize())
+                .clip(shape)
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    onClick = onPreviousKeyboard,
+                    onLongClick = onShowImePicker,
+                    onClickLabel = stringResource(R.string.action_previous_keyboard_tap),
+                    onLongClickLabel = stringResource(R.string.action_previous_keyboard_long_press),
+                    role = Role.Button,
+                    indication = ripple(focusRingShape = shape),
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            // Outlined weight (2026-12-27 decision): matches the backspace/flower
+            // weight; keyboard_alt (keyboard with a raised key) reads as keyboard
+            // switch — the artifact has no dedicated keyboard-switch glyph.
+            Icons.Outlined.KeyboardAlt,
+            contentDescription = stringResource(R.string.action_previous_keyboard),
+        )
     }
 }
 
