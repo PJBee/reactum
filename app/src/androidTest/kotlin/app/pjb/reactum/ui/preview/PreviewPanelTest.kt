@@ -615,14 +615,14 @@ class PreviewPanelTest {
         }
     }
 
-    /** User-reported fact: the preview hides the IME action-row buttons (open-app flower and
+    /** User-reported fact: the preview hides the IME action-row buttons (hide-keyboard and
      * previous-keyboard are inert there); the row reduces to the chips-only bar and the panel
      * height is unchanged (the drift guard above still passes on the same surface). */
     @Test
     fun previewHidesActionRowButtons() {
         collapseIfOpen()
         expandViaTap()
-        rule.onNode(hasTestTag("action-open-app")).assertDoesNotExist()
+        rule.onNode(hasTestTag("action-hide-keyboard")).assertDoesNotExist()
         rule.onNode(hasTestTag("action-previous-keyboard")).assertDoesNotExist()
     }
 

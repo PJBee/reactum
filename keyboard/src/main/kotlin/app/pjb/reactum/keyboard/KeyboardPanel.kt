@@ -24,6 +24,8 @@ fun KeyboardPanel(
     onTagSelected: (String?) -> Unit,
     onImageTap: (ImageMeta) -> Unit,
     onOpenApp: () -> Unit,
+    // "Hide keyboard" action button (TODO item 5, 2026-12-31): retract the IME only.
+    onHideKeyboard: () -> Unit = {},
     // "Previous keyboard" action button (TODO item 5): tap switches to the previously
     // used IME (picker fallback), long-press opens the system input-method picker.
     onPreviousKeyboard: () -> Unit,
@@ -53,6 +55,7 @@ fun KeyboardPanel(
         onTagSelected = onTagSelected,
         onImageTap = onImageTap,
         onOpenApp = onOpenApp,
+        onHideKeyboard = onHideKeyboard,
         onPreviousKeyboard = onPreviousKeyboard,
         onShowImePicker = onShowImePicker,
     )

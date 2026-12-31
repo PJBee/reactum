@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.KeyboardAlt
+import androidx.compose.material.icons.outlined.KeyboardHide
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,6 +57,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.core.ImageMeta
@@ -112,6 +114,8 @@ fun KeyboardPanel(
     onTagSelected: (String?) -> Unit,
     onImageTap: (ImageMeta) -> Unit,
     onOpenApp: () -> Unit = {},
+    /** "Hide keyboard" action button TAP: retract the IME without clearing focus. */
+    onHideKeyboard: () -> Unit = {},
     /** "Previous keyboard" button TAP: switch back to the previously used input method. */
     onPreviousKeyboard: () -> Unit = {},
     /** "Previous keyboard" button LONG-PRESS: open the system input-method picker. */
@@ -264,6 +268,7 @@ fun KeyboardPanel(
                             KeyboardGrid(
                                 images = images,
                                 onImageTap = onImageTap,
+                                onOpenApp = onOpenApp,
                                 tileSize = tileSize,
                                 imageUri = imageUri,
                                 tilesEnabled = overlayMessage == null,
@@ -302,7 +307,7 @@ fun KeyboardPanel(
                             smartTags = smartTagNames,
                             activeTag = activeTag,
                             onTagSelected = onTagSelected,
-                            onOpenApp = onOpenApp,
+                            onHideKeyboard = onHideKeyboard,
                             onPreviousKeyboard = onPreviousKeyboard,
                             onShowImePicker = onShowImePicker,
                         )
@@ -359,10 +364,10 @@ private fun panelColorScheme(
     }
 
 /**
- * IME action row (guide §8, 48dp targets): open-app flower left, tag chips center,
+ * IME action row (guide §8, 48dp targets): hide-keyboard left, tag chips center,
  * previous-keyboard right — the real-keyboard surface only; the app preview uses the
- * chips-only bar. The backspace button was removed by owner decision (2026-12-31): the
- * left seat returns to the pre-TODO5 flower "Open Reactum" button.
+ * chips-only bar. Owner decision (2026-12-31, TODO item 5): the left seat is the
+ * hide-keyboard button (opening the app moved to the scroller's Open Reactum tile).
  */
 @Composable
 @Suppress("LongMethod") // Compose row: two buttons + chip viewport + two animated edge fades
@@ -371,7 +376,7 @@ private fun KeyboardActionRow(
     smartTags: Set<String>,
     activeTag: String?,
     onTagSelected: (String?) -> Unit,
-    onOpenApp: () -> Unit,
+    onHideKeyboard: () -> Unit,
     onPreviousKeyboard: () -> Unit,
     onShowImePicker: () -> Unit,
 ) {
@@ -388,14 +393,14 @@ private fun KeyboardActionRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(
-            onClick = onOpenApp,
-            modifier = Modifier.semantics { testTag = "action-open-app" },
+            onClick = onHideKeyboard,
+            modifier = Modifier.semantics { testTag = "action-hide-keyboard" },
         ) {
-            // Custom mono flower mark (2026-12-27 decision) replaces ExitToApp;
-            // painterResource + Icon's default tint keeps it on LocalContentColor.
+            // Outlined weight (2026-12-27 decision); keyboard_hide reads as "dismiss
+            // the keyboard" (verified in the resolved material-icons-extended artifact).
             Icon(
-                painterResource(R.drawable.ic_reactum_flower),
-                contentDescription = stringResource(R.string.open_app),
+                Icons.Outlined.KeyboardHide,
+                contentDescription = stringResource(R.string.hide_keyboard),
             )
         }
         // Centered when the chips fit; the scrollable Row fills and starts left on overflow.
@@ -482,6 +487,7 @@ private fun PreviousKeyboardButton(
 private fun KeyboardGrid(
     images: List<ImageMeta>,
     onImageTap: (ImageMeta) -> Unit,
+    onOpenApp: () -> Unit,
     tileSize: Dp,
     imageUri: (ImageMeta) -> Uri,
     tilesEnabled: Boolean,
@@ -513,6 +519,18 @@ private fun KeyboardGrid(
                     onImageTap = onImageTap,
                     // Derived sticker cells (2026-12-27 decision); LazyRow scrolls
                     // horizontally. Height = width / ASPECT (square today).
+                    sizing = Modifier.size(width = tileSize, height = tileSize / KEYBOARD_TILE_ASPECT),
+                )
+            }
+            // "Open Reactum" tile (TODO item 4, owner-approved 2026-12-31): appended after
+            // every image regardless of the active tag filter (the LazyRow mirrors to the
+            // start in RTL); same derived square cell, trailing-only fade covers it like
+            // any tile. The grid only renders with >=1 image, so empty/filtered-zero keep
+            // the empty-state CTA and loading/Disabled never show it.
+            item {
+                OpenAppTile(
+                    tilesEnabled = tilesEnabled,
+                    onOpenApp = onOpenApp,
                     sizing = Modifier.size(width = tileSize, height = tileSize / KEYBOARD_TILE_ASPECT),
                 )
             }
@@ -556,6 +574,52 @@ private fun KeyboardTile(
                     .fillMaxSize()
                     .clip(MaterialTheme.shapes.small),
         )
+    }
+}
+
+/**
+ * "Open Reactum" action tile (TODO item 4): tonal surfaceContainerHighest cell with the
+ * flower mark and a centered label — opens the app's Library screen, inserts nothing.
+ * Same square cell geometry/radius/gap as image tiles; inert while overlay-disabled.
+ */
+@Composable
+private fun OpenAppTile(
+    tilesEnabled: Boolean,
+    onOpenApp: () -> Unit,
+    sizing: Modifier,
+) {
+    // stringResource must run in composable context, not inside the semantics lambda.
+    val label = stringResource(R.string.open_app)
+    Box(
+        modifier =
+            sizing
+                .clip(MaterialTheme.shapes.small)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .clickable(enabled = tilesEnabled, onClick = onOpenApp)
+                .semantics {
+                    contentDescription = label
+                    role = Role.Button
+                    testTag = "open-app-tile"
+                },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_reactum_flower),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.open_app),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

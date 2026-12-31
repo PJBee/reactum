@@ -484,11 +484,180 @@ class KeyboardPanelTest {
         rule.onNodeWithContentDescription("Previous keyboard").assertExists()
     }
 
+    /** TODO item 4: the Open Reactum tile rides the END of the strip (LTR) / mirrors to the
+     * start in RTL, taps open the app (never insert), and only renders with >=1 image. */
+    @Test
+    fun openAppTileEndsStripAndOpensApp() {
+        var taps = 0
+        var opens = 0
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png"), meta("2", "b.png")),
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = { taps++ },
+                onOpenApp = { opens++ },
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
+            )
+        }
+        val tile = rule.onNode(hasTestTag("open-app-tile")).fetchSemanticsNode().boundsInRoot
+        val firstImage = rule.onNode(hasContentDescription("a.png")).fetchSemanticsNode().boundsInRoot
+        assertTrue("tile must sit after the images in LTR", tile.center.x > firstImage.center.x)
+        rule.onNode(hasTestTag("open-app-tile")).performClick()
+        assertEquals(1, opens)
+        assertEquals("tapping the tile must not insert", 0, taps)
+    }
+
+    /** RTL: the tile mirrors to the start (left of the images). */
+    @Test
+    fun openAppTileMirrorsToStartInRtl() {
+        rule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KeyboardPanel(
+                    images = listOf(meta("1", "a.png"), meta("2", "b.png")),
+                    tags = emptyList(),
+                    activeTag = null,
+                    gridColumns = 4,
+                    fieldState = FieldState.AcceptsImages,
+                    loading = false,
+                    onTagSelected = {},
+                    onImageTap = {},
+                    onOpenApp = {},
+                    onPreviousKeyboard = {},
+                    onShowImePicker = {},
+                )
+            }
+        }
+        val tile = rule.onNode(hasTestTag("open-app-tile")).fetchSemanticsNode().boundsInRoot
+        val firstImage = rule.onNode(hasContentDescription("a.png")).fetchSemanticsNode().boundsInRoot
+        assertTrue("tile must mirror to the start in RTL", tile.center.x < firstImage.center.x)
+    }
+
+    /** Filtered-to-one result still renders the tile (and no empty-state CTA). */
+    @Test
+    fun openAppTileSurvivesTagFilter() {
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png", listOf("GIF"))),
+                tags = listOf("GIF"),
+                activeTag = "GIF",
+                gridColumns = 4,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
+            )
+        }
+        rule.onNode(hasTestTag("open-app-tile")).assertExists()
+        rule.onNode(hasTestTag("open-app-empty")).assertDoesNotExist()
+    }
+
+    /** Empty library: empty-state CTA, no tile. */
+    @Test
+    fun openAppTileAbsentWhenEmpty() {
+        rule.setContent {
+            KeyboardPanel(
+                images = emptyList(),
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
+            )
+        }
+        rule.onNode(hasTestTag("open-app-tile")).assertDoesNotExist()
+        rule.onNode(hasTestTag("open-app-empty")).assertExists()
+    }
+
+    /** Loading shows the skeleton only; the tile is absent. */
+    @Test
+    fun openAppTileAbsentWhenLoading() {
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png")),
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                fieldState = FieldState.AcceptsImages,
+                loading = true,
+                onTagSelected = {},
+                onImageTap = {},
+                onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
+            )
+        }
+        rule.onNode(hasTestTag("open-app-tile")).assertDoesNotExist()
+        rule.onNode(hasTestTag("grid-skeleton")).assertExists()
+    }
+
+    /** Disabled stays inert: no tile. */
+    @Test
+    fun openAppTileAbsentWhenDisabled() {
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png")),
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                fieldState = FieldState.Disabled,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
+            )
+        }
+        rule.onNode(hasTestTag("open-app-tile")).assertDoesNotExist()
+        rule.onNode(hasTestTag("disabled-slot")).assertExists()
+    }
+
+    /** TODO item 5: the left action-row seat is hide-keyboard (tap only, "Hide keyboard"
+     * label); the old open-app action button is gone from the row. */
+    @Test
+    fun hideKeyboardActionButtonReplacesOpenAppSeat() {
+        var hides = 0
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png")),
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onOpenApp = {},
+                onHideKeyboard = { hides++ },
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
+            )
+        }
+        rule.onNode(hasTestTag("action-hide-keyboard")).performClick()
+        assertEquals(1, hides)
+        rule.onNodeWithContentDescription("Hide keyboard").assertExists()
+        rule.onNode(hasTestTag("action-open-app")).assertDoesNotExist()
+    }
+
     /** Bar geometry: span between the edge buttons (left button's right .. right button's left). */
     private fun barBounds(): Pair<Float, Float> {
         val left =
             rule
-                .onNode(hasTestTag("action-open-app"))
+                .onNode(hasTestTag("action-hide-keyboard"))
                 .fetchSemanticsNode()
                 .boundsInRoot.right
         val right =

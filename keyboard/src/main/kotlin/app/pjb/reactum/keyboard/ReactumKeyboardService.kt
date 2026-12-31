@@ -240,6 +240,7 @@ class ReactumKeyboardService : InputMethodService() {
             onImageTap = { meta -> insert(service, meta) },
             darkTheme = service.darkTheme,
             wallpaperColors = service.wallpaperColors,
+            onHideKeyboard = { requestHideSelf(0) },
             onOpenApp = {
                 startActivity(
                     Intent()
