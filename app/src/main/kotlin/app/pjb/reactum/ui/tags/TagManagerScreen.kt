@@ -1,7 +1,12 @@
 package app.pjb.reactum.ui.tags
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -56,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pjb.reactum.R
@@ -63,6 +69,7 @@ import app.pjb.reactum.data.LibraryRepository
 import app.pjb.reactum.data.TagCreateResult
 import app.pjb.reactum.data.UnifiedTag
 import app.pjb.reactum.data.db.TagEntity
+import app.pjb.reactum.ui.components.animatedItemPlacement
 import app.pjb.reactum.ui.ime.ImeHelperStrip
 import app.pjb.reactum.ui.ime.openImePicker
 import app.pjb.reactum.ui.library.LibraryScreenHooks
@@ -275,10 +282,9 @@ fun TagManagerScreen(onBack: () -> Unit) {
                     key = { it.entity.id },
                     contentType = { "manual-tag" },
                 ) { tag ->
-                    // LazyItemScope member: springs the row into place when the list
-                    // reorders (settled spec motion budget — stable API; the old
-                    // animateItemPlacement name was superseded by animateItem).
-                    val placementModifier = Modifier.animateItem()
+                    // Token placement/fade (shared helper — library-grid parity): the row
+                    // springs into its new slot on reorder instead of snapping.
+                    val placement = Modifier.animatedItemPlacement()
                     ReorderableItem(reorderState, tag.entity.id) {
                         // draggableHandle is a ReorderableListItemScope member: build the
                         // handle modifier HERE (in scope) and hand it to the row.
@@ -329,7 +335,9 @@ fun TagManagerScreen(onBack: () -> Unit) {
                                 }
                             },
                             modifier =
-                                placementModifier.background(MaterialTheme.colorScheme.surfaceBright),
+                                with(placement) {
+                                    Modifier.background(MaterialTheme.colorScheme.surfaceBright)
+                                },
                         )
                     }
                 }
@@ -474,101 +482,126 @@ private fun ManualTagRow(
                 .heightIn(min = 72.dp)
                 .padding(horizontal = 8.dp)
                 .semantics { testTag = "tag-row-${tag.name}" },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (renaming) {
-            // Column wrapper: helper strip (when the Reactum-default-IME paradox applies and
-            // this field is focused) sits directly above the field — never page-top.
-            Column(modifier = Modifier.weight(1f)) {
-                if (reactumImeDefault && renameFocused) {
-                    ImeHelperStrip(
-                        onPick = {
-                            val sink = debugHook { LibraryScreenHooks.imePickerSink }
-                            if (sink != null) sink() else context.openImePicker()
-                        },
-                    )
-                }
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    singleLine = true,
-                    isError = renameError != null,
-                    supportingText =
-                        renameError?.let { error ->
-                            { Text(error, modifier = Modifier.semantics { testTag = "tag-rename-error" }) }
-                        },
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .semantics { testTag = "tag-rename-${tag.name}" },
-                    interactionSource = renameInteractionSource,
+        // Motion pass: rename morphs the row into the inline field in place (editor-sheet
+        // precedent: matching size morph + fade on motionScheme tokens) instead of an
+        // instant content swap.
+        val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+        val fadeEnter = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+        val fadeExit = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+        AnimatedContent(
+            targetState = renaming,
+            transitionSpec = {
+                ContentTransform(
+                    targetContentEnter = fadeIn(fadeEnter),
+                    initialContentExit = fadeOut(fadeExit),
+                    sizeTransform = SizeTransform(clip = false) { _, _ -> spatial },
                 )
-            }
-            TextButton(
-                modifier = Modifier.semantics { testTag = "tag-save-${tag.name}" },
-                onClick = { onRename(text.trim()) },
-            ) { Text(stringResource(R.string.action_save)) }
-            TextButton(onClick = onRenameCancel) { Text(stringResource(android.R.string.cancel)) }
-        } else {
-            Icon(
-                Icons.Filled.DragHandle,
-                contentDescription = stringResource(R.string.drag_handle),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier =
-                    handleModifier
-                        .padding(8.dp)
-                        .semantics { testTag = "tag-drag-${tag.name}" },
-            )
-            Text(
-                text = tag.name,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .semantics { testTag = "tag-title-${tag.name}" },
-            )
-            Text(
-                text = count.toString(),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.semantics { testTag = "tag-count-${tag.name}" },
-            )
-            // Box anchor: the DropdownMenu pops up UNDER the kebab icon instead of the row's
-            // top-start (a direct Row child anchors to the row's left edge, dropping over
-            // the next row's drag handle). The popup itself clamps inside the window.
-            Box {
-                IconButton(
-                    onClick = { menuOpen = true },
-                    modifier =
-                        Modifier
-                            .graphicsLayer {
-                                scaleX = anchorScale
-                                scaleY = anchorScale
-                            }.semantics { testTag = "tag-menu-${tag.name}" },
-                ) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.tag_menu))
-                }
-                DropdownMenu(
-                    expanded = menuOpen,
-                    onDismissRequest = { menuOpen = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.tag_action_rename)) },
-                        onClick = {
-                            menuOpen = false
-                            onRenameStart()
-                        },
-                        modifier = Modifier.semantics { testTag = "tag-menu-rename-${tag.name}" },
+            },
+            label = "tagRenameMorph",
+        ) { isRenaming ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (isRenaming) {
+                    // Column wrapper: helper strip (when the Reactum-default-IME paradox
+                    // applies and this field is focused) sits directly above the field —
+                    // never page-top.
+                    Column(modifier = Modifier.weight(1f)) {
+                        if (reactumImeDefault && renameFocused) {
+                            ImeHelperStrip(
+                                onPick = {
+                                    val sink = debugHook { LibraryScreenHooks.imePickerSink }
+                                    if (sink != null) sink() else context.openImePicker()
+                                },
+                            )
+                        }
+                        OutlinedTextField(
+                            value = text,
+                            onValueChange = { text = it },
+                            singleLine = true,
+                            isError = renameError != null,
+                            supportingText =
+                                renameError?.let { error ->
+                                    { Text(error, modifier = Modifier.semantics { testTag = "tag-rename-error" }) }
+                                },
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .semantics { testTag = "tag-rename-${tag.name}" },
+                            interactionSource = renameInteractionSource,
+                        )
+                    }
+                    TextButton(
+                        modifier = Modifier.semantics { testTag = "tag-save-${tag.name}" },
+                        onClick = { onRename(text.trim()) },
+                    ) { Text(stringResource(R.string.action_save)) }
+                    TextButton(onClick = onRenameCancel) { Text(stringResource(android.R.string.cancel)) }
+                } else {
+                    Icon(
+                        Icons.Filled.DragHandle,
+                        contentDescription = stringResource(R.string.drag_handle),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier =
+                            handleModifier
+                                .padding(8.dp)
+                                .semantics { testTag = "tag-drag-${tag.name}" },
                     )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_delete)) },
-                        onClick = {
-                            menuOpen = false
-                            onDelete()
-                        },
-                        modifier = Modifier.semantics { testTag = "tag-menu-delete-${tag.name}" },
+                    Text(
+                        text = tag.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .semantics { testTag = "tag-title-${tag.name}" },
                     )
+                    Text(
+                        text = count.toString(),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.semantics { testTag = "tag-count-${tag.name}" },
+                    )
+                    // Box anchor: the DropdownMenu pops up UNDER the kebab icon instead of
+                    // the row's top-start (a direct Row child anchors to the row's left
+                    // edge, dropping over the next row's drag handle). The popup itself
+                    // clamps inside the window.
+                    Box {
+                        IconButton(
+                            onClick = { menuOpen = true },
+                            modifier =
+                                Modifier
+                                    .graphicsLayer {
+                                        scaleX = anchorScale
+                                        scaleY = anchorScale
+                                    }.semantics { testTag = "tag-menu-${tag.name}" },
+                        ) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.tag_menu))
+                        }
+                        DropdownMenu(
+                            expanded = menuOpen,
+                            onDismissRequest = { menuOpen = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.tag_action_rename)) },
+                                onClick = {
+                                    menuOpen = false
+                                    onRenameStart()
+                                },
+                                modifier = Modifier.semantics { testTag = "tag-menu-rename-${tag.name}" },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_delete)) },
+                                onClick = {
+                                    menuOpen = false
+                                    onDelete()
+                                },
+                                modifier = Modifier.semantics { testTag = "tag-menu-delete-${tag.name}" },
+                            )
+                        }
+                    }
                 }
             }
         }

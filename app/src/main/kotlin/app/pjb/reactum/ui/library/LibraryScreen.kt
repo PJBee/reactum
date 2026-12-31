@@ -117,6 +117,7 @@ import app.pjb.reactum.data.seed.DebugSeeder
 import app.pjb.reactum.data.source.LocalLibrarySource
 import app.pjb.reactum.keyboardui.ReactumImageLoader
 import app.pjb.reactum.ui.components.LibraryLoadingIndicator
+import app.pjb.reactum.ui.components.animatedItemPlacement
 import app.pjb.reactum.ui.ime.isReactumImeEnabled
 import app.pjb.reactum.ui.ime.keyboardSettingsIntent
 import app.pjb.reactum.ui.preview.PreviewDismissLayer
@@ -666,6 +667,9 @@ private fun LibraryGrid(
         modifier = modifier.fillMaxWidth().semantics { testTag = "library-grid" },
     ) {
         itemsIndexed(images, key = { _, row -> row.image.id }) { _, row ->
+            // Motion pass: token placement/fade so import/delete/filter reflows and the
+            // reorder settle glide instead of snapping (shared helper, tag-manager parity).
+            val placement = Modifier.animatedItemPlacement()
             ReorderableItem(reorderState, row.image.id) { isDragging ->
                 // Outer Box carries NO semantics: a clickable/semantics node here would merge
                 // descendant semantics, swallowing the handle's testTag. Clickable + cell
@@ -685,12 +689,18 @@ private fun LibraryGrid(
                 )
                 Box(
                     modifier =
-                        Modifier
-                            .aspectRatio(1f)
-                            .graphicsLayer {
-                                scaleX = liftScale
-                                scaleY = liftScale
-                            }.shadow(elevation = liftElevation, shape = MaterialTheme.shapes.small, clip = false),
+                        with(placement) {
+                            Modifier
+                                .aspectRatio(1f)
+                                .graphicsLayer {
+                                    scaleX = liftScale
+                                    scaleY = liftScale
+                                }.shadow(
+                                    elevation = liftElevation,
+                                    shape = MaterialTheme.shapes.small,
+                                    clip = false,
+                                )
+                        },
                 ) {
                     AsyncImage(
                         model = LocalLibrarySource.fileUri(row.image.id),
