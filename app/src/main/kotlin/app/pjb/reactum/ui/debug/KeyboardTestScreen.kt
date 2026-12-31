@@ -10,7 +10,10 @@ import android.view.inputmethod.InputConnection
 import android.widget.EditText
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -35,6 +39,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -187,28 +194,49 @@ private fun StatusSection(
             label = stringResource(R.string.keyboard_test_connected_label),
             value = connectedPackage ?: stringResource(R.string.keyboard_test_none),
         )
-        // Owner refinement (2026-12-31): a compact stock keyboard icon beside the settings
-        // button opens the system input-method picker (switch to Reactum from any IME).
+        // Owner refinements (2026-12-31): row right-aligned; the picker control is a round
+        // filled button in the settings button's container colors, immediately right.
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(
-                onClick = onChangeKeyboard,
-                modifier = Modifier.semantics { testTag = "keyboard-test-change-keyboard" },
-            ) {
-                Icon(
-                    Icons.Outlined.Keyboard,
-                    contentDescription = stringResource(R.string.keyboard_test_change_keyboard),
-                )
-            }
             Button(
                 onClick = onOpenSettings,
                 modifier = Modifier.semantics { testTag = "keyboard-test-open-settings" },
             ) {
                 Text(stringResource(R.string.keyboard_test_open_settings))
             }
+            KeyboardPickerButton(onChangeKeyboard = onChangeKeyboard)
         }
+    }
+}
+
+/** Round filled "Change keyboard" button: same container/content colors as the adjacent
+ * settings button, stock keyboard glyph, 48dp target; opens the system input-method
+ * picker (owner refinement 2026-12-31). */
+@Composable
+private fun KeyboardPickerButton(onChangeKeyboard: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Box(
+        modifier =
+            Modifier
+                .semantics { testTag = "keyboard-test-change-keyboard" }
+                .minimumInteractiveComponentSize()
+                .size(48.dp)
+                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    onClick = onChangeKeyboard,
+                    role = Role.Button,
+                    indication = ripple(focusRingShape = CircleShape),
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.Outlined.Keyboard,
+            contentDescription = stringResource(R.string.keyboard_test_change_keyboard),
+            tint = MaterialTheme.colorScheme.onPrimary,
+        )
     }
 }
 
