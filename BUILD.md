@@ -38,6 +38,18 @@ with the APK and its `.sha256` file. The release notes in
 the release is created, and its bare relative doc links are rewritten to
 absolute blob URLs pinned to the tag so they resolve in the release body.
 
+**0.x release cadence (owner rule 2027-01-01):** while the version is 0.x, releases
+are feature-gated, not time-gated. Cut a new minor feature release as soon as a
+coherent, verified, user-visible change set lands on `main`; never hold features for
+a calendar window or a fixed feature count. Patch releases (`0.x.y`) are only for
+fixes worth shipping ahead of the next feature. Non-user-visible work (docs,
+refactors, tests, trackers) rides along with the next feature/patch release, never
+its own release. Keep coupled features together; never split dependent behavior.
+Hold a release only for tightly coupled changes needing one QA pass or an open
+blocker. A large feature may ship alone (e.g. Haze → 0.6); a few small related or
+independent same-day changes may ship together (e.g. 0.5). Keep `main` shippable at
+all times: release = version bump + concise notes + full QA + TODO cleanup + tag.
+
 ### Before tagging (pre-release checklist)
 
 Do this before pushing the release tag:
