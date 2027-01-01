@@ -75,6 +75,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -90,6 +91,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -124,6 +126,10 @@ import app.pjb.reactum.ui.preview.PreviewDismissLayer
 import app.pjb.reactum.ui.preview.PreviewSheet
 import app.pjb.reactum.ui.theme.darkOrNull
 import coil3.compose.AsyncImage
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
@@ -299,9 +305,20 @@ fun LibraryScreen(
         )
     }
 
+    // Library chrome glass (TODO post-0.5 #4): one haze state feeds the header bar and
+    // the selection toolbar; the content column below is the captured source.
+    val hazeState = rememberHazeState()
+    val glassStyle = rememberLibraryGlassStyle()
+    // Chrome column height in px, measured per frame (folds animate it); converted to
+    // Dp below for the grid's top contentPadding.
+    var chromeHeightPx by remember { mutableIntStateOf(0) }
+    val chromeHeight = with(LocalDensity.current) { chromeHeightPx.toDp() }
+
     Scaffold(
-        // Guide §2 / variant C: the page canvas is surfaceContainer; the top bar matches it
-        // (seamless) and surfaceBright surfaces (search pill, cards) lift off the page.
+        // Guide §2 / variant C: the page canvas is surfaceContainer and surfaceBright
+        // surfaces (search pill, cards) lift off the page. Library-only glass exception
+        // (owner-approved 2027-01-01, TODO post-0.5 #4): the top bar is translucent Haze
+        // glass over the page instead of the seamless solid; the lift-off roles hold.
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
             LibraryHeaderBar(
@@ -313,6 +330,7 @@ fun LibraryScreen(
                     if (!searchActive) viewModel.onSearch("")
                 },
                 onQueryChange = viewModel::onSearch,
+                modifier = Modifier.hazeBlur(HazeInput.Sources(hazeState), glassStyle),
             ) {
                 IconButton(
                     onClick = onOpenSettings,
@@ -339,10 +357,15 @@ fun LibraryScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
+        // Full-bleed content Box (bottom inset kept for the FAB/sheet seat): the grid
+        // viewport extends behind the header and the chrome column so scrolling imagery
+        // glides under the glass (TODO post-0.5 #4). Resting geometry is unchanged: the
+        // chrome column is padded below the header and the grid's top contentPadding
+        // reserves exactly the chrome height, so the first row sits where it did before.
         Box(
             modifier =
                 Modifier
-                    .padding(padding)
+                    .padding(bottom = padding.calculateBottomPadding())
                     .fillMaxSize(),
         ) {
             // Invisible dismiss layer (shared with Settings' preview), composed BELOW the
@@ -354,11 +377,53 @@ fun LibraryScreen(
                 active = previewExpanded,
                 onDismiss = collapsePreview,
             )
+            // The captured source for the chrome glass: the grid now spans the whole
+            // Box, including the strip behind the header bar.
+            if (!state.images.isEmpty()) {
+                LibraryGrid(
+                    // fillMaxSize: the scroll viewport spans the whole canvas even with
+                    // one row. Lazy grids size to content otherwise, and reorderable
+                    // translates the dragged tile inside the grid — a content-height
+                    // viewport clips the lift at the row's bottom edge (owner bug
+                    // 2026-12-30).
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .hazeSource(hazeState),
+                    // Top reserves header + chrome column + the 8.dp rhythm gap; the
+                    // chrome height is measured per frame so the banner/toolbar folds
+                    // shift the first row in sync exactly like the old Column reflow.
+                    contentPadding =
+                        PaddingValues(
+                            start = 8.dp,
+                            top =
+                                padding.calculateTopPadding() +
+                                    chromeHeight +
+                                    8.dp,
+                            end = 8.dp,
+                            bottom = 8.dp + 28.dp,
+                        ),
+                    images = state.images,
+                    selectedIds = state.selectedIds,
+                    columns = settings.gridColumns,
+                    multiSelect = state.multiSelect,
+                    onImageTap = viewModel::onImageTap,
+                    onImageLongPress = viewModel::onImageLongPress,
+                    onDragStarted = viewModel::onDragStarted,
+                    onMove = viewModel::onMove,
+                    onDragStopped = viewModel::onDragStopped,
+                )
+            }
+            // Chrome column (banner + tag filter + selection toolbar): the same glass as
+            // the header over the scrolling grid, so transit items stay hidden between
+            // chips. onSizeChanged feeds the grid's top contentPadding each frame.
             Column(
                 modifier =
                     Modifier
-                        .fillMaxSize()
-                        .padding(bottom = 28.dp),
+                        .fillMaxWidth()
+                        .padding(top = padding.calculateTopPadding())
+                        .onGloballyPositioned { coords -> chromeHeightPx = coords.size.height }
+                        .hazeBlur(HazeInput.Sources(hazeState), glassStyle),
             ) {
                 // Inline first-run prompt: persists while the IME is disabled, gone once
                 // enabled. Full-bleed (no horizontal margin); 8.dp vertical keeps the
@@ -418,24 +483,6 @@ fun LibraryScreen(
                 }
                 if (state.loading && state.images.isEmpty()) {
                     LibraryLoadingIndicator()
-                } else if (!state.images.isEmpty()) {
-                    LibraryGrid(
-                        // weight(1f): the grid takes the Column's REMAINING height, so the
-                        // scroll viewport spans the whole canvas even with one row. Lazy
-                        // grids size to content otherwise, and reorderable translates the
-                        // dragged tile inside the grid — a content-height viewport clips the
-                        // lift at the row's bottom edge (owner bug 2026-12-30).
-                        modifier = Modifier.weight(1f),
-                        images = state.images,
-                        selectedIds = state.selectedIds,
-                        columns = settings.gridColumns,
-                        multiSelect = state.multiSelect,
-                        onImageTap = viewModel::onImageTap,
-                        onImageLongPress = viewModel::onImageLongPress,
-                        onDragStarted = viewModel::onDragStarted,
-                        onMove = viewModel::onMove,
-                        onDragStopped = viewModel::onDragStopped,
-                    )
                 }
             }
             // Empty state is a full-area overlay OUTSIDE the content column: centered there it
@@ -652,6 +699,7 @@ private fun toggleSeedDemo(
 @Suppress("LongMethod") // Compose grid: single scrollable surface
 private fun LibraryGrid(
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(8.dp),
     images: List<ImageEntityWithTags>,
     selectedIds: Set<Long>,
     columns: Int,
@@ -670,7 +718,7 @@ private fun LibraryGrid(
     LazyVerticalGrid(
         // Fixed user column count (feature A) — the same value the IME grid renders.
         columns = GridCells.Fixed(columns),
-        contentPadding = PaddingValues(8.dp),
+        contentPadding = contentPadding,
         state = gridState,
         modifier = modifier.fillMaxWidth().semantics { testTag = "library-grid" },
     ) {
@@ -883,6 +931,7 @@ private fun LibraryHeaderBar(
     query: String,
     onToggleSearch: () -> Unit,
     onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
     actions: @Composable () -> Unit,
 ) {
     val motionScheme = MaterialTheme.motionScheme
@@ -911,8 +960,12 @@ private fun LibraryHeaderBar(
     Box(
         Modifier
             .fillMaxWidth()
+            // Glass exception (TODO post-0.5 #4): the solid surfaceContainer fill is
+            // replaced by the caller's hazeBlur modifier; geometry/insets unchanged.
+            // The blur must precede windowInsetsPadding so the captured strip also
+            // covers the status-bar inset instead of leaving raw content above it.
+            .then(modifier)
             .windowInsetsPadding(WindowInsets.statusBars)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
             .height(SearchHeaderHeight)
             .padding(horizontal = SearchHeaderEdgePadding),
     ) {

@@ -1,6 +1,6 @@
 # Haze blur polish research: library UI
 
-Date: 2026-12-31 · Branch: `haze-blur` · Scope: IDEAS item 7 (optional integrations: Haze blur polish). Research only: no app code, no dependency changes, no device work. Audits `:app` library surfaces against the current Haze 2 API and repo design rules (`docs/ui-design.md`).
+Date: 2026-12-31 (research) / 2027-01-01 (implementation) · Branch: `haze-blur` · Scope: IDEAS item 7 (optional integrations: Haze blur polish), now TODO post-0.5 item 4. Research audited `:app` library surfaces against the current Haze 2 API and repo design rules (`docs/ui-design.md`); owner decisions (2027-01-01) approved the library-only exception, readability-first tint, Phase 1+2 scope, and 2.3.0 pin. **Status: Phase 1 (header) + Phase 2 (selection toolbar) implemented on this branch; Phase 3 (editor-sheet scrim) deferred, tracked in IDEAS item 13.**
 
 ## Executive summary
 
@@ -119,6 +119,19 @@ Blur belongs on chrome, never on the grid tiles themselves: Haze's own container
 5. **Tests:** no semantics changes expected; existing `LibraryScreenTest`, `ReorderTest`, `ImageEditorSheetTest` must stay green; visual smoke on emulator-5554 (light/dark, high contrast, Material You, seeded busy images); frame-timing pass before merge.
 6. **Tracker:** if adopted, IDEAS item 7 loses its Haze mention and the decision lands in `planning/implementation-plan.md` in the same commit (AGENTS tracker-freshness rule). This research commit does not touch trackers.
 7. Rollout: commits on `haze-blur` only, owner reviews visuals on device before any merge; no push/merge from this branch's research.
+
+## Implementation status (2027-01-01, branch `haze-blur`)
+
+Owner decisions applied: library-only exception approved; readability-first tint; Phase 1+2 now, Phase 3 later; Haze pinned at 2.3.0 (re-verified as Maven latest, lastUpdated 2026-12-16); emulator-5554 verification sufficient with the honest perf caveat.
+
+- **Dependencies:** `dev.chrisbanes.haze:haze` + `:haze-blur` 2.3.0 in `gradle/libs.versions.toml` and `app/build.gradle.kts` (`:app` only; `haze-blur` carries the typed `hazeBlur` modifier and style types, `haze` the source/state/Input API; both declared directly).
+- **API verified at compile time (Haze 2, not the removed 1.x `hazeEffect`):** `rememberHazeState()`, `Modifier.hazeSource(state)` on the grid, `Modifier.hazeBlur(HazeInput.Sources(state), style)` on the header bar and on the chrome column (banner + tag filter + selection toolbar); style types `HazeBlurStyle { ... }` / `HazeColorEffect.tint` from `dev.chrisbanes.haze.blur`.
+- **Layout restructure (required for content-under-glass):** with the old pinned-column layout, scrolling content never passed behind the header, so the glass had nothing to sample. The content Box is now full-bleed; the grid is a sibling behind the chrome column and its top `contentPadding` reserves the measured chrome height (`onGloballyPositioned` per frame, so banner/toolbar folds shift the first row in sync exactly like the old Column reflow). Resting geometry is unchanged. The chrome column carries the same glass so transit items stay hidden between chips; the header's blur modifier precedes `windowInsetsPadding` so the captured strip covers the status-bar inset.
+- **Files:** new `ui/library/LibraryGlass.kt` (style seam: `rememberLibraryGlassStyle()`, keyed on `surfaceContainer` so theme flips rebuild it); `LibraryScreen.kt` (state + style + measured chrome height in `LibraryScreen`; `modifier` param on `LibraryHeaderBar`; `contentPadding` param on `LibraryGrid`; full-bleed Box, grid behind chrome, chrome column glass, header fill replaced by glass); `app/build.gradle.kts`, `gradle/libs.versions.toml`.
+- **Style values (readability-first):** blur radius 24.dp, noise 0.12, `surfaceContainer` tint alpha 0.65 applied as both `colorEffects` tint and `fallbackColorEffect` (no-blur scrim stays in the same tonal family). Geometry untouched: 64dp header, status-bar insets, 16dp title inset, search pill/morph, testTags, fold animations.
+- **Gates:** `detekt ktlintCheck :app:assembleDebug :core:test` green.
+- **Emulator verification: PARTIAL, then BLOCKED.** On emulator-5554 (branch debug APK, seeded library): light/dark/Material You glass over scrolled content, selection-mode toolbar glass, and readability all verified by screenshots in gitignored `tmp/haze-blur/` (10-21). The connected suites never ran: the emulator process SEGV'd (GPU texture errors in its log) right at `:app:connectedDebugAndroidTest` start and the device went offline. Owner rule for this session: do not start/clone/restart or revive the emulator, so connected tests (`:app:connectedDebugAndroidTest`, `:keyboard:connectedDebugAndroidTest`) remain unrun and must be re-run on a live emulator before merge.
+- **Phase 3 deferred:** editor-sheet blurred scrim not implemented; open questions moved to IDEAS item 13 (cross-window source verification, sheet pop-in interplay, reduced-motion scrim behavior).
 
 ## Open questions for owner
 
