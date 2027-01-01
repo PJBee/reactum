@@ -1,48 +1,46 @@
-# Reactum 0.4 release notes
+# Reactum 0.5 release notes
 
-**Version 0.4** · 2026-12-31 · fifth public release
+**Version 0.5** · 2027-01-01 · sixth public release
 
-Release artifact: `reactum-0.4.apk`
-`SHA-256: 1b3cb59a591e847e915c4b1092529d831740cd9d5de4fdd9d8926d6e120bc78d`
+Release artifact: `reactum-0.5.apk`
+`SHA-256: to be generated from the release build by the release workflow`
 
-This is the fifth public release of Reactum, an Android keyboard that lets you send
-images from your own library into any app. It is a motion and polish release on top
-of 0.3.1: the same FOSS sideload APK, GPLv3 on GitHub. Updating from 0.3.1 needs no
-migration steps: install over your existing install and your library, tags, order,
+This is the sixth public release of Reactum, an Android keyboard that lets you send
+images from your own library into any app. It is a keyboard-and-dialog polish release
+on top of 0.4: the same FOSS sideload APK, GPLv3 on GitHub. Updating from 0.4 needs
+no migration steps: install over your existing install and your library, tags, order,
 settings, and backup files stay compatible.
 
 ## Added
 
-- **A motion pass across the app.** Chip selection now morphs between its shapes on
-  every chip row (library filters, tag manager, keyboard tag bar), selection
-  toolbars, banners, and badges fold in and out, list and grid reflows glide instead
-  of snapping, renaming a tag morphs its row, the empty library fades through, and
-  the keyboard's helper strip slides and fades. Dialogs stay at the platform
-  default, and everything snaps instantly when the system asks for reduced motion.
-- **Keyboard action row: previous keyboard.** The row's app button is gone and
-  backspace is gone too. A "Previous keyboard" button sits on the right: tap it to
-  return to the input method you used before, or long-press to open the system
-  keyboard picker. An "Open Reactum" flower button takes the left seat and opens
-  the app's library.
-- **Debug builds:** the Test keyboard screen gains an input-method picker button
-  (compact, right-aligned) and retracts the keyboard when you leave the screen.
+- **Open Reactum tile at the end of the image strip.** After the last image in the
+  keyboard's image scroller sits a square "Open Reactum" tile with the Reactum flower
+  mark; tapping it opens the app's library without inserting anything. The tile
+  follows the strip's filtering and mirrors in right-to-left layouts.
+- **Import backup dialog with two option cards.** The merge/replace decision now
+  shows one intro with both counts ("This backup has X images. Your library has Y
+  images.") and two full-width cards: **Import** keeps the existing merge behavior
+  and is the safe default, **Replace** overwrites the library. Both are led by stock
+  Material icons inside the familiar backup-dialog shell.
 
 ## Changed
 
-- **Full-bleed image strip.** The keyboard's image strip now runs edge to edge with
-  its own inner padding, and horizontal rows fade at the trailing edge only (soft
-  24dp fade on the keyboard, 40dp in the library) instead of on both sides.
-- **Import and share summaries.** The result line reads "Imported · Skipped ·
-  Failed" with capitalized labels, and the skipped count is terser.
-- **Settings backup row** is named "Back up library and settings" to match what the
-  backup file actually contains (library, tags, order, and settings).
+- **Keyboard action row: hide keyboard.** The row's left flower button is replaced by
+  a hide-keyboard chevron; tapping it hides the keyboard without clearing the field's
+  focus. The right side keeps the single keyboard icon (previous keyboard, with the
+  long-press picker), and opening the app now lives on the strip's Open Reactum tile.
+- **Info sheet wraps its content.** The read-only image sheet is capped at 75% of the
+  window height and hugs its content instead of filling the screen; it scrolls only
+  when the content is taller than the cap.
 
 ## Fixed
 
-- **Keyboard height.** The image strip's row slot is sized to one strip row, so the
-  keyboard no longer reserves extra height when the strip is empty or filtered.
-- **Edge fades.** Trailing-only fades replaced the earlier both-sides fades, which
-  could dim the first and last tiles at rest.
+- **Info sheet drag-to-dismiss.** Dragging down from anywhere on the sheet, canvas
+  included, moves and dismisses it from the first gesture; the earlier dead zone where
+  a drag moved nothing is gone.
+- **Debug builds:** the Test keyboard screen's picker button is right-aligned with the
+  row's parameter values, equal height, and fills circularly; the keyboard row's
+  action alignment matches.
 
 ## Known issues
 
@@ -65,15 +63,16 @@ settings, and backup files stay compatible.
 - Import downsizing and a maximum-image-size setting.
 - Video support. Images only, including animated GIFs.
 - A Play Store release.
-- Keyboard action-row follow-ups: an "Open Reactum" tile at the end of the image
-  strip, then swapping the row's flower button for a hide-keyboard button.
+- Haze blur polish for the library header, selection toolbar, and editor-sheet scrim
+  (dependency researched; implementation not started).
 
 ## Verification
 
-Unit tests (55) and the instrumented suites (226 app tests, 34 keyboard tests)
-passed on an Android 16 emulator on 2026-12-31, and the signed release build was
-checked for signer, version, and baseline profile; an emulator smoke pass covered
-the action row, the compact keyboard, the image strip, and the debug picker.
-Details, evidence, and remaining caveats: [device verification](device-verification.md).
+Unit tests (55) and the instrumented suites (230 app tests, 41 keyboard tests)
+passed on an Android 16 emulator on 2027-01-01, and the signed release build was
+checked for signer, version, and baseline profile; an emulator smoke pass covered the
+Open Reactum tile, the hide-keyboard chevron, the import dialog cards, the info
+sheet's compact height and drag-to-dismiss, and the debug test screen's picker
+button. Details, evidence, and remaining caveats: [device verification](device-verification.md).
 Doc links in the published release body are rewritten to tag-pinned absolute URLs
 by the release workflow.
