@@ -152,3 +152,15 @@ Owner decisions applied: library-only exception approved; readability-first tint
 - Haze repo `gradle/libs.versions.toml` (AGP 9.5.3, Kotlin 2.4.21, CMP 1.13.0): https://github.com/chrisbanes/haze/blob/main/gradle/libs.versions.toml
 - GitHub releases/tags API (2.3.0 tag exists, latest Release 2.2.0): https://api.github.com/repos/chrisbanes/haze/releases
 - Repo: `AGENTS.md`, `docs/ui-design.md` (variant C, motion rules, §9 file map), `IDEAS.md` item 7, `gradle/libs.versions.toml` (BOM 2026.12.00), `app/build.gradle.kts` (compileSdk 37/37.1, minSdk 31), cached BOM pom (ui 1.13.1, material3 1.5.0), `LibraryScreen.kt`, `ImageEditorSheet.kt`, `PreviewSheet.kt`, `SettingsScreen.kt`, `BackupDialogs.kt`, `Theme.kt`
+
+## Bottom fade trial (2027-01-01): dropped
+
+Owner approved a trailing-only bottom edge fade for the library grid as a trial. Implemented
+(grid-sibling overlay, `library-fade-bottom` tag, effects-spec alpha, reduced-motion snap),
+gates and instrumented tests green (subset 37/0; full app suite 232/0 on the pre-wrapper
+anchor), but the visual sign-off failed: the fade band anchors to the canvas bottom while the
+tile viewport stops ~110px above it (drawer-handle strip zone), so the wash never overlaps the
+clipped row in any scroll state — verified with a red-probe build and 2-column overflow. The
+layout math is device-independent, so the feature would be invisible in production too.
+Changes dropped pre-commit; branch stays at the Haze implementation. Re-trial would need the
+band anchored to the grid viewport (measured inset), not the canvas bottom.
