@@ -41,6 +41,9 @@ object LibraryProtocol {
     /** Keyboard-size step 0..3 (AppSettings.keyboardHeightStep, 2026-12-27 decision). */
     const val COL_KEYBOARD_HEIGHT_STEP = "keyboard_height_step"
 
+    /** Keyboard grid row count 1..2 (AppSettings.keyboardRows, TODO item 1); IME geometry. */
+    const val COL_KEYBOARD_ROWS = "keyboard_rows"
+
     /**
      * Criteria-driven smart-tag names matching this row (design decision 8: evaluated in SQL by
      * the provider, e.g. "GIF" ↔ isAnimated). Same unit-separator (`\u001F`) joining semantics as

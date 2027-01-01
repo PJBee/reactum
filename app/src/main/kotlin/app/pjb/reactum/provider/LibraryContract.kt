@@ -37,6 +37,9 @@ object LibraryContract {
 
     /** Keyboard-size step 0..3 (AppSettings.keyboardHeightStep, 2026-12-27 decision); drives the IME strip geometry. */
     const val COL_KEYBOARD_HEIGHT_STEP = LibraryProtocol.COL_KEYBOARD_HEIGHT_STEP
+
+    /** Keyboard grid row count 1..2 (AppSettings.keyboardRows, TODO item 1). */
+    const val COL_KEYBOARD_ROWS = LibraryProtocol.COL_KEYBOARD_ROWS
     const val COL_NAME = LibraryProtocol.COL_NAME
     const val COL_MIME = LibraryProtocol.COL_MIME
     const val COL_TAGS = LibraryProtocol.COL_TAGS

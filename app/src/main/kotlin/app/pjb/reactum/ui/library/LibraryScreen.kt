@@ -517,6 +517,7 @@ fun LibraryScreen(
                 // Keyboard-size step seam (2026-12-27 decision): preview drawer height
                 // derives from the same geometry the IME uses, at the user's step.
                 keyboardHeightStep = settings.keyboardHeightStep,
+                rows = settings.keyboardRows,
                 // ThemeMode seam (mvp-report gap 4): preview honors the user's
                 // theme setting like the IME does; SYSTEM stays with the system.
                 darkTheme = settings.theme.darkOrNull(isSystemInDarkTheme()),

@@ -1,5 +1,6 @@
 package app.pjb.reactum.data.backup
 
+import app.pjb.reactum.data.prefs.DEFAULT_KEYBOARD_ROWS
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -48,6 +49,8 @@ data class BackupSettings(
     val previewExpanded: Boolean,
     val gridColumns: Int,
     val keyboardHeightStep: Int,
+    /** Grid row count 1..2 (TODO item 1); default 1 so pre-rows backups restore sanely. */
+    val keyboardRows: Int = DEFAULT_KEYBOARD_ROWS,
 )
 
 /**
@@ -160,6 +163,8 @@ data class BackupManifest(
                             previewExpanded = o.optBoolean("previewExpanded", false),
                             gridColumns = o.getInt("gridColumns"),
                             keyboardHeightStep = o.getInt("keyboardHeightStep"),
+                            // Pre-rows backups omit the field: default 1 row.
+                            keyboardRows = o.optInt("keyboardRows", 1),
                         )
                     },
             )
@@ -206,3 +211,4 @@ internal fun BackupSettings.toJson(): JSONObject =
         .put("previewExpanded", previewExpanded)
         .put("gridColumns", gridColumns)
         .put("keyboardHeightStep", keyboardHeightStep)
+        .put("keyboardRows", keyboardRows)

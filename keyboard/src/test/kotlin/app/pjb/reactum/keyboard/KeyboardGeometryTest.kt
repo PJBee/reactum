@@ -3,11 +3,15 @@ package app.pjb.reactum.keyboard
 import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_DEFAULT
 import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MAX
 import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MIN
+import app.pjb.reactum.keyboardui.KEYBOARD_ROWS_DEFAULT
 import app.pjb.reactum.keyboardui.KEYBOARD_TILE_ASPECT
 import app.pjb.reactum.keyboardui.KEYBOARD_TILE_MIN_DP
 import app.pjb.reactum.keyboardui.MAX_KEYBOARD_HEIGHT_FRACTION
+import app.pjb.reactum.keyboardui.keyboardColumnCount
 import app.pjb.reactum.keyboardui.keyboardContentHeight
+import app.pjb.reactum.keyboardui.keyboardGridHeightDp
 import app.pjb.reactum.keyboardui.keyboardSurfaceHeight
+import app.pjb.reactum.keyboardui.keyboardTileSizeCapped
 import app.pjb.reactum.keyboardui.keyboardTileSizeDp
 import app.pjb.reactum.keyboardui.keyboardTilesAcross
 import org.junit.Assert.assertEquals
@@ -113,5 +117,79 @@ class KeyboardGeometryTest {
     fun defaultStepInsideBounds() {
         assertTrue(KEYBOARD_HEIGHT_STEP_DEFAULT in KEYBOARD_HEIGHT_STEP_MIN..KEYBOARD_HEIGHT_STEP_MAX)
         assertEquals(2, KEYBOARD_HEIGHT_STEP_DEFAULT)
+    }
+
+    /**
+     * Rows drift guard (TODO item 1): rows=1 — the explicit and default row counts —
+     * keeps the settled one-row formulas bit-for-bit (golden values above unchanged).
+     */
+    @Test
+    fun oneRowFormulasUnchanged() {
+        for (s in KEYBOARD_HEIGHT_STEP_MIN..KEYBOARD_HEIGHT_STEP_MAX) {
+            for (screenW in listOf(320f, 411f, 840f)) {
+                assertEquals(
+                    keyboardContentHeight(s, screenW).value,
+                    keyboardContentHeight(s, screenW, 1).value,
+                    0f,
+                )
+                assertEquals(
+                    keyboardContentHeight(s, screenW).value,
+                    keyboardContentHeight(s, screenW, KEYBOARD_ROWS_DEFAULT).value,
+                    0f,
+                )
+            }
+        }
+    }
+
+    /** Two rows: same tile size, height grows by exactly one tile height + 4dp gap. */
+    @Test
+    fun twoRowHeightGrowsByTilePlusGap() {
+        for (s in KEYBOARD_HEIGHT_STEP_MIN..KEYBOARD_HEIGHT_STEP_MAX) {
+            val screenW = 411f
+            val tile = keyboardTileSizeDp(s, screenW)
+            assertEquals(
+                tile / KEYBOARD_TILE_ASPECT * 2f + 4f + 72f,
+                keyboardContentHeight(s, screenW, 2).value,
+                1e-3f,
+            )
+            // The cap does not fire on a tall window: tile size is rows-independent.
+            assertEquals(
+                tile,
+                keyboardTileSizeCapped(s, screenW, 4000f, 2).value,
+                1e-3f,
+            )
+            assertEquals(
+                tile / KEYBOARD_TILE_ASPECT * 2f + 4f,
+                keyboardGridHeightDp(tile, 2),
+                1e-3f,
+            )
+        }
+    }
+
+    /** The 45% cap inverse: two-row cap shrinks tiles so the surface lands on the cap. */
+    @Test
+    fun twoRowCapShrinksTilesToCap() {
+        val windowH = 300f
+        val capped = keyboardTileSizeCapped(2, 411f, windowH, 2)
+        assertEquals(
+            windowH * MAX_KEYBOARD_HEIGHT_FRACTION,
+            keyboardSurfaceHeight(2, 411f, windowH, 2).value,
+            1e-3f,
+        )
+        assertTrue("cap should shrink tiles at 300dp window", capped.value < keyboardTileSizeDp(2, 411f))
+        assertTrue("cap must respect the 48dp tap floor", capped.value >= KEYBOARD_TILE_MIN_DP)
+    }
+
+    /** Column-major columns: ceil(sequence / rows); sequence = images + Open tile. */
+    @Test
+    fun columnCountFollowsColumnMajorChunking() {
+        // Sequence = images + Open tile: 4+1=5 → 3 columns (Open alone, new column).
+        assertEquals(3, keyboardColumnCount(5, 2))
+        // 3+1=4 → 2 columns (Open bottom cell of the last column).
+        assertEquals(2, keyboardColumnCount(4, 2))
+        // 2+1=3 → 2 columns (Open alone at the top of a new column).
+        assertEquals(2, keyboardColumnCount(3, 2))
+        // One row degenerates: one column per sequence item.
+        assertEquals(5, keyboardColumnCount(5, 1))
     }
 }

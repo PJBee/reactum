@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -291,6 +292,26 @@ class SettingsScreenTest {
         assertEquals(3, pollGridColumns(3))
     }
 
+    /** Rows control (TODO item 1): connected 1/2 group in the Keyboard section; selecting
+     *  2 persists and reports radio/toggle selection; restoring 1 keeps the store clean. */
+    @Test
+    fun rowsToggleSelectsAndPersists() {
+        UiTestFixtures.openSettings(rule)
+        rule.onNodeWithText("Keyboard").assertExists()
+        val toggles = rule.onAllNodesWithTag("keyboard-rows-toggle")
+        assertEquals(2, toggles.fetchSemanticsNodes().size)
+        toggles[1].performClick()
+        rule.waitForIdle()
+        assertEquals(2, pollKeyboardRows(2))
+        assertEquals(
+            ToggleableState.On,
+            toggles[1].fetchSemanticsNode().config[SemanticsProperties.ToggleableState],
+        )
+        toggles[0].performClick()
+        rule.waitForIdle()
+        assertEquals(1, pollKeyboardRows(1))
+    }
+
     @Test
     fun aboutFooterGithubLinkOpensRepo() {
         var data: Uri? = null
@@ -348,6 +369,16 @@ class SettingsScreenTest {
             Thread.sleep(100)
         }
         return runBlocking { settingsRepository.settings.first().theme }
+    }
+
+    private fun pollKeyboardRows(expected: Int): Int {
+        repeat(50) {
+            val value = runBlocking { settingsRepository.settings.first().keyboardRows }
+            if (value == expected) return value
+            rule.waitForIdle()
+            Thread.sleep(100)
+        }
+        return runBlocking { settingsRepository.settings.first().keyboardRows }
     }
 
     private fun pollGridColumns(expected: Int): Int {

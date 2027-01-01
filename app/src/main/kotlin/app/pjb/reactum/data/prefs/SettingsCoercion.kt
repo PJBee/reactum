@@ -25,6 +25,14 @@ internal fun coerceKeyboardHeightStep(stored: Int?): Int =
     stored?.coerceIn(KEYBOARD_HEIGHT_STEP_RANGE.first(), KEYBOARD_HEIGHT_STEP_RANGE.last())
         ?: DEFAULT_KEYBOARD_HEIGHT_STEP
 
+/**
+ * Keyboard grid rows from storage: missing → [DEFAULT_KEYBOARD_ROWS] (1);
+ * out-of-range clamps into [KEYBOARD_ROWS_RANGE] (1..2, TODO item 1).
+ */
+internal fun coerceKeyboardRows(stored: Int?): Int =
+    stored?.coerceIn(KEYBOARD_ROWS_RANGE.first(), KEYBOARD_ROWS_RANGE.last())
+        ?: DEFAULT_KEYBOARD_ROWS
+
 /** Enum name from storage → enum value; garbage (or absent) → null (caller applies the default). */
 internal inline fun <reified T : Enum<T>> String?.coercedEnumOrNull(): T? =
     this?.let { runCatching { enumValueOf<T>(it) }.getOrNull() }

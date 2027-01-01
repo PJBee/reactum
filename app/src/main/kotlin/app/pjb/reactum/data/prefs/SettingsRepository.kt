@@ -34,6 +34,10 @@ val KEYBOARD_HEIGHT_STEP_RANGE = 0..3
 /** Keyboard-size step used when nothing is stored yet (fresh install). */
 const val DEFAULT_KEYBOARD_HEIGHT_STEP = 2
 
+/** Keyboard grid row count range and default (TODO item 1; Settings Rows control 1/2). */
+val KEYBOARD_ROWS_RANGE = 1..2
+const val DEFAULT_KEYBOARD_ROWS = 1
+
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     // Material You opt-in ("Wallpaper colors"); false (default) = Reactum brand palette.
@@ -44,6 +48,8 @@ data class AppSettings(
     // Keyboard-size step 0..3 (2026-12-27 decision): drives the IME strip geometry
     // through the provider settings query; 2 = the settled default.
     val keyboardHeightStep: Int = DEFAULT_KEYBOARD_HEIGHT_STEP,
+    /** Grid row count 1..2 (TODO item 1); one row is the settled default. */
+    val keyboardRows: Int = DEFAULT_KEYBOARD_ROWS,
     val seededImages: Boolean = false,
 )
 
@@ -59,6 +65,7 @@ class SettingsRepository(
                 previewExpanded = prefs[KEY_PREVIEW_EXPANDED] ?: false,
                 gridColumns = coerceGridColumns(prefs[KEY_GRID_COLUMNS]),
                 keyboardHeightStep = coerceKeyboardHeightStep(prefs[KEY_KEYBOARD_HEIGHT_STEP]),
+                keyboardRows = coerceKeyboardRows(prefs[KEY_KEYBOARD_ROWS]),
                 seededImages = prefs[KEY_SEEDED_IMAGES] ?: false,
             )
         }
@@ -92,6 +99,11 @@ class SettingsRepository(
         dataStore.edit { it[KEY_KEYBOARD_HEIGHT_STEP] = bounded }
     }
 
+    suspend fun setKeyboardRows(rows: Int) {
+        val bounded = rows.coerceIn(KEYBOARD_ROWS_RANGE.first(), KEYBOARD_ROWS_RANGE.last())
+        dataStore.edit { it[KEY_KEYBOARD_ROWS] = bounded }
+    }
+
     suspend fun setSeededImages(seeded: Boolean) {
         dataStore.edit { it[KEY_SEEDED_IMAGES] = seeded }
     }
@@ -106,6 +118,7 @@ class SettingsRepository(
                 previewExpanded = it.previewExpanded,
                 gridColumns = it.gridColumns,
                 keyboardHeightStep = it.keyboardHeightStep,
+                keyboardRows = it.keyboardRows,
             )
         }
 
@@ -121,6 +134,7 @@ class SettingsRepository(
         setPreviewExpanded(snapshot.previewExpanded)
         setGridColumns(snapshot.gridColumns)
         setKeyboardHeightStep(snapshot.keyboardHeightStep)
+        setKeyboardRows(snapshot.keyboardRows)
     }
 
     private companion object {
@@ -130,6 +144,7 @@ class SettingsRepository(
         val KEY_PREVIEW_EXPANDED = booleanPreferencesKey("previewExpanded")
         val KEY_GRID_COLUMNS = intPreferencesKey("gridColumns")
         val KEY_KEYBOARD_HEIGHT_STEP = intPreferencesKey("keyboard_height_step")
+        val KEY_KEYBOARD_ROWS = intPreferencesKey("keyboard_rows")
         val KEY_SEEDED_IMAGES = booleanPreferencesKey("seededImages")
     }
 }

@@ -28,6 +28,15 @@ class SettingsCoercionTest {
         assertEquals(0, coerceKeyboardHeightStep(-1))
     }
 
+    /** Rows (TODO item 1): missing → 1; out-of-range clamps into 1..2. */
+    @Test
+    fun coerceKeyboardRowsUsesDefaultAndClamps() {
+        assertEquals(1, coerceKeyboardRows(null))
+        assertEquals(2, coerceKeyboardRows(9))
+        assertEquals(1, coerceKeyboardRows(0))
+        assertEquals(2, coerceKeyboardRows(2))
+    }
+
     @Test
     fun coercedEnumOrNullRejectsGarbageAndAcceptsNames() {
         assertNull("not-a-mode".coercedEnumOrNull<ThemeMode>())

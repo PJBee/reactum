@@ -82,6 +82,9 @@ class ReactumKeyboardService : InputMethodService() {
 
     /** Keyboard-size step 0..3 (2026-12-27 decision), refreshed with the grid on each input-view start. */
     var keyboardHeightStep by mutableStateOf(LibraryClient.DEFAULT_KEYBOARD_HEIGHT_STEP)
+
+    /** Grid row count 1..2 from the provider settings query (TODO item 1). */
+    var keyboardRows by mutableStateOf(LibraryClient.DEFAULT_KEYBOARD_ROWS)
         private set
 
     /**
@@ -192,6 +195,7 @@ class ReactumKeyboardService : InputMethodService() {
             val dark = libraryClient.darkTheme()
             val wallpaper = libraryClient.wallpaperColors()
             val heightStep = libraryClient.keyboardHeightStep()
+            val rows = libraryClient.keyboardRows()
             val metas = gridCache.show()
             images = metas
             // Chip order via [GridCache.tags] (TagOrdering: smart first alphabetical, then
@@ -202,6 +206,7 @@ class ReactumKeyboardService : InputMethodService() {
             darkTheme = dark
             wallpaperColors = wallpaper
             keyboardHeightStep = heightStep
+            keyboardRows = rows
             loading = false
         }
     }
@@ -224,6 +229,7 @@ class ReactumKeyboardService : InputMethodService() {
             loading = service.loading,
             gridColumns = service.gridColumns,
             keyboardHeightStep = service.keyboardHeightStep,
+            rows = service.keyboardRows,
             onTagSelected = { tag ->
                 activeTag = tag
                 scope.launch {

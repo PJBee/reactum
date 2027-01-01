@@ -18,9 +18,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +37,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.data.source.LocalLibrarySource
 import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_DEFAULT
+import app.pjb.reactum.keyboardui.KEYBOARD_ROWS_DEFAULT
 import app.pjb.reactum.keyboardui.keyboardSurfaceHeight
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -56,7 +59,10 @@ internal fun previewPanelDp(
     keyboardHeightStep: Int,
     screenWidthDp: Float,
     screenHeightDp: Float,
-): Float = HANDLE_STRIP_DP + keyboardSurfaceHeight(keyboardHeightStep, screenWidthDp, screenHeightDp).value
+    rows: Int = KEYBOARD_ROWS_DEFAULT,
+): Float =
+    HANDLE_STRIP_DP +
+        keyboardSurfaceHeight(keyboardHeightStep, screenWidthDp, screenHeightDp, rows).value
 
 /**
  * The sheet's two working pixel lengths at [keyboardHeightStep]: the collapsed handle
@@ -67,7 +73,10 @@ internal fun previewPanelDp(
  * height and the panel area — recomputes live, no collapse/recreate needed.
  */
 @Composable
-private fun sheetRangePx(keyboardHeightStep: Int): Pair<Float, Float> {
+private fun sheetRangePx(
+    keyboardHeightStep: Int,
+    rows: Int = KEYBOARD_ROWS_DEFAULT,
+): Pair<Float, Float> {
     val density = LocalDensity.current
     val configuration = LocalConfiguration.current
     val stripPx = with(density) { HANDLE_STRIP_DP.dp.toPx() }
@@ -77,6 +86,7 @@ private fun sheetRangePx(keyboardHeightStep: Int): Pair<Float, Float> {
                 keyboardHeightStep,
                 configuration.screenWidthDp.toFloat(),
                 configuration.screenHeightDp.toFloat(),
+                rows,
             ).dp.toPx()
         }
     return stripPx to (panelPx - stripPx)
@@ -84,6 +94,29 @@ private fun sheetRangePx(keyboardHeightStep: Int): Pair<Float, Float> {
 
 /** Release velocity (dp/s) whose direction commits the snap, ignoring progress. */
 private const val SNAP_FLING_DP_PER_SEC = 200f
+
+/**
+ * Animates the sheet's open-range pixel length toward [targetRangePx] (owner 2027-01-01:
+ * keyboard-size slider steps AND the rows toggle spring instead of popping — the slider
+ * never animated before). MotionScheme spatial spring; reduced motion snaps via the
+ * platform duration scale (same convention as ItemMotion). The FIRST target seeds with a
+ * snap so entering the screen with restored settings doesn't animate from the default.
+ */
+@Composable
+private fun animatedRangePx(targetRangePx: Float): Float {
+    val rangePxAnim = remember { Animatable(targetRangePx) }
+    var seeded by remember { mutableStateOf(false) }
+    val rangeMotionSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    LaunchedEffect(targetRangePx) {
+        if (!seeded) {
+            rangePxAnim.snapTo(targetRangePx)
+            seeded = true
+        } else {
+            rangePxAnim.animateTo(targetRangePx, rangeMotionSpec)
+        }
+    }
+    return rangePxAnim.value
+}
 
 /**
  * Invisible dismiss layer for the preview drawer: a tap anywhere outside the sheet
@@ -147,6 +180,8 @@ fun PreviewSheet(
     // Keyboard-size step 0..3 (2026-12-27 decision): the sheet's expanded height derives
     // from the SAME geometry function the IME uses, at the user's step — preview == IME.
     keyboardHeightStep: Int = KEYBOARD_HEIGHT_STEP_DEFAULT,
+    /** Grid row count 1..2 (TODO item 1); drives the same derived height as the IME. */
+    rows: Int = KEYBOARD_ROWS_DEFAULT,
     darkTheme: Boolean? = null,
     wallpaperColors: Boolean = false,
     expanded: Boolean,
@@ -154,7 +189,8 @@ fun PreviewSheet(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val (stripPx, rangePx) = sheetRangePx(keyboardHeightStep)
+    val (stripPx, targetRangePx) = sheetRangePx(keyboardHeightStep, rows)
+    val rangePx = animatedRangePx(targetRangePx)
     // 70% of MotionScheme.standard() stiffness (700f, damping 0.9f): ~30% slower tap/snap, no overshoot.
     val sheetSpring = spring<Float>(stiffness = 490f, dampingRatio = 0.9f)
 
@@ -210,6 +246,7 @@ fun PreviewSheet(
                     tags = tags,
                     gridColumns = gridColumns,
                     keyboardHeightStep = keyboardHeightStep,
+                    rows = rows,
                     darkTheme = darkTheme,
                     wallpaperColors = wallpaperColors,
                     modifier =

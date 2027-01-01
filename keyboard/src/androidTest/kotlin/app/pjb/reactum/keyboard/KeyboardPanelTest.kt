@@ -31,7 +31,9 @@ import app.pjb.reactum.keyboardui.FieldState
 import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_DEFAULT
 import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MAX
 import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MIN
+import app.pjb.reactum.keyboardui.keyboardGridHeightDp
 import app.pjb.reactum.keyboardui.keyboardSurfaceHeight
+import app.pjb.reactum.keyboardui.keyboardTileSizeCapped
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -748,6 +750,190 @@ class KeyboardPanelTest {
         rule.onNode(hasTestTag("grid-skeleton")).assertExists()
         org.junit.Assert.assertTrue(
             runCatching { rule.onNode(hasContentDescription("a.png")).assertExists() }.isFailure,
+        )
+    }
+
+    /** Even image count: the Open tile (sequence item N) lands alone in a NEW column,
+     *  top cell; the two images stack column-major (same x, top/bottom). */
+    @Test
+    fun twoRowEvenCountPutsOpenTileAloneInNewColumn() {
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png"), meta("2", "b.png")),
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                rows = 2,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
+            )
+        }
+        val first = rule.onNodeWithContentDescription("a.png").fetchSemanticsNode().boundsInRoot
+        val second = rule.onNodeWithContentDescription("b.png").fetchSemanticsNode().boundsInRoot
+        val open = rule.onNode(hasTestTag("open-app-tile")).fetchSemanticsNode().boundsInRoot
+        val density =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext
+                .resources
+                .displayMetrics
+                .density
+        assertEquals("column-major: first column shares x", first.left, second.left, 1f)
+        assertTrue("column-major: second image below first", second.top > first.top)
+        assertEquals(
+            "even count: Open tile alone in a new column",
+            second.right + 4f * density,
+            open.left,
+            2f,
+        )
+        assertEquals("Open tile sits at the top of its column", open.top, first.top, 1f)
+    }
+
+    /** Odd image count: the Open tile is the bottom cell of the last (partial) column. */
+    @Test
+    fun twoRowOddCountPutsOpenTileBottomOfLastColumn() {
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png"), meta("2", "b.png"), meta("3", "c.png")),
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                rows = 2,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
+            )
+        }
+        val third = rule.onNodeWithContentDescription("c.png").fetchSemanticsNode().boundsInRoot
+        val open = rule.onNode(hasTestTag("open-app-tile")).fetchSemanticsNode().boundsInRoot
+        assertEquals("column-major: Open shares the last column x", third.left, open.left, 1f)
+        assertTrue("odd count: Open below the last image", open.top > third.top)
+    }
+
+    /** Two-row slot height: rendered grid equals the shared slot-height helper
+     *  (rows × tile + 4dp gap) — the formula the content-height and cap derive from. */
+    @Test
+    fun twoRowSlotHeightMatchesSharedHelper() {
+        val target = InstrumentationRegistry.getInstrumentation().targetContext
+        val density = target.resources.displayMetrics.density
+        val configuration = target.resources.configuration
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png"), meta("2", "b.png")),
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                rows = 2,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
+            )
+        }
+        val tile =
+            keyboardTileSizeCapped(
+                KEYBOARD_HEIGHT_STEP_DEFAULT,
+                configuration.screenWidthDp.toFloat(),
+                configuration.screenHeightDp.toFloat(),
+                2,
+            ).value
+        val expected = keyboardGridHeightDp(tile, 2) * density
+        val row = rule.onNode(hasTestTag("image-row")).fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            "two-row grid drifted from the slot helper: row=$row expected=${expected}px",
+            expected,
+            row.height,
+            2f,
+        )
+    }
+
+    /** Loading skeleton reserves the two-row slot area (owner spec: loading shows two rows). */
+    @Test
+    fun twoRowSkeletonReservesTwoRows() {
+        val target = InstrumentationRegistry.getInstrumentation().targetContext
+        val density = target.resources.displayMetrics.density
+        val configuration = target.resources.configuration
+        rule.setContent {
+            KeyboardPanel(
+                images = emptyList(),
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                rows = 2,
+                fieldState = FieldState.AcceptsImages,
+                loading = true,
+                onTagSelected = {},
+                onImageTap = {},
+                onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
+            )
+        }
+        val tile =
+            keyboardTileSizeCapped(
+                KEYBOARD_HEIGHT_STEP_DEFAULT,
+                configuration.screenWidthDp.toFloat(),
+                configuration.screenHeightDp.toFloat(),
+                2,
+            ).value
+        val expected = keyboardGridHeightDp(tile, 2) * density
+        val skeleton = rule.onNode(hasTestTag("grid-skeleton")).fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            "two-row skeleton drifted from the slot helper: skeleton=$skeleton expected=${expected}px",
+            expected,
+            skeleton.height,
+            2f,
+        )
+    }
+
+    /** Disabled state reserves the two-row slot (owner spec: disabled/empty slots keep height). */
+    @Test
+    fun twoRowDisabledSlotReservesTwoRows() {
+        val target = InstrumentationRegistry.getInstrumentation().targetContext
+        val density = target.resources.displayMetrics.density
+        val configuration = target.resources.configuration
+        rule.setContent {
+            KeyboardPanel(
+                images = emptyList(),
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                rows = 2,
+                fieldState = FieldState.Disabled,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
+            )
+        }
+        val tile =
+            keyboardTileSizeCapped(
+                KEYBOARD_HEIGHT_STEP_DEFAULT,
+                configuration.screenWidthDp.toFloat(),
+                configuration.screenHeightDp.toFloat(),
+                2,
+            ).value
+        val expected = keyboardGridHeightDp(tile, 2) * density
+        val slot = rule.onNode(hasTestTag("disabled-slot")).fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            "two-row disabled slot drifted: slot=$slot expected=${expected}px",
+            expected,
+            slot.height,
+            2f,
         )
     }
 

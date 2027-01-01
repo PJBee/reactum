@@ -102,6 +102,12 @@ fun KeyboardPanel(
      * ([keyboardTileSize] / [keyboardSurfaceHeight]).
      */
     keyboardHeightStep: Int = KEYBOARD_HEIGHT_STEP_DEFAULT,
+    /**
+     * Grid row count (TODO item 1): 1 = the settled single row, 2 = two-row
+     * column-major grid (same tile size, one tile + 4dp gap taller). Default
+     * [KEYBOARD_ROWS_DEFAULT]; the Settings Rows control drives it.
+     */
+    rows: Int = KEYBOARD_ROWS_DEFAULT,
     fieldState: FieldState = FieldState.AcceptsImages,
     loading: Boolean = false,
     showActionRow: Boolean = true,
@@ -135,7 +141,11 @@ fun KeyboardPanel(
             keyboardHeightStep,
             screenWidthDp,
             configuration.screenHeightDp.toFloat(),
+            rows,
         )
+    // Shared slot-height helper: fixed-height slots (disabled/loading/overlay) reserve
+    // the same area the grid occupies, rows-aware.
+    val gridSlotHeight = keyboardGridHeight(tileSize, rows)
     // Smart-tag names for the chips' accent tint (color spec §4.5): union of the
     // criteria-driven names the provider attached to the visible rows.
     val smartTagNames =
@@ -190,7 +200,7 @@ fun KeyboardPanel(
                                         if (gridFillsHeight) {
                                             Modifier.weight(1f)
                                         } else {
-                                            Modifier.height(tileSize)
+                                            Modifier.height(gridSlotHeight)
                                         },
                                     ),
                             contentAlignment = Alignment.Center,
@@ -240,14 +250,15 @@ fun KeyboardPanel(
                     loading -> {
                         KeyboardSkeleton(
                             tileSize = tileSize,
+                            rows = rows,
                             modifier =
                                 if (gridFillsHeight) {
                                     Modifier.weight(1f).padding(horizontal = 8.dp)
                                 } else {
-                                    // Wrap-content hosts (IME): size the slot to one strip row;
-                                    // a scrollable viewport given a bounded max FILLS it, so
-                                    // heightIn(max) would reserve the whole cap as blank space.
-                                    Modifier.height(tileSize).padding(horizontal = 8.dp)
+                                    // Wrap-content hosts (IME): size the slot to the strip
+                                    // rows; a scrollable viewport given a bounded max FILLS it,
+                                    // so heightIn(max) would reserve the whole cap as blank space.
+                                    Modifier.height(gridSlotHeight).padding(horizontal = 8.dp)
                                 },
                         )
                     }
@@ -261,7 +272,7 @@ fun KeyboardPanel(
                                         if (gridFillsHeight) {
                                             Modifier.weight(1f)
                                         } else {
-                                            Modifier.height(tileSize)
+                                            Modifier.height(gridSlotHeight)
                                         },
                                     ),
                         ) {
@@ -270,6 +281,7 @@ fun KeyboardPanel(
                                 onImageTap = onImageTap,
                                 onOpenApp = onOpenApp,
                                 tileSize = tileSize,
+                                rows = rows,
                                 imageUri = imageUri,
                                 tilesEnabled = overlayMessage == null,
                                 modifier =
@@ -490,6 +502,7 @@ private fun KeyboardGrid(
     onImageTap: (ImageMeta) -> Unit,
     onOpenApp: () -> Unit,
     tileSize: Dp,
+    rows: Int,
     imageUri: (ImageMeta) -> Uri,
     tilesEnabled: Boolean,
     modifier: Modifier = Modifier,
@@ -497,6 +510,18 @@ private fun KeyboardGrid(
     // Scroll state hoisted so the edge fades can read where more tiles hide (same
     // dynamic rule as the chip viewport; TODO item 5, 2026-12-29).
     val gridScrollState = rememberLazyListState()
+    // Column-major sequence (TODO item 1): images then the Open Reactum tile as one
+    // index sequence, chunked into columns of [rows] filled top→bottom — index 0 top-
+    // left, 1 bottom-left, 2 top of the next column, …; the sequence item count decides
+    // the Open tile's seat (odd count: bottom cell of the last column, even: a new
+    // column alone). One row degenerates to the settled single-row strip.
+    val cellSizing = Modifier.size(width = tileSize, height = tileSize / KEYBOARD_TILE_ASPECT)
+    val columns =
+        remember(images, rows) {
+            val sequence =
+                List<ImageMeta?>(images.size) { images[it] } + null
+            sequence.chunked(rows.coerceIn(KEYBOARD_ROWS_MIN, KEYBOARD_ROWS_MAX))
+        }
     Box(modifier = modifier.fillMaxWidth()) {
         LazyRow(
             state = gridScrollState,
@@ -508,32 +533,40 @@ private fun KeyboardGrid(
             // scrolling tiles travel edge-to-edge under the trailing fade; contentPadding
             // restores the resting 8dp inset of the first/last tile (mirrors in RTL).
             contentPadding = PaddingValues(horizontal = 8.dp),
-            // Small breathing room between tiles; tiles stay square.
+            // Small breathing room between tiles/columns; tiles stay square.
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             userScrollEnabled = true,
         ) {
-            items(images, key = { it.refId }) { image ->
-                KeyboardTile(
-                    image = image,
-                    imageUri = imageUri,
-                    tilesEnabled = tilesEnabled,
-                    onImageTap = onImageTap,
-                    // Derived sticker cells (2026-12-27 decision); LazyRow scrolls
-                    // horizontally. Height = width / ASPECT (square today).
-                    sizing = Modifier.size(width = tileSize, height = tileSize / KEYBOARD_TILE_ASPECT),
-                )
-            }
-            // "Open Reactum" tile (TODO item 4, owner-approved 2026-12-31): appended after
-            // every image regardless of the active tag filter (the LazyRow mirrors to the
-            // start in RTL); same derived square cell, trailing-only fade covers it like
-            // any tile. The grid only renders with >=1 image, so empty/filtered-zero keep
-            // the empty-state CTA and loading/Disabled never show it.
-            item {
-                OpenAppTile(
-                    tilesEnabled = tilesEnabled,
-                    onOpenApp = onOpenApp,
-                    sizing = Modifier.size(width = tileSize, height = tileSize / KEYBOARD_TILE_ASPECT),
-                )
+            items(columns.size) { column ->
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    for (cell in columns[column]) {
+                        if (cell == null) {
+                            // "Open Reactum" tile (TODO item 4, owner-approved 2026-12-31):
+                            // the sequence's last item, so column-major chunking places it
+                            // exactly where the spec puts it (bottom cell of the last column
+                            // on odd counts, a new column alone on even counts). The grid only
+                            // renders with >=1 image, so empty/filtered-zero keep the
+                            // empty-state CTA and loading/Disabled never show it.
+                            OpenAppTile(
+                                tilesEnabled = tilesEnabled,
+                                onOpenApp = onOpenApp,
+                                sizing = cellSizing,
+                            )
+                        } else {
+                            KeyboardTile(
+                                image = cell,
+                                imageUri = imageUri,
+                                tilesEnabled = tilesEnabled,
+                                onImageTap = onImageTap,
+                                // Derived sticker cells (2026-12-27 decision); LazyRow
+                                // scrolls horizontally. Height = width / ASPECT (square today).
+                                sizing = cellSizing,
+                            )
+                        }
+                    }
+                }
             }
         }
         HorizontalScrollEdgeFades(
@@ -627,10 +660,15 @@ private fun OpenAppTile(
     }
 }
 
-/** Loading placeholder: 12 tonal cells in the grid's layout (no network, provider-free path). */
+/**
+ * Loading placeholder: [SKELETON_CELL_COUNT] tonal cells in the grid's layout (no
+ * network, provider-free path), chunked column-major like the live grid so the
+ * skeleton reserves the exact two-row column area (owner spec: loading shows two rows).
+ */
 @Composable
 private fun KeyboardSkeleton(
     tileSize: Dp,
+    rows: Int,
     modifier: Modifier = Modifier,
 ) {
     LazyRow(
@@ -640,12 +678,16 @@ private fun KeyboardSkeleton(
                 .semantics { testTag = "grid-skeleton" },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        items(SKELETON_CELL_COUNT) {
-            SkeletonCell(
-                Modifier
-                    .size(width = tileSize, height = tileSize / KEYBOARD_TILE_ASPECT)
-                    .padding(2.dp),
-            )
+        items(keyboardColumnCount(SKELETON_CELL_COUNT, rows)) { column ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (index in column * rows until minOf((column + 1) * rows, SKELETON_CELL_COUNT)) {
+                    SkeletonCell(
+                        Modifier
+                            .size(width = tileSize, height = tileSize / KEYBOARD_TILE_ASPECT)
+                            .padding(2.dp),
+                    )
+                }
+            }
         }
     }
 }

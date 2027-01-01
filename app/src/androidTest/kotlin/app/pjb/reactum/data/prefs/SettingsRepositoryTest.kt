@@ -42,6 +42,21 @@ class SettingsRepositoryTest {
             assertEquals(ShareInMode.REVIEW, settings.shareInMode)
             assertEquals(false, settings.previewExpanded)
             assertEquals(DEFAULT_GRID_COLUMNS, settings.gridColumns)
+            // Rows default to the settled one-row layout (TODO item 1).
+            assertEquals(1, settings.keyboardRows)
+        }
+
+    /** Rows (TODO item 1): set/get round trip and out-of-range clamping. */
+    @Test
+    fun keyboardRowsRoundTripsAndClamps() =
+        runTest {
+            val repo = SettingsRepository(dataStore("rows"))
+            repo.setKeyboardRows(2)
+            assertEquals(2, repo.settings.first().keyboardRows)
+            repo.setKeyboardRows(9)
+            assertEquals(2, repo.settings.first().keyboardRows)
+            repo.setKeyboardRows(0)
+            assertEquals(1, repo.settings.first().keyboardRows)
         }
 
     /** Backup snapshot: exports the six user settings; the debug-only seeded flag stays out. */
@@ -55,11 +70,12 @@ class SettingsRepositoryTest {
             repo.setPreviewExpanded(true)
             repo.setGridColumns(5)
             repo.setKeyboardHeightStep(1)
+            repo.setKeyboardRows(2)
             repo.setSeededImages(true) // debug-only flag must not leak into the backup
 
             val snapshot = repo.exportSettings()
 
-            assertEquals(BackupSettings("DARK", true, "QUICK", true, 5, 1), snapshot)
+            assertEquals(BackupSettings("DARK", true, "QUICK", true, 5, 1, 2), snapshot)
         }
 
     /** applyBackupSettings applies the six keys and leaves seededImages untouched. */
@@ -78,6 +94,8 @@ class SettingsRepositoryTest {
             assertEquals(true, settings.previewExpanded)
             assertEquals(4, settings.gridColumns)
             assertEquals(0, settings.keyboardHeightStep)
+            // Snapshot omits rows → default one row applies.
+            assertEquals(1, settings.keyboardRows)
             assertEquals(true, settings.seededImages) // excluded from restore
         }
 

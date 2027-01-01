@@ -19,6 +19,13 @@ const val KEYBOARD_TILE_ASPECT = 1f
 const val KEYBOARD_HEIGHT_STEP_MIN = 0
 const val KEYBOARD_HEIGHT_STEP_MAX = 3
 
+/** Keyboard grid row bounds (TODO item 1): 1 = one row, 2 = two-row column-major grid. */
+const val KEYBOARD_ROWS_MIN = 1
+const val KEYBOARD_ROWS_MAX = 2
+
+/** Default row count (one row, the settled 2026-12-26 layout). */
+const val KEYBOARD_ROWS_DEFAULT = 1
+
 /** Default keyboard-size step (2026-12-27 decision); the Settings slider defaults here. */
 const val KEYBOARD_HEIGHT_STEP_DEFAULT = 2
 
@@ -33,6 +40,10 @@ private const val STRIP_GAP_DP = 4f
 
 /** Tiles-visible base of n(s) = 5.4 − s (2026-12-27 decision). */
 private const val STRIP_TILES_BASE = 5.4f
+
+/** Vertical breathing room between the two grid rows (4dp, same token as the
+ * inter-tile gap); zero when [KEYBOARD_ROWS_MAX] rows are not in play. */
+private const val ROW_GAP_DP = 4f
 
 /** Tap-target floor (guide §8): the 48dp minimum interactive size wins over the formula. */
 const val KEYBOARD_TILE_MIN_DP = 48f
@@ -98,10 +109,30 @@ fun keyboardTileSizeDp(
 fun keyboardContentHeight(
     step: Int,
     screenWidthDp: Float,
+    rows: Int = KEYBOARD_ROWS_DEFAULT,
 ): Dp {
-    val stripHeightDp = keyboardTileSizeDp(step, screenWidthDp) / KEYBOARD_TILE_ASPECT
+    val stripHeightDp = keyboardGridHeightDp(keyboardTileSizeDp(step, screenWidthDp), rows)
     return (stripHeightDp + CHIPS_BOX_HEIGHT.value + STRIP_COLUMN_PADDING_DP).dp
 }
+
+/**
+ * Grid strip height for [rows] rows of [tileSizeDp] tiles: rows × tile height plus
+ * one 4dp gap between rows (zero for a single row). The shared slot-height helper:
+ * the panel's fixed-height slots, the height formulas and the tests all derive from
+ * it, so a two-row slot can never drift from the content-height formula.
+ */
+fun keyboardGridHeightDp(
+    tileSizeDp: Float,
+    rows: Int,
+): Float =
+    tileSizeDp / KEYBOARD_TILE_ASPECT * rows.coerceIn(KEYBOARD_ROWS_MIN, KEYBOARD_ROWS_MAX) +
+        ROW_GAP_DP * (rows.coerceIn(KEYBOARD_ROWS_MIN, KEYBOARD_ROWS_MAX) - 1)
+
+/** dp form of [keyboardGridHeightDp] for panel slot modifiers. */
+fun keyboardGridHeight(
+    tileSize: Dp,
+    rows: Int,
+): Dp = keyboardGridHeightDp(tileSize.value, rows).dp
 
 /**
  * Keyboard surface height clamped to [MAX_KEYBOARD_HEIGHT_FRACTION] of the CURRENT
@@ -113,7 +144,8 @@ fun keyboardSurfaceHeight(
     step: Int,
     screenWidthDp: Float,
     windowHeightDp: Float,
-): Dp = minOf(keyboardContentHeight(step, screenWidthDp).value, windowHeightDp * MAX_KEYBOARD_HEIGHT_FRACTION).dp
+    rows: Int = KEYBOARD_ROWS_DEFAULT,
+): Dp = minOf(keyboardContentHeight(step, screenWidthDp, rows).value, windowHeightDp * MAX_KEYBOARD_HEIGHT_FRACTION).dp
 
 /**
  * Tile size for the IME panel, with the 45%-of-window cap folded into the TILE
@@ -126,15 +158,33 @@ fun keyboardTileSizeCapped(
     step: Int,
     screenWidthDp: Float,
     windowHeightDp: Float,
+    rows: Int = KEYBOARD_ROWS_DEFAULT,
 ): Dp {
-    val capTileDp =
-        (windowHeightDp * MAX_KEYBOARD_HEIGHT_FRACTION - CHIPS_BOX_HEIGHT.value - STRIP_COLUMN_PADDING_DP) /
-            KEYBOARD_TILE_ASPECT
+    val boundedRows = rows.coerceIn(KEYBOARD_ROWS_MIN, KEYBOARD_ROWS_MAX)
+    // Inverse of the height formula: the cap leaves room for the rows' tiles plus the
+    // inter-row gap, so a two-row grid shrinks its tiles the same way one row does.
+    val availableDp =
+        windowHeightDp * MAX_KEYBOARD_HEIGHT_FRACTION -
+            CHIPS_BOX_HEIGHT.value -
+            STRIP_COLUMN_PADDING_DP -
+            ROW_GAP_DP * (boundedRows - 1)
+    val capTileDp = availableDp / (KEYBOARD_TILE_ASPECT * boundedRows)
     return maxOf(keyboardTileSizeDp(step, screenWidthDp), KEYBOARD_TILE_MIN_DP)
         .let {
             minOf(it, maxOf(capTileDp, KEYBOARD_TILE_MIN_DP))
         }.dp
 }
+
+/**
+ * Column-major grid columns for [itemCount] sequence items (images then the Open
+ * Reactum tile) at [rows] rows: columns of at most [rows] cells, filled top→bottom;
+ * a partial final column is allowed (odd item count leaves the last column short,
+ * which is exactly where the Open tile lands — bottom cell of the last column).
+ */
+fun keyboardColumnCount(
+    itemCount: Int,
+    rows: Int,
+): Int = ceil(itemCount.toFloat() / rows.coerceIn(KEYBOARD_ROWS_MIN, KEYBOARD_ROWS_MAX)).toInt()
 
 /**
  * Chips box height inside the bottom row: 4dp chip padding x2 + the 48dp FilterChip

@@ -99,6 +99,9 @@ private val KeyboardSizeLabelGap = 8.dp
 /** Slider-row share of the keyboard-size row: the text column keeps 1.0, the slider gets 1.4. */
 private const val KEYBOARD_SIZE_SLIDER_WEIGHT = 1.4f
 
+/** Selectable keyboard grid row counts (TODO item 1): one row, or the two-row grid. */
+private val KEYBOARD_ROWS_OPTIONS = listOf(1, 2)
+
 /** Bottom content clearance for the preview drawer's collapsed handle strip: the strip is
  *  [app.pjb.reactum.ui.preview.HANDLE_STRIP_DP] = 48dp tall, so an exactly-48dp scroll
  *  margin lets a scrolled-to-bottom row sit flush above the strip — never under it. */
@@ -393,6 +396,39 @@ fun SettingsScreen(
                     }
                 }
 
+                // Rows control (TODO item 1, owner-approved 2027-01-01): connected 1/2
+                // ToggleButton group driving the keyboard grid row count; radio semantics
+                // like the theme/grid groups. Independent of the size slider above —
+                // rows=2 keeps the tile size and grows the height by one tile + gap.
+                SettingsRow {
+                    RowText(headline = stringResource(R.string.keyboard_rows_title))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        KEYBOARD_ROWS_OPTIONS.forEachIndexed { index, rows ->
+                            ToggleButton(
+                                checked = settings.keyboardRows == rows,
+                                onCheckedChange = { viewModel.setKeyboardRows(rows) },
+                                colors = toggleColors,
+                                shapes =
+                                    when (index) {
+                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                        KEYBOARD_ROWS_OPTIONS.lastIndex ->
+                                            ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                    },
+                                modifier =
+                                    Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .semantics {
+                                            testTag = "keyboard-rows-toggle"
+                                            role = Role.RadioButton
+                                        },
+                            ) {
+                                Text(rows.toString())
+                            }
+                        }
+                    }
+                }
+
                 // Library section: the Share mode picker row, then the paired backup
                 // card below (owner feedback 2026-12-29: export + import are one paired
                 // action, so they share a card). One tap target per row/card segment
@@ -527,6 +563,7 @@ fun SettingsScreen(
                 // Keyboard-size seam: the drawer height derives from the same geometry the
                 // IME uses, at the user's step — moving the slider resizes the open preview.
                 keyboardHeightStep = settings.keyboardHeightStep,
+                rows = settings.keyboardRows,
                 darkTheme = settings.theme.darkOrNull(isSystemInDarkTheme()),
                 wallpaperColors = settings.wallpaperColors,
                 expanded = previewExpanded,

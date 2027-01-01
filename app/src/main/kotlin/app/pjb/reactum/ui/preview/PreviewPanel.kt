@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.testTag
 import app.pjb.reactum.core.SourceQuery
 import app.pjb.reactum.data.source.LocalLibrarySource
 import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_DEFAULT
+import app.pjb.reactum.keyboardui.KEYBOARD_ROWS_DEFAULT
 import app.pjb.reactum.keyboardui.KeyboardPanel
 
 /**
@@ -36,6 +37,8 @@ fun PreviewPanel(
     // Keyboard-size step 0..3 (2026-12-27 decision): the shared surface derives its strip
     // geometry from this — same function and step as the IME, so preview == IME.
     keyboardHeightStep: Int = KEYBOARD_HEIGHT_STEP_DEFAULT,
+    /** Grid row count 1..2 (TODO item 1); preview == IME parity. */
+    rows: Int = KEYBOARD_ROWS_DEFAULT,
     // ThemeMode seam (mvp-report gap 4): the host resolves the user's theme setting;
     // LIGHT → false, DARK → true, SYSTEM → null (the panel follows the system then).
     darkTheme: Boolean? = null,
@@ -59,6 +62,7 @@ fun PreviewPanel(
         // drives the library screen and the panel's planned two-row layout.
         gridColumns = gridColumns,
         keyboardHeightStep = keyboardHeightStep,
+        rows = rows,
         loading = !loaded,
         // Chips-only bar: the delete/open-app buttons are inert in the preview, so the
         // row shows just the tag chips (same 56dp height — the drift guard still holds).

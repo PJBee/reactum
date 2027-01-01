@@ -43,6 +43,8 @@ class SettingsViewModel(
 
     fun setKeyboardHeightStep(step: Int) = viewModelScope.launch { repository.setKeyboardHeightStep(step) }
 
+    fun setKeyboardRows(rows: Int) = viewModelScope.launch { repository.setKeyboardRows(rows) }
+
     fun setSeedDemo(seeded: Boolean) = viewModelScope.launch { repository.setSeededImages(seeded) }
 
     /** Preview-drawer expand/collapse: persisted in the SAME DataStore key as Library's, so

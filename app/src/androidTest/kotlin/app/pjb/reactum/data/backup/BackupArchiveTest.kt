@@ -150,6 +150,23 @@ class BackupArchiveTest {
         assertNull(parsed.images.first().widthPx)
     }
 
+    /** Keyboard rows (TODO item 1) survive the backup round trip; backups written before
+     *  the field existed (no `keyboardRows` key) parse as the one-row default. */
+    @Test
+    fun manifestRoundTripsKeyboardRowsAndLegacyDefaultsToOne() {
+        val manifest =
+            manifest(
+                images = emptyList(),
+                settings = BackupSettings("SYSTEM", false, "REVIEW", false, 3, 2, 2),
+            )
+        val parsed = BackupManifest.fromJson(manifest.toJson())
+        assertEquals(2, parsed.settings.keyboardRows)
+
+        val legacy = manifest.toJson()
+        legacy.getJSONObject("settings").remove("keyboardRows")
+        assertEquals(1, BackupManifest.fromJson(legacy).settings.keyboardRows)
+    }
+
     /** 0.2 backups carry a `secureIme` settings key removed after 0.2; readers ignore unknown keys. */
     @Test
     fun manifestIgnoresRemovedSecureImeSettingsKey() {

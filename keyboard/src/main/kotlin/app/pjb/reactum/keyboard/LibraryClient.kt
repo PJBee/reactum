@@ -37,6 +37,9 @@ interface ImageLibrary {
      * app default of 2, tolerant of an older provider).
      */
     suspend fun keyboardHeightStep(): Int
+
+    /** User grid row count 1..2 via the provider settings query (TODO item 1). */
+    suspend fun keyboardRows(): Int
 }
 
 class LibraryClient(
@@ -54,6 +57,9 @@ class LibraryClient(
 
         /** Fallback when the provider is unreachable or returns no row; matches the app default of 2. */
         const val DEFAULT_KEYBOARD_HEIGHT_STEP = 2
+
+        /** App default grid row count (TODO item 1); older providers default here. */
+        const val DEFAULT_KEYBOARD_ROWS = 1
 
         /** String mapping only (spec §8): no provider round-trip to build the file URI. */
         fun fileUri(refId: String): Uri = Uri.parse("$BASE/$refId/${LibraryProtocol.FILE_SEGMENT}")
@@ -127,6 +133,24 @@ class LibraryClient(
                         }
                     } ?: DEFAULT_KEYBOARD_HEIGHT_STEP
             }.getOrDefault(DEFAULT_KEYBOARD_HEIGHT_STEP)
+        }
+
+    override suspend fun keyboardRows(): Int =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val cursor = context.contentResolver.query(Uri.parse(SETTINGS), null, null, null, null)
+                cursor
+                    ?.use {
+                        if (it.moveToFirst()) {
+                            // Tolerant lookup: an older provider without the column simply
+                            // yields the app default (1 row).
+                            val index = it.getColumnIndex(LibraryProtocol.COL_KEYBOARD_ROWS)
+                            if (index >= 0) it.getInt(index) else DEFAULT_KEYBOARD_ROWS
+                        } else {
+                            DEFAULT_KEYBOARD_ROWS
+                        }
+                    } ?: DEFAULT_KEYBOARD_ROWS
+            }.getOrDefault(DEFAULT_KEYBOARD_ROWS)
         }
 
     override suspend fun query(

@@ -26,6 +26,7 @@ import app.pjb.reactum.data.prefs.DEFAULT_KEYBOARD_HEIGHT_STEP
 import app.pjb.reactum.data.prefs.SettingsRepository
 import app.pjb.reactum.data.prefs.ThemeMode
 import app.pjb.reactum.data.prefs.settingsDataStore
+import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_DEFAULT
 import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MAX
 import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MIN
 import app.pjb.reactum.keyboardui.keyboardSurfaceHeight
@@ -613,6 +614,37 @@ class PreviewPanelTest {
                 2f,
             )
         }
+    }
+
+    /** Rows parity (TODO item 1): at two rows the preview panel still IS the keyboard's
+     *  height — the drift guard covers both row counts, same formula the IME renders. */
+    @Test
+    fun previewPanelHeightEqualsRealKeyboardHeightTwoRows() {
+        collapseIfOpen()
+        UiTestFixtures.seedImage(db, "height.png", 1)
+        runBlocking { SettingsRepository(context.settingsDataStore).setKeyboardRows(2) }
+        val configuration = context.resources.configuration
+        val density = context.resources.displayMetrics.density
+        collapseIfOpen()
+        expandViaTap()
+        awaitNode(previewTileMatcher)
+        rule.waitForIdle()
+        val expected =
+            keyboardSurfaceHeight(
+                KEYBOARD_HEIGHT_STEP_DEFAULT,
+                configuration.screenWidthDp.toFloat(),
+                configuration.screenHeightDp.toFloat(),
+                2,
+            )
+        val previewPanel = rule.onNode(hasTestTag("preview-panel")).fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            "preview panel is not the keyboard's height at rows=2: panel=${previewPanel.height}px " +
+                "expected=${expected.value * density}px",
+            expected.value * density,
+            previewPanel.height,
+            2f,
+        )
+        runBlocking { SettingsRepository(context.settingsDataStore).setKeyboardRows(1) }
     }
 
     /** User-reported fact: the preview hides the IME action-row buttons (hide-keyboard and
