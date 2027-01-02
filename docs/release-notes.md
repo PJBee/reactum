@@ -3,7 +3,7 @@
 **Version 0.7** · 2027-01-02 · eighth public release
 
 Release artifact: `reactum-0.7.apk`
-`SHA-256: to be generated from the release build by the release workflow`
+`SHA-256: a211ecd8003aae9a7508339792bdb152b171a8716044f5e076cc6097392c090d`
 
 This is the eighth public release of Reactum, an Android keyboard that lets you send
 images from your own library into any app. It is the glass library chrome and tile
