@@ -33,6 +33,7 @@
 - `IDEAS.md` = deferred backlog; do not duplicate settled plan content; prune entries that become obsolete.
 
 ## Commits
+- **Questions are not work orders (owner rule 2027-01-01):** when the owner asks a question (e.g. "should we…?", "what if…?", "can we…?", "what are you implementing?"), answer first with a recommendation/tradeoffs and wait for an explicit "do it"/"go ahead"/"yes" before editing code, building/installing, moving worktrees/layouts, or changing emulator state. Never start (or dispatch) implementation from a question alone.
 - Always use Conventional Commits (`feat:`, `fix:`, `chore:`, ...).
 - Always commit via the `git-commit` skill; never hand-write commit messages or run `git commit` directly.
 - Docs-only commits (`*.md`, `docs/**`, `planning/**`, `LICENSE`) skip CI via `.github/workflows/ci.yml` `paths-ignore` — no need to wait on CI for docs-only changes.
