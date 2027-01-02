@@ -57,6 +57,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -119,6 +120,7 @@ import app.pjb.reactum.data.seed.DebugSeeder
 import app.pjb.reactum.data.source.LocalLibrarySource
 import app.pjb.reactum.keyboardui.ReactumImageLoader
 import app.pjb.reactum.ui.components.LibraryLoadingIndicator
+import app.pjb.reactum.ui.components.TagChipRow
 import app.pjb.reactum.ui.components.animatedItemPlacement
 import app.pjb.reactum.ui.ime.isReactumImeEnabled
 import app.pjb.reactum.ui.ime.keyboardSettingsIntent
@@ -332,6 +334,20 @@ fun LibraryScreen(
                 onQueryChange = viewModel::onSearch,
                 modifier = Modifier.hazeBlur(HazeInput.Sources(hazeState), glassStyle),
             ) {
+                // Manage tags as a plain top-bar action (owner pick 2027-01-02, option A):
+                // stock icon button in the same cluster style as settings — no circular/
+                // tonal container, no floating object over the chip row.
+                IconButton(
+                    onClick = onOpenTags,
+                    modifier = Modifier.semantics { testTag = "manage-tags" },
+                ) {
+                    Icon(
+                        // Stock tag glyph (price-tag silhouette): the action manages tags,
+                        // so the icon should name the domain.
+                        imageVector = Icons.Filled.LocalOffer,
+                        contentDescription = stringResource(R.string.manage_tags),
+                    )
+                }
                 IconButton(
                     onClick = onOpenSettings,
                     modifier = Modifier.semantics { testTag = "settings" },
@@ -454,11 +470,13 @@ fun LibraryScreen(
                         },
                     )
                 }
-                TagChipRowWithFloatingButton(
+                // Pure full-width scrolling chips (owner pick 2027-01-02, option A): no
+                // seat, fade, or floating control — chips clip naturally at the screen
+                // edge; manage-tags lives in the top-bar action cluster.
+                TagChipRow(
                     tags = state.tags,
                     activeTag = state.activeTag,
                     onTagSelected = viewModel::onTagSelected,
-                    onOpenTags = onOpenTags,
                 )
                 // Motion pass: the toolbar folds in/out with the grid shifting under it —
                 // expand/shrink on the spatial spec, fade on the effects spec.
@@ -1008,10 +1026,11 @@ private fun MorphMagnifier(
     val density = LocalDensity.current
     val searchNudgePx = with(density) { MORPH_SEARCH_OPTICAL_NUDGE_DP.toPx() }
     BoxWithConstraints(modifier) {
-        // Rest slot sits immediately left of the action cluster. The debug cluster carries
-        // an extra 48dp action (the sparkle menu); subtracting it in release keeps the slot
-        // hugging the gear instead of leaving dead header space there.
-        val clusterWidth = if (BuildConfig.DEBUG) 144.dp else 96.dp
+        // Rest slot sits immediately left of the action cluster (cluster + this slot's own
+        // 48dp). The cluster carries manage-tags + settings, plus the sparkle menu in debug;
+        // the per-build widths keep the slot hugging the cluster instead of leaving dead
+        // header space there.
+        val clusterWidth = if (BuildConfig.DEBUG) 192.dp else 144.dp
         val restLeft = maxWidth - clusterWidth
         val activeLeft = SearchHeaderEdgePadding + SearchHeaderTitleInset
         Box(
