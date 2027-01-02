@@ -118,22 +118,27 @@ class LibraryScreenTest {
     }
 
     /**
-     * Owner decision 2027-01-01: the tag bar carries NO edge fade on the Haze glass chrome
-     * (the shared surfaceContainer fade read as a bright band over the blurred content);
-     * the glass tint separates chips from the tiles. Regression: no fade node at rest with
-     * overflow, none at the scroll end, and the last chip stays reachable (scroll
-     * affordance survives the fade removal).
+     * Owner decision 2027-01-01: the tag bar carries NO opaque overlay fade on the Haze
+     * glass chrome (the shared surfaceContainer gradient read as a bright band); its
+     * trailing softening is an alpha mask on the chip content, gated on forward scroll.
+     * Regression: no `library-fade-end` overlay node ever; the alpha-mask node present at
+     * rest with overflow, absent at the scroll end and with no overflow; the last chip
+     * stays reachable and tappable.
      */
     @Test
-    fun tagBarCarriesNoEdgeFadeOverHazeGlass() {
+    fun tagBarTrailingAlphaFadeOverflowOnly() {
         // 18 tags (~chip+gap each) overflow the row viewport for sure — overflow is where
-        // the old fade used to show.
+        // the alpha mask shows.
         val tags = (1..18).map { "t%02d".format(it) }
         UiTestFixtures.seedImage(db, "a.png", 1, tags = tags)
         rule.waitForIdle()
         assertTrue(
-            "no end fade at rest on the glass chrome",
+            "no opaque overlay fade at rest on the glass chrome",
             rule.onAllNodes(hasTestTag("library-fade-end")).fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
+            "alpha mask shows at rest with overflow",
+            rule.onAllNodes(hasTestTag("library-tag-fade")).fetchSemanticsNodes().isNotEmpty(),
         )
         rule.onNode(hasTestTag("library-tag-chip-row")).performScrollToNode(hasTestTag("tag-chip-t18"))
         rule
@@ -141,8 +146,24 @@ class LibraryScreenTest {
             .performSemanticsAction(SemanticsActions.ScrollBy) { it(100_000f, 0f) }
         rule.waitForIdle()
         assertTrue(
-            "no end fade at the scroll end",
+            "no opaque overlay fade at the scroll end",
             rule.onAllNodes(hasTestTag("library-fade-end")).fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
+            "alpha mask hides at the scroll end so the last chip is fully visible",
+            rule.onAllNodes(hasTestTag("library-tag-fade")).fetchSemanticsNodes().isEmpty(),
+        )
+        rule.onNode(hasTestTag("tag-chip-t18")).performClick()
+    }
+
+    /** A chip set that fits the row carries no alpha mask (nothing hides ahead). */
+    @Test
+    fun tagBarAlphaFadeAbsentWhenChipsFit() {
+        UiTestFixtures.seedImage(db, "a.png", 1, tags = listOf("pets"))
+        rule.waitForIdle()
+        assertTrue(
+            "no alpha mask when the chips fit",
+            rule.onAllNodes(hasTestTag("library-tag-fade")).fetchSemanticsNodes().isEmpty(),
         )
     }
 
