@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -81,8 +80,9 @@ private const val OVERLAY_GRID_ALPHA = 0.4f
  * keyboard preview (same surface, tiles inert, chips-only bar instead of the action row).
  * Image URIs come from the caller (hexagonal port): the keyboard maps provider string ids,
  * the app maps its own library ids. [gridFillsHeight] picks the grid sizing per host: the
- * IME's wrap-content window wraps the grid up to [KEY_GRID_MAX_HEIGHT]; a fixed-height host
- * (the app preview) lets the grid fill the space above the chips bar — the preview's
+ * IME's wrap-content window wraps the grid to its exact slot height ([keyboardGridHeight]);
+ * a fixed-height host (the app preview) lets the grid fill the space above the chips bar —
+ * the preview's
  * panel height derives from [keyboardSurfaceHeight] at the user's size step, so the
  * strip exactly fills the area and the flag is a no-op there. [navigationBarInset] pads
  * the content above the navigation bar: the IME window's bottom edge sits at the screen
@@ -285,15 +285,11 @@ fun KeyboardPanel(
                                 imageUri = imageUri,
                                 tilesEnabled = overlayMessage == null,
                                 modifier =
-                                    Modifier
-                                        .heightIn(max = KEY_GRID_MAX_HEIGHT)
-                                        .then(
-                                            if (overlayMessage == null) {
-                                                Modifier
-                                            } else {
-                                                Modifier.alpha(OVERLAY_GRID_ALPHA)
-                                            },
-                                        ),
+                                    if (overlayMessage == null) {
+                                        Modifier
+                                    } else {
+                                        Modifier.alpha(OVERLAY_GRID_ALPHA)
+                                    },
                             )
                             if (overlayMessage != null) {
                                 Text(
@@ -346,15 +342,6 @@ fun KeyboardPanel(
         }
     }
 }
-
-/**
- * The IME window is wrap-content height: an unbounded (weighted) grid expands the window to
- * the full screen, hiding the action row behind the nav bar. Cap the grid so the panel wraps
- * to a keyboard-sized surface and scrolls beyond the cap. The strip is a single
- * derived-tile row ([keyboardTileSize]), far below the cap at typical phone widths, so it
- * never clips; the cap only binds on very wide screens or a future multi-row layout.
- */
-private val KEY_GRID_MAX_HEIGHT = 320.dp
 
 /**
  * Panel color scheme. ThemeMode seam (mvp-report gap 4): hosts that know the user's

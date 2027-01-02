@@ -859,6 +859,39 @@ class KeyboardPanelTest {
         )
     }
 
+    /** Tall step, two rows: the strip exceeds the legacy fixed 320dp grid cap, which
+     *  used to clamp the slot and squash the bottom row (owner bug 2027-01-01). Both
+     *  rows must render the same tile height at every step — the slot helper, not a
+     *  fixed cap, is the bound. */
+    @Test
+    fun twoRowTallStepTilesRenderEqualHeight() {
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png"), meta("2", "b.png")),
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                rows = 2,
+                keyboardHeightStep = 3,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
+            )
+        }
+        val first = rule.onNodeWithContentDescription("a.png").fetchSemanticsNode().boundsInRoot
+        val second = rule.onNodeWithContentDescription("b.png").fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            "both rows render the same tile height at Tall step",
+            first.height,
+            second.height,
+            1f,
+        )
+    }
+
     /** Loading skeleton reserves the two-row slot area (owner spec: loading shows two rows). */
     @Test
     fun twoRowSkeletonReservesTwoRows() {
