@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
@@ -114,6 +115,44 @@ class LibraryScreenTest {
         assertTrue(
             "grid=$grid contentBottom=$contentBottom rowHeight=$rowHeight",
             grid.bottom >= contentBottom + rowHeight,
+        )
+    }
+
+    /**
+     * Owner bug 2027-01-02: the content Box padded the Scaffold bottom inset, so the grid
+     * scroll viewport stopped at the nav-bar top and the scroll end left a dead canvas band
+     * behind the transparent nav bar (48dp with 3-button nav, 24dp with gestures). The
+     * canvas must now be full-bleed to the physical screen bottom, while controls that must
+     * clear the nav bar (FAB, collapsed preview handle) keep their seat via the inset.
+     */
+    @Test
+    fun gridCanvasIsFullBleedWhileControlsKeepNavSeat() {
+        UiTestFixtures.seedImage(db, "a.png", 1)
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag("image-cell")).fetchSemanticsNodes().size == 1
+        }
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val grid = rule.onNode(hasTestTag("library-grid")).fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            "grid viewport must reach the physical screen bottom: grid=$grid root=$root",
+            root.bottom,
+            grid.bottom,
+        )
+        // Real device insets: the nav-bar seat the controls must preserve.
+        val navInset =
+            WindowInsetsCompat
+                .toWindowInsetsCompat(rule.activity.window.decorView.rootWindowInsets)
+                .getInsets(WindowInsetsCompat.Type.systemBars())
+                .bottom
+        // Seeded library → collapsed icon FAB ("Import images"): bottom edge at least the
+        // nav-bar inset above the screen bottom (16.dp edge spacing on top of the seat).
+        val fab = rule.onNodeWithContentDescription("Import images").fetchSemanticsNode().boundsInRoot
+        assertTrue("FAB must clear the nav bar: fab=$fab navInset=$navInset", fab.bottom <= root.bottom - navInset)
+        // Collapsed preview handle: ground contact back at the nav-bar boundary.
+        val handle = rule.onNodeWithContentDescription("Preview keyboard").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "preview handle must clear the nav bar: handle=$handle navInset=$navInset",
+            handle.bottom <= root.bottom - navInset,
         )
     }
 

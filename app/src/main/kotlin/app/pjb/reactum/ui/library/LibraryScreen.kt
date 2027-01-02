@@ -373,16 +373,18 @@ fun LibraryScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
-        // Full-bleed content Box (bottom inset kept for the FAB/sheet seat): the grid
-        // viewport extends behind the header and the chrome column so scrolling imagery
-        // glides under the glass (TODO post-0.5 #4). Resting geometry is unchanged: the
-        // chrome column is padded below the header and the grid's top contentPadding
-        // reserves exactly the chrome height, so the first row sits where it did before.
+        // Full-bleed content Box: the grid viewport extends behind the header AND to the
+        // physical screen bottom (TODO post-0.5 #4). Owner bug 2027-01-02: padding the
+        // Box with the Scaffold bottom inset stopped the scroll viewport at the nav-bar
+        // top, so the scroll end left a dead canvas band behind the transparent nav bar
+        // (48dp with 3-button nav, 24dp with gestures). The nav-bar seat is now applied
+        // only where controls must clear the nav bar: the grid's bottom contentPadding,
+        // the FAB, and the preview sheet. Resting geometry is unchanged: the chrome
+        // column is padded below the header and the grid's top contentPadding reserves
+        // exactly the chrome height, so the first row sits where it did before.
+        val navBarBottomInset = padding.calculateBottomPadding()
         Box(
-            modifier =
-                Modifier
-                    .padding(bottom = padding.calculateBottomPadding())
-                    .fillMaxSize(),
+            modifier = Modifier.fillMaxSize(),
         ) {
             // Invisible dismiss layer (shared with Settings' preview), composed BELOW the
             // content so interactive controls and scroll gestures win over it: taps that
@@ -409,6 +411,9 @@ fun LibraryScreen(
                     // Top reserves header + chrome column + the 8.dp rhythm gap; the
                     // chrome height is measured per frame so the banner/toolbar folds
                     // shift the first row in sync exactly like the old Column reflow.
+                    // Bottom: 8.dp rhythm + 28.dp collapsed-handle seat + the nav-bar
+                    // inset, so the resting LAST row clears the nav controls even though
+                    // the viewport now draws behind the transparent nav bar.
                     contentPadding =
                         PaddingValues(
                             start = 8.dp,
@@ -417,7 +422,7 @@ fun LibraryScreen(
                                     chromeHeight +
                                     8.dp,
                             end = 8.dp,
-                            bottom = 8.dp + 28.dp,
+                            bottom = 8.dp + 28.dp + navBarBottomInset,
                         ),
                     images = state.images,
                     selectedIds = state.selectedIds,
@@ -525,8 +530,8 @@ fun LibraryScreen(
             // and PreviewSheet so those draw over it — the FAB is covered while the drawer
             // rises and re-emerges as the panel slides down, with no state-flip popping.
             // Anchored bottom-end with the same 16.dp edge spacing Material3's Scaffold gives
-            // its FAB slot (FabSpacing); the content Box already applies the Scaffold padding,
-            // so the system nav-bar inset is preserved exactly as the slot had it.
+            // its FAB slot (FabSpacing); the content Box is now full-bleed to the screen
+            // bottom, so the FAB re-seats itself above the nav bar via the inset.
             // Two-state Import FAB (TODO post-0.2 #4): extended labeled "+ Import" while the
             // library has no images (first-run CTA), icon-only 56dp standard FAB once it has
             // images (covers less of the grid, stays discoverable). Loading/error states keep
@@ -547,7 +552,14 @@ fun LibraryScreen(
                 modifier =
                     Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(FAB_EDGE_SPACING),
+                        .padding(
+                            start = FAB_EDGE_SPACING,
+                            top = FAB_EDGE_SPACING,
+                            end = FAB_EDGE_SPACING,
+                            // 16.dp edge spacing + the nav-bar seat: the full-bleed Box
+                            // no longer reserves it, so the FAB carries it here.
+                            bottom = FAB_EDGE_SPACING + navBarBottomInset,
+                        ),
                 // Variant C §2: the import action is an accent element — primary fill with
                 // onPrimary icon/label instead of the default tonal container.
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -591,7 +603,12 @@ fun LibraryScreen(
                 wallpaperColors = settings.wallpaperColors,
                 expanded = previewExpanded,
                 onExpandedChange = { expanded -> if (expanded) expandPreview() else collapsePreview() },
-                modifier = Modifier.align(Alignment.BottomCenter),
+                // Full-bleed Box: the sheet re-seats its ground contact at the nav-bar
+                // boundary (the collapsed handle's contract — see PreviewSheet docs).
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = navBarBottomInset),
             )
         }
     }
