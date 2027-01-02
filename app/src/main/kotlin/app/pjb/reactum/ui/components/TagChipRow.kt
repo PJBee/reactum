@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.pjb.reactum.R
 import app.pjb.reactum.data.UnifiedTag
@@ -32,9 +33,11 @@ import app.pjb.reactum.keyboardui.ExpressiveTagChip
  * Smart tags carry a decorative sparkle (AutoAwesome) identity icon (tinted by the chip's
  * content color, so it follows `onPrimary` when selected) and a `smart-tag-chip-$name`
  * testTag; manual chips keep the stable `tag-chip-$name` contract. [scrollState] is hoistable
- * so a hosting wrapper can read the scroll position (library filter bar's edge fades); the
- * row carries the stable `library-tag-chip-row` testTag (distinct from the keyboard's
- * `tag-chip-row` — both can be composed in one app tree via the preview panel).
+ * so a hosting wrapper can read the scroll position; the row carries the stable
+ * `library-tag-chip-row` testTag (distinct from the keyboard's `tag-chip-row` — both can be
+ * composed in one app tree via the preview panel). [trailingContentPadding] adds scroll
+ * content space after the last chip so a floating trailing control (library's manage-tags
+ * circle) never parks a chip under it.
  */
 @Composable
 fun TagChipRow(
@@ -43,13 +46,15 @@ fun TagChipRow(
     onTagSelected: (String?) -> Unit,
     scrollState: ScrollState = rememberScrollState(),
     modifier: Modifier = Modifier,
+    trailingContentPadding: Dp = 0.dp,
 ) {
     Row(
         modifier =
             modifier
                 .semantics { testTag = "library-tag-chip-row" }
                 .horizontalScroll(scrollState)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .padding(end = trailingContentPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ExpressiveTagChip(

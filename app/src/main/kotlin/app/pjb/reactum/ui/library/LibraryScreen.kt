@@ -454,7 +454,7 @@ fun LibraryScreen(
                         },
                     )
                 }
-                TagChipRowWithSeat(
+                TagChipRowWithFloatingButton(
                     tags = state.tags,
                     activeTag = state.activeTag,
                     onTagSelected = viewModel::onTagSelected,

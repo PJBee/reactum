@@ -118,11 +118,11 @@ class LibraryScreenTest {
     }
 
     /**
-     * Owner decision 2027-01-01: the tag bar carries NO edge fade on the Haze glass chrome
-     * (the shared surfaceContainer fade read as a bright band over the blurred content);
-     * the glass tint separates chips from the tiles. Regression: no fade node at rest with
-     * overflow, none at the scroll end, and the last chip stays reachable (scroll
-     * affordance survives the fade removal).
+     * Owner decision 2027-01-01: the tag bar carries NO edge fade/overlay on the Haze glass
+     * chrome (the shared surfaceContainer fade read as a bright band over the blurred
+     * content); the manage-tags control floats over the chips instead of reserving a seat.
+     * Regression: no fade node at rest with overflow, none at the scroll end, and the last
+     * chip stays reachable (scroll affordance survives).
      */
     @Test
     fun tagBarCarriesNoEdgeFadeOverHazeGlass() {
@@ -144,6 +144,75 @@ class LibraryScreenTest {
             "no end fade at the scroll end",
             rule.onAllNodes(hasTestTag("library-fade-end")).fetchSemanticsNodes().isEmpty(),
         )
+    }
+
+    /**
+     * Owner pick 2027-01-01 (option 1): the manage-tags button floats over the full-width
+     * chip row; trailing scroll content space keeps the last chip clear of the circle at
+     * scroll end, and short content never parks a chip under it. Regression: circle present
+     * over the chips, last chip fully clear at scroll end, clear with short content too.
+     */
+    @Test
+    fun floatingTagButtonClearsLastChipAtScrollEnd() {
+        val tags = (1..18).map { "t%02d".format(it) }
+        UiTestFixtures.seedImage(db, "a.png", 1, tags = tags)
+        rule.waitForIdle()
+        val button =
+            rule
+                .onNode(hasTestTag("manage-tags"))
+                .fetchSemanticsNode()
+                .boundsInRoot
+        assertTrue(
+            "circle must sit inside the row width",
+            button.right <=
+                rule
+                    .onNode(hasTestTag("library-tag-chip-row"))
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+                    .right,
+        )
+        rule.onNode(hasTestTag("library-tag-chip-row")).performScrollToNode(hasTestTag("tag-chip-t18"))
+        rule
+            .onNode(hasTestTag("library-tag-chip-row"))
+            .performSemanticsAction(SemanticsActions.ScrollBy) { it(100_000f, 0f) }
+        rule.waitForIdle()
+        val last = rule.onNode(hasTestTag("tag-chip-t18")).fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "last chip right=$last.right must clear circle left=${button.left}",
+            last.right <= button.left,
+        )
+    }
+
+    /** Short content: the single tag chip rests fully clear of the floating circle. */
+    @Test
+    fun floatingTagButtonClearsShortContent() {
+        UiTestFixtures.seedImage(db, "a.png", 1, tags = listOf("pets"))
+        rule.waitForIdle()
+        val button =
+            rule
+                .onNode(hasTestTag("manage-tags"))
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val chip =
+            rule
+                .onNode(hasTestTag("tag-chip-pets"))
+                .fetchSemanticsNode()
+                .boundsInRoot
+        assertTrue(
+            "short-content chip right=$chip.right must clear circle left=${button.left}",
+            chip.right <= button.left,
+        )
+    }
+
+    /** Tapping the floating circle opens the tag manager (add-tag FAB is its marker). */
+    @Test
+    fun manageTagsButtonOpensTagManager() {
+        UiTestFixtures.seedImage(db, "a.png", 1)
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("manage-tags")).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag("add-tag-fab")).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     @Test
