@@ -434,6 +434,12 @@ fun SettingsScreen(
                                     modifier =
                                         Modifier
                                             .minimumInteractiveComponentSize()
+                                            // Same 48dp min width as the grid-columns
+                                            // group: the pill fills its touch slot so
+                                            // the 2dp seam reads as one connected
+                                            // group (content-width pills leave a wide
+                                            // visual gap inside the slot).
+                                            .widthIn(min = GridColumnButtonMinWidth)
                                             .semantics {
                                                 testTag = "keyboard-rows-toggle"
                                                 role = Role.RadioButton

@@ -329,12 +329,14 @@ class SettingsScreenTest {
         val first = toggles[0].fetchSemanticsNode().boundsInRoot
         val second = toggles[1].fetchSemanticsNode().boundsInRoot
         val density = UiTestFixtures.context.resources.displayMetrics.density
-        // Expected seam: ConnectedSpaceBetween (2dp) in px; ±1px slack absorbs
-        // layout rounding (same tolerance as backupRowsExist).
+        // The buttons fill their 48dp touch slots (widthIn), so the node gap
+        // IS the seam: ConnectedSpaceBetween (2dp) in px, ±1px slack for
+        // layout rounding (same tolerance as backupRowsExist). The old 8dp
+        // gap (24px @ density 3) fails this.
         val expectedPx = ButtonGroupDefaults.ConnectedSpaceBetween.value * density
         val gapPx = second.left - first.right
         assertTrue(
-            "Rows group gap must be the connected default " +
+            "Rows group seam must be the connected default " +
                 "(expected ~$expectedPx px, was $gapPx px)",
             gapPx <= expectedPx + 1f && gapPx >= expectedPx - 1f,
         )
