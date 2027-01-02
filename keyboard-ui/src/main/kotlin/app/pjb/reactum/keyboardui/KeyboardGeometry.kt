@@ -192,3 +192,63 @@ fun keyboardColumnCount(
  * minimum target is shorter), so the action row / chips-only bar measures 56dp.
  */
 internal val CHIPS_BOX_HEIGHT = 8.dp + 48.dp
+
+// Open Reactum tile content sizing (TODO item 4, 2027-01-02): the mark and label used
+// to stay at a fixed 24dp Icon + 11sp label, which read as a tiny stamp inside a Tall
+// tile (~161dp). Sizing is a pure function of the derived tile side, so the preview and
+// the IME (both consuming the same tile size) render identical content at every
+// Short..Tall step and row count.
+
+/**
+ * Fraction of the tile's inner width the flower mark may fill. The mark renders as a
+ * square sized to min(this × inner width, the height left above the label): ~46% of
+ * the tile at Short on a 411dp phone (the two-line label takes the bottom) and ~56-59%
+ * at Medium..Tall.
+ */
+const val OPEN_TILE_MARK_WIDTH_FRACTION = 0.62f
+
+/**
+ * Label font-size fraction of the tile side: 10% of the tile → 11sp floor at Short
+ * (the previous fixed size, also [OPEN_TILE_LABEL_FONT_MIN_SP]) up to a 16sp cap at
+ * Tall (~161dp tile on a 411dp phone). Keeps the label legible at Short and lets it
+ * grow with the tile instead of staying 11sp in a large square.
+ */
+private const val OPEN_TILE_LABEL_FONT_FRACTION = 0.10f
+const val OPEN_TILE_LABEL_FONT_MIN_SP = 11f
+const val OPEN_TILE_LABEL_FONT_MAX_SP = 16f
+
+/**
+ * Label line height as a ratio of its font size: labelSmall's built-in 16/11 ≈ 1.45
+ * reads too airy once the label scales up, and the two-line Short block needs to stay
+ * compact enough to leave the mark room. 1.25 is the tight-but-readable single-line ratio.
+ */
+const val OPEN_TILE_LABEL_LINE_HEIGHT_RATIO = 1.25f
+
+/**
+ * Tile-inner padding around the mark + label column (4dp on all sides): keeps the mark
+ * inside the small-shape clip at every size without crowding the Short tile's two-line
+ * label against the edge.
+ */
+val OPEN_TILE_CONTENT_PADDING: Dp = 4.dp
+
+/**
+ * Gap between mark and label: 2.5% of the tile side, 2dp floor … 4dp cap — 2dp at
+ * Short (previously the fixed value), 4dp at Tall.
+ */
+private const val OPEN_TILE_GAP_FRACTION = 0.025f
+const val OPEN_TILE_GAP_MIN_DP = 2f
+const val OPEN_TILE_GAP_MAX_DP = 4f
+
+/** Open Reactum label font size (sp) for a tile of [tileSizeDp]; clamped to 11..16sp. */
+fun openTileLabelFontSizeSp(tileSizeDp: Float): Float =
+    (tileSizeDp * OPEN_TILE_LABEL_FONT_FRACTION).coerceIn(
+        OPEN_TILE_LABEL_FONT_MIN_SP,
+        OPEN_TILE_LABEL_FONT_MAX_SP,
+    )
+
+/** Gap (dp) between the Open Reactum mark and label for a tile of [tileSizeDp]; clamped to 2..4dp. */
+fun openTileGapDp(tileSizeDp: Float): Float =
+    (tileSizeDp * OPEN_TILE_GAP_FRACTION).coerceIn(
+        OPEN_TILE_GAP_MIN_DP,
+        OPEN_TILE_GAP_MAX_DP,
+    )

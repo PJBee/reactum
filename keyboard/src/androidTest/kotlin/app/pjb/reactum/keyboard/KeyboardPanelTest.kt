@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -34,6 +35,7 @@ import app.pjb.reactum.keyboardui.KEYBOARD_HEIGHT_STEP_MIN
 import app.pjb.reactum.keyboardui.keyboardGridHeightDp
 import app.pjb.reactum.keyboardui.keyboardSurfaceHeight
 import app.pjb.reactum.keyboardui.keyboardTileSizeCapped
+import app.pjb.reactum.keyboardui.openTileLabelFontSizeSp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -513,6 +515,108 @@ class KeyboardPanelTest {
         rule.onNode(hasTestTag("open-app-tile")).performClick()
         assertEquals(1, opens)
         assertEquals("tapping the tile must not insert", 0, taps)
+    }
+
+    /**
+     * TODO item 4 (fix 2027-01-02): the Open Reactum tile content scales with the
+     * derived tile side. At every Short..Tall step the mark is a square inside the
+     * tile, the label sits below it and follows the shared font-size helper (11sp
+     * labelSmall floor at Short, larger at Tall); at Tall the mark must fill ≥45% of
+     * the tile instead of the old fixed 24dp Icon (~15% of a 161dp tile).
+     */
+    @Test
+    fun openAppTileContentScalesWithKeyboardStep() {
+        val configuration =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext.resources.configuration
+        var step by mutableStateOf(KEYBOARD_HEIGHT_STEP_MIN)
+        rule.setContent {
+            KeyboardPanel(
+                images = listOf(meta("1", "a.png")),
+                tags = emptyList(),
+                activeTag = null,
+                gridColumns = 4,
+                keyboardHeightStep = step,
+                fieldState = FieldState.AcceptsImages,
+                loading = false,
+                onTagSelected = {},
+                onImageTap = {},
+                onOpenApp = {},
+                onPreviousKeyboard = {},
+                onShowImePicker = {},
+            )
+        }
+        var shortFont = 0f
+        var tallFont = 0f
+        var shortRatio = 0f
+        var tallRatio = 0f
+        for (s in KEYBOARD_HEIGHT_STEP_MIN..KEYBOARD_HEIGHT_STEP_MAX) {
+            step = s
+            rule.waitForIdle()
+            val tile = rule.onNode(hasTestTag("open-app-tile")).fetchSemanticsNode().boundsInRoot
+            val mark =
+                rule
+                    .onNode(hasTestTag("open-app-mark"), useUnmergedTree = true)
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+            // Unmerged tree: the clickable tile merges the Text child into its own node,
+            // whose bounds are the whole tile — the label bounds must come from the Text.
+            val label = rule.onNodeWithText("Open Reactum", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val tileSize =
+                keyboardTileSizeCapped(
+                    s,
+                    configuration.screenWidthDp.toFloat(),
+                    configuration.screenHeightDp.toFloat(),
+                )
+            // Mark is a square strictly inside the tile; label is below it, inside too.
+            assertTrue(
+                "mark must stay square at step $s: $mark",
+                kotlin.math.abs(mark.width - mark.height) <= 1f,
+            )
+            assertTrue(
+                "mark must start inside the tile at step $s: $mark vs $tile",
+                mark.left >= tile.left - 1f && mark.top >= tile.top - 1f,
+            )
+            assertTrue(
+                "mark must end inside the tile at step $s: $mark vs $tile",
+                mark.right <= tile.right + 1f && mark.bottom <= tile.bottom + 1f,
+            )
+            assertTrue("label must sit below the mark at step $s: $mark vs $label", mark.bottom <= label.top + 1f)
+            assertTrue(
+                "label must sit inside the tile at step $s: $label vs $tile",
+                label.left >= tile.left - 1f && label.right <= tile.right + 1f && label.bottom <= tile.bottom + 1f,
+            )
+            // Label font size follows the shared helper (sp is unscaled by density/fontScale).
+            val textLayouts = mutableListOf<TextLayoutResult>()
+            rule
+                .onNodeWithText(
+                    "Open Reactum",
+                    useUnmergedTree = true,
+                ).performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+                    it(textLayouts)
+                }
+            org.junit.Assert.assertEquals(
+                "label font must follow the shared helper at step $s",
+                openTileLabelFontSizeSp(tileSize.value),
+                textLayouts
+                    .single()
+                    .layoutInput.style.fontSize.value,
+                0.1f,
+            )
+            val ratio = mark.width / tile.width
+            if (s == KEYBOARD_HEIGHT_STEP_MIN) {
+                shortFont = openTileLabelFontSizeSp(tileSize.value)
+                shortRatio = ratio
+            }
+            if (s == KEYBOARD_HEIGHT_STEP_MAX) {
+                tallFont = openTileLabelFontSizeSp(tileSize.value)
+                tallRatio = ratio
+            }
+        }
+        assertTrue("Tall label must be larger than Short: $shortFont → $tallFont", tallFont > shortFont)
+        assertTrue("Tall mark must fill ≥45% of the tile: ${tallRatio * 100}%", tallRatio >= 0.45f)
+        assertTrue("mark must grow relative to the tile: Short $shortRatio vs Tall $tallRatio", tallRatio > shortRatio)
     }
 
     /** RTL: the tile mirrors to the start (left of the images). */

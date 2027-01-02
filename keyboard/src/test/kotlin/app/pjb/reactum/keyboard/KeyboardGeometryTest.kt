@@ -7,6 +7,10 @@ import app.pjb.reactum.keyboardui.KEYBOARD_ROWS_DEFAULT
 import app.pjb.reactum.keyboardui.KEYBOARD_TILE_ASPECT
 import app.pjb.reactum.keyboardui.KEYBOARD_TILE_MIN_DP
 import app.pjb.reactum.keyboardui.MAX_KEYBOARD_HEIGHT_FRACTION
+import app.pjb.reactum.keyboardui.OPEN_TILE_GAP_MAX_DP
+import app.pjb.reactum.keyboardui.OPEN_TILE_GAP_MIN_DP
+import app.pjb.reactum.keyboardui.OPEN_TILE_LABEL_FONT_MAX_SP
+import app.pjb.reactum.keyboardui.OPEN_TILE_LABEL_FONT_MIN_SP
 import app.pjb.reactum.keyboardui.keyboardColumnCount
 import app.pjb.reactum.keyboardui.keyboardContentHeight
 import app.pjb.reactum.keyboardui.keyboardGridHeightDp
@@ -14,6 +18,8 @@ import app.pjb.reactum.keyboardui.keyboardSurfaceHeight
 import app.pjb.reactum.keyboardui.keyboardTileSizeCapped
 import app.pjb.reactum.keyboardui.keyboardTileSizeDp
 import app.pjb.reactum.keyboardui.keyboardTilesAcross
+import app.pjb.reactum.keyboardui.openTileGapDp
+import app.pjb.reactum.keyboardui.openTileLabelFontSizeSp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -191,5 +197,42 @@ class KeyboardGeometryTest {
         assertEquals(2, keyboardColumnCount(3, 2))
         // One row degenerates: one column per sequence item.
         assertEquals(5, keyboardColumnCount(5, 1))
+    }
+
+    /**
+     * Open Reactum tile content sizing (TODO item 4, fix 2027-01-02): the label starts
+     * at the labelSmall 11sp floor on a Short tile and scales up to the 16sp cap on a
+     * Tall tile (411dp phone: 69.4dp → 161.25dp); the mark/label gap bounds 2..4dp.
+     * Neither helper may drop below its pre-fix fixed values.
+     */
+    @Test
+    fun openTileContentScalesBetweenShortAndTall() {
+        val screenW = 411f
+        val shortTile = keyboardTileSizeDp(KEYBOARD_HEIGHT_STEP_MIN, screenW)
+        val tallTile = keyboardTileSizeDp(KEYBOARD_HEIGHT_STEP_MAX, screenW)
+        // Short: 10% of 69.4dp = 6.9sp → 11sp floor (the pre-fix fixed label size).
+        assertEquals(OPEN_TILE_LABEL_FONT_MIN_SP, openTileLabelFontSizeSp(shortTile), 1e-4f)
+        // Tall: 10% of 161.25dp = 16.1sp → 16sp cap.
+        assertEquals(OPEN_TILE_LABEL_FONT_MAX_SP, openTileLabelFontSizeSp(tallTile), 1e-4f)
+        // Monotonic non-decreasing across steps; strictly larger at Tall than Short.
+        var previous = 0f
+        for (s in KEYBOARD_HEIGHT_STEP_MIN..KEYBOARD_HEIGHT_STEP_MAX) {
+            val font = openTileLabelFontSizeSp(keyboardTileSizeDp(s, screenW))
+            assertTrue("label font shrank from step ${s - 1} to $s", font >= previous)
+            previous = font
+        }
+        assertTrue(
+            "Tall label must outgrow the Short label",
+            openTileLabelFontSizeSp(tallTile) > openTileLabelFontSizeSp(shortTile),
+        )
+        // Gap: 2dp floor at Short (1.7dp raw), 4dp cap at Tall (4.0dp raw).
+        assertEquals(OPEN_TILE_GAP_MIN_DP, openTileGapDp(shortTile), 1e-4f)
+        assertTrue(openTileGapDp(tallTile) in OPEN_TILE_GAP_MIN_DP..OPEN_TILE_GAP_MAX_DP)
+        assertTrue(openTileGapDp(tallTile) > openTileGapDp(shortTile))
+        // Clamps hold at absurd tile sizes too (48dp floor tile / huge tablet tile).
+        assertEquals(OPEN_TILE_LABEL_FONT_MIN_SP, openTileLabelFontSizeSp(KEYBOARD_TILE_MIN_DP), 1e-4f)
+        assertEquals(OPEN_TILE_LABEL_FONT_MAX_SP, openTileLabelFontSizeSp(600f), 1e-4f)
+        assertEquals(OPEN_TILE_GAP_MIN_DP, openTileGapDp(KEYBOARD_TILE_MIN_DP), 1e-4f)
+        assertEquals(OPEN_TILE_GAP_MAX_DP, openTileGapDp(600f), 1e-4f)
     }
 }

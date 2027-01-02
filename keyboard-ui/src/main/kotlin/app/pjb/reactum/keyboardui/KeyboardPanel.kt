@@ -1,6 +1,7 @@
 package app.pjb.reactum.keyboardui
 
 import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -8,10 +9,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -59,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.pjb.reactum.core.ImageMeta
 import coil3.compose.AsyncImage
 
@@ -539,6 +544,7 @@ private fun KeyboardGrid(
                             OpenAppTile(
                                 tilesEnabled = tilesEnabled,
                                 onOpenApp = onOpenApp,
+                                tileSize = tileSize,
                                 sizing = cellSizing,
                             )
                         } else {
@@ -602,15 +608,26 @@ private fun KeyboardTile(
  * "Open Reactum" action tile (TODO item 4): tonal surfaceContainerHighest cell with the
  * flower mark and a centered label — opens the app's Library screen, inserts nothing.
  * Same square cell geometry/radius/gap as image tiles; inert while overlay-disabled.
+ * Content sizing scales with [tileSize] (owner report 2027-01-01, fix 2027-01-02): a
+ * fixed 24dp mark + 11sp label read as a tiny stamp in a Tall square — the mark now
+ * fills the height left above the label (capped to [OPEN_TILE_MARK_WIDTH_FRACTION] of
+ * the inner width) and the label scales 11..16sp via the shared geometry helpers.
  */
 @Composable
 private fun OpenAppTile(
     tilesEnabled: Boolean,
     onOpenApp: () -> Unit,
+    tileSize: Dp,
     sizing: Modifier,
 ) {
     // stringResource must run in composable context, not inside the semantics lambda.
     val label = stringResource(R.string.open_app)
+    val labelFontSize = openTileLabelFontSizeSp(tileSize.value).sp
+    val labelStyle =
+        MaterialTheme.typography.labelSmall.copy(
+            fontSize = labelFontSize,
+            lineHeight = labelFontSize * OPEN_TILE_LABEL_LINE_HEIGHT_RATIO,
+        )
     Box(
         modifier =
             sizing
@@ -622,20 +639,42 @@ private fun OpenAppTile(
                     role = Role.Button
                     testTag = "open-app-tile"
                 },
-        contentAlignment = Alignment.Center,
     ) {
         Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(OPEN_TILE_CONTENT_PADDING),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.Center,
         ) {
-            Icon(
-                painterResource(R.drawable.ic_reactum_flower),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // Weighted slot: the label is measured first, the mark takes the remaining
+            // height as a square capped to the inner-width fraction — so the flower grows
+            // with the tile but yields space to the label at large font scales instead of
+            // clipping it (Text keeps maxLines 2 + ellipsis as the safety net).
+            BoxWithConstraints(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                val markSide = minOf(maxWidth.value * OPEN_TILE_MARK_WIDTH_FRACTION, maxHeight.value).dp
+                Image(
+                    painter = painterResource(R.drawable.ic_reactum_flower),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
+                    contentScale = ContentScale.Fit,
+                    modifier =
+                        Modifier
+                            .size(markSide)
+                            .semantics { testTag = "open-app-mark" },
+                )
+            }
+            Spacer(Modifier.height(openTileGapDp(tileSize.value).dp))
             Text(
-                text = stringResource(R.string.open_app),
-                style = MaterialTheme.typography.labelSmall,
+                text = label,
+                style = labelStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 // Two lines keep the full label visible at the Short step's tile width;
