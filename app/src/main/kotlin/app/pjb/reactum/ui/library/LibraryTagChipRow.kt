@@ -1,6 +1,5 @@
 package app.pjb.reactum.ui.library
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -13,7 +12,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,12 +65,14 @@ internal fun TagChipRowWithSeat(
                 endTestTag = "library-fade-end",
             )
         }
+        // Transparent seat (owner report 2027-01-01: the Haze header didn't include the
+        // tag button): a solid surfaceContainer fill painted over the chrome column's
+        // glass and read as a flat patch beside the blurred chips. The chip viewport
+        // clips chips at the seat's left edge and the 40dp trailing fade veils the
+        // approach, so the seat stays transparent and the Haze glass runs unbroken
+        // under the manage-tags button.
         Box(
-            modifier =
-                Modifier
-                    .width(TAG_SEAT_WIDTH_DP.dp)
-                    .fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.surfaceContainer),
+            modifier = Modifier.width(TAG_SEAT_WIDTH_DP.dp).fillMaxHeight(),
             contentAlignment = Alignment.Center,
         ) {
             IconButton(
