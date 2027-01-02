@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ChipShapes
 import androidx.compose.material3.FilterChip
@@ -12,29 +13,42 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 
 /**
- * M3 Expressive tag chip (motion pass 2026-12-30): the material3 1.5.0 chip composables
- * carry no built-in selection animation (verified against the resolved artifact — the chip
- * classes reference no animation APIs), so selection changes snapped. This wrapper adds the
- * missing morph on `MaterialTheme.motionScheme` tokens:
+ * M3 Expressive tag chip (motion pass 2026-12-30; morph fix 2027-01-01): the material3
+ * 1.5.0 chips DO carry a built-in selection shape animation — `Chip` resolves the
+ * pressed > selected > rest shape slots and morphs between corner-based slot shapes on
+ * `MotionScheme.fastSpatial` (`ChipKt.shapeByInteraction` -> internal `AnimatedShapeState`;
+ * verified against the resolved 1.5.0 artifact). The choppiness the owner reported came
+ * from this wrapper fighting that mechanism: a static 8dp `pressedShape` (snap on press,
+ * snap-back on release) plus a separate rest/selected radius animating against the
+ * library's own animator (select ran 8dp -> 12dp -> pill in two steps). This wrapper now
+ * coordinates one animated radius across all three states on the same tokens:
  *
- * - Shape: the corner radius animates between the resting [ExpressiveChipRestCornerRadius]
- *   (12dp) and the selected fully-rounded pill (measured chip height / 2 — the CircleShape
- *   equivalent at chip height) on `fastSpatialSpec`. The pressed 8dp state stays instant
- *   (owner decision 2026-12-30): `pressedShape` remains the static CornerSmall, so press
- *   feedback is the component default and never fights the morph.
+ * - Shape: ONE [Animatable] corner radius spans rest [ExpressiveChipRestCornerRadius]
+ *   (12dp), pressed [ExpressiveChipPressedCornerRadius] (8dp) and the selected fully-
+ *   rounded pill (measured chip height / 2 — the CircleShape equivalent at chip height),
+ *   so press, release, select and deselect are each a single continuous morph on
+ *   `fastSpatialSpec`. The morphing shape is deliberately not a `CornerBasedShape`, so
+ *   the library's internal animator stays out and this `Animatable` is the sole animator
+ *   ([ChipMorphShape]); the same shape fills all three `ChipShapes` slots, making the
+ *   chip state-agnostic.
  * - Colors: container/label/leading-icon/border animate on `fastEffectsSpec` (color =
  *   effects spec, never overshoots). Targets reproduce the variant C emphasis exactly
  *   (planning/color-contrast-spec.md §4.4/§4.5/§4.10): selected = solid `primary`/
@@ -64,9 +78,12 @@ public fun ExpressiveTagChip(
         DisabledTagChip(selected, onClick, label, modifier, leadingIcon, interactionSource)
         return
     }
-    val motionScheme = MaterialTheme.motionScheme
     val heightPx = remember { mutableIntStateOf(0) }
-    val shape = chipMorphShape(selected, heightPx)
+    // Pressed feeds the SAME morph radius as rest/selected — collected from the caller's
+    // source when provided, else an internally remembered one handed to the chip.
+    val effectiveInteractionSource = interactionSource ?: remember { MutableInteractionSource() }
+    val pressed by effectiveInteractionSource.collectIsPressedAsState()
+    val shape = chipMorphShape(selected, pressed, heightPx)
     val colors = chipMorphColors(selected)
     // Border width stays at the unselected default in both states — the selected default
     // border is faint/transparent, so a width difference is invisible.
@@ -81,10 +98,11 @@ public fun ExpressiveTagChip(
         leadingIcon = leadingIcon,
         shapes =
             ChipShapes(
+                // One morphing shape in every slot: the library picks pressed > selected >
+                // rest, and all branches resolve to the same animated radius.
                 shape = shape,
                 selectedShape = shape,
-                // Pressed stays the instant CornerSmall (owner decision 2026-12-30).
-                pressedShape = ExpressiveChipShapes.pressedShape,
+                pressedShape = shape,
             ),
         // The animated colors go into BOTH the unselected and selected slots so the chip
         // is state-agnostic — the morph itself carries the transition. The unselected
@@ -99,7 +117,7 @@ public fun ExpressiveTagChip(
                 selectedLeadingIconColor = colors.icon,
             ),
         border = BorderStroke(unselectedBorder.width, colors.border),
-        interactionSource = interactionSource,
+        interactionSource = effectiveInteractionSource,
     )
 }
 
@@ -139,23 +157,28 @@ private fun DisabledTagChip(
     )
 }
 
-/** Shape morph: rest [ExpressiveChipRestCornerRadius] <-> pill (measured height / 2).
+/** Shape morph: ONE animated corner radius across the three Expressive chip states —
+ * rest [ExpressiveChipRestCornerRadius], pressed [ExpressiveChipPressedCornerRadius],
+ * selected pill (measured height / 2). Pressed is a target of the same radius, so every
+ * transition is a single continuous morph — no snap, no two-step 8dp -> 12dp -> pill.
  * The first measurement snaps so an initially-selected chip doesn't morph square -> pill
  * on screen load (a load artifact, not a state change). */
 @Composable
 private fun chipMorphShape(
     selected: Boolean,
+    pressed: Boolean,
     heightPx: IntState,
 ): Shape {
     val motionScheme = MaterialTheme.motionScheme
     val density = LocalDensity.current
     val restRadiusPx = remember(density) { with(density) { ExpressiveChipRestCornerRadius.toPx() } }
+    val pressedRadiusPx = remember(density) { with(density) { ExpressiveChipPressedCornerRadius.toPx() } }
     val radius = remember(restRadiusPx) { Animatable(restRadiusPx) }
     var measured by remember { mutableStateOf(false) }
-    LaunchedEffect(selected, heightPx.intValue) {
+    LaunchedEffect(selected, pressed, heightPx.intValue) {
         val height = heightPx.intValue
         if (height == 0) return@LaunchedEffect
-        val target = if (selected) height / 2f else restRadiusPx
+        val target = chipMorphTargetRadiusPx(pressed, selected, height, restRadiusPx, pressedRadiusPx)
         if (!measured) {
             radius.snapTo(target)
             measured = true
@@ -163,7 +186,43 @@ private fun chipMorphShape(
             radius.animateTo(target, motionScheme.fastSpatialSpec())
         }
     }
-    return RoundedCornerShape(radius.value)
+    return remember(radius) { ChipMorphShape(radius.asState()) }
+}
+
+/** The morph target radius in px for a chip state: pressed wins in every state (M3
+ * Expressive: pressing returns the chip to the small corner), then selected (pill =
+ * measured height / 2 — the CircleShape equivalent at chip height), else rest.
+ * Pure function — the morph's deterministic core (unit-tested). */
+internal fun chipMorphTargetRadiusPx(
+    pressed: Boolean,
+    selected: Boolean,
+    heightPx: Int,
+    restRadiusPx: Float,
+    pressedRadiusPx: Float,
+): Float =
+    when {
+        pressed -> pressedRadiusPx
+        selected -> heightPx / 2f
+        else -> restRadiusPx
+    }
+
+/** Chip shape driven by the morph's single animated radius. Deliberately NOT a
+ * `CornerBasedShape`: material3 1.5.0's chip morphs corner-based slot shapes with its own
+ * internal animator (`ChipKt.shapeByInteraction` -> internal `AnimatedShapeState` on
+ * `fastSpatial`; verified against the resolved 1.5.0 artifact), which would chase this
+ * radius as a second animator. As a plain [Shape] the library renders it as-is and the
+ * [Animatable] above is the sole animator — one spring, one target, continuous morphs. */
+private class ChipMorphShape(
+    private val radiusPx: State<Float>,
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline =
+        with(density) {
+            RoundedCornerShape(radiusPx.value.toDp()).createOutline(size, layoutDirection, density)
+        }
 }
 
 /** The four animated morph colors (effects spec — no overshoot). */

@@ -14,6 +14,14 @@ import androidx.compose.ui.unit.dp
 public val ExpressiveChipRestCornerRadius: Dp = 12.dp
 
 /**
+ * Pressed chip corner radius — the Expressive 8dp (CornerSmall) token. Single source
+ * shared by [ExpressiveChipShapes.pressedShape] and [ExpressiveTagChip]'s morph: pressed
+ * is a target of the SAME animated radius as rest/selected (chip-morph fix 2027-01-01),
+ * so press/release morph continuously instead of snapping.
+ */
+public val ExpressiveChipPressedCornerRadius: Dp = 8.dp
+
+/**
  * M3 Expressive selection shape morph for every tag chip (user decision 2026-12-27,
  * option b; m3.material.io chips spec): the Expressive update raised the chip corner
  * from the 8dp baseline to 12dp (= CornerMedium) and made the selected state fully
@@ -30,5 +38,5 @@ val ExpressiveChipShapes =
         // Selected: fully rounded pill (CornerFull token).
         selectedShape = CircleShape,
         // Pressed: back to the small corner (CornerSmall token).
-        pressedShape = RoundedCornerShape(8.dp),
+        pressedShape = RoundedCornerShape(ExpressiveChipPressedCornerRadius),
     )
