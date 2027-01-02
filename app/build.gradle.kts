@@ -201,6 +201,9 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.gif)
     implementation(libs.reorderable)
+    // Library chrome glass blur (TODO post-0.5 #4): haze core + typed blur modifier.
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
     implementation(libs.kotlinx.coroutines.core)
 
     androidTestImplementation(platform(libs.compose.bom))

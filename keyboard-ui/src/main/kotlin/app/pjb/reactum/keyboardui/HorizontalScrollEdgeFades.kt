@@ -28,10 +28,11 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Default width of the soft trailing edge fade on the keyboard's horizontally scrolling
- * rows — the chip viewport AND the image strip (library parity: LibraryTagChipRow's
- * TAG_FADE_WIDTH_DP, :app). Narrower than the library's 40dp because the keyboard viewports
- * are bounded by the 48dp action buttons (chips) / the panel gutter (strip) instead of a
- * dedicated seat: 24dp fades the content without veiling more of the row than needed.
+ * rows — the chip viewport AND the image strip. The library filter bar no longer fades
+ * (it sits under the Haze glass chrome since 2027-01-02), so the keyboard is the only
+ * consumer. The keyboard viewports are bounded by the 48dp action buttons (chips) / the
+ * panel gutter (strip), so 24dp fades the content without veiling more of the row than
+ * needed.
  */
 private const val ROW_FADE_WIDTH_DP = 24
 

@@ -118,43 +118,43 @@ class LibraryScreenTest {
     }
 
     /**
-     * Owner report 2026-12-31: the fade is an affordance for content AHEAD, so only the
-     * end (seat-side) edge fades — trailing-only, end-edge-only. At rest with overflow the
-     * end fade shows; at the scroll end it hides (no white wash over the clipped content);
-     * the leading edge never fades.
+     * Owner decision 2027-01-01: the tag bar carries NO edge fade/overlay on the Haze glass
+     * chrome (the shared surfaceContainer fade read as a bright band over the blurred
+     * content); the manage-tags control floats over the chips instead of reserving a seat.
+     * Regression: no fade node at rest with overflow, none at the scroll end, and the last
+     * chip stays reachable (scroll affordance survives).
      */
     @Test
-    fun filterChipFadeOnlyAtScrollableEnd() {
-        // 18 tags (~chip+gap each) overflow the row viewport for sure — overflow drives the
-        // fade; a fitting row shows none (next test).
+    fun tagBarCarriesNoEdgeFadeOverHazeGlass() {
+        // 18 tags (~chip+gap each) overflow the row viewport for sure — overflow is where
+        // the old fade used to show.
         val tags = (1..18).map { "t%02d".format(it) }
         UiTestFixtures.seedImage(db, "a.png", 1, tags = tags)
-        rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodes(hasTestTag("library-fade-end")).fetchSemanticsNodes().size == 1
-        }
+        rule.waitForIdle()
+        assertTrue(
+            "no end fade at rest on the glass chrome",
+            rule.onAllNodes(hasTestTag("library-fade-end")).fetchSemanticsNodes().isEmpty(),
+        )
         rule.onNode(hasTestTag("library-tag-chip-row")).performScrollToNode(hasTestTag("tag-chip-t18"))
-        // performScrollToNode only makes the node VISIBLE — for the last chip that can
-        // stop one chip-width short of max scroll; push past the end (the scroll range
-        // clamps it; 100k px far exceeds any row width) so the forward flag clears.
         rule
             .onNode(hasTestTag("library-tag-chip-row"))
             .performSemanticsAction(SemanticsActions.ScrollBy) { it(100_000f, 0f) }
         rule.waitForIdle()
         assertTrue(
-            "end fade must hide at the scroll end",
+            "no end fade at the scroll end",
             rule.onAllNodes(hasTestTag("library-fade-end")).fetchSemanticsNodes().isEmpty(),
         )
     }
 
-    /** A chip set that fits the row carries no edge fade (nothing hides ahead). */
+    /** Tapping the top-bar manage-tags action opens the tag manager (add-tag FAB is its marker). */
     @Test
-    fun filterChipFadeAbsentWhenChipsFit() {
-        UiTestFixtures.seedImage(db, "a.png", 1, tags = listOf("pets"))
+    fun manageTagsButtonOpensTagManager() {
+        UiTestFixtures.seedImage(db, "a.png", 1)
         rule.waitForIdle()
-        assertTrue(
-            "no end fade when the chips fit",
-            rule.onAllNodes(hasTestTag("library-fade-end")).fetchSemanticsNodes().isEmpty(),
-        )
+        rule.onNode(hasTestTag("manage-tags")).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag("add-tag-fab")).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     @Test
@@ -514,7 +514,7 @@ class LibraryScreenTest {
         // magnifier rest slot also hugs the action cluster, leaving no dead gap by the gear.
         val title = rule.onNode(hasTestTag("app-title")).fetchSemanticsNode().boundsInRoot
         val search = rule.onNode(hasTestTag("search")).fetchSemanticsNode().boundsInRoot
-        val settings = rule.onNode(hasTestTag("settings")).fetchSemanticsNode().boundsInRoot
+        val manageTags = rule.onNode(hasTestTag("manage-tags")).fetchSemanticsNode().boundsInRoot
         val gapCenter = Offset((title.right + search.left) / 2f, (search.top + search.bottom) / 2f)
         rule.onRoot().performTouchInput { click(gapCenter) }
         rule.waitForIdle()
@@ -528,7 +528,8 @@ class LibraryScreenTest {
                 .width
         assertTrue("search must stay collapsed", pillWidth < 4f)
         rule.onNode(hasTestTag("app-title")).assertExists()
-        // The resting magnifier hugs the action cluster: no dead header space beside the gear.
+        // The resting magnifier hugs the action cluster: no dead header space beside the
+        // first action (manage-tags).
         val density =
             InstrumentationRegistry
                 .getInstrumentation()
@@ -536,7 +537,7 @@ class LibraryScreenTest {
                 .resources
                 .displayMetrics
                 .density
-        assertTrue("dead gap beside the gear", settings.left - search.right <= 14f * density)
+        assertTrue("dead gap beside the tag action", manageTags.left - search.right <= 14f * density)
     }
 
     /** Feature A: the library grid renders the shared column-count setting (fixed columns). */
@@ -630,10 +631,10 @@ class LibraryScreenTest {
         return runBlocking { settingsRepository.settings.first().seededImages }
     }
 
-    /** Collapsed search: the resting 64dp `TopAppBar` reads search → settings → debug
-     * (debug build) left to right; no query field exists at rest. */
+    /** Collapsed search: the resting 64dp `TopAppBar` reads search → manage-tags →
+     * settings → debug (debug build) left to right; no query field exists at rest. */
     @Test
-    fun headerShowsSearchThenSettingsThenDebugWithoutField() {
+    fun headerShowsSearchThenManageTagsThenSettingsThenDebugWithoutField() {
         rule.waitForIdle()
         assertTrue(
             "resting header must not compose the search field",
@@ -645,6 +646,13 @@ class LibraryScreenTest {
         val search =
             rule
                 .onNodeWithTag("search")
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .center
+                .x
+        val manageTags =
+            rule
+                .onNodeWithTag("manage-tags")
                 .fetchSemanticsNode()
                 .boundsInRoot
                 .center
@@ -663,8 +671,8 @@ class LibraryScreenTest {
                 ).fetchSemanticsNode()
                 .boundsInRoot.center.x
         assertTrue(
-            "header actions must read search ($search), settings ($settings), debug ($debug) left to right",
-            search < settings && settings < debug,
+            "header actions must read search ($search), manage-tags ($manageTags), settings ($settings), debug ($debug) left to right",
+            search < manageTags && manageTags < settings && settings < debug,
         )
     }
 
@@ -680,8 +688,9 @@ class LibraryScreenTest {
         rule.onNode(hasTestTag("search")).assertExists()
         rule.onNodeWithTag("settings").assertIsDisplayed()
         rule.onNodeWithTag("seed-demo-quick").assertIsDisplayed()
-        // The pill reaches the settings slot: no reserved 48dp gap between pill and actions,
-        // and its left edge matches the resting title inset so the open bar is not flush.
+        // The pill reaches the manage-tags slot (first action): no reserved 48dp gap between
+        // pill and actions, and its left edge matches the resting title inset so the open
+        // bar is not flush.
         val titleLeft =
             rule
                 .onNode(hasTestTag("app-title"))
@@ -689,10 +698,10 @@ class LibraryScreenTest {
                 .boundsInRoot
                 .left
         val pill = rule.onNode(hasTestTag("search-pill")).fetchSemanticsNode().boundsInRoot
-        val settings = rule.onNodeWithTag("settings").fetchSemanticsNode().boundsInRoot
-        // Settings semantics bounds are the 24dp icon inside its 48dp slot: the pill's right
-        // edge lands on the slot boundary, i.e. icon left minus the 12dp inset.
-        assertEquals("pill must extend to the settings slot", settings.left - 12f, pill.right, 2f)
+        val manageTags = rule.onNodeWithTag("manage-tags").fetchSemanticsNode().boundsInRoot
+        // manage-tags semantics bounds are the 24dp icon inside its 48dp slot: the pill's
+        // right edge lands on the slot boundary, i.e. icon left minus the 12dp inset.
+        assertEquals("pill must extend to the manage-tags slot", manageTags.left - 12f, pill.right, 2f)
         // Title semantics bounds exclude its start padding; the pill left equals the text
         // left plus the 12dp title inset (i.e. 16dp from the screen edge).
         val density =
