@@ -402,36 +402,45 @@ fun SettingsScreen(
                 // rows=2 keeps the tile size and grows the height by one tile + gap.
                 SettingsRow {
                     RowText(headline = stringResource(R.string.keyboard_rows_title))
-                    // §1/§2: connected group seam = ButtonGroupDefaults.ConnectedSpaceBetween
-                    // (2dp hairline), same as the Theme/Grid groups — an oversized gap breaks
-                    // the connected-pill silhouette.
-                    Row(
-                        horizontalArrangement =
-                            Arrangement.spacedBy(
-                                ButtonGroupDefaults.ConnectedSpaceBetween,
-                            ),
+                    // §1: connected ToggleButton group for 1/2 rows; §1/§2: seam =
+                    // ButtonGroupDefaults.ConnectedSpaceBetween (2dp hairline), same as
+                    // the Theme/Grid groups — an oversized gap breaks the connected-pill
+                    // silhouette. §3: local standard() motion damps the expressive
+                    // shape-morph overshoot.
+                    MaterialTheme(
+                        colorScheme = MaterialTheme.colorScheme,
+                        motionScheme = MotionScheme.standard(),
+                        shapes = MaterialTheme.shapes,
+                        typography = MaterialTheme.typography,
                     ) {
-                        KEYBOARD_ROWS_OPTIONS.forEachIndexed { index, rows ->
-                            ToggleButton(
-                                checked = settings.keyboardRows == rows,
-                                onCheckedChange = { viewModel.setKeyboardRows(rows) },
-                                colors = toggleColors,
-                                shapes =
-                                    when (index) {
-                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                        KEYBOARD_ROWS_OPTIONS.lastIndex ->
-                                            ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                    },
-                                modifier =
-                                    Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .semantics {
-                                            testTag = "keyboard-rows-toggle"
-                                            role = Role.RadioButton
+                        Row(
+                            horizontalArrangement =
+                                Arrangement.spacedBy(
+                                    ButtonGroupDefaults.ConnectedSpaceBetween,
+                                ),
+                        ) {
+                            KEYBOARD_ROWS_OPTIONS.forEachIndexed { index, rows ->
+                                ToggleButton(
+                                    checked = settings.keyboardRows == rows,
+                                    onCheckedChange = { viewModel.setKeyboardRows(rows) },
+                                    colors = toggleColors,
+                                    shapes =
+                                        when (index) {
+                                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                            KEYBOARD_ROWS_OPTIONS.lastIndex ->
+                                                ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                                         },
-                            ) {
-                                Text(rows.toString())
+                                    modifier =
+                                        Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .semantics {
+                                                testTag = "keyboard-rows-toggle"
+                                                role = Role.RadioButton
+                                            },
+                                ) {
+                                    Text(rows.toString())
+                                }
                             }
                         }
                     }
