@@ -1,12 +1,12 @@
 # Reactum Privacy Policy
 
-**Status: Release version for Reactum 0.6 (2027-01-01).**
+**Status: Release version for Reactum 0.7 (2027-01-02).**
 
-Applies to Reactum 0.6 (2027-01-01).
+Applies to Reactum 0.7 (2027-01-02).
 
 Reactum ("the app") is an Android keyboard (input method) and image-library manager.
 This policy describes what the app does and does not do with data. Every claim below was
-verified against the shipped manifest and source code on 2027-01-01.
+verified against the shipped manifest and source code on 2027-01-02.
 
 ## Summary
 
@@ -21,7 +21,7 @@ backup.
 |---|---|---|
 | Images you import (photo picker or share-in) | App-private storage (`filesDir/images/`) | Reactum only |
 | Image metadata: names, tags, order | App-private Room database (`reactum.db`) | Reactum only |
-| Settings (theme, wallpaper colors, share-in mode, preview expanded state, column count, keyboard height, demo-seed flag) | App-private preferences | Reactum only |
+| Settings (theme, wallpaper colors, share-in mode, preview expanded state, column count, keyboard height, keyboard rows, demo-seed flag) | App-private preferences | Reactum only |
 | Backup files you export | Wherever you choose via the system file picker, outside app storage | You and whatever the destination is (the file is a plain, unencrypted ZIP) |
 
 The in-app **Export library** / **Import backup** feature (added in 0.2) writes that

@@ -33,7 +33,7 @@ Most keyboards let you search for GIFs, but you have to hunt down the ones you u
 ## Features
 
 ### Keyboard
-- All your images in one row you can scroll through
+- All your images in one scrollable strip, in one or two rows
 - GIFs play right there, so you can see what you're picking
 - Tap a tag to see just those images
 - Make it shorter or taller
