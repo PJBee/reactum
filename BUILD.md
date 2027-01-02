@@ -116,6 +116,14 @@ verified:
   the next release.
 - Add or update the notes for the next release in `docs/release-notes.md`.
 
+## Feature branches
+
+New feature work starts from `main` on a new local worktree + feature branch
+(`git worktree add -b <slug> ../reactum-<slug> main`); keep root `main` clean and
+shippable. Branches stay local until owner review/merge; after merging, fast-forward
+`main`, remove the worktree, delete the branch. Docs/tests/planning chores that
+don't change app behavior may go straight to `main`. Full rule: AGENTS.md "Commits".
+
 ## Checks
 
 Run these before sending a change:
