@@ -118,41 +118,30 @@ class LibraryScreenTest {
     }
 
     /**
-     * Owner report 2026-12-31: the fade is an affordance for content AHEAD, so only the
-     * end (seat-side) edge fades — trailing-only, end-edge-only. At rest with overflow the
-     * end fade shows; at the scroll end it hides (no white wash over the clipped content);
-     * the leading edge never fades.
+     * Owner decision 2027-01-01: the tag bar carries NO edge fade on the Haze glass chrome
+     * (the shared surfaceContainer fade read as a bright band over the blurred content);
+     * the glass tint separates chips from the tiles. Regression: no fade node at rest with
+     * overflow, none at the scroll end, and the last chip stays reachable (scroll
+     * affordance survives the fade removal).
      */
     @Test
-    fun filterChipFadeOnlyAtScrollableEnd() {
-        // 18 tags (~chip+gap each) overflow the row viewport for sure — overflow drives the
-        // fade; a fitting row shows none (next test).
+    fun tagBarCarriesNoEdgeFadeOverHazeGlass() {
+        // 18 tags (~chip+gap each) overflow the row viewport for sure — overflow is where
+        // the old fade used to show.
         val tags = (1..18).map { "t%02d".format(it) }
         UiTestFixtures.seedImage(db, "a.png", 1, tags = tags)
-        rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodes(hasTestTag("library-fade-end")).fetchSemanticsNodes().size == 1
-        }
+        rule.waitForIdle()
+        assertTrue(
+            "no end fade at rest on the glass chrome",
+            rule.onAllNodes(hasTestTag("library-fade-end")).fetchSemanticsNodes().isEmpty(),
+        )
         rule.onNode(hasTestTag("library-tag-chip-row")).performScrollToNode(hasTestTag("tag-chip-t18"))
-        // performScrollToNode only makes the node VISIBLE — for the last chip that can
-        // stop one chip-width short of max scroll; push past the end (the scroll range
-        // clamps it; 100k px far exceeds any row width) so the forward flag clears.
         rule
             .onNode(hasTestTag("library-tag-chip-row"))
             .performSemanticsAction(SemanticsActions.ScrollBy) { it(100_000f, 0f) }
         rule.waitForIdle()
         assertTrue(
-            "end fade must hide at the scroll end",
-            rule.onAllNodes(hasTestTag("library-fade-end")).fetchSemanticsNodes().isEmpty(),
-        )
-    }
-
-    /** A chip set that fits the row carries no edge fade (nothing hides ahead). */
-    @Test
-    fun filterChipFadeAbsentWhenChipsFit() {
-        UiTestFixtures.seedImage(db, "a.png", 1, tags = listOf("pets"))
-        rule.waitForIdle()
-        assertTrue(
-            "no end fade when the chips fit",
+            "no end fade at the scroll end",
             rule.onAllNodes(hasTestTag("library-fade-end")).fetchSemanticsNodes().isEmpty(),
         )
     }
