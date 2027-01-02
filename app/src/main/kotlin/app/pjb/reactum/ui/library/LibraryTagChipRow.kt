@@ -24,9 +24,9 @@ import app.pjb.reactum.data.UnifiedTag
 import app.pjb.reactum.ui.components.TagChipRow
 
 // Settled tag-manager spec decision 6: the manage-tags pencil sits in a fixed seat OUTSIDE
-// the scrolling chip row. 48dp = M3 minimum interactive component size (guide §8); the
-// trailing fade is narrower (40dp) — a soft vignette over the chips ahead of the seat,
-// not a seat-width gradient (owner report 2026-12-31: full-width white wash read as a bar).
+// the scrolling chip row. 48dp = M3 minimum interactive component size (guide §8). No
+// trailing fade on the tag bar (owner decision 2027-01-01): the Haze glass tint separates
+// the chips from the tiles and the viewport clips them at the seat edge.
 internal const val TAG_SEAT_WIDTH_DP = 48
 
 /**
@@ -63,9 +63,8 @@ internal fun TagChipRowWithSeat(
         // Transparent seat (owner report 2027-01-01: the Haze header didn't include the
         // tag button): a solid surfaceContainer fill painted over the chrome column's
         // glass and read as a flat patch beside the blurred chips. The chip viewport
-        // clips chips at the seat's left edge and the 40dp trailing fade veils the
-        // approach, so the seat stays transparent and the Haze glass runs unbroken
-        // under the manage-tags button.
+        // clips chips at the seat's left edge, so the seat stays transparent and the
+        // Haze glass runs unbroken under the manage-tags button.
         Box(
             modifier = Modifier.width(TAG_SEAT_WIDTH_DP.dp).fillMaxHeight(),
             contentAlignment = Alignment.Center,
