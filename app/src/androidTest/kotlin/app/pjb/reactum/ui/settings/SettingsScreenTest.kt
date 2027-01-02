@@ -1,6 +1,7 @@
 package app.pjb.reactum.ui.settings
 
 import android.net.Uri
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.semantics.SemanticsActions
@@ -310,6 +311,33 @@ class SettingsScreenTest {
         toggles[0].performClick()
         rule.waitForIdle()
         assertEquals(1, pollKeyboardRows(1))
+    }
+
+    /**
+     * The Rows connected group must split its buttons by ButtonGroupDefaults.
+     * ConnectedSpaceBetween (2dp hairline seam) like the Theme/Grid groups —
+     * an oversized gap (the old 8dp) breaks the connected-pill silhouette
+     * (owner bug report 2027-01-02).
+     */
+    @Test
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+    fun rowsConnectedGroupUsesConnectedSpaceBetween() {
+        UiTestFixtures.openSettings(rule)
+        val toggles = rule.onAllNodesWithTag("keyboard-rows-toggle")
+        toggles[0].performScrollTo()
+        rule.waitForIdle()
+        val first = toggles[0].fetchSemanticsNode().boundsInRoot
+        val second = toggles[1].fetchSemanticsNode().boundsInRoot
+        val density = UiTestFixtures.context.resources.displayMetrics.density
+        // Expected seam: ConnectedSpaceBetween (2dp) in px; ±1px slack absorbs
+        // layout rounding (same tolerance as backupRowsExist).
+        val expectedPx = ButtonGroupDefaults.ConnectedSpaceBetween.value * density
+        val gapPx = second.left - first.right
+        assertTrue(
+            "Rows group gap must be the connected default " +
+                "(expected ~$expectedPx px, was $gapPx px)",
+            gapPx <= expectedPx + 1f && gapPx >= expectedPx - 1f,
+        )
     }
 
     @Test

@@ -402,7 +402,15 @@ fun SettingsScreen(
                 // rows=2 keeps the tile size and grows the height by one tile + gap.
                 SettingsRow {
                     RowText(headline = stringResource(R.string.keyboard_rows_title))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // §1/§2: connected group seam = ButtonGroupDefaults.ConnectedSpaceBetween
+                    // (2dp hairline), same as the Theme/Grid groups — an oversized gap breaks
+                    // the connected-pill silhouette.
+                    Row(
+                        horizontalArrangement =
+                            Arrangement.spacedBy(
+                                ButtonGroupDefaults.ConnectedSpaceBetween,
+                            ),
+                    ) {
                         KEYBOARD_ROWS_OPTIONS.forEachIndexed { index, rows ->
                             ToggleButton(
                                 checked = settings.keyboardRows == rows,
