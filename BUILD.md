@@ -21,7 +21,7 @@ Debug builds have a **Seed demo images** switch in Settings, which fills the lib
    ./gradlew :app:assembleRelease
    ```
 
-The APK is written to `app/build/outputs/apk/release/reactum-0.2.apk` (the name follows `versionName`). Without a keystore, release builds fail, and so does `./gradlew build`. To test a release build without one, sign it with the debug key:
+The APK is written to `app/build/outputs/apk/release/reactum-<versionName>.apk` (the name follows `versionName`). Without a keystore, release builds fail, and so does `./gradlew build`. To test a release build without one, sign it with the debug key:
 
 ```bash
 ./gradlew :app:assembleRelease -PallowDebugSignedRelease=true
@@ -46,7 +46,7 @@ fixes worth shipping ahead of the next feature. Non-user-visible work (docs,
 refactors, tests, trackers) rides along with the next feature/patch release, never
 its own release. Keep coupled features together; never split dependent behavior.
 Hold a release only for tightly coupled changes needing one QA pass or an open
-blocker. A large feature may ship alone (e.g. Haze → 0.6); a few small related or
+blocker. A large feature may ship alone (e.g. 0.6's two-row keyboard); a few small related or
 independent same-day changes may ship together (e.g. 0.5). Keep `main` shippable at
 all times: release = version bump + concise notes + full QA + TODO cleanup + tag.
 
